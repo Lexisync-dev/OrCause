@@ -27,7 +27,7 @@ export class WorkflowEngine {
           throw new Error(`Unknown node: ${dependency}`);
         }
 
-        adjacency.get(dependency)!.push(node.id);
+        adjacency.get(dependency)?.push(node.id);
       }
     }
 
@@ -44,7 +44,7 @@ export class WorkflowEngine {
 
       await Promise.all(
         ready.map(async (id) => {
-          const node = nodeMap.get(id)!;
+          const node = nodeMap?.get(id);
 
           console.log(`Starting ${id}`);
 
