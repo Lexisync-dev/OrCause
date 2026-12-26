@@ -688,6 +688,11 @@ export function Editor({
             <Canvas
               validation={validation}
               states={states}
+              result={canvasResult}
+              onDisconnect={() => {
+                store?.getState().actions.disconnectSelected();
+                clearInactiveRun();
+              }}
               details={{
                 facts: nodeFacts(canvasResult),
                 bypass:
@@ -767,7 +772,9 @@ export function Editor({
               onEdgeClick={(event) => {
                 if (!event.metaKey && !event.ctrlKey) select("");
               }}
-              onLoose={(end, x, y) => setMenu({ type: "extend", end, x, y })}
+              onLoose={(end, x, y, replaceId) =>
+                setMenu({ type: "extend", end, x, y, replaceId })
+              }
               onReconnect={(edge, connection) => {
                 if (reconnect(edge.id, connection)) clearInactiveRun();
               }}

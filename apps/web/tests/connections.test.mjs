@@ -64,3 +64,43 @@ test("rerouting validates the graph without the old edge and preserves input ord
   actions.undo();
   expect(getState().edges).toEqual(draft.edges);
 });
+
+test("keyboard choices reject cycles, occupied inputs and duplicates, allowing a replacement", async () => {
+  const { compatibleEndpoints } = await import(
+    "../features/workflow-builder/canvas/connections"
+  );
+  const draft = example();
+  const end = { side: "target", nodeId: "priority", port: "in" };
+  expect(compatibleEndpoints(draft, end)).toEqual([]);
+  const choices = compatibleEndpoints(draft, end, draft.edges[1].id);
+  expect(choices.some((c) => c.id === "check" && c.port === "no")).toBe(true);
+  expect(choices.some((c) => c.id === "priority")).toBe(false);
+  expect(compatibleEndpoints(draft, end, "missing")).toEqual([]);
+});
+test("disconnect selection removes only wires and undoes in a single edit", () => {
+  const draft = example();
+  for (const edge of draft.edges.slice(1)) edge.selected = true;
+  const { getState } = createBuilderStore(draft);
+  const { actions } = getState();
+  actions.disconnectSelected();
+  expect(getState().edges).toHaveLength(1);
+  expect(getState().nodes).toHaveLength(4);
+  actions.undo();
+  expect(getState().edges).toHaveLength(3);
+});
+test("obstacles get a clear lane and captions never expose values", async () => {
+  const { detour, routingBoxes, outputSummary } = await import(
+    "../features/workflow-builder/canvas/edge-routing"
+  );
+  const points = { sourceX: 0, sourceY: 40, targetX: 550, targetY: 40 };
+  expect(detour(points, [], "a", "b")).toBeUndefined();
+  const lane = detour(
+    points,
+    routingBoxes([tile("switch", "c", 140, 0)]),
+    "a",
+    "b",
+  );
+  expect(lane[2] < 0 || lane[2] > 104).toBe(true);
+  expect(outputSummary({ private: "data" })).toBe("1 field");
+  expect(outputSummary(false)).toBe("boolean");
+});

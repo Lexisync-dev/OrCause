@@ -47,7 +47,36 @@ function locate(host: HTMLDivElement | null, point: Point) {
   )
     return;
   const group = hit.closest(".react-flow__edge");
-  if (!group) return { edge: null };
+  if (!group) {
+    // The handle between nodes is small at overview zoom. Snap near the visible stroke.
+    const nearby = Array.from(
+      host.querySelectorAll<SVGPathElement>("[data-drop-edge]"),
+    ).filter((path) => {
+      const box = path.getBoundingClientRect();
+      if (
+        point.x < box.left - 18 ||
+        point.x > box.right + 18 ||
+        point.y < box.top - 18 ||
+        point.y > box.bottom + 18
+      )
+        return false;
+      const transform = path.getScreenCTM();
+      if (!transform) return false;
+      const length = path.getTotalLength(),
+        segments = Math.min(
+          100,
+          Math.ceil((length * Math.hypot(transform.a, transform.b)) / 10),
+        );
+      for (let i = 1; i < segments; i++) {
+        const p = path
+          .getPointAtLength((length * i) / segments)
+          .matrixTransform(transform);
+        if (Math.hypot(p.x - point.x, p.y - point.y) < 18) return true;
+      }
+      return false;
+    });
+    return { edge: nearby.length === 1 ? nearby[0] : null };
+  }
   // Prefer the visible stroke over overlapping, wider drop zones at low zoom.
   const stroke = hits.find((el) =>
     el.classList.contains("react-flow__edge-path"),

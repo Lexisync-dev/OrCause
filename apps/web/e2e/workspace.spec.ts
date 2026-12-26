@@ -222,7 +222,8 @@ test("extend a branch on empty canvas and undo the entire gesture", async ({
     steps: 12,
   });
   await page.mouse.up();
-  const item = page.getByRole("menuitem", { name: "Math", exact: true });
+  await page.getByPlaceholder("Search nodes and ports…").fill("Math");
+  const item = page.getByRole("option", { name: "Math", exact: true });
   await expect(item).toBeVisible();
   await item.click();
   await expect(page.locator(".react-flow__node")).toHaveCount(5);
@@ -351,4 +352,32 @@ test("find and reset a parameter, navigate nodes and remember widths", async ({
   await expect
     .poll(async () => Math.abs((await measure()) - width))
     .toBeLessThan(5);
+});
+
+test("keyboard connection picker creates a node, inspects and disconnects its edge", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const port = page.locator(
+    '.react-flow__node[data-id="priority"] .react-flow__handle-right',
+  );
+  await port.focus();
+  await page.keyboard.press("Enter");
+  await page.getByPlaceholder("Search nodes and ports…").fill("Math");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  const edge = page.locator(
+    '.react-flow__edge:has([data-drop-edge^="priority:"])',
+  );
+  await edge.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Inspect connection" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Connection data" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Disconnect selection" }).click();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
 });

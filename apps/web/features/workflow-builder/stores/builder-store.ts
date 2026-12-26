@@ -109,6 +109,7 @@ export type BuilderState = Draft & {
       kind: PlaygroundKind,
       port: string,
     ) => boolean;
+    disconnectSelected: () => void;
     deleteEdge: (edgeId: string) => void;
     duplicate: (id?: string) => boolean;
   };
@@ -337,6 +338,11 @@ export function createBuilderStore(
           edit({ ...selectOne(next.nodes, id), edges: clearEdges(next.edges) });
           onNodeAdded?.(kind);
           return true;
+        },
+        disconnectSelected: () => {
+          const { edges } = get();
+          if (edges.some((e) => e.selected))
+            edit({ edges: edges.filter((e) => !e.selected) });
         },
         deleteEdge: (edgeId) => {
           const { edges } = get();

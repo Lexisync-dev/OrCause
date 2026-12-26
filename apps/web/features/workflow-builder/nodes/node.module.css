@@ -538,3 +538,16 @@
   transform-origin: center;
   transform: scale(0.52);
 }
+
+.tile[data-dim="true"] {
+  opacity: 0.42;
+}
+.tile :global(.react-flow__handle)[data-compatible="true"],
+.tile :global(.react-flow__handle):focus-visible {
+  outline: 2px solid var(--success);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--success) 15%, transparent);
+}
+.tile :global(.react-flow__handle)[data-compatible="false"] {
+  opacity: 0.4;
+}

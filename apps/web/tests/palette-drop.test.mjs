@@ -50,6 +50,7 @@ function setup(kind = "set") {
     }),
   };
   const host = {
+    querySelectorAll: () => [],
     contains: () => true,
     ownerDocument: {
       elementsFromPoint: (x) =>
