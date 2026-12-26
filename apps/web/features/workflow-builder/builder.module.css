@@ -714,3 +714,25 @@
   /* biome-ignore lint/complexity/noImportantStyles: panel roots set inline display and must retain their saved sizes. */
   display: none !important;
 }
+
+.canvas :global(.react-flow__nodesselection-rect) {
+  outline: 1px solid var(--execution-active);
+  outline-offset: 8px;
+  border-color: transparent;
+  box-shadow: 0 0 0 8px
+    color-mix(in srgb, var(--execution-active) 6%, transparent);
+  cursor: move;
+}
+.canvas :global(.react-flow__nodesselection-rect:focus-visible) {
+  outline-width: 3px;
+}
+.canvas .guides small {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  padding: 1px 4px;
+  background: var(--foreground);
+  color: var(--background);
+  font: 10px / 14px var(--font-data);
+  white-space: nowrap;
+}

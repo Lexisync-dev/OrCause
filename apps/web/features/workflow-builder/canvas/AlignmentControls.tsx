@@ -23,27 +23,39 @@ export function AlignmentGuides() {
   if (!guides.length) return null;
   return (
     <div className={s.guides} aria-hidden="true">
-      {guides.map(({ axis, at, start, end }) => {
-        const length = (end - start) * zoom + 24;
+      {guides.map(({ axis, at, start, end, distance }) => {
+        const extra = distance ? 0 : 12;
+        const length = (end - start) * zoom + extra * 2;
         return (
           <span
-            key={axis}
+            key={`${axis}-${at}-${start}-${end}`}
             style={
               axis === "x"
                 ? {
                     left: x + at * zoom,
-                    top: y + start * zoom - 12,
+                    top: y + start * zoom - extra,
                     height: length,
                     borderLeft: "1px dashed",
                   }
                 : {
-                    left: x + start * zoom - 12,
+                    left: x + start * zoom - extra,
                     top: y + at * zoom,
                     width: length,
                     borderTop: "1px dashed",
                   }
             }
-          />
+          >
+            {distance !== undefined && distance * zoom > 26 && (
+              <small
+                style={{
+                  top: axis === "x" ? "50%" : 0,
+                  left: axis === "y" ? "50%" : 0,
+                }}
+              >
+                {Math.round(distance)}
+              </small>
+            )}
+          </span>
         );
       })}
     </div>

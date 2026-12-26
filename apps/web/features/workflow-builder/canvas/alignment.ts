@@ -5,7 +5,13 @@ import { nodeDesign } from "../nodes/node-design";
 
 type Axis = "x" | "y";
 type Point = Tile["position"];
-export type Guide = { axis: Axis; at: number; start: number; end: number };
+export type Guide = {
+  axis: Axis;
+  at: number;
+  start: number;
+  end: number;
+  distance?: number;
+};
 export type Arrangement = "horizontal" | "vertical" | "row" | "column";
 
 // React Flow measurements are absent until a tile mounts and after undo.
@@ -50,7 +56,7 @@ function bounds(nodes: Tile[], axis: Axis) {
 }
 
 function nearest(moving: Tile[], fixed: Tile[], axis: Axis, range: number) {
-  const cross = axis === "x" ? "y" : "x";
+  const cross: Axis = axis === "x" ? "y" : "x";
   const sources = moving.map((n) => bounds([n], axis));
   if (moving.length > 1) sources.push(bounds(moving, axis));
   let best: { delta: number; at: number; reference: Tile } | undefined;
@@ -81,6 +87,38 @@ function nearest(moving: Tile[], fixed: Tile[], axis: Axis, range: number) {
   };
 }
 
+// Snap a single tile midway between the nearest peers in its row or column.
+function equalSpace(node: Tile, fixed: Tile[], axis: Axis, range: number) {
+  const cross: Axis = axis === "x" ? "y" : "x";
+  const mid = node.position[cross] + size(node, cross) / 2;
+  const peers = fixed.filter(
+    (n) =>
+      n.position[cross] <= mid && n.position[cross] + size(n, cross) >= mid,
+  );
+  const start = node.position[axis],
+    length = size(node, axis);
+  const left = Math.max(
+    ...peers
+      .map((n) => n.position[axis] + size(n, axis))
+      .filter((v) => v <= start),
+  );
+  const right = Math.min(
+    ...peers.map((n) => n.position[axis]).filter((v) => v >= start + length),
+  );
+  if (!Number.isFinite(left) || !Number.isFinite(right)) return;
+  const distance = (right - left - length) / 2,
+    delta = left + distance - start;
+  if (distance < 12 || Math.abs(delta) > range) return;
+  const guides = [left, right - distance].map((from) => ({
+    axis: cross,
+    at: mid,
+    start: from,
+    end: from + distance,
+    distance,
+  }));
+  return { delta, guides };
+}
+
 // One translation for the entire drag, including when different members
 // provide the closest horizontal and vertical matches.
 export function snapNodes(moving: Tile[], fixed: Tile[], zoom: number) {
@@ -92,6 +130,12 @@ export function snapNodes(moving: Tile[], fixed: Tile[], zoom: number) {
       if (match) {
         offset[axis] = match.delta;
         guides.push(match.guide);
+      } else if (moving.length === 1) {
+        const spacing = equalSpace(moving[0], fixed, axis, 6 / zoom);
+        if (spacing) {
+          offset[axis] = spacing.delta;
+          guides.push(...spacing.guides);
+        }
       }
     }
   }
@@ -121,7 +165,7 @@ export function snapDrag(nodes: Tile[], ids: Set<string>, zoom: number) {
 
 export function arrangeSelection(nodes: Tile[], mode: Arrangement) {
   const axis = mode === "horizontal" || mode === "row" ? "x" : "y";
-  const cross = axis === "x" ? "y" : "x";
+  const cross: Axis = axis === "x" ? "y" : "x";
   const align = mode === "row" || mode === "column";
   const selected = nodes.filter((n) => n.selected);
   if (selected.length < (align ? 2 : 3)) return nodes;

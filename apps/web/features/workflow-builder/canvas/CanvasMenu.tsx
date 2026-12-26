@@ -35,8 +35,10 @@ import style from "./canvas-menu.module.css";
 import type { OpenEnd } from "./connections";
 import { insertChoices } from "./edge-insertion";
 import { centeredPosition } from "./palette-drop";
+import { ReplaceNode } from "./ReplaceNode";
 
 export type MenuSubject =
+  | { type: "replace"; id: string }
   | { type: "extend"; end: OpenEnd; replaceId?: string }
   | { type: "canvas" | "nodes" }
   | { type: "edge"; id: string; kind?: PlaygroundKind };
@@ -65,6 +67,17 @@ export function CanvasMenu({
   const selection = selectedGroup(state).nodes;
   const position = flow.screenToFlowPosition({ x: target.x, y: target.y });
   const at = centeredPosition(position);
+  if (target.type === "replace")
+    return (
+      <ReplaceNode
+        id={target.id}
+        close={close}
+        complete={() => {
+          afterEdit(false);
+          inspect();
+        }}
+      />
+    );
   if (target.type === "extend")
     return (
       <ConnectionPicker

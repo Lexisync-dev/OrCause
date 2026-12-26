@@ -709,7 +709,9 @@ export function Editor({
               onAction={(id, action) => {
                 const node = nodes.find((n) => n.id === id);
                 if (!node) return;
-                if (action === "bypass")
+                if (action === "replace")
+                  setMenu({ type: "replace", x: 0, y: 0, id });
+                else if (action === "bypass")
                   void perform("test", undefined, false, undefined, id);
                 else if (action === "edit") expandNode(id);
                 else if (action === "duplicate") {

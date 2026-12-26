@@ -95,7 +95,9 @@
   line-height: 1.55;
   user-select: text;
 }
+.group .resize,
 .note .resize {
+  pointer-events: auto;
   position: absolute;
   right: 0;
   bottom: 0;

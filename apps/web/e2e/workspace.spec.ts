@@ -381,3 +381,73 @@ test("keyboard connection picker creates a node, inspects and disconnects its ed
   await page.keyboard.press("Control+z");
   await expect(page.locator(".react-flow__edge")).toHaveCount(4);
 });
+
+test("quick add, replacement and undo preserve a connected branch", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const priority = page.locator('.react-flow__node[data-id="priority"]');
+  await priority.hover();
+  await priority
+    .getByRole("button", { name: /Add after Priority order/ })
+    .click();
+  await page.getByPlaceholder("Search nodes and ports…").fill("Output");
+  await page.getByRole("option", { name: "Output", exact: true }).click();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await priority.hover();
+  await priority
+    .getByRole("button", { name: "Replace Priority order" })
+    .click();
+  const replace = page.getByRole("dialog", { name: "Replace Priority order" });
+  await replace.getByPlaceholder("Find a replacement…").fill("Math");
+  await replace.getByRole("option", { name: "Math", exact: true }).click();
+  await expect(
+    replace.getByText("All connections will be kept."),
+  ).toBeVisible();
+  await replace
+    .getByRole("button", { name: "Replace node", exact: true })
+    .click();
+  await expect(priority.locator("svg[data-kind=math]")).toBeVisible();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await page.keyboard.press("Control+z");
+  await expect(priority.locator("svg[data-kind=set]")).toBeVisible();
+});
+test("nested groups resize, save and reload with a persistent compact canvas", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const node = (id: string) =>
+    page.locator(`.react-flow__node[data-id="${id}"]`);
+  await node("priority").click();
+  await node("standard").click({ modifiers: ["Control"] });
+  const group = page.getByRole("button", {
+    name: "Group selected nodes",
+    exact: true,
+  });
+  await group.click();
+  await page.keyboard.press("Control+a");
+  await group.click();
+  const groups = page.locator('[aria-label="Node group"]');
+  await expect(groups).toHaveCount(2);
+  const width = () => groups.first().evaluate((el) => el.clientWidth);
+  const initial = await width();
+  await groups
+    .first()
+    .getByRole("button", { name: "Resize group" })
+    .press("ArrowRight");
+  await expect.poll(width).toBe(initial + 16);
+  await page.getByRole("button", { name: "Navigate canvas" }).click();
+  await page.getByLabel("Compact canvas", { exact: true }).check();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Save workflow", exact: true })
+    .click();
+  await expect(page).toHaveURL(/workflow=/);
+  await page.reload();
+  await expect(groups).toHaveCount(2);
+  await expect.poll(width).toBe(initial + 16);
+  await page.getByRole("button", { name: "Navigate canvas" }).click();
+  await expect(
+    page.getByLabel("Compact canvas", { exact: true }),
+  ).toBeChecked();
+});

@@ -104,3 +104,23 @@ test("obstacles get a clear lane and captions never expose values", async () => 
   expect(outputSummary({ private: "data" })).toBe("1 field");
   expect(outputSummary(false)).toBe("boolean");
 });
+
+test("replacement preserves node identity, custom names and matching connections in one edit", () => {
+  const draft = example();
+  const { getState } = createBuilderStore(draft);
+  const { actions } = getState();
+  expect(actions.replaceNode("priority", "manual", 0)).toBe(false);
+  expect(actions.replaceNode("priority", "math", 0)).toBe(true);
+  const n = getState().nodes[2];
+  expect(n.data.kind).toBe("math");
+  expect(n.data.label).toBe("Priority order");
+  expect(n.position).toEqual(draft.nodes[2].position);
+  expect(getState().edges).toEqual(draft.edges);
+  actions.undo();
+  expect(getState().nodes[2].data).toEqual(draft.nodes[2].data);
+  expect(actions.replaceNode("check", "set", 0)).toBe(false);
+  expect(actions.replaceNode("check", "set", 2)).toBe(true);
+  expect(getState().edges).toHaveLength(1);
+  actions.undo();
+  expect(getState().edges).toEqual(draft.edges);
+});

@@ -18,7 +18,7 @@ import {
   useBuilderStore,
 } from "../stores/useBuilderStore";
 import {
-  annotationRect,
+  annotationRects,
   canGroup,
   canvasBounds,
   noteSize,
@@ -66,7 +66,7 @@ export function GroupAction({
       title={
         available
           ? "Group selected nodes"
-          : "Select at least two ungrouped nodes"
+          : "Select at least two nodes. Include whole groups or a subset of one group."
       }
       onClick={actions.groupSelection}
     >
@@ -131,10 +131,10 @@ export function AddNote({
 const colors = ["amber", "mint", "sky", "rose", "violet"] as const;
 function Annotation({
   item,
-  nodes,
+  rect,
 }: {
   item: CanvasAnnotation;
-  nodes: Tile[];
+  rect?: { x: number; y: number; width: number; height: number };
 }) {
   const { zoom } = useViewport();
   const actions = useBuilderStore((s) => s.actions);
@@ -144,7 +144,7 @@ function Annotation({
     id: number;
     origin: CanvasAnnotation;
   } | null>(null);
-  const rect = annotationRect(item, nodes);
+
   if (!rect) return null;
   const group = item.type === "group";
   const update = actions.updateAnnotation;
@@ -171,7 +171,22 @@ function Annotation({
         const x = (e.clientX - last.x) / zoom,
           y = (e.clientY - last.y) / zoom;
         const origin = last.origin;
-        if (origin.type === "group") {
+        if (origin.type === "group" && resize) {
+          update(
+            {
+              ...origin,
+              extraWidth: Math.min(
+                2000,
+                Math.max(0, (origin.extraWidth ?? 0) + x),
+              ),
+              extraHeight: Math.min(
+                2000,
+                Math.max(0, (origin.extraHeight ?? 0) + y),
+              ),
+            },
+            `drag:frame:${item.id}`,
+          );
+        } else if (origin.type === "group") {
           last.x = e.clientX;
           last.y = e.clientY;
           actions.moveGroup(origin.id, { x, y });
@@ -259,6 +274,48 @@ function Annotation({
           {group ? <Ungroup size={15} /> : <Trash2 size={15} />}
         </button>
       </div>
+      {group && (
+        <button
+          type="button"
+          className={s.resize}
+          aria-label="Resize group"
+          title="Drag or use arrow keys to resize. Double-click to fit nodes."
+          {...gesture(true)}
+          onDoubleClick={() =>
+            update({ ...item, extraWidth: 0, extraHeight: 0 })
+          }
+          onKeyDown={(event) => {
+            if (!event.key.startsWith("Arrow")) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const x =
+              event.key === "ArrowLeft"
+                ? -16
+                : event.key === "ArrowRight"
+                  ? 16
+                  : 0;
+            const y =
+              event.key === "ArrowUp"
+                ? -16
+                : event.key === "ArrowDown"
+                  ? 16
+                  : 0;
+            update({
+              ...item,
+              extraWidth: Math.min(
+                2000,
+                Math.max(0, (item.extraWidth ?? 0) + x),
+              ),
+              extraHeight: Math.min(
+                2000,
+                Math.max(0, (item.extraHeight ?? 0) + y),
+              ),
+            });
+          }}
+        >
+          <MoveDiagonal2 size={14} />
+        </button>
+      )}
       {!group && (
         <>
           <textarea
@@ -288,12 +345,13 @@ function Annotation({
 export function AnnotationsLayer({ hidden }: { hidden?: Set<string> } = {}) {
   const annotations = useBuilderStore((s) => s.annotations);
   const nodes = useBuilderStore((s) => s.nodes);
+  const rects = annotationRects(annotations, nodes);
   return (
     <ViewportPortal>
       {annotations.map((item) =>
         item.type === "group" &&
         item.nodeIds.every((id) => hidden?.has(id)) ? null : (
-          <Annotation key={item.id} item={item} nodes={nodes} />
+          <Annotation key={item.id} item={item} rect={rects.get(item.id)} />
         ),
       )}
     </ViewportPortal>

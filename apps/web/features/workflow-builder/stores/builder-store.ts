@@ -7,6 +7,7 @@ import {
 import { ports } from "@workflow/node-definitions";
 import type { Connection, OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import { createStore } from "zustand/vanilla";
+import { usePreferences } from "../../../lib/stores/preferences";
 import {
   type Arrangement,
   arrangeSelection,
@@ -22,6 +23,7 @@ import {
   reconnect,
 } from "../canvas/connections";
 import { splitEdge } from "../canvas/edge-insertion";
+import { planReplacement } from "../canvas/replace-node";
 import type { Diagnostic } from "../execution-panel/RunDiagnostics";
 import type { PreviewState } from "../expressions/expression-preview";
 import {
@@ -108,6 +110,11 @@ export type BuilderState = Draft & {
       edgeId: string,
       kind: PlaygroundKind,
       port: string,
+    ) => boolean;
+    replaceNode: (
+      id: string,
+      kind: PlaygroundKind,
+      allowedRemovals: number,
     ) => boolean;
     disconnectSelected: () => void;
     deleteEdge: (edgeId: string) => void;
@@ -339,6 +346,14 @@ export function createBuilderStore(
           onNodeAdded?.(kind);
           return true;
         },
+        replaceNode: (id, kind, allowedRemovals) => {
+          const plan = planReplacement(get(), id, kind);
+          if (!plan || plan.removed !== allowedRemovals) return false;
+          edit({ ...selectOne(plan.nodes, id), edges: clearEdges(plan.edges) });
+          get().actions.clearPreview();
+          onNodeAdded?.(kind);
+          return true;
+        },
         disconnectSelected: () => {
           const { edges } = get();
           if (edges.some((e) => e.selected))
@@ -487,7 +502,10 @@ export function createBuilderStore(
         setGuides: (guides) => set({ guides }),
         autoLayout: () => {
           const state = get();
-          const nodes = layoutWorkflow(state);
+          const nodes = layoutWorkflow(
+            state,
+            usePreferences.getState().compactCanvas,
+          );
           if (!nodes) return false;
           if (nodes !== state.nodes)
             edit({ nodes, guides: [] }, undefined, true);

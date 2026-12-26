@@ -71,6 +71,7 @@ import { compatibleEndpoints, type OpenEnd } from "./connections";
 import { EdgeTools } from "./EdgeTools";
 import { ExecutionEdge } from "./ExecutionEdge";
 import { outputSummary, routingBoxes } from "./edge-routing";
+import { useCanvasZoom } from "./useCanvasZoom";
 
 function InputCount() {
   const inputs = useNodeConnections({ handleType: "target" });
@@ -151,6 +152,7 @@ const StatusContext = createContext<ReadonlyMap<string, NodeStatus>>(new Map());
 
 function TileView({ id, data, selected }: NodeProps<Tile>) {
   const { origin, pick, targets } = useContext(PortContext);
+  const connected = useNodeConnections({ handleType: "source" });
   const allowed = targets?.filter((o) => o.id === id);
   function portProps(side: OpenEnd["side"], port: string) {
     return {
@@ -273,6 +275,32 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
         </span>
       )}
       <NodeCaption data={data} />
+      {!overview &&
+        !origin &&
+        outputs.map(({ id: port, label: portLabel }, index) =>
+          connected.some((conn) => conn.sourceHandle === port) ? null : (
+            <button
+              key={`add-${port}`}
+              type="button"
+              className={`${n.quickAdd} nodrag nopan`}
+              style={{ top: `${portPosition(index, outputs.length) * 100}%` }}
+              aria-label={`Add after ${label} · ${portLabel}`}
+              title={`Connect ${portLabel}`}
+              onKeyDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                pick?.(
+                  { nodeId: id, side: "source", port },
+                  rect.right + (130 * rect.width) / 24,
+                  rect.y + rect.height / 2,
+                );
+              }}
+            >
+              <Plus size={14} />
+            </button>
+          ),
+        )}
       {outputs.map(({ id: port, label: portLabel, color }, index) => (
         <Handle
           key={port}
@@ -471,6 +499,7 @@ export function Canvas({
   }, [active, follow, camera]);
   const fitOnResize = useEffectEvent(fitCanvas);
   const container = useRef<HTMLDivElement>(null);
+  useCanvasZoom(container, minZoom, maxZoom);
   useEffect(() => {
     const el = container.current;
     if (!el) return;
@@ -489,6 +518,7 @@ export function Canvas({
     <div
       className={s.canvas}
       ref={container}
+      data-compact={nav.compact}
       data-restored={restored}
       onFocusCapture={(event) => placeTools(event.target, event.currentTarget)}
       onPointerOver={(event) => placeTools(event.target, event.currentTarget)}
@@ -523,6 +553,12 @@ export function Canvas({
                   onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
                   {...props}
                   connectionLineComponent={ConnectionPreview}
+                  autoPanOnNodeDrag
+                  autoPanOnConnect
+                  autoPanOnSelection
+                  autoPanSpeed={14}
+                  panActivationKeyCode="Space"
+                  panOnDrag
                   connectionRadius={28}
                   onConnectStart={(_, params) => {
                     if (!params.nodeId || !params.handleType) return;

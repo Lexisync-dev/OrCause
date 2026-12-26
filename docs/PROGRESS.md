@@ -1,6 +1,12 @@
 # Implementation progress
 
-Last reviewed 2026-12-27 for Phase 42 based on `801fc15`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-27 for Phase 45 based on `df4e270`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Builder interactions · Phases 43–45 · 2026-12-27
+
+- 43 (`1b5963a`) remembers node panel widths. Within the expanded editor, use Find parameter to jump across tabs and open collapsed sections. Use the book icon for port and operation documentation and Alt+Left or Alt+Right to switch nodes in draft order. Changed schema fields show a dot against the last acknowledged configuration and offer a default reset where defined.
+- 44 (`df4e270`) adds keyboard and pointer connection search, compatible target highlighting, magnetic drops, simple forward detours and source output inspection. Select a wire for endpoint actions or Ctrl/Cmd-select several to disconnect them together.
+- 45 adds quick-add on open outputs, replacement with a removal count, cursor zoom, Space panning, edge auto-pan, equal spacing guides, persistent compact canvas preferences and resizable nested frames.
 
 ## Workflow authoring · Phases 38–42 · 2026-12-26 to 2026-12-27
 
@@ -184,7 +190,7 @@ The [inspector](../apps/web/features/workflow-builder/expressions/ExpressionFiel
 
 ## Sticky notes and groups · 2026-12-20
 
-Use the toolbar to add a note in free space or right-click the canvas to place one. Drag the grip, resize from the corner, edit inline or cycle through five colors. Select two or more ungrouped nodes and choose Group. The frame follows its members through edits and auto-layout. Drag the frame grip to move members together. Ungroup preserves the nodes and edges. Annotations support undo, redo, fit, local drafts and server versions.
+Use the toolbar to add a note in free space or right-click the canvas to place one. Drag the grip, resize from the corner, edit inline or cycle through five colors. Select two or more nodes and choose Group. To nest frames, select the entire child group and at least one other node. Drag the lower corner or focus it and use arrow keys to resize. Double-click to fit. The frame follows its members through edits and auto-layout. Drag the frame grip to move members together. Ungroup preserves the nodes and edges. Annotations support undo, redo, fit, local drafts and server versions.
 
 ## Workflow auto-layout · 2026-12-20
 

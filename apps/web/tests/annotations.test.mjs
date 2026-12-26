@@ -137,3 +137,59 @@ test("toolbar notes avoid nodes and previous notes in the same column", () => {
     ]).y,
   ).toBe(112);
 });
+
+test("groups can nest, resize, and round trip without duplicate or partially overlapping groups", async () => {
+  const { CanvasAnnotationsSchema, pruneGroups } = await import(
+    "@workflow/contracts"
+  );
+  const { annotationRects, canGroup } = await import(
+    "../features/workflow-builder/canvas/annotations"
+  );
+  const draft = example();
+  const ids = draft.nodes.map((n) => n.id);
+  const inner = {
+    type: "group",
+    id: "child",
+    title: "Details",
+    color: "sky",
+    nodeIds: ids.slice(0, 2),
+    extraWidth: 380,
+    extraHeight: 100,
+  };
+  const outer = {
+    ...inner,
+    id: "parent",
+    nodeIds: ids.slice(0, 3),
+    extraWidth: 0,
+    extraHeight: 0,
+  };
+  const annotations = [outer, inner];
+  const rects = annotationRects(annotations, draft.nodes);
+  const a = rects.get("parent"),
+    b = rects.get("child");
+  expect(a.y).toBeLessThan(b.y - 40);
+  expect(a.x + a.width).toBeGreaterThan(b.x + b.width);
+  expect(a.y + a.height).toBeGreaterThan(b.y + b.height);
+  expect(
+    canGroup(
+      draft.nodes.map((n) => ({ ...n, selected: true })),
+      annotations,
+    ),
+  ).toBe(true);
+  expect(
+    restore(JSON.stringify({ ...draft, annotations })).annotations,
+  ).toEqual(annotations);
+  expect(fromDraft(toDraft({ ...draft, annotations })).annotations).toEqual(
+    annotations,
+  );
+  const valid = (members) =>
+    CanvasAnnotationsSchema.safeParse([inner, { ...outer, nodeIds: members }])
+      .success;
+  expect(valid(ids.slice(1, 3))).toBe(false);
+  expect(valid([...inner.nodeIds].reverse())).toBe(false);
+  expect(valid([ids[2], ids[2]])).toBe(false);
+  expect(pruneGroups(annotations, draft.nodes.slice(0, 2))).toEqual([inner]);
+  expect(
+    CanvasAnnotationsSchema.safeParse([{ ...inner, extraWidth: 2001 }]).success,
+  ).toBe(false);
+});

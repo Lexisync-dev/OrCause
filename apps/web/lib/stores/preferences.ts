@@ -6,6 +6,7 @@ export const defaults = {
   automatic: false,
   notices: "failures",
   days: 0,
+  compactCanvas: false,
 };
 export type Preferences = typeof defaults;
 const key = "workflow:preferences:v1";
@@ -20,6 +21,7 @@ export function parsePreferences(text: string): Preferences {
       shortcut: ["k", "j", "/"].includes(p.shortcut) ? p.shortcut : "k",
       delay: [1600, 3000, 5000].includes(p.delay) ? p.delay : 1600,
       automatic: p.automatic === true,
+      compactCanvas: p.compactCanvas === true,
       notices: ["off", "failures", "all"].includes(p.notices)
         ? p.notices
         : defaults.notices,
