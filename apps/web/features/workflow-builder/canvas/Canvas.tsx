@@ -60,11 +60,11 @@ import {
 import { Glyph } from "../nodes/NodeGlyph";
 import { NodeStatusBadge } from "../nodes/NodeStatusBadge";
 import n from "../nodes/node.module.css";
-import type { NodeStatus } from "../nodes/node-status";
+import { nodeDesign } from "../nodes/node-design";
+import type { NodeStatus, nodeFacts } from "../nodes/node-status";
 import { type CanvasValidation, handleIssue } from "../validation/validation";
 import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
-import { portHeight } from "./alignment";
 import { useNavigation } from "./CanvasNavigator";
 import { ConnectionPreview } from "./ConnectionPreview";
 import { ExecutionEdge } from "./ExecutionEdge";
@@ -128,11 +128,27 @@ function placeTools(element: EventTarget, canvas: HTMLDivElement) {
 }
 
 const IssueContext = createContext<ReadonlyMap<string, string[]>>(new Map());
+const DetailsContext = createContext<{
+  facts: ReturnType<typeof nodeFacts>;
+  bypass: ReadonlySet<string>;
+  skipped?: string;
+}>({ facts: new Map(), bypass: new Set() });
 const StatusContext = createContext<ReadonlyMap<string, NodeStatus>>(new Map());
 
 function TileView({ id, data, selected }: NodeProps<Tile>) {
   const issues = useContext(IssueContext).get(id);
   const status = useContext(StatusContext).get(id);
+  const { facts, bypass, skipped } = useContext(DetailsContext);
+  const fact = facts.get(id);
+  const count =
+    fact?.counts.size === 1 ? [...fact.counts.values()][0] : undefined;
+  const detail = [
+    skipped === id ? "Bypassed in test" : undefined,
+    count !== undefined ? `${count} item${count === 1 ? "" : "s"}` : undefined,
+    fact?.durationMs !== undefined ? `${fact.durationMs} ms` : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const debug = useContext(DebugContext);
   const { kind, label } = data;
   const definition = definitions[kind];
@@ -164,8 +180,8 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       data-overview={overview}
       style={
         {
-          "--ink": definition.color,
-          height: portHeight(Math.max(inputs.length, outputs.length)),
+          "--ink": "var(--foreground)",
+          ...nodeDesign(kind, Math.max(inputs.length, outputs.length)),
         } as CSSProperties
       }
     >
@@ -186,6 +202,7 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
         id={id}
         label={label.trim() || definition.name}
         manual={isTrigger(kind)}
+        canBypass={bypass.has(id)}
       />
       {inputs.map(({ id: port, label: portLabel }, i) => (
         <Handle
@@ -210,6 +227,7 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       )}
       {status && <NodeStatusBadge status={status} />}
       <Glyph kind={kind} />
+      {detail && !overview && <span className={n.detail}>{detail}</span>}
       {debug?.pins?.has(id) && (
         <span className="absolute -bottom-3 left-3 rounded border bg-background px-1 text-xs">
           Pinned
@@ -333,6 +351,7 @@ function Zoom({ hasSelection }: { hasSelection: boolean }) {
 export function Canvas({
   validation,
   states,
+  details,
   routes,
   restored,
   onAction,
@@ -343,6 +362,7 @@ export function Canvas({
   ...props
 }: ReactFlowProps<Tile> & {
   validation: CanvasValidation;
+  details: React.ContextType<typeof DetailsContext>;
   states: ReadonlyMap<string, NodeStatus>;
   executionLabel?: string;
   restored: boolean;
@@ -401,103 +421,107 @@ export function Canvas({
     >
       <ActionContext.Provider value={onAction}>
         <IssueContext.Provider value={validation.byNode}>
-          <StatusContext.Provider value={states}>
-            <ReactFlow<Tile>
-              onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
-              {...props}
-              connectionLineComponent={ConnectionPreview}
-              isValidConnection={({
-                source,
-                target,
-                sourceHandle,
-                targetHandle,
-              }) => {
-                const message = connectionIssue(validation.graph, {
+          <DetailsContext.Provider value={details}>
+            <StatusContext.Provider value={states}>
+              <ReactFlow<Tile>
+                onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
+                {...props}
+                connectionLineComponent={ConnectionPreview}
+                isValidConnection={({
                   source,
                   target,
-                  sourcePort: sourceHandle ?? "out",
-                  ...(targetHandle && targetHandle !== "in"
-                    ? { targetPort: targetHandle }
-                    : {}),
-                });
-                clickProblem.current = message;
-                return !message;
-              }}
-              onClickConnectStart={() => {
-                clickProblem.current = undefined;
-              }}
-              onClickConnectEnd={() => {
-                if (clickProblem.current) toast.error(clickProblem.current);
-              }}
-              onConnectEnd={(_, connection) => {
-                const { fromHandle, toHandle } = connection;
-                if (!fromHandle || !toHandle || connection.isValid) return;
-                const message = handleIssue(
-                  validation.graph,
-                  fromHandle,
-                  toHandle,
-                );
-                if (message) toast.error(message);
-              }}
-              selectionMode={SelectionMode.Partial}
-              nodes={nav.visible}
-              edges={edges.map((edge) => {
-                const branch = edge.sourceHandle;
-                const status = routes.get(edge.id);
-                const muted = status === "skipped" || status === "cancelled";
-                const routeColor =
-                  status === "failed"
+                  sourceHandle,
+                  targetHandle,
+                }) => {
+                  const message = connectionIssue(validation.graph, {
+                    source,
+                    target,
+                    sourcePort: sourceHandle ?? "out",
+                    ...(targetHandle && targetHandle !== "in"
+                      ? { targetPort: targetHandle }
+                      : {}),
+                  });
+                  clickProblem.current = message;
+                  return !message;
+                }}
+                onClickConnectStart={() => {
+                  clickProblem.current = undefined;
+                }}
+                onClickConnectEnd={() => {
+                  if (clickProblem.current) toast.error(clickProblem.current);
+                }}
+                onConnectEnd={(_, connection) => {
+                  const { fromHandle, toHandle } = connection;
+                  if (!fromHandle || !toHandle || connection.isValid) return;
+                  const message = handleIssue(
+                    validation.graph,
+                    fromHandle,
+                    toHandle,
+                  );
+                  if (message) toast.error(message);
+                }}
+                selectionMode={SelectionMode.Partial}
+                nodes={nav.visible}
+                edges={edges.map((edge) => {
+                  const branch = edge.sourceHandle;
+                  const status = routes.get(edge.id);
+                  const muted = status === "skipped" || status === "cancelled";
+                  const routeColor =
+                    status === "failed"
+                      ? "var(--destructive)"
+                      : status === "succeeded"
+                        ? "var(--success)"
+                        : status === "running" || status === "pending"
+                          ? "var(--execution-active)"
+                          : undefined;
+                  const color = validation.invalidEdges.has(edge.id)
                     ? "var(--destructive)"
-                    : status === "succeeded"
-                      ? "var(--success)"
-                      : status === "running" || status === "pending"
-                        ? "var(--execution-active)"
-                        : undefined;
-                const color = validation.invalidEdges.has(edge.id)
-                  ? "var(--destructive)"
-                  : edge.selected
-                    ? "var(--primary)"
-                    : (routeColor ??
-                      (muted
-                        ? "var(--edge)"
-                        : (portColors.get(edge.source)?.get(branch ?? "out") ??
-                          "var(--edge)")));
-                return {
-                  ...edge,
-                  type: "execution",
-                  hidden:
-                    nav.hidden.has(edge.source) || nav.hidden.has(edge.target),
-                  data: { status, onInsert, square: nav.square },
-                  style: {
-                    stroke: color,
-                    strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,
-                    strokeDasharray: muted ? "5 6" : undefined,
-                    opacity: muted && !edge.selected ? 0.45 : 1,
-                  },
-                  markerEnd: { type: MarkerType.ArrowClosed, color },
-                };
-              })}
-              edgeTypes={edgeTypes}
-              nodeTypes={nodeTypes}
-              minZoom={minZoom}
-              maxZoom={maxZoom}
-              fitView
-              fitViewOptions={fitOptions}
-              deleteKeyCode={null}
-            >
-              <AnnotationsLayer hidden={nav.hidden} />
-              {nav.mini && (
-                <MiniMap
-                  position="bottom-right"
-                  pannable
-                  zoomable
-                  ariaLabel="Canvas minimap"
-                  style={{ width: 162, height: 96, bottom: 48 }}
-                />
-              )}
-              <Background gap={20} size={1.35} color="var(--border)" />
-            </ReactFlow>
-          </StatusContext.Provider>
+                    : edge.selected
+                      ? "var(--primary)"
+                      : (routeColor ??
+                        (muted
+                          ? "var(--edge)"
+                          : (portColors
+                              .get(edge.source)
+                              ?.get(branch ?? "out") ?? "var(--edge)")));
+                  return {
+                    ...edge,
+                    type: "execution",
+                    hidden:
+                      nav.hidden.has(edge.source) ||
+                      nav.hidden.has(edge.target),
+                    data: { status, onInsert, square: nav.square },
+                    style: {
+                      stroke: color,
+                      strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,
+                      strokeDasharray: muted ? "5 6" : undefined,
+                      opacity: muted && !edge.selected ? 0.45 : 1,
+                    },
+                    markerEnd: { type: MarkerType.ArrowClosed, color },
+                  };
+                })}
+                edgeTypes={edgeTypes}
+                nodeTypes={nodeTypes}
+                minZoom={minZoom}
+                maxZoom={maxZoom}
+                fitView
+                fitViewOptions={fitOptions}
+                deleteKeyCode={null}
+              >
+                <AnnotationsLayer hidden={nav.hidden} />
+                {nav.mini && (
+                  <MiniMap
+                    position="bottom-right"
+                    pannable
+                    zoomable
+                    ariaLabel="Canvas minimap"
+                    style={{ width: 162, height: 96, bottom: 48 }}
+                  />
+                )}
+                <Background gap={20} size={1.35} color="var(--border)" />
+              </ReactFlow>
+            </StatusContext.Provider>
+          </DetailsContext.Provider>
         </IssueContext.Provider>
       </ActionContext.Provider>
       <AlignmentGuides />

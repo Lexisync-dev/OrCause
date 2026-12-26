@@ -13,7 +13,7 @@ import {
   validateNode,
 } from "@workflow/node-definitions";
 import type { Edge, Node } from "@xyflow/react";
-import { overlapsTile, tileHeight } from "../canvas/alignment";
+import { overlapsTile, tileHeight, tileWidth } from "../canvas/alignment";
 
 export type Tile = Node<
   { kind: PlaygroundKind; label: string; config: Record<string, string> },
@@ -235,6 +235,7 @@ export function duplicateGroup(
           node.position.x + dx,
           node.position.y + offset,
           tileHeight(node),
+          tileWidth(node),
         ),
       ),
     )

@@ -73,8 +73,9 @@ import {
   toDraft,
 } from "./model/graph";
 import { catalog } from "./nodes/node-catalog";
-import { edgeStatuses, nodeStatuses } from "./nodes/node-status";
+import { edgeStatuses, nodeFacts, nodeStatuses } from "./nodes/node-status";
 import { Palette } from "./nodes/Palette";
+import { bypassCandidate, withoutTransform } from "./nodes/test-bypass";
 import { BuilderStoreContext, useBuilderStore } from "./stores/useBuilderStore";
 import { EditorControls } from "./toolbar/EditorControls";
 import { PublishReview } from "./toolbar/PublishReview";
@@ -155,6 +156,10 @@ export function Editor({
     matchesCanvas && !run.error && pending !== "run" && pending !== "test"
       ? run.result
       : undefined;
+  const [bypassed, setBypassed] = useState<{
+    id: string;
+    result: typeof canvasResult;
+  }>();
   const states = nodeStatuses(nodes, edges, canvasResult);
   const [historyRevision, refreshHistory] = useState(0);
   const palette = usePanel(),
@@ -251,6 +256,7 @@ export function Editor({
         x: anchor ? anchor.position.x + 254 : 0,
         y: anchor?.position.y ?? 0,
       },
+      kind,
     );
     addNode(tile(kind, id, x, y));
     openInspector();
@@ -315,6 +321,13 @@ export function Editor({
     !run.active;
   const requiresRun =
     !!webhook || nodes.some((node) => node.data.kind === "httpRequest");
+  const bypasses = useMemo(() => {
+    const eligible = new Set<string>();
+    if (validation.valid && !requiresRun)
+      for (const { id } of nodes)
+        if (bypassCandidate(validation.graph, id)) eligible.add(id);
+    return eligible;
+  }, [validation, nodes, requiresRun]);
   const leaving = useRef(false);
   const automaticSave = useEffectEvent(
     async (draft: Parameters<typeof toDraft>[0]) => {
@@ -419,6 +432,7 @@ export function Editor({
     breakpoints?: string[],
     copy = false,
     policy?: { field?: string; equals?: string; onFailure?: boolean },
+    bypassId?: string,
   ) {
     if (busy || writingRef.current || (action === "test" && requiresRun))
       return;
@@ -486,11 +500,21 @@ export function Editor({
         return;
       }
       if (action === "test") {
+        const graph = bypassId
+          ? withoutTransform(validation.graph, bypassId)
+          : serialize({ name, nodes, edges });
+        if (!graph) {
+          toast.error(
+            "This node is required by another step. Test the full workflow instead.",
+          );
+          return;
+        }
         showExecution();
         run.track(null);
-        const graph = serialize({ name, nodes, edges });
         const result = await preview.mutateAsync([graph]);
         run.setResult(result);
+        setBypassed(bypassId ? { id: bypassId, result } : undefined);
+        if (bypassId) return;
         setPreview({ source: "test", test: testSnapshot(graph, result) });
         return;
       }
@@ -660,6 +684,15 @@ export function Editor({
             <Canvas
               validation={validation}
               states={states}
+              details={{
+                facts: nodeFacts(canvasResult),
+                bypass:
+                  busy || writing || run.active ? new Set<string>() : bypasses,
+                skipped:
+                  canvasResult && bypassed?.result === canvasResult
+                    ? bypassed.id
+                    : undefined,
+              }}
               routes={edgeStatuses(edges, states, canvasResult)}
               restored={
                 !!saved?.runId && run.runId === saved.runId && !run.active
@@ -667,7 +700,9 @@ export function Editor({
               onAction={(id, action) => {
                 const node = nodes.find((n) => n.id === id);
                 if (!node) return;
-                if (action === "edit") expandNode(id);
+                if (action === "bypass")
+                  void perform("test", undefined, false, undefined, id);
+                else if (action === "edit") expandNode(id);
                 else if (action === "duplicate") {
                   if (!duplicate(id))
                     return toast.error("This builder supports up to 40 nodes.");

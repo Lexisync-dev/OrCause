@@ -1,7 +1,7 @@
 import { DirectedGraph, GraphError } from "@workflow/graph";
 import { portPosition, ports } from "@workflow/node-definitions";
 import type { NodeGroup, Tile } from "../model/graph";
-import { tileHeight, tileSize } from "./alignment";
+import { tileHeight, tileSize, tileWidth } from "./alignment";
 
 type Slot = {
   rank: number;
@@ -112,8 +112,7 @@ export function layoutWorkflow({ nodes, edges }: NodeGroup): Tile[] | null {
     if (error instanceof GraphError) return null;
     throw error;
   }
-  const dx =
-    Math.max(tileSize.x, ...nodes.map((n) => n.measured?.width ?? 0)) + 76;
+  const dx = Math.max(tileSize.x, ...nodes.map(tileWidth)) + 76;
   const dy = Math.max(tileSize.y, ...nodes.map(tileHeight)) + 56;
   const positions = new Map<string, Tile["position"]>();
   let top = 0;
