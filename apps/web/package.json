@@ -17,6 +17,7 @@
     "@workflow/data-viewer": "workspace:*",
     "@workflow/node-forms": "workspace:*",
     "@workflow/expression-editor": "workspace:*",
+    "@workflow/data-mapping": "workspace:*",
     "@workflow/expressions": "workspace:*",
     "@workflow/graph": "workspace:*",
     "@workflow/items": "workspace:*",

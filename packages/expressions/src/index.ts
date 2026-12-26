@@ -43,6 +43,21 @@ function resolve(
       return result;
   }
 }
+// Only genuinely missing fields and absent branches are eligible for defaults.
+export class MissingValueError extends ExpressionError {}
+export function validateMappingSource(
+  path: string,
+  ancestors?: readonly string[],
+) {
+  if (!path || path.length > 512)
+    throw new ExpressionError("Choose a field path of up to 512 characters.");
+  const source = `{{ ${path} }}`;
+  const parts = parseExpression(source);
+  const first = parts[0];
+  if (parts.length !== 1 || typeof first === "string" || first.transform)
+    throw new ExpressionError("Choose a single source field.");
+  validateExpression(source, ancestors);
+}
 function readReference(
   reference: Exclude<Segment, string>,
   context: ExpressionContext,
@@ -52,21 +67,22 @@ function readReference(
     ? context.node?.(reference.nodeId)
     : context.json;
   if (value === undefined)
-    throw new ExpressionError("Upstream output is unavailable.");
+    throw new MissingValueError("Upstream output is unavailable.");
   return readPath(value, reference.path);
 }
 
 function readPath(value: Json, path: (string | number)[]): Json {
   for (const key of path) {
+    if (value === null)
+      throw new MissingValueError("Path does not match the input type.");
     if (
-      value === null ||
       typeof value !== "object" ||
       Array.isArray(value) !== (typeof key === "number")
     )
       throw new ExpressionError("Path does not match the input type.");
     const property = Object.getOwnPropertyDescriptor(value, key);
     if (!property || !("value" in property) || property.value === undefined)
-      throw new ExpressionError("Missing input field or array item.");
+      throw new MissingValueError("Missing input field or array item.");
     value = property.value as Json;
   }
   return value;
@@ -117,7 +133,7 @@ export interface FieldCompletion {
   close: boolean;
 }
 
-function fieldToken(key: string, array: boolean) {
+export function fieldToken(key: string, array: boolean) {
   if (array) return /^(0|[1-9]\d{0,8})$/.test(key) ? `[${key}]` : undefined;
   if (/^[a-zA-Z_$][\w$]*$/.test(key)) return `.${key}`;
   if (!key || /[\\\r\n]/.test(key)) return;

@@ -10,6 +10,7 @@
   "dependencies": {
     "@workflow/errors": "workspace:*",
     "@workflow/conditions": "workspace:*",
+    "@workflow/data-mapping": "workspace:*",
     "@workflow/expressions": "workspace:*",
     "@workflow/items": "workspace:*",
     "@workflow/types": "workspace:*",
