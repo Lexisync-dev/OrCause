@@ -2,6 +2,7 @@ import type { Json } from "@workflow/types";
 import {
   ExpressionError,
   editingReference,
+  inspectExpression,
   parseExpression,
   type Segment,
   validateExpression,
@@ -10,7 +11,10 @@ import {
 export {
   ExpressionError,
   editingReference,
+  formatExpression,
   functions,
+  inspectExpression,
+  signatures,
   validateExpression,
 } from "./parser";
 export interface ExpressionContext {
@@ -23,7 +27,16 @@ function resolve(
   reference: Exclude<Segment, string>,
   context: ExpressionContext,
 ): Json {
-  const result = readReference(reference, context);
+  let result: Json;
+  try {
+    result = readReference(reference, context);
+  } catch (e) {
+    if (e instanceof MissingValueError && reference.fallback !== undefined)
+      return reference.fallback;
+    throw e;
+  }
+  if (result === null && reference.fallback !== undefined)
+    return reference.fallback;
   switch (reference.transform) {
     case "length":
       if (typeof result === "string") return Array.from(result).length;
@@ -54,7 +67,12 @@ export function validateMappingSource(
   const source = `{{ ${path} }}`;
   const parts = parseExpression(source);
   const first = parts[0];
-  if (parts.length !== 1 || typeof first === "string" || first.transform)
+  if (
+    parts.length !== 1 ||
+    typeof first === "string" ||
+    first.transform ||
+    first.fallback !== undefined
+  )
     throw new ExpressionError("Choose a single source field.");
   validateExpression(source, ancestors);
 }
@@ -151,7 +169,9 @@ export function completeFields(
 ): FieldCompletion[] {
   const active = editingReference(source, caret);
   if (!active) return [];
-  const { prefix, closed } = active;
+  const { closed } = active;
+  const call = /^(upper|lower|trim|length)\(\s*/.exec(active.prefix);
+  const prefix = active.prefix.slice(call?.[0].length ?? 0);
   const partial =
     /(?:\.([\w$]*)|\[(\d*)|\["([^"\\\r\n]*)|\['([^'\\\r\n]*))$/.exec(prefix);
   // The .json in a node reference belongs to the root.
@@ -178,12 +198,9 @@ export function completeFields(
   const result: FieldCompletion[] = [];
   const close = !closed && end === source.length;
   for (const field of expressionFields(parent, context, ancestors, filter)) {
-    if (
-      source.length - (end - start) + field.insert.length + (close ? 3 : 0) >
-      4096
-    )
-      continue;
-    result.push({ ...field, start, end, close });
+    const insert = field.insert + (close && call ? ")" : "");
+    if (source.length - (end - start) + insert.length + (close ? 3 : 0) <= 4096)
+      result.push({ ...field, insert, start, end, close });
     if (result.length === 40) break;
   }
   return result;
@@ -246,7 +263,12 @@ export function compileItemReference(
     throw new ExpressionError("Use $item or $index.");
   const segments = parseExpression(`{{ $json${body.slice(5)} }}`);
   const ref = segments[0];
-  if (segments.length !== 1 || typeof ref === "string" || ref.root !== "json")
+  if (
+    segments.length !== 1 ||
+    typeof ref === "string" ||
+    ref.root !== "json" ||
+    ref.fallback !== undefined
+  )
     throw new ExpressionError("Use one item reference.");
   return (json) => {
     try {
@@ -256,4 +278,23 @@ export function compileItemReference(
       throw error;
     }
   };
+}
+
+export function remapExpression(
+  source: string,
+  ids: ReadonlyMap<string, string>,
+) {
+  const { ranges } = inspectExpression(source);
+  let result = source;
+  for (const { from, to } of ranges.reverse()) {
+    const value = source
+      .slice(from, to)
+      .replace(
+        /^(\{\{\s*(?:(?:upper|lower|trim|length)\(\s*)?\$node\[(["']))([\w-]+)(\2\]\.json)/,
+        (_match, prefix, _quote, id, suffix) =>
+          prefix + (ids.get(id) ?? id) + suffix,
+      );
+    result = result.slice(0, from) + value + result.slice(to);
+  }
+  return result;
 }
