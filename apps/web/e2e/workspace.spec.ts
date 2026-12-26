@@ -451,3 +451,31 @@ test("nested groups resize, save and reload with a persistent compact canvas", a
     page.getByLabel("Compact canvas", { exact: true }),
   ).toBeChecked();
 });
+
+test("map sample fields with nested destinations and reopen the saved plan", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await page.getByText("Copy hours", { exact: true }).first().dblclick();
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  await editor.getByRole("button", { name: "Build mapping" }).click();
+  const mapper = page.getByRole("dialog", { name: "Map fields" });
+  await mapper
+    .getByRole("button", { name: "Map $json.hours", exact: true })
+    .click();
+  await mapper.getByLabel("Destination 1").fill("invoice.hours");
+  await expect(mapper.getByLabel("Mapped output")).toContainText('"hours": 16');
+  await mapper.getByRole("button", { name: "Apply mapping" }).click();
+  await editor.getByRole("button", { name: "Edit mapping" }).click();
+  await expect(mapper.getByLabel("Destination 1")).toHaveValue("invoice.hours");
+  await mapper
+    .getByRole("button", { name: "Map $json.hours", exact: true })
+    .click();
+  await mapper.getByLabel("Destination 2").fill("invoice");
+  await expect(
+    mapper.getByRole("button", { name: "Apply mapping" }),
+  ).toBeDisabled();
+  await mapper.getByRole("button", { name: "Cancel" }).click();
+  await editor.getByRole("button", { name: "Edit mapping" }).click();
+  await expect(mapper.getByLabel("Destination 2")).toHaveCount(0);
+});

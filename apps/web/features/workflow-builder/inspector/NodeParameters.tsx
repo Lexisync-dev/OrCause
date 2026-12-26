@@ -1,7 +1,9 @@
 import {
   definitions,
+  hasRequestBody,
   type NodeProperty,
   ports,
+  supportsMapping,
 } from "@workflow/node-definitions";
 import { NodeForm } from "@workflow/node-forms";
 import { ExpressionField } from "../expressions/ExpressionField";
@@ -11,6 +13,7 @@ import { AggregateSettings } from "./AggregateSettings";
 import { DuplicatePreview } from "./DuplicatePreview";
 import { FilterRules } from "./FilterRules";
 import { LoopSettings } from "./LoopSettings";
+import { MappingField } from "./MappingField";
 import { ResponseHeaders } from "./ResponseHeaders";
 import { SortRules } from "./SortRules";
 import { SwitchRules } from "./SwitchRules";
@@ -27,8 +30,17 @@ export function NodeParameters({
   change: (config: Record<string, string>) => void;
 }) {
   const { kind, config } = node.data;
+  const canMap =
+    supportsMapping(kind) &&
+    (kind !== "httpRequest" || hasRequestBody(config.method));
   const properties = definitions[kind].properties.filter(
     (property: NodeProperty) => {
+      if (
+        canMap &&
+        config.valueMode === "mapping" &&
+        ["value", "valueMode"].includes(property.key)
+      )
+        return false;
       // These composite editors own the other properties as well.
       if (kind === "httpRequest") return !!property.when;
       if (kind === "aggregate") return property.collection === "metrics";
@@ -37,63 +49,73 @@ export function NodeParameters({
   );
   const context = { node, graph };
   return (
-    <NodeForm
-      properties={properties}
-      defaults={definitions[kind].defaults}
-      baseline={baseline}
-      onReset={(key) => {
-        const next = {
-          ...config,
-          [key]: (definitions[kind].defaults as Record<string, string>)[key],
-        };
-        const after = ports(kind, next);
-        if (
-          graph.edges.some(
-            (edge) =>
-              edge.source === node.id &&
-              !after.includes(edge.sourceHandle ?? "out"),
-          ) &&
-          !window.confirm(
-            "Resetting this parameter removes connected outputs. Continue?",
+    <>
+      {" "}
+      <NodeForm
+        properties={properties}
+        defaults={definitions[kind].defaults}
+        baseline={baseline}
+        onReset={(key) => {
+          const next = {
+            ...config,
+            [key]: (definitions[kind].defaults as Record<string, string>)[key],
+          };
+          const after = ports(kind, next);
+          if (
+            graph.edges.some(
+              (edge) =>
+                edge.source === node.id &&
+                !after.includes(edge.sourceHandle ?? "out"),
+            ) &&
+            !window.confirm(
+              "Resetting this parameter removes connected outputs. Continue?",
+            )
           )
-        )
-          return;
-        change(next);
-      }}
-      idPrefix="setting"
-      config={config}
-      onChange={change}
-      slots={{
-        expression: ({ value, change }) => (
-          <ExpressionField
-            nodeId={node.id}
-            graph={graph}
-            value={value}
-            change={change}
-          />
-        ),
-        webhookCredential: ({ value, change }) => (
-          <WebhookCredential value={value} change={change} />
-        ),
-        headers: ({ id, value, property, change }) => (
-          <ResponseHeaders
-            id={id}
-            label={property.label}
-            value={value}
-            change={change}
-          />
-        ),
-        collections: {
-          steps: ({ change }) => <LoopSettings {...context} change={change} />,
-          metrics: () => <AggregateSettings {...context} change={change} />,
-          duplicates: ({ change }) => (
-            <DuplicatePreview {...context} change={change} />
+            return;
+          change(next);
+        }}
+        idPrefix="setting"
+        config={config}
+        onChange={change}
+        slots={{
+          expression: ({ value, change }) => (
+            <ExpressionField
+              nodeId={node.id}
+              graph={graph}
+              value={value}
+              change={change}
+            />
           ),
-          sort: ({ change }) => <SortRules {...context} change={change} />,
-          filter: ({ change }) => <FilterRules {...context} change={change} />,
-          switch: ({ change }) => <SwitchRules {...context} change={change} />,
-        },
-      }}
-    />
+          webhookCredential: ({ value, change }) => (
+            <WebhookCredential value={value} change={change} />
+          ),
+          headers: ({ id, value, property, change }) => (
+            <ResponseHeaders
+              id={id}
+              label={property.label}
+              value={value}
+              change={change}
+            />
+          ),
+          collections: {
+            steps: ({ change }) => (
+              <LoopSettings {...context} change={change} />
+            ),
+            metrics: () => <AggregateSettings {...context} change={change} />,
+            duplicates: ({ change }) => (
+              <DuplicatePreview {...context} change={change} />
+            ),
+            sort: ({ change }) => <SortRules {...context} change={change} />,
+            filter: ({ change }) => (
+              <FilterRules {...context} change={change} />
+            ),
+            switch: ({ change }) => (
+              <SwitchRules {...context} change={change} />
+            ),
+          },
+        }}
+      />
+      {canMap && <MappingField {...context} change={change} />}
+    </>
   );
 }
