@@ -12,7 +12,8 @@ export const execute: NodeExecutor = (ctx) => ({
     status: responseStatus(ctx.config.status),
     headers: responseHeaders(JSON.parse(String(ctx.config.headers))),
     body: responseBody(
-      ctx.config.valueMode === "expression"
+      ctx.config.valueMode === "expression" ||
+        ctx.config.valueMode === "mapping"
         ? resolveValue(ctx)
         : JSON.parse(String(ctx.config.value)),
     ),

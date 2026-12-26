@@ -5,6 +5,7 @@ import type {
   PlaygroundKind,
 } from "@workflow/contracts";
 import { CanvasAnnotationsSchema, pruneGroups } from "@workflow/contracts";
+import { remapSources } from "@workflow/data-mapping";
 import {
   definitions,
   inputPorts,
@@ -251,6 +252,13 @@ export function duplicateGroup(
       `${(label.trim() || definitions[kind].name).slice(0, 115)} copy`,
     );
     const config = { ...data.config };
+    if (config.valueMode === "mapping") {
+      try {
+        config.value = remapSources(config.value, ids);
+      } catch {
+        // Keep incomplete drafts editable without rewriting arbitrary text.
+      }
+    }
     if (config.valueMode === "expression" && config.value) {
       config.value = config.value.replace(
         /(\{\{\s*\$node\[(["']))([a-zA-Z0-9_-]+)(\2\]\.json)/g,

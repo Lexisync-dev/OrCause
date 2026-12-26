@@ -192,7 +192,10 @@ export function graphIssues(
           message: "Connect the Error output or change the error policy.",
           blocksSave: false,
         });
-      if (node.config.valueMode === "expression")
+      if (
+        node.config.valueMode === "expression" ||
+        node.config.valueMode === "mapping"
+      )
         isExpression(node.config, dag.ancestors(node.id));
     } catch (error) {
       if (!(error instanceof ValidationError)) throw error;
