@@ -115,6 +115,7 @@ export function Editor({
   const snapping = useBuilderStore((s) => s.snapping);
   const selected = useBuilderStore((s) => s.selected);
   const sheet = useBuilderStore((s) => s.sheet);
+  const savedNodes = useBuilderStore((s) => s.savedNodes);
   const dirty = useBuilderStore((s) => s.dirty);
   const matchesCanvas = useBuilderStore((s) => s.matchesCanvas);
   const {
@@ -598,6 +599,7 @@ export function Editor({
   }
   const right = (
     <Inspector
+      baseline={savedNodes.find((n) => n.id === selected)?.data}
       expanded={expanded}
       graph={{ nodes, edges }}
       version={version}
@@ -1302,6 +1304,7 @@ export function Editor({
       )}
       {expanded && current && (
         <NodeEditor
+          key={current.id}
           node={current}
           compact={compact}
           close={() => setExpanded(false)}

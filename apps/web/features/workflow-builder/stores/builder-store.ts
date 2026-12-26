@@ -47,6 +47,7 @@ export type BuilderState = Draft & {
   sheet: Sheet;
   view: ExecutionView;
   dirty: boolean;
+  savedNodes: Tile[];
   matchesCanvas: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -194,6 +195,7 @@ export function createBuilderStore(
       sheet: null,
       view,
       dirty: false,
+      savedNodes: initial.nodes,
       matchesCanvas: true,
       canUndo: false,
       canRedo: false,
@@ -389,14 +391,15 @@ export function createBuilderStore(
         },
         beginAutosave: () => {
           const acknowledge = history.checkpoint();
+          const savedNodes = get().nodes;
           return (name) => {
             const dirty = acknowledge();
-            set(dirty ? { dirty } : { name, dirty });
+            set(dirty ? { dirty, savedNodes } : { name, dirty, savedNodes });
           };
         },
         markSaved: (name) => {
           history.save();
-          set({ name, dirty: false });
+          set({ name, dirty: false, savedNodes: get().nodes });
         },
         showExecution: () => {
           history.finish();

@@ -312,3 +312,43 @@ test("test without one transform leaves the authoring graph intact", async ({
     0,
   );
 });
+
+test("find and reset a parameter, navigate nodes and remember widths", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Expand node editor" }).click();
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  const input = editor.locator("#setting-field");
+  await input.fill("invoice");
+  await editor.getByRole("tab", { name: "Settings", exact: true }).click();
+  await editor.getByRole("button", { name: "Find parameter" }).click();
+  await page.getByPlaceholder("Find parameter…").fill("Field");
+  await page.keyboard.press("Enter");
+  await expect(input).toBeFocused();
+  await editor
+    .getByRole("button", { name: "Reset Field", exact: true })
+    .click();
+  await expect(input).not.toHaveValue("invoice");
+  await editor.getByRole("button", { name: "Next node", exact: true }).click();
+  await expect(editor.getByLabel("Node name", { exact: true })).toHaveValue(
+    "Priority order",
+  );
+  await editor
+    .getByRole("button", { name: "Previous node", exact: true })
+    .click();
+  const handle = editor.getByRole("separator").first();
+  const measure = () => handle.evaluate((el) => el.getBoundingClientRect().x);
+  const start = await measure();
+  await handle.hover();
+  await page.mouse.down();
+  await page.mouse.move(start + 70, 300, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(measure).toBeGreaterThan(start + 40);
+  const width = await measure();
+  await editor.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Expand node editor" }).click();
+  await expect
+    .poll(async () => Math.abs((await measure()) - width))
+    .toBeLessThan(5);
+});

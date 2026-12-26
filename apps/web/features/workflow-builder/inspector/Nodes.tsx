@@ -26,6 +26,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useState } from "react";
 import s from "../builder.module.css";
 import { ErrorSettings } from "../integrations/ErrorSettings";
 import {
@@ -45,10 +46,11 @@ import styles from "./inspector.module.css";
 import { JoinSettings } from "./JoinSettings";
 import { LimitPreview } from "./LimitPreview";
 import { NodeParameters } from "./NodeParameters";
+import { ParameterTools } from "./ParameterTools";
 import { SplitOutPreview } from "./SplitOutPreview";
 import { TransformSettings } from "./TransformSettings";
-
 export function Inspector({
+  baseline,
   expanded = false,
   graph = { nodes: [], edges: [] },
   node,
@@ -62,6 +64,7 @@ export function Inspector({
   expand,
   close,
 }: {
+  baseline?: Tile["data"];
   expanded?: boolean;
   graph?: Pick<Draft, "nodes" | "edges">;
   node?: Tile;
@@ -138,6 +141,8 @@ export function Inspector({
             </div>
           )}
           <InspectorPanels
+            node={node}
+            baseline={baseline}
             expanded={expanded}
             parameters={
               <InspectorSection
@@ -233,6 +238,9 @@ export function Inspector({
                   data.kind !== "schedule" &&
                   data.kind !== "errorTrigger" && (
                     <NodeParameters
+                      baseline={
+                        baseline?.kind === data.kind ? baseline.config : {}
+                      }
                       node={node}
                       graph={graph}
                       change={(config) => update({ ...data, config })}
@@ -335,14 +343,19 @@ export function Inspector({
 }
 
 function InspectorPanels({
+  node,
+  baseline,
   expanded,
   parameters,
   settings,
 }: {
   expanded: boolean;
+  node?: Tile;
+  baseline?: Tile["data"];
   parameters: React.ReactNode;
   settings: React.ReactNode;
 }) {
+  const [tab, setTab] = useState("parameters");
   if (!expanded)
     return (
       <>
@@ -351,15 +364,20 @@ function InspectorPanels({
       </>
     );
   return (
-    <Tabs defaultValue="parameters" className="gap-0">
-      <TabsList
-        aria-label="Node configuration"
-        variant="line"
-        className="w-full sticky top-0 z-10 bg-card pt-2"
-      >
-        <TabsTrigger value="parameters">Parameters</TabsTrigger>
-        <TabsTrigger value="settings">Settings</TabsTrigger>
-      </TabsList>
+    <Tabs value={tab} onValueChange={setTab} className="gap-0">
+      <div className="@container sticky top-0 z-10 flex items-center gap-1 bg-card pt-2">
+        <TabsList
+          aria-label="Node configuration"
+          variant="line"
+          className="flex-1 min-w-0"
+        >
+          <TabsTrigger value="parameters">Parameters</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+        {node && (
+          <ParameterTools node={node} baseline={baseline} switchTab={setTab} />
+        )}
+      </div>
       <TabsContent
         value="parameters"
         forceMount
