@@ -54,8 +54,8 @@ export class WorkflowEngine {
           completed++;
 
           // Release dependent nodes
-          for (const child of adjacency.get(id)!) {
-            const remaining = inDegree.get(child)! - 1;
+          for (const child of adjacency?.get(id) ?? {}) {
+            const remaining = inDegree?.get(child) - 1;
 
             inDegree.set(child, remaining);
 
