@@ -36,7 +36,7 @@ export function NodeEditor({
   close: () => void;
 }) {
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
-  const [tab, setTab] = useState("Parameters");
+  const [tab, setTab] = useState("Node");
   const preview = useBuilderStore((s) => s.preview);
   const input = useNodeInput(node);
   const [isolated, setIsolated] = useState(false);
@@ -96,7 +96,7 @@ export function NodeEditor({
       ),
     },
     {
-      title: "Parameters",
+      title: "Node",
       content: (
         <MappingTarget.Provider value={compact ? null : target}>
           {children}
@@ -209,7 +209,7 @@ export function NodeEditor({
               <div
                 hidden={tab !== p.title}
                 key={p.title}
-                className={p.title === "Parameters" ? s.parameters : s.data}
+                className={p.title === "Node" ? s.parameters : s.data}
               >
                 {p.content}
               </div>

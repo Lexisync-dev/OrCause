@@ -9,10 +9,12 @@ import s from "../builder.module.css";
 import { InspectorSection } from "../inspector/InspectorSection";
 
 export function ErrorSettings({
+  expanded,
   kind,
   config,
   change,
 }: {
+  expanded?: boolean;
   kind: string;
   config: Record<string, string>;
   change: (config: Record<string, string>) => void;
@@ -58,6 +60,7 @@ export function ErrorSettings({
     .join(" · ");
   return (
     <InspectorSection
+      expanded={expanded}
       icon={ShieldAlert}
       title="Error handling"
       summary={summary}

@@ -71,6 +71,7 @@ export const httpRequestDefinition = {
       when: { key: "method", values: ["POST", "PUT", "PATCH"] },
       expressionMode: "valueMode",
       label: "JSON body",
+      control: "json",
       multiline: true,
     },
   ],

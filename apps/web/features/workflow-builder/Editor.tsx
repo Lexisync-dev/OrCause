@@ -598,6 +598,7 @@ export function Editor({
   }
   const right = (
     <Inspector
+      expanded={expanded}
       graph={{ nodes, edges }}
       version={version}
       savedCurrent={savedCurrent}

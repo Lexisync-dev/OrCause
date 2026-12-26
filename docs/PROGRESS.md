@@ -1,6 +1,14 @@
 # Implementation progress
 
-Last reviewed 2026-12-26 for Phase 37 based on `06cf390`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-27 for Phase 42 based on `801fc15`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Workflow authoring · Phases 38–42 · 2026-12-26 to 2026-12-27
+
+- 38 (`7fd283c`) added shared selection, multi-field, number, date, secret, JSON and row editors. The design system gallery includes the new controls.
+- 39 (`d9a8e5a`) added the activity rail, focus and fullscreen commands, layout reset and workflow navigation. Escape restores the prior panel layout.
+- 40 (`e109392`) added monochrome symbols and distinct geometry for 27 node kinds, item counts, recorded attempt timings and one-preview transformation bypass.
+- 41 (`801fc15`) added compatible node choices from loose connections, selected-edge rerouting, route labels and atomic undo.
+- 42 adds [node forms](../packages/node-forms/README.md), typed editor adapters, Parameters and Settings in the expanded editor, UTC entry for Wait and validated response header rows.
 
 ## Global design system · Phase 37 · 2026-12-26
 

@@ -265,3 +265,50 @@ test("reconnect a selected edge from Yes to No and undo", async ({ page }) => {
   await page.keyboard.press("Control+z");
   await expect(old).toBeAttached();
 });
+
+test("expanded node settings retain parameter edits across tabs", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await page.getByText("Copy hours", { exact: true }).first().dblclick();
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  const field = editor.locator("#setting-field");
+  await field.fill("estimatedHours");
+  await editor.getByRole("tab", { name: "Settings", exact: true }).click();
+  await expect(field).toBeHidden();
+  await expect(editor.getByText("Node ID", { exact: true })).toBeVisible();
+  await expect(editor.getByText("On failure", { exact: true })).toBeVisible();
+  await editor.getByRole("tab", { name: "Parameters", exact: true }).click();
+  await expect(field).toHaveValue("estimatedHours");
+});
+
+test("test without one transform leaves the authoring graph intact", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  const rate = page.locator('.react-flow__node[data-id="rate"]');
+  await rate.hover();
+  await rate
+    .getByRole("button", {
+      name: "Test without Apply hourly rate",
+      exact: true,
+    })
+    .click();
+  await expect(
+    rate.getByText("Bypassed in test", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+  await expect(
+    page.locator(
+      '.react-flow__node[data-id="quote"] [data-status="succeeded"]',
+    ),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Test workflow", exact: true })
+    .click();
+  await expect(rate.locator('[data-status="succeeded"]')).toBeVisible();
+  await expect(rate.getByText("Bypassed in test", { exact: true })).toHaveCount(
+    0,
+  );
+});

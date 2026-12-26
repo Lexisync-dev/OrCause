@@ -6,6 +6,7 @@
 @source "../features";
 @source "../../../packages/expression-editor/src";
 @source "../../../packages/data-viewer/src";
+@source "../../../packages/node-forms/src";
 
 @layer base {
   *,

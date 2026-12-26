@@ -59,6 +59,7 @@
         "@workflow/graph": "workspace:*",
         "@workflow/items": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
+        "@workflow/node-forms": "workspace:*",
         "@workflow/ui": "workspace:*",
         "@xyflow/react": "^13.1.0",
         "axios": "^1.22.0",
@@ -246,6 +247,25 @@
         "@workflow/items": "workspace:*",
         "@workflow/types": "workspace:*",
         "croner": "9.1.0",
+      },
+    },
+    "packages/node-forms": {
+      "name": "@workflow/node-forms",
+      "dependencies": {
+        "@workflow/node-definitions": "workspace:*",
+        "@workflow/ui": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "react": "^19",
+        "react-dom": "^19",
+        "tailwindcss": "^4",
+      },
+      "peerDependencies": {
+        "react": "^19",
+        "react-dom": "^19",
+        "tailwindcss": "^4",
       },
     },
     "packages/nodes": {
@@ -901,6 +921,8 @@
     "@workflow/logger": ["@workflow/logger@workspace:packages/logger"],
 
     "@workflow/node-definitions": ["@workflow/node-definitions@workspace:packages/node-definitions"],
+
+    "@workflow/node-forms": ["@workflow/node-forms@workspace:packages/node-forms"],
 
     "@workflow/nodes": ["@workflow/nodes@workspace:packages/nodes"],
 
