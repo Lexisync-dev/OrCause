@@ -4,7 +4,7 @@ Last reviewed 2026-12-26 for Phase 37 based on `06cf390`. [Handoff](HANDOFF.md) 
 
 ## Global design system · Phase 37 · 2026-12-26
 
-Glacier and Midnight replace Marble and Charcoal. The [shared UI package](../packages/ui/README.md) owns tokens, control styling, workflow mark, headers, toolbars, search, pagination, status badges and resource feedback. The workflow library pages filtered results in groups of 12. Executions and notifications retain cursor pagination. The showcase includes 58 examples and a token explorer.
+The initial Glacier and Midnight themes in `17cdbe3` were followed by Lexisync Light and Lexisync Dark with self-hosted Fira Code and semantic expression colors. The [shared UI package](../packages/ui/README.md) owns tokens, control styling, workflow mark, headers, toolbars, search, pagination, status badges and resource feedback. The workflow library pages filtered results in groups of 12. Executions and notifications retain cursor pagination. The showcase includes 58 examples and a token explorer.
 
 ## Frontend architecture · Phase 36.5 · 2026-12-26
 

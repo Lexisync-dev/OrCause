@@ -13,7 +13,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"fieldset">) {
     <fieldset
       data-slot="input-group"
       className={cn(
-        "group/input-group relative flex w-full items-center rounded-md border border-input shadow-control transition-[color,box-shadow] outline-none bg-card",
+        "group/input-group relative flex w-full items-center rounded-md border border-input shadow-control transition-[color,box-shadow] outline-none bg-field",
         "h-9 min-w-0 has-[>textarea]:h-auto",
 
         // Variants based on alignment.

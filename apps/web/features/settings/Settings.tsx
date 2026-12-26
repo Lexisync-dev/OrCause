@@ -78,8 +78,8 @@ export default function Settings() {
             value={mounted ? (theme ?? "system") : "system"}
             options={[
               ["system", "System"],
-              ["light", "Glacier"],
-              ["dark", "Midnight"],
+              ["light", "Lexisync Light"],
+              ["dark", "Lexisync Dark"],
             ]}
             change={setTheme}
           />

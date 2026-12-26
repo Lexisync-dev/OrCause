@@ -198,3 +198,7 @@ Keep URL handling in Next.js and feature state close to its screen. This lets th
 ## 2026-12-26 · Shared visual roles
 
 Keep the existing light, dark and system preference values so saved choices continue to work. Use semantic colors from @workflow/ui and reserve the primary accent for interactive selection and actions. Execution status retains text alongside color. The UI package owns presentation and accessible controls. Data fetching, cursor interpretation, filtering and saved preferences stay in web features.
+
+## 2026-12-26 · Lexisync appearance
+
+Use the public GraphQL client as the visual reference for both themes. Deliver Fira Code through Fontsource to keep page rendering independent of external font services. Keep workflow state colors separate from syntax tokens, with darker light-mode expression colors and stronger field outlines for contrast. Preserve the existing theme preference keys.

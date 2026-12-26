@@ -198,10 +198,10 @@ function Foundations() {
         <h2 className="flex items-center gap-2 font-medium">
           Foundations{" "}
           <span className="text-sm font-normal text-muted-foreground dark:hidden">
-            Glacier
+            Lexisync Light
           </span>
           <span className="hidden text-sm font-normal text-muted-foreground dark:inline">
-            Midnight
+            Lexisync Dark
           </span>
         </h2>
         <div className="flex flex-wrap gap-1">
@@ -253,9 +253,12 @@ function Foundations() {
           <div className="text-page font-semibold tracking-tight">
             Workflow library
           </div>
-          <div className="text-sm">Body · Roboto Variable · 14px</div>
+          <div className="text-sm">Body · Fira Code · 14px</div>
           <div className="text-xs text-muted-foreground">Secondary · 12px</div>
-          <code className="text-sm">run.duration = 214</code>
+          <code className="text-sm">
+            <span className="text-syntax-field">$execution</span>
+            <span className="text-syntax-keyword">.id</span>
+          </code>
         </div>
       )}
       {view === "Spacing" && (

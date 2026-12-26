@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-26.** Phase 37 builds on local main at `06cf390`, which already included three commits ahead of origin/main. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-26.** Phase 37 was committed at `17cdbe3` on local main. The Lexisync themes follow that revision. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-Phase 36.5 merged in `325ee2c`. Phase 37 updates the [shared visual system](../packages/ui/README.md), workspace screens, mobile settings baseline and browser checks. See [progress](PROGRESS.md). Review new files as well as tracked changes before staging.
+Phase 36.5 merged in `325ee2c`. The Lexisync theme follow-up updates the [shared visual system](../packages/ui/README.md), workspace screens, mobile settings baseline and browser checks. See [progress](PROGRESS.md).
 
 ## Earlier milestones
 
@@ -90,9 +90,11 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 
 **Metrics** shares run selection with History, Logs and Traces. It derives per-run and per-attempt times from the saved execution records. Active runs refresh every 2.5 seconds while visible. Expand node rows for individual attempt outcomes and durations.
 
-The builder uses the shared Glacier and Midnight themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
+The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+The Lexisync follow-up on `17cdbe3` passed the frozen offline install, production build, 26 typechecks (22 cached), boundary checks, 210 web tests, 10 UI tests, two expression editor tests and eight isolated Chromium scenarios. The mobile settings baseline was regenerated for the font change. A separate local screenshot review covered the showcase, editor, settings, library and executions.
 
 On 2026-12-26 the Phase 37 working tree on `06cf390` passed the production Next.js build, 26 typecheck tasks (22 cached), boundary checks, 210 web tests, 10 UI tests and eight Chromium scenarios using disposable PostgreSQL and Redis with a local API, scheduler and worker. A separate temporary screenshot pass covered the library, builder, settings, executions and showcase at selected widths from 390 to 1440px across both themes. Hosted CI and manual screen reader verification remain outstanding.
 
@@ -121,7 +123,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Check Glacier and Midnight in the running workspace at `/design-system` and `/settings`. Check the three pre-existing local commits before any push. For further verification, check keyboard and screen reader use in a real workflow and review hosted Linux snapshot rendering.
+Preview Lexisync Light and Lexisync Dark at `/design-system` and `/settings`. Check local commits before any push. For further verification, check keyboard and screen reader use in a real workflow and review hosted Linux snapshot rendering.
 
 ## Refresh this file at the next stopping point
 

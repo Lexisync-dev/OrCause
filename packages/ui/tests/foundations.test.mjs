@@ -38,9 +38,12 @@ for (const selector of [":root", ".dark"]) {
         "warning",
         "destructive",
         "execution-active",
+        "syntax-keyword",
+        "syntax-field",
       ])
         check(role, surface);
       check("input", surface, 3);
+      check("ring", surface, 3);
     }
     for (const tone of ["primary", "secondary", "destructive"])
       check(`${tone}-foreground`, tone);
