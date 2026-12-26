@@ -1,6 +1,6 @@
 "use client";
 import { JsonBlock } from "@workflow/data-viewer";
-import { Button, Input, PageHeader } from "@workflow/ui";
+import { Button, PageHeader, ResourceState, SearchField } from "@workflow/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
@@ -29,23 +29,21 @@ export default function Gallery() {
   return (
     <WorkspaceShell page="Templates">
       <PageHeader title="Templates" className="mb-0 gap-4 border-b pb-5">
-        <Input
+        <SearchField
           className="max-w-xs"
-          type="search"
           placeholder="Search by task or node"
-          aria-label="Search templates"
+          label="Search templates"
           value={search}
           onChange={(e) => set(e.target.value)}
         />
       </PageHeader>
       <Shared search={search} />
       {!matches.length && (
-        <p className="py-6">
-          No matching built-in templates.{" "}
+        <ResourceState state="empty" title="No matching built-in templates.">
           <Button variant="ghost" onClick={() => set("")}>
             Clear search
           </Button>
-        </p>
+        </ResourceState>
       )}
       {matches.map((t) => (
         <Template

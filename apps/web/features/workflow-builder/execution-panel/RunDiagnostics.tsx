@@ -10,7 +10,6 @@ import type { TracePage } from "../../../lib/executions/run-traces";
 import { apiMessage } from "../../../lib/query/client";
 import { workflowKeys } from "../../../lib/query/keys";
 import { useApiQuery } from "../../../lib/query/useApi";
-import x from "./execution.module.css";
 import s from "./history.module.css";
 import { LogEntries } from "./RunLogs";
 import { MetricSummary } from "./RunMetrics";
@@ -63,7 +62,7 @@ export function RunDiagnostics({
     <section className={s.detail} aria-label={`Run ${kind}`}>
       <div className={s.line}>
         <h3 title={runId}>Run {runId.slice(0, 8)}</h3>
-        {page && <StatusBadge status={page.run.status} className={x.status} />}
+        {page && <StatusBadge status={page.run.status} variant="inline" />}
         <Button
           variant="ghost"
           size="icon-sm"

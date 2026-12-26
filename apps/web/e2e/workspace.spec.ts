@@ -132,3 +132,39 @@ test("lazy expression editor maps sample fields and commits only on Apply", asyn
     "{{ $json.hourlyRate }}",
   );
 });
+
+test("shared controls, theme persistence and the token explorer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const search = page.getByRole("searchbox", { name: "Search workflows" });
+  await expect(search).toHaveCSS("height", "36px");
+  await expect(page.getByLabel("Workflow status")).toHaveCSS("height", "36px");
+  await expect(page.getByRole("link", { name: "New workflow" })).toHaveCSS(
+    "height",
+    "36px",
+  );
+  await page.getByRole("button", { name: "Toggle color theme" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.goto("/design-system");
+  await expect(page.getByText("Midnight", { exact: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const tokens = page.getByRole("region", { name: "Design tokens" });
+  await tokens.getByRole("button", { name: "Spacing" }).click();
+  await expect(tokens.getByText("24px", { exact: true })).toBeVisible();
+  await page
+    .getByLabel("Search components", { exact: true })
+    .fill("PageControls");
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
+  await expect(page.getByText("Page 2 of 3")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/design-system", "/", "/executions", "/settings"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      path,
+    ).toBeLessThanOrEqual(390);
+  }
+});

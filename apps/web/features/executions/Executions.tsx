@@ -2,12 +2,21 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ExecutionFilters, WorkspaceRun } from "@workflow/contracts";
 import {
+  ActionToolbar,
   Button,
   Input,
   NativeSelect,
   NativeSelectOption,
+  PageControls,
   PageHeader,
+  ResourceState,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@workflow/ui";
 import { RefreshCw } from "lucide-react";
 import Link from "next/link";
@@ -75,7 +84,7 @@ export default function Executions() {
           <RefreshCw />
         </Button>
       </PageHeader>
-      <div className="flex flex-wrap gap-2">
+      <ActionToolbar aria-label="Execution filters">
         <NativeSelect
           className="max-w-60"
           aria-label="Workflow"
@@ -131,7 +140,7 @@ export default function Executions() {
         >
           Clear filters
         </Button>
-      </div>
+      </ActionToolbar>
       <p className="my-4 text-sm text-muted-foreground">
         {days > 0 && !day && !all && `Last ${days} days · `}
         {rows.length} runs shown · {stats.failed} failed
@@ -139,18 +148,23 @@ export default function Executions() {
           ` · Average completed duration ${stats.average.toLocaleString()} ms`}
       </p>
       {feed.error && (
-        <p role="alert">
-          {apiMessage(feed.error, "Could not refresh executions. Try again.")}
-        </p>
+        <ResourceState
+          state="error"
+          title={apiMessage(
+            feed.error,
+            "Could not refresh executions. Try again.",
+          )}
+        />
       )}
-      {feed.isPending && <p role="status">Loading executions…</p>}
+      {feed.isPending && (
+        <ResourceState state="loading" title="Loading executions…" />
+      )}
       {feed.isSuccess && !rows.length && (
-        <p className="py-8">
-          No executions match these filters.{" "}
-          <Link href="/" className="underline">
-            Open workflows
-          </Link>
-        </p>
+        <ResourceState state="empty" title="No executions match these filters.">
+          <Button asChild variant="outline">
+            <Link href="/">Open workflows</Link>
+          </Button>
+        </ResourceState>
       )}
       {baseline && (
         <div className="flex items-center justify-between bg-muted p-2 text-sm">
@@ -164,37 +178,76 @@ export default function Executions() {
       {baseline && other && (
         <Comparison a={baseline} b={other} close={() => compare(undefined)} />
       )}
-      <ul className="divide-y">
-        {rows.map((run) => (
-          <li key={run.id} className="flex flex-wrap items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <ExecutionRow run={run} open={() => select(run)} />
-            </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={
-                isActiveStatus(run.status) ||
-                (!!baseline &&
-                  (baseline.workflowId !== run.workflowId ||
-                    baseline.id === run.id))
-              }
-              onClick={() => (baseline ? compare(run) : pick(run))}
-            >
-              {baseline?.id === run.id ? "Baseline" : "Compare"}
-            </Button>
-          </li>
-        ))}
-      </ul>
+      {rows.length > 0 && (
+        <Table aria-label="Workflow executions" className="max-xl:block">
+          <TableHeader className="max-xl:sr-only">
+            <TableRow>
+              {[
+                "Workflow",
+                "Run",
+                "Status",
+                "Queued",
+                "Duration",
+                "Actions",
+              ].map((label) => (
+                <TableHead
+                  key={label}
+                  className={
+                    label === "Actions" || label === "Duration"
+                      ? "text-right"
+                      : undefined
+                  }
+                >
+                  {label}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody className="max-xl:block">
+            {rows.map((run) => (
+              <TableRow
+                key={run.id}
+                className="max-xl:flex max-xl:flex-wrap max-xl:items-center max-xl:gap-3 max-xl:p-4 max-xl:[&>td]:p-0"
+              >
+                <ExecutionRow run={run} />
+                <TableCell className="text-right max-xl:ml-auto">
+                  <ActionToolbar className="justify-end">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => select(run)}
+                      aria-label={`Inspect run ${run.id.slice(0, 8)}`}
+                    >
+                      Inspect
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={
+                        isActiveStatus(run.status) ||
+                        (!!baseline &&
+                          (baseline.workflowId !== run.workflowId ||
+                            baseline.id === run.id))
+                      }
+                      onClick={() => (baseline ? compare(run) : pick(run))}
+                    >
+                      {baseline?.id === run.id ? "Baseline" : "Compare"}
+                    </Button>
+                  </ActionToolbar>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
       {feed.hasNextPage && (
-        <Button
-          className="mt-5"
-          variant="outline"
-          onClick={() => void feed.fetchNextPage()}
-          disabled={feed.isFetching}
-        >
-          Load older executions
-        </Button>
+        <PageControls
+          label="Execution history"
+          loaded={rows.length}
+          busy={feed.isFetching}
+          onMore={() => void feed.fetchNextPage()}
+          moreLabel="Load older executions"
+        />
       )}
       {selected && (
         <ExecutionDetails run={selected} close={() => select(undefined)} />
@@ -202,38 +255,34 @@ export default function Executions() {
     </WorkspaceShell>
   );
 }
-function ExecutionRow({ run, open }: { run: WorkspaceRun; open: () => void }) {
+function ExecutionRow({ run }: { run: WorkspaceRun }) {
   const zone = usePreferences((s) => s.zone);
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 py-3 text-sm sm:gap-4">
-      <Link
-        className="min-w-36 flex-1 truncate font-medium hover:underline"
-        href={`/builder?workflow=${run.workflowId}`}
-      >
-        {run.workflowName}
-      </Link>
-      <span className="w-24 text-muted-foreground">
+    <>
+      <TableCell className="min-w-0 max-xl:w-full">
+        <Link
+          className="block max-w-64 truncate font-medium hover:underline"
+          href={`/builder?workflow=${run.workflowId}`}
+        >
+          {run.workflowName}
+        </Link>
+      </TableCell>
+      <TableCell className="text-muted-foreground">
         v{run.versionNo} · {run.id.slice(0, 8)}
-      </span>
-      <span className="w-24">
+      </TableCell>
+      <TableCell>
         <StatusBadge status={run.status} />
-      </span>
-      <time className="w-44 text-muted-foreground" dateTime={run.queuedAt}>
-        {displayTime(run.queuedAt, zone)}
-      </time>
-      <span className="w-24 text-right tabular-nums">
+      </TableCell>
+      <TableCell>
+        <time className="w-44 text-muted-foreground" dateTime={run.queuedAt}>
+          {displayTime(run.queuedAt, zone)}
+        </time>
+      </TableCell>
+      <TableCell className="text-right">
         {run.finishedAt
           ? `${(Date.parse(run.finishedAt) - Date.parse(run.queuedAt)).toLocaleString()} ms`
           : "—"}
-      </span>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={open}
-        aria-label={`Inspect run ${run.id.slice(0, 8)}`}
-      >
-        Inspect
-      </Button>
-    </div>
+      </TableCell>
+    </>
   );
 }

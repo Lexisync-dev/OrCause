@@ -1,5 +1,16 @@
 "use client";
-import { Button, Input, PageHeader } from "@workflow/ui";
+import {
+  Button,
+  Input,
+  PageHeader,
+  ResourceState,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
@@ -21,7 +32,11 @@ export default function Analytics() {
     slow = Math.max(1, ...days.map((d) => d.duration ?? 0));
   return (
     <WorkspaceShell page="Analytics">
-      <PageHeader title="Analytics" className="items-end">
+      <PageHeader
+        title="Analytics"
+        className="items-end"
+        actionsClassName="items-end"
+      >
         <label htmlFor="from">
           From · UTC
           <Input
@@ -51,11 +66,14 @@ export default function Analytics() {
       {!range ? (
         <p role="alert">Choose 1–93 consecutive days.</p>
       ) : q.error ? (
-        <p role="alert">Could not load analytics. Try Refresh.</p>
+        <ResourceState
+          state="error"
+          title="Could not load analytics. Try Refresh."
+        />
       ) : q.isPending ? (
-        <p role="status">Loading run totals…</p>
+        <ResourceState state="loading" title="Loading run totals…" />
       ) : !days.length ? (
-        <p>No runs queued in this range.</p>
+        <ResourceState state="empty" title="No runs queued in this range." />
       ) : (
         <div className="space-y-6 text-sm tabular-nums">
           <h2 className="text-lg">
@@ -74,19 +92,21 @@ export default function Analytics() {
               Days with activity · Total runs in gray, failures in red · Mean
               time to finish in blue
             </p>
-            <table className="w-full min-w-[470px] text-left">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Runs / failed</th>
-                  <th>Duration</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="w-full min-w-[470px] text-left">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Runs / failed</TableHead>
+                  <TableHead>Duration</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {days.map((d) => (
-                  <tr className="border-t" key={d.day}>
-                    <th className="py-2 font-normal">{d.day}</th>
-                    <td className="w-2/5 pr-5">
+                  <TableRow className="border-t" key={d.day}>
+                    <th scope="row" className="px-4 py-3 font-normal">
+                      {d.day}
+                    </th>
+                    <TableCell className="w-2/5 pr-5">
                       <div className="flex items-center gap-2">
                         <div className="flex-1">
                           <div
@@ -103,12 +123,12 @@ export default function Analytics() {
                         </div>
                         {d.total} / {d.failed}
                       </div>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center gap-2">
                         <div className="flex-1">
                           <div
-                            className="h-2 rounded bg-sky-600"
+                            className="h-2 rounded bg-execution-active"
                             style={{
                               width: `${(100 * (d.duration ?? 0)) / slow}%`,
                             }}
@@ -116,11 +136,11 @@ export default function Analytics() {
                         </div>
                         {d.duration === null ? "—" : `${d.duration} ms`}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </section>
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="min-w-0">

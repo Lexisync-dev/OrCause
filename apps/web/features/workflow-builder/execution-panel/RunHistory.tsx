@@ -36,7 +36,6 @@ import { ContinueRun } from "../debugger/Breakpoints";
 import { historySnapshot } from "../expressions/expression-preview";
 import { Glyph } from "../nodes/NodeGlyph";
 import { useBuilderStore } from "../stores/useBuilderStore";
-import x from "./execution.module.css";
 import s from "./history.module.css";
 import { RerunForm } from "./RerunForm";
 import { type Diagnostic, RunDiagnostics } from "./RunDiagnostics";
@@ -494,7 +493,7 @@ export function RunInspector({
           Run {run.id.slice(0, 8)}{" "}
           <span className={s.meta}>Version {run.versionNo}</span>
         </h3>
-        <StatusBadge status={run.status} className={x.status} />
+        <StatusBadge status={run.status} variant="inline" />
       </div>
       <p className={s.meta}>
         Queued {timestamp(run.queuedAt)}
@@ -684,7 +683,7 @@ export function RunInspector({
                   {duration(latest.startedAt, latest.finishedAt)}
                 </span>
               )}
-              <StatusBadge className={x.status} status={status} />
+              <StatusBadge variant="inline" status={status} />
               <ChevronDown size={16} />
             </button>
             {open && (

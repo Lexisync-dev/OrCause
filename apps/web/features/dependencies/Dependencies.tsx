@@ -1,5 +1,11 @@
 "use client";
-import { Button, Input, PageHeader } from "@workflow/ui";
+import {
+  ActionToolbar,
+  Button,
+  PageHeader,
+  ResourceState,
+  SearchField,
+} from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
@@ -42,11 +48,9 @@ export default function Dependencies() {
         Latest and active versions. Select a workflow or credential to see what
         a change could affect.
       </p>
-      <div className="flex flex-wrap items-center gap-4 border-b pb-4 text-sm">
-        <Input
-          className="max-w-sm"
-          type="search"
-          aria-label="Search dependencies"
+      <ActionToolbar aria-label="Dependency filters" className="border-b pb-4">
+        <SearchField
+          label="Search dependencies"
           placeholder="Workflow, node, credential…"
           value={search}
           onChange={(e) => filter(e.target.value)}
@@ -64,17 +68,23 @@ export default function Dependencies() {
             Clear impact filter
           </Button>
         )}
-      </div>
+      </ActionToolbar>
       {q.error ? (
-        <p role="alert">Could not load dependencies. Refresh to retry.</p>
+        <ResourceState
+          state="error"
+          title="Could not load dependencies. Refresh to retry."
+        />
       ) : q.isPending ? (
-        <p role="status">Loading dependencies…</p>
+        <ResourceState state="loading" title="Loading dependencies…" />
       ) : (
         <>
           <p className="py-3 text-xs text-muted-foreground" role="status">
             {visible.length} references across{" "}
             {new Set(visible.map((r) => r.workflowId)).size} workflows
           </p>
+          {!visible.length && (
+            <ResourceState state="empty" title="No matching dependencies" />
+          )}
           {visible.map((r) => (
             <article
               key={JSON.stringify([r.workflowId, r.version, r.node])}

@@ -12,6 +12,9 @@ import {
   Label,
   NativeSelect,
   NativeSelectOption,
+  PageHeader,
+  ResourceState,
+  SearchField,
 } from "@workflow/ui";
 import { KeyRound, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
@@ -93,36 +96,30 @@ export function CredentialManager() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-medium tracking-tight">Credentials</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Manage workspace keys and tokens. Saved secrets cannot be displayed.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Refresh credentials"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            <RefreshCw />
-          </Button>
-          <Button
-            disabled={!query.data?.enabled}
-            onClick={() => setEdit({ mode: "add" })}
-          >
-            <Plus />
-            Add credential
-          </Button>
-        </div>
-      </div>
-      <Input
-        className="mb-4 max-w-sm"
-        type="search"
-        aria-label="Search credentials"
+      <PageHeader
+        title="Credentials"
+        description="Manage workspace keys and tokens. Saved secrets cannot be displayed."
+      >
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Refresh credentials"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          <RefreshCw />
+        </Button>
+        <Button
+          disabled={!query.data?.enabled}
+          onClick={() => setEdit({ mode: "add" })}
+        >
+          <Plus />
+          Add credential
+        </Button>
+      </PageHeader>
+      <SearchField
+        className="mb-4"
+        label="Search credentials"
         placeholder="Name, type, status or ID"
         value={search}
         onChange={(e) => filter(e.target.value)}
@@ -132,8 +129,12 @@ export function CredentialManager() {
           Retry dependency lookup
         </Button>
       )}
-      {query.isPending && <p role="status">Loading credentials…</p>}
-      {query.error && <p role="alert">{query.error.message}</p>}
+      {query.isPending && (
+        <ResourceState state="loading" title="Loading credentials…" />
+      )}
+      {query.error && (
+        <ResourceState state="error" title={query.error.message} />
+      )}
       {query.data && !query.data.enabled && (
         <p className="mb-4 rounded-xl bg-muted p-4 text-sm" role="status">
           Credential storage is disabled. Configure WORKFLOW_CREDENTIAL_KEYS on
@@ -141,11 +142,16 @@ export function CredentialManager() {
         </p>
       )}
       {query.data && (
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+        <ul className="divide-y overflow-hidden rounded-lg border bg-card">
           {!rows?.length && (
-            <li className="flex flex-col items-center gap-3 py-14 text-sm text-muted-foreground">
-              <KeyRound size={28} />
-              {search ? "No matching credentials" : "No credentials yet"}
+            <li>
+              <ResourceState
+                className="border-0"
+                state="empty"
+                title={
+                  search ? "No matching credentials" : "No credentials yet"
+                }
+              />
             </li>
           )}
           {rows?.map((row) => (

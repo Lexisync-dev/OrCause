@@ -22,8 +22,8 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 .toolbar :is(button, a) {
-  height: 34px;
-  border-radius: 8px;
+  height: var(--control-height);
+  border-radius: calc(var(--radius) - 4px);
   font-size: 13px;
   gap: 6px;
   box-shadow: none;
@@ -117,7 +117,7 @@
 .controls [aria-pressed="true"] {
   background: var(--card);
   color: var(--foreground);
-  box-shadow: 0 1px 3px #0002;
+  box-shadow: var(--elevation-control);
 }
 .controls button:where(:hover),
 .toolbar > :is(button, a):where(:hover) {
@@ -226,7 +226,7 @@
   padding: 3px;
   background: var(--card);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 2px 5px #0000000d;
+  box-shadow: var(--elevation-control);
   border-radius: 9px;
 }
 .zoom button,

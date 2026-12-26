@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-26 through `bc5dbc2`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-26 for Phase 37 based on `06cf390`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Global design system · Phase 37 · 2026-12-26
+
+Glacier and Midnight replace Marble and Charcoal. The [shared UI package](../packages/ui/README.md) owns tokens, control styling, workflow mark, headers, toolbars, search, pagination, status badges and resource feedback. The workflow library pages filtered results in groups of 12. Executions and notifications retain cursor pagination. The showcase includes 58 examples and a token explorer.
 
 ## Frontend architecture · Phase 36.5 · 2026-12-26
 

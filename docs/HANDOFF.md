@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-26.** Local branch `frontend-architecture` starts at `efce6b1` on main. Verified code through `bc5dbc2`. No push or running stack replacement. Preserve unrelated `future.md`, `packages/database/src/options.ts`, `.agents/`, `.codex/` and `.minimalistic/`.
+**Snapshot taken 2026-12-26.** Phase 37 builds on local main at `06cf390`, which already included three commits ahead of origin/main. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-All eight Phase 36.5 steps are committed. See [frontend ownership](FRONTEND_ARCHITECTURE.md) for the new paths and [progress](PROGRESS.md) for the commit sequence. The browser suite uses an isolated stack. The running development deployment has not been rebuilt.
+Phase 36.5 merged in `325ee2c`. Phase 37 updates the [shared visual system](../packages/ui/README.md), workspace screens, mobile settings baseline and browser checks. See [progress](PROGRESS.md). Review new files as well as tracked changes before staging.
 
 ## Earlier milestones
 
@@ -90,9 +90,11 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 
 **Metrics** shares run selection with History, Logs and Traces. It derives per-run and per-attempt times from the saved execution records. Active runs refresh every 2.5 seconds while visible. Expand node rows for individual attempt outcomes and durations.
 
-The builder uses the marble and charcoal themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
+The builder uses the shared Glacier and Midnight themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+On 2026-12-26 the Phase 37 working tree on `06cf390` passed the production Next.js build, 26 typecheck tasks (22 cached), boundary checks, 210 web tests, 10 UI tests and eight Chromium scenarios using disposable PostgreSQL and Redis with a local API, scheduler and worker. A separate temporary screenshot pass covered the library, builder, settings, executions and showcase at selected widths from 390 to 1440px across both themes. Hosted CI and manual screen reader verification remain outstanding.
 
 At bc5dbc2 the frozen offline install, boundary checks, tracked-file Biome checks and production Next.js Turbopack build passed. All 26 typechecks passed (25 cached on the final run), along with 40 non-integration Turbo tasks (22 cached), 57 isolated integration tests and seven local Chromium scenarios. The new scenario checks expression field mapping, preview, Escape and Apply. Hosted CI remains unverified.
 
@@ -119,7 +121,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-For a new frontend phase, review navigation, headers and spacing in the library and builder at desktop and narrow widths in both themes. Check the [roadmap](ROADMAP.md) and confirm the intended scope before implementation. Push or rebuild the development stack only on request.
+Check Glacier and Midnight in the running workspace at `/design-system` and `/settings`. Check the three pre-existing local commits before any push. For further verification, check keyboard and screen reader use in a real workflow and review hosted Linux snapshot rendering.
 
 ## Refresh this file at the next stopping point
 

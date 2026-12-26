@@ -6,6 +6,7 @@ import {
   SheetContent,
   SheetTitle,
   SheetTrigger,
+  WorkflowMark,
 } from "@workflow/ui";
 import {
   Activity,
@@ -14,7 +15,6 @@ import {
   ChartColumn,
   ChevronRight,
   KeyRound,
-  Layers3,
   LayoutDashboard,
   Menu,
   Network,
@@ -51,10 +51,10 @@ function Navigation({
     >
       <Link
         href="/"
-        className="mb-6 flex h-10 items-center gap-3 whitespace-nowrap px-2 font-medium"
+        className="mb-4 flex h-10 shrink-0 items-center gap-3 whitespace-nowrap px-2 font-semibold tracking-tight"
         aria-label="Workflow Engine"
       >
-        <Layers3 size={21} />
+        <WorkflowMark />
         {!collapsed && "Workflow Engine"}
       </Link>
       {navigation.map(({ href, label, icon: Icon }) => (
@@ -64,7 +64,7 @@ function Navigation({
           title={label}
           aria-label={label}
           aria-current={page === label ? "page" : undefined}
-          className="flex h-10 items-center gap-3 rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-muted aria-[current=page]:bg-secondary aria-[current=page]:font-medium aria-[current=page]:text-secondary-foreground"
+          className="flex h-10 shrink-0 items-center gap-3 rounded-md transition-colors px-2.5 text-sm text-muted-foreground hover:bg-muted aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground"
         >
           <Icon size={18} />
           {!collapsed && label}
@@ -99,12 +99,12 @@ export function WorkspaceShell({
         Skip to content
       </a>
       <aside
-        className={`sticky top-0 hidden h-dvh shrink-0 border-r bg-card md:block ${collapsed ? "w-16" : "w-56"}`}
+        className={`sticky top-0 hidden h-dvh shrink-0 border-r bg-sidebar md:block ${collapsed ? "w-16" : "w-56"}`}
       >
         <Navigation page={page} collapsed={collapsed} />
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex h-15 items-center gap-3 border-b px-4 text-sm sm:px-7">
+        <header className="flex h-15 items-center gap-2 border-b bg-card sm:gap-3 px-4 text-sm sm:px-7">
           <Button
             size="icon-sm"
             variant="ghost"
@@ -148,7 +148,7 @@ export function WorkspaceShell({
         <main
           id="workspace-main"
           tabIndex={-1}
-          className="mx-auto max-w-7xl px-4 py-7 sm:px-8"
+          className="mx-auto max-w-7xl px-4 py-section sm:p-8"
         >
           {children}
         </main>

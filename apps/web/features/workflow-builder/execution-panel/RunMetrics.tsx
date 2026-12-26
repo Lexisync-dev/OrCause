@@ -2,7 +2,6 @@ import { NativeSelect, NativeSelectOption, StatusBadge } from "@workflow/ui";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import type { MetricsPage } from "../../../lib/executions/run-metrics";
-import x from "./execution.module.css";
 import s from "./metrics.module.css";
 
 function duration(ms: number | null) {
@@ -116,7 +115,7 @@ export function MetricSummary({ page }: { page: MetricsPage }) {
                     <small title="Attempts">×{node.attempts.length}</small>
                   )}
                 </span>
-                <StatusBadge className={x.status} status={node.status} />
+                <StatusBadge variant="inline" status={node.status} />
                 <span className={s.track} aria-hidden="true">
                   {node.durationMs !== null && (
                     <span

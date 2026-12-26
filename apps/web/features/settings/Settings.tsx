@@ -1,5 +1,11 @@
 "use client";
-import { Button, NativeSelect, NativeSelectOption, toast } from "@workflow/ui";
+import {
+  Button,
+  NativeSelect,
+  NativeSelectOption,
+  PageHeader,
+  toast,
+} from "@workflow/ui";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
@@ -57,16 +63,14 @@ export default function Settings() {
   return (
     <WorkspaceShell page="Settings">
       <section className="max-w-4xl">
-        <h1 className="text-3xl font-medium tracking-tight">
-          Workspace settings
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Changes apply immediately in this browser.
-        </p>
+        <PageHeader
+          title="Workspace settings"
+          description="Changes apply immediately in this browser."
+        />
         <fieldset
           disabled={!mounted}
           aria-label="Workspace preferences"
-          className="mt-6 min-w-0 divide-y border-y"
+          className="min-w-0 divide-y rounded-lg border bg-card px-5"
         >
           <Choice
             title="Appearance"
@@ -74,8 +78,8 @@ export default function Settings() {
             value={mounted ? (theme ?? "system") : "system"}
             options={[
               ["system", "System"],
-              ["light", "Marble"],
-              ["dark", "Charcoal"],
+              ["light", "Glacier"],
+              ["dark", "Midnight"],
             ]}
             change={setTheme}
           />

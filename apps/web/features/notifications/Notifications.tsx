@@ -1,7 +1,13 @@
 "use client";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { WorkspaceRun } from "@workflow/contracts";
-import { Button, PageHeader, toast } from "@workflow/ui";
+import {
+  Button,
+  PageControls,
+  PageHeader,
+  ResourceState,
+  toast,
+} from "@workflow/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
@@ -86,12 +92,10 @@ export default function Notifications() {
       <p className="py-3 text-xs text-muted-foreground">
         Run history and current reminders · read status saved in this browser
       </p>
-      {[feed, credentials, refs].some((q) => q.error) && (
-        <p role="alert">
-          Some notifications could not load.{" "}
-          <button
-            type="button"
-            className="underline"
+      {[feed, credentials, refs].some((q) => q.error) ? (
+        <ResourceState state="error" title="Some notifications could not load.">
+          <Button
+            variant="outline"
             onClick={() => {
               void feed.refetch();
               void credentials.refetch();
@@ -99,15 +103,19 @@ export default function Notifications() {
             }}
           >
             Retry
-          </button>
-        </p>
-      )}
-      {!visible.length && (
-        <p role="status">
-          {loading
-            ? "Loading…"
-            : "No matching notifications in the loaded history."}
-        </p>
+          </Button>
+        </ResourceState>
+      ) : (
+        !visible.length && (
+          <ResourceState
+            state={loading ? "loading" : "empty"}
+            title={
+              loading
+                ? "Loading notifications…"
+                : "No matching notifications in the loaded history."
+            }
+          />
+        )
       )}
       {visible.map((n) => {
         const done = seen.has(n.id);
@@ -172,14 +180,13 @@ export default function Notifications() {
         );
       })}
       {feed.hasNextPage && (
-        <Button
-          className="mt-4"
-          variant="outline"
-          disabled={feed.isFetching}
-          onClick={() => void feed.fetchNextPage()}
-        >
-          Older runs
-        </Button>
+        <PageControls
+          label="Notification history"
+          loaded={feed.data?.pages.reduce((n, p) => n + p.runs.length, 0) ?? 0}
+          moreLabel="Older runs"
+          busy={feed.isFetching}
+          onMore={() => void feed.fetchNextPage()}
+        />
       )}
       {selected && (
         <ExecutionDetails run={selected} close={() => select(undefined)} />
