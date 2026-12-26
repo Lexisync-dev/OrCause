@@ -180,3 +180,26 @@ test("shared controls, theme persistence and the token explorer", async ({
     ).toBeLessThanOrEqual(390);
   }
 });
+
+test("focus hides side panels without losing layout or the selected node", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const focus = page.getByRole("button", { name: "Canvas focus mode" });
+  const inspector = page.getByRole("region", {
+    name: "Inspector",
+    exact: true,
+  });
+  await expect(inspector).toBeVisible();
+  const width = await inspector.evaluate((el) => el.clientWidth);
+  await focus.click();
+  await expect(inspector).toBeHidden();
+  await expect(page.locator("#results")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(inspector).toBeVisible();
+  expect(await inspector.evaluate((el) => el.clientWidth)).toBe(width);
+  await page.getByRole("button", { name: "Reset panel layout" }).click();
+  await expect(page.getByLabel("Node name", { exact: true })).toHaveValue(
+    "Check total",
+  );
+});
