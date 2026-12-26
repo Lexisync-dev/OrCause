@@ -134,6 +134,7 @@ export function Editor({
     updateSelected,
     removeSelected,
     connect,
+    reconnect,
     onNodesChange,
     onEdgesChange,
   } = useBuilderStore((s) => s.actions);
@@ -762,6 +763,10 @@ export function Editor({
               onPaneClick={() => select("")}
               onEdgeClick={(event) => {
                 if (!event.metaKey && !event.ctrlKey) select("");
+              }}
+              onLoose={(end, x, y) => setMenu({ type: "extend", end, x, y })}
+              onReconnect={(edge, connection) => {
+                if (reconnect(edge.id, connection)) clearInactiveRun();
               }}
               onConnect={({ source, target, sourceHandle, targetHandle }) => {
                 if (

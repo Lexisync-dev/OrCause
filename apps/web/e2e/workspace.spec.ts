@@ -203,3 +203,65 @@ test("focus hides side panels without losing layout or the selected node", async
     "Check total",
   );
 });
+
+test("extend a branch on empty canvas and undo the entire gesture", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Canvas focus mode" }).click();
+  const handle = page.locator(
+    '.react-flow__node[data-id="standard"] .react-flow__handle-right',
+  );
+  await expect(handle).toBeVisible();
+  await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+  await handle.hover();
+  const box = await page.locator(".react-flow__pane").boundingBox();
+  if (!box) throw Error("Expected a canvas");
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.87, box.y + box.height * 0.48, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  const item = page.getByRole("menuitem", { name: "Math", exact: true });
+  await expect(item).toBeVisible();
+  await item.click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(5);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+});
+
+test("reconnect a selected edge from Yes to No and undo", async ({ page }) => {
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Canvas focus mode" }).click();
+  const old = page.locator('[data-drop-edge="check:yes:priority"]');
+  await expect(old).toBeAttached();
+  const point = await old.evaluate((element) => {
+    const path = element as SVGPathElement;
+    const p = path
+      .getPointAtLength(path.getTotalLength() * 0.25)
+      .matrixTransform(path.getScreenCTM() ?? undefined);
+    return { x: p.x, y: p.y };
+  });
+  await page.mouse.click(point.x, point.y);
+  const anchor = page.locator(
+    ".react-flow__edge.selected .react-flow__edgeupdater-source",
+  );
+  const handle = page.locator(
+    '.react-flow__node[data-id="check"] [data-handleid="no"]',
+  );
+  await anchor.hover();
+  await page.mouse.down();
+  const box = await handle.boundingBox();
+  if (!box) throw Error("No branch handle");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  await expect(
+    page.locator('[data-drop-edge="check:no:priority"]'),
+  ).toBeAttached();
+  await page.keyboard.press("Control+z");
+  await expect(old).toBeAttached();
+});

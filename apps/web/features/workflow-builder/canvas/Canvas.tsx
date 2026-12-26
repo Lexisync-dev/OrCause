@@ -67,6 +67,7 @@ import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
 import { useNavigation } from "./CanvasNavigator";
 import { ConnectionPreview } from "./ConnectionPreview";
+import type { OpenEnd } from "./connections";
 import { ExecutionEdge } from "./ExecutionEdge";
 
 function InputCount() {
@@ -356,6 +357,7 @@ export function Canvas({
   restored,
   onAction,
   onInsert,
+  onLoose,
   executionLabel,
   nodes = [],
   edges = [],
@@ -367,20 +369,29 @@ export function Canvas({
   executionLabel?: string;
   restored: boolean;
   routes: ReadonlyMap<string, NodeStatus>;
+  onLoose: (end: OpenEnd, x: number, y: number) => void;
   onInsert: (id: string, x: number, y: number) => void;
   onAction: (id: string, action: NodeAction) => void;
 }) {
   const fitCanvas = useFitCanvas();
-  const portColors = new Map(
+  const portInfo = new Map(
     nodes.map((n) => [
       n.id,
-      new Map(
-        outputPorts(n.data.kind, n.data.config).map((p) => [p.id, p.color]),
-      ),
+      new Map(outputPorts(n.data.kind, n.data.config).map((p) => [p.id, p])),
     ]),
   );
   const nav = useNavigation(nodes, edges);
   const selectedCount = nodes.filter((n) => n.selected).length;
+  const movingEdge = useRef<string | null>(null);
+  function connectionGraph() {
+    if (!movingEdge.current) return validation.graph;
+    return {
+      ...validation.graph,
+      edges: validation.graph.edges.filter(
+        (_, i) => edges[i]?.id !== movingEdge.current,
+      ),
+    };
+  }
   const clickProblem = useRef<string | undefined>(undefined);
   const [follow, setFollow] = useState(false);
   const active = [...states].find(
@@ -427,13 +438,20 @@ export function Canvas({
                 onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
                 {...props}
                 connectionLineComponent={ConnectionPreview}
+                reconnectRadius={14}
+                onReconnectStart={(_, edge) => {
+                  movingEdge.current = edge.id;
+                }}
+                onReconnectEnd={() => {
+                  movingEdge.current = null;
+                }}
                 isValidConnection={({
                   source,
                   target,
                   sourceHandle,
                   targetHandle,
                 }) => {
-                  const message = connectionIssue(validation.graph, {
+                  const message = connectionIssue(connectionGraph(), {
                     source,
                     target,
                     sourcePort: sourceHandle ?? "out",
@@ -450,11 +468,37 @@ export function Canvas({
                 onClickConnectEnd={() => {
                   if (clickProblem.current) toast.error(clickProblem.current);
                 }}
-                onConnectEnd={(_, connection) => {
+                onConnectEnd={(event, connection) => {
                   const { fromHandle, toHandle } = connection;
-                  if (!fromHandle || !toHandle || connection.isValid) return;
+                  if (!fromHandle || connection.isValid) return;
+                  if (!toHandle) {
+                    if (movingEdge.current) return;
+                    const point =
+                      "changedTouches" in event
+                        ? event.changedTouches[0]
+                        : event;
+                    if (
+                      !point ||
+                      !document
+                        .elementFromPoint(point.clientX, point.clientY)
+                        ?.closest(".react-flow__pane")
+                    )
+                      return;
+                    onLoose(
+                      {
+                        nodeId: fromHandle.nodeId,
+                        side: fromHandle.type,
+                        port:
+                          fromHandle.id ??
+                          (fromHandle.type === "source" ? "out" : "in"),
+                      },
+                      point.clientX,
+                      point.clientY,
+                    );
+                    return;
+                  }
                   const message = handleIssue(
-                    validation.graph,
+                    connectionGraph(),
                     fromHandle,
                     toHandle,
                   );
@@ -463,7 +507,20 @@ export function Canvas({
                 selectionMode={SelectionMode.Partial}
                 nodes={nav.visible}
                 edges={edges.map((edge) => {
-                  const branch = edge.sourceHandle;
+                  const branch = edge.sourceHandle ?? "out";
+                  const source = portInfo.get(edge.source);
+                  const port = source?.get(branch);
+                  const count = details.facts
+                    .get(edge.source)
+                    ?.counts.get(branch);
+                  const caption = [
+                    source && source.size > 1 ? port?.label : undefined,
+                    count !== undefined
+                      ? `${count} item${count === 1 ? "" : "s"}`
+                      : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
                   const status = routes.get(edge.id);
                   const muted = status === "skipped" || status === "cancelled";
                   const routeColor =
@@ -481,16 +538,15 @@ export function Canvas({
                       : (routeColor ??
                         (muted
                           ? "var(--edge)"
-                          : (portColors
-                              .get(edge.source)
-                              ?.get(branch ?? "out") ?? "var(--edge)")));
+                          : (port?.color ?? "var(--edge)")));
                   return {
                     ...edge,
                     type: "execution",
                     hidden:
                       nav.hidden.has(edge.source) ||
                       nav.hidden.has(edge.target),
-                    data: { status, onInsert, square: nav.square },
+                    reconnectable: !!edge.selected,
+                    data: { status, caption, onInsert, square: nav.square },
                     style: {
                       stroke: color,
                       strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,

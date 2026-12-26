@@ -15,6 +15,12 @@ export function ExecutionEdge(props: EdgeProps) {
   const zoom = useViewportStore((s) => s.transform[2]);
   const insert = props.data?.onInsert;
   const status = props.data?.status;
+  const caption =
+    typeof props.data?.caption === "string" ? props.data.caption : "";
+  const width = Math.min(152, Math.max(36, caption.length * 6.6 + 14));
+  const room =
+    Math.hypot(props.targetX - props.sourceX, props.targetY - props.sourceY) *
+    zoom;
   return (
     <>
       <BaseEdge
@@ -45,6 +51,18 @@ export function ExecutionEdge(props: EdgeProps) {
         strokeWidth={20}
         vectorEffect="non-scaling-stroke"
       />
+      {caption && zoom >= 0.65 && room > width + 24 && (
+        <g
+          className={s.edgeLabel}
+          transform={`translate(${x} ${y}) scale(${1 / zoom})`}
+          pointerEvents="none"
+        >
+          <rect x={-width / 2} y={-10} width={width} height={20} rx={6} />
+          <text textAnchor="middle" y={4}>
+            {caption.length > 20 ? `${caption.slice(0, 19)}…` : caption}
+          </text>
+        </g>
+      )}
       {typeof insert === "function" && (
         <foreignObject
           x={-13}

@@ -510,3 +510,31 @@
 .tile[data-overview="true"] .caption strong {
   -webkit-line-clamp: 2;
 }
+
+.edgeLabel rect {
+  fill: var(--card);
+  stroke: var(--border);
+}
+.edgeLabel text {
+  fill: var(--foreground);
+  font-size: 11px;
+  font-weight: 550;
+}
+:global(.react-flow__edge:hover) .edgeLabel,
+:global(.react-flow__edge.selected) .edgeLabel,
+:global(.react-flow__edge:focus-within) .edgeLabel {
+  opacity: 0;
+}
+:global(.react-flow__edge.selected) .wire {
+  stroke: var(--primary);
+}
+:global(.react-flow__edge.selected):has(.wire)
+  :global(.react-flow__edgeupdater) {
+  cursor: grab;
+  fill: var(--card);
+  stroke: var(--primary);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.52);
+}
