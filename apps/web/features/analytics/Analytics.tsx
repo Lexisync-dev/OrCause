@@ -1,7 +1,7 @@
 "use client";
 import {
   Button,
-  Input,
+  DateTimeField,
   PageHeader,
   ResourceState,
   Table,
@@ -39,7 +39,7 @@ export default function Analytics() {
       >
         <label htmlFor="from">
           From · UTC
-          <Input
+          <DateTimeField
             type="date"
             id="from"
             value={start}
@@ -48,7 +48,7 @@ export default function Analytics() {
         </label>
         <label htmlFor="end">
           Through · UTC
-          <Input
+          <DateTimeField
             type="date"
             id="end"
             value={end}

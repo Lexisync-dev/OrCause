@@ -1,5 +1,5 @@
 import { hasRequestBody, httpMethods } from "@workflow/node-definitions";
-import { Label, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Choice, ChoiceOption, Label } from "@workflow/ui";
 import Link from "next/link";
 import { useCredentials, useHttpTargets } from "../../../lib/query/resources";
 import s from "../builder.module.css";
@@ -49,11 +49,11 @@ export function HttpSettings({
     <>
       <div className={s.field}>
         <Label htmlFor="setting-method">Method</Label>
-        <NativeSelect
+        <Choice
           id="setting-method"
           value={config.method}
-          onChange={(event) => {
-            const method = event.target.value;
+          onValueChange={(chosenValue) => {
+            const method = chosenValue;
             change({
               ...config,
               method,
@@ -68,58 +68,62 @@ export function HttpSettings({
           }}
         >
           {Object.keys(httpMethods).map((method) => (
-            <NativeSelectOption key={method}>{method}</NativeSelectOption>
+            <ChoiceOption key={method} value={method}>
+              {method}
+            </ChoiceOption>
           ))}
-        </NativeSelect>
+        </Choice>
       </div>
       <div className={s.field}>
         <Label htmlFor="setting-url">Endpoint</Label>
-        <NativeSelect
+        <Choice
           id="setting-url"
           className="w-full"
           value={config.url}
-          onChange={(e) =>
-            change({ ...config, url: e.target.value, credentialId: "" })
+          onValueChange={(chosenValue) =>
+            change({ ...config, url: chosenValue, credentialId: "" })
           }
         >
-          <NativeSelectOption value="">Choose endpoint</NativeSelectOption>
+          <ChoiceOption value="">Choose endpoint</ChoiceOption>
           {config.url && !urls.includes(config.url) && (
-            <NativeSelectOption disabled value={config.url}>
+            <ChoiceOption disabled value={config.url}>
               Unavailable endpoint
-            </NativeSelectOption>
+            </ChoiceOption>
           )}
           {urls.map((url) => (
-            <NativeSelectOption key={url} value={url}>
+            <ChoiceOption key={url} value={url}>
               {url}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
+        </Choice>
         {config.url && <small className="break-all">{config.url}</small>}
       </div>
       <div className={s.field}>
         <Label htmlFor="setting-credentialId">Credential</Label>
-        <NativeSelect
+        <Choice
           id="setting-credentialId"
           className="w-full"
           disabled={!choices.length}
           value={config.credentialId}
-          onChange={(e) => change({ ...config, credentialId: e.target.value })}
+          onValueChange={(chosenValue) =>
+            change({ ...config, credentialId: chosenValue })
+          }
         >
-          <NativeSelectOption value="">
+          <ChoiceOption value="">
             {anonymous ? "None" : "Choose credential"}
-          </NativeSelectOption>
+          </ChoiceOption>
           {config.credentialId &&
             !available.some((c) => c.id === config.credentialId) && (
-              <NativeSelectOption disabled value={config.credentialId}>
+              <ChoiceOption disabled value={config.credentialId}>
                 Unavailable credential
-              </NativeSelectOption>
+              </ChoiceOption>
             )}
           {available.map((c) => (
-            <NativeSelectOption key={c.id} value={c.id}>
+            <ChoiceOption key={c.id} value={c.id}>
               {c.name} · {c.kind === "bearer" ? "Bearer" : "API key"}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
+        </Choice>
         <Link
           href="/credentials"
           target="_blank"

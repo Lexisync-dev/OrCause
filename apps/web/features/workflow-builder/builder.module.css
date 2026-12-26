@@ -169,17 +169,16 @@
   font-size: 12px;
   line-height: 1.4;
 }
-.field [data-slot="native-select-wrapper"],
-.field select {
+.field [data-slot="select-trigger"] {
   width: 100%;
   min-width: 0;
 }
 .field input,
-.field select {
+.field [data-slot="select-trigger"] {
   height: 34px;
 }
 .field input,
-.field select,
+.field [data-slot="select-trigger"],
 .field textarea {
   font-size: 13px;
   border-radius: 7px;

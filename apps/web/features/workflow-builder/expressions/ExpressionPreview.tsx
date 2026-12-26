@@ -1,10 +1,4 @@
-import {
-  Button,
-  NativeSelect,
-  NativeSelectOption,
-  Switch,
-  Textarea,
-} from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Switch, Textarea } from "@workflow/ui";
 import { RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { useBuilderStore } from "../stores/useBuilderStore";
@@ -75,29 +69,25 @@ export function PreviewSourceSelect() {
   const state = useBuilderStore((s) => s.preview);
   const setPreview = useBuilderStore((s) => s.actions.setPreview);
   return (
-    <NativeSelect
+    <Choice
       aria-label="Preview source"
       value={state.source}
-      onChange={(event) =>
-        setPreview({ source: event.target.value as PreviewState["source"] })
+      onValueChange={(chosenValue) =>
+        setPreview({ source: chosenValue as PreviewState["source"] })
       }
     >
-      <NativeSelectOption value="sample">Sample input</NativeSelectOption>
+      <ChoiceOption value="sample">Sample input</ChoiceOption>
       {state.path && (
-        <NativeSelectOption value="path">{state.path.label}</NativeSelectOption>
+        <ChoiceOption value="path">{state.path.label}</ChoiceOption>
       )}
-      {state.pinned && (
-        <NativeSelectOption value="pinned">Pinned data</NativeSelectOption>
-      )}
+      {state.pinned && <ChoiceOption value="pinned">Pinned data</ChoiceOption>}
       {state.test && (
-        <NativeSelectOption value="test">{state.test.label}</NativeSelectOption>
+        <ChoiceOption value="test">{state.test.label}</ChoiceOption>
       )}
       {state.history && (
-        <NativeSelectOption value="history">
-          {state.history.label}
-        </NativeSelectOption>
+        <ChoiceOption value="history">{state.history.label}</ChoiceOption>
       )}
-    </NativeSelect>
+    </Choice>
   );
 }
 

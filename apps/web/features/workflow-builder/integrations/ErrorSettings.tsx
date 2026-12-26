@@ -3,7 +3,7 @@ import {
   supportsPolicy,
   supportsRetry,
 } from "@workflow/node-definitions";
-import { Label, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Choice, ChoiceOption, Label } from "@workflow/ui";
 import { ShieldAlert } from "lucide-react";
 import s from "../builder.module.css";
 import { InspectorSection } from "../inspector/InspectorSection";
@@ -27,18 +27,20 @@ export function ErrorSettings({
     return (
       <div className={s.field}>
         <Label htmlFor={key}>{label}</Label>
-        <NativeSelect
+        <Choice
           id={key}
           className="w-full"
           value={settings[key]}
-          onChange={(e) => change({ ...config, [key]: e.target.value })}
+          onValueChange={(chosenValue) =>
+            change({ ...config, [key]: chosenValue })
+          }
         >
           {Object.entries(options).map(([value, text]) => (
-            <NativeSelectOption key={value} value={value}>
+            <ChoiceOption key={value} value={value}>
               {text}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
+        </Choice>
       </div>
     );
   }

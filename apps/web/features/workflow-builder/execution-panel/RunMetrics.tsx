@@ -1,4 +1,4 @@
-import { NativeSelect, NativeSelectOption, StatusBadge } from "@workflow/ui";
+import { Choice, ChoiceOption, StatusBadge } from "@workflow/ui";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import type { MetricsPage } from "../../../lib/executions/run-metrics";
@@ -86,19 +86,15 @@ export function MetricSummary({ page }: { page: MetricsPage }) {
         <>
           <div className={s.heading}>
             <h4>Node time</h4>
-            <NativeSelect
+            <Choice
               aria-label="Sort node timings"
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
+              onValueChange={(chosenValue) => setSort(chosenValue)}
             >
-              <NativeSelectOption value="duration">
-                Slowest first
-              </NativeSelectOption>
-              <NativeSelectOption value="attempts">
-                Most attempts
-              </NativeSelectOption>
-              <NativeSelectOption value="name">Node name</NativeSelectOption>
-            </NativeSelect>
+              <ChoiceOption value="duration">Slowest first</ChoiceOption>
+              <ChoiceOption value="attempts">Most attempts</ChoiceOption>
+              <ChoiceOption value="name">Node name</ChoiceOption>
+            </Choice>
           </div>
           <p>Includes all attempts. Parallel nodes can overlap.</p>
           {sortTimings(nodes, sort).map((node) => (

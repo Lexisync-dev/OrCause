@@ -1,12 +1,12 @@
 import type { RunDetail } from "@workflow/contracts";
 import {
   Button,
+  JsonEditor,
   Spinner,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-  Textarea,
 } from "@workflow/ui";
 import { Play } from "lucide-react";
 import { useId, useState } from "react";
@@ -57,7 +57,7 @@ export function RerunForm({
           <pre>{original}</pre>
         </TabsContent>
         <TabsContent value="edit">
-          <Textarea
+          <JsonEditor
             aria-label="Modified input JSON"
             aria-invalid={!!error}
             aria-describedby={error ? errorId : undefined}
@@ -65,7 +65,7 @@ export function RerunForm({
             spellCheck={false}
             disabled={busy}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onValueChange={setText}
           />
           {error && (
             <p id={errorId} role="alert" className={s.error}>

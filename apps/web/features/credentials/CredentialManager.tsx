@@ -2,6 +2,8 @@
 import type { CredentialMetadata } from "@workflow/contracts";
 import {
   Button,
+  Choice,
+  ChoiceOption,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -10,11 +12,10 @@ import {
   DialogTitle,
   Input,
   Label,
-  NativeSelect,
-  NativeSelectOption,
   PageHeader,
   ResourceState,
   SearchField,
+  SecretInput,
 } from "@workflow/ui";
 import { KeyRound, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
@@ -264,18 +265,20 @@ export function CredentialManager() {
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="kind">Type</Label>
-                    <NativeSelect
+                    <Choice
                       id="kind"
                       name="kind"
                       value={kind}
-                      onChange={(e) => setKind(e.target.value as typeof kind)}
+                      onValueChange={(chosenValue) =>
+                        setKind(chosenValue as typeof kind)
+                      }
                     >
                       {Object.entries(kinds).map(([value, label]) => (
-                        <NativeSelectOption value={value} key={value}>
+                        <ChoiceOption value={value} key={value}>
                           {label}
-                        </NativeSelectOption>
+                        </ChoiceOption>
                       ))}
-                    </NativeSelect>
+                    </Choice>
                   </div>
                 </>
               )}
@@ -293,8 +296,7 @@ export function CredentialManager() {
                       }[edit.mode === "add" ? kind : edit.row.kind]
                     }
                   </small>
-                  <Input
-                    type="password"
+                  <SecretInput
                     name="secret"
                     id="secret"
                     autoComplete="new-password"

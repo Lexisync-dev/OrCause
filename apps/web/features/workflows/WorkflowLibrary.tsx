@@ -4,8 +4,8 @@ import { definitions } from "@workflow/node-definitions";
 import {
   ActionToolbar,
   Button,
-  NativeSelect,
-  NativeSelectOption,
+  Choice,
+  ChoiceOption,
   PageControls,
   PageHeader,
   ResourceState,
@@ -78,7 +78,7 @@ export default function Home() {
       </PageHeader>
       <ActionToolbar
         aria-label="Workflow filters"
-        className="mb-4 max-sm:[&_[data-slot=native-select-wrapper]]:grow"
+        className="mb-4 max-sm:[&_[data-slot=select-trigger]]:grow"
       >
         <SearchField
           label="Search workflows"
@@ -89,57 +89,55 @@ export default function Home() {
             setPage(1);
           }}
         />
-        <NativeSelect
+        <Choice
           aria-label="Collection"
           value={group}
-          onChange={(e) => {
-            setGroup(e.target.value);
+          onValueChange={(chosenValue) => {
+            setGroup(chosenValue);
             setPage(1);
           }}
         >
-          <NativeSelectOption value="all">All workflows</NativeSelectOption>
-          <NativeSelectOption value="favorites">Favorites</NativeSelectOption>
-          <NativeSelectOption value="recent">
-            Recently opened
-          </NativeSelectOption>
+          <ChoiceOption value="all">All workflows</ChoiceOption>
+          <ChoiceOption value="favorites">Favorites</ChoiceOption>
+          <ChoiceOption value="recent">Recently opened</ChoiceOption>
           {[...folders].sort().map((f) => (
-            <NativeSelectOption key={f} value={`folder:${f}`}>
+            <ChoiceOption key={f} value={`folder:${f}`}>
               Folder / {f}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
           {[...labels].sort().map((t) => (
-            <NativeSelectOption key={t} value={`tag:${t}`}>
+            <ChoiceOption key={t} value={`tag:${t}`}>
               Tag / {t}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
-        <NativeSelect
+        </Choice>
+        <Choice
           aria-label="Workflow status"
           value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
+          onValueChange={(chosenValue) => {
+            setStatus(chosenValue);
             setPage(1);
           }}
         >
           {["all", "draft", "published", "active"].map((k) => (
-            <NativeSelectOption key={k} value={k}>
+            <ChoiceOption key={k} value={k}>
               {k === "all" ? "All states" : k[0].toUpperCase() + k.slice(1)}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
-        <NativeSelect
+        </Choice>
+        <Choice
           disabled={group === "recent"}
           aria-label="Sort workflows"
           value={sort}
-          onChange={(e) => {
-            setSort(e.target.value);
+          onValueChange={(chosenValue) => {
+            setSort(chosenValue);
             setPage(1);
           }}
         >
-          <NativeSelectOption value="recent">Last updated</NativeSelectOption>
-          <NativeSelectOption value="oldest">Oldest first</NativeSelectOption>
-          <NativeSelectOption value="name">Name A–Z</NativeSelectOption>
-        </NativeSelect>
+          <ChoiceOption value="recent">Last updated</ChoiceOption>
+          <ChoiceOption value="oldest">Oldest first</ChoiceOption>
+          <ChoiceOption value="name">Name A–Z</ChoiceOption>
+        </Choice>
         <Button
           variant="ghost"
           size="icon"

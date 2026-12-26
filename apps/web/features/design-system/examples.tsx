@@ -138,7 +138,60 @@ function StateDemo() {
     </div>
   );
 }
+function ControlSample({ kind }: { kind: string }) {
+  const [text, setText] = useState(
+    kind === "number" ? "2" : kind === "json" ? '{ "hours": 4 }' : "draft",
+  );
+  const [rows, change] = useState([{ key: "queue", value: "orders" }]);
+  const [picked, pick] = useState<string[]>([]);
+  return (
+    <div className={width}>
+      {kind === "choice" ? (
+        <UI.Choice value={text} onValueChange={setText} aria-label="Version">
+          <UI.ChoiceOption value="draft">Draft</UI.ChoiceOption>
+          <UI.ChoiceOption value="published">Published</UI.ChoiceOption>
+        </UI.Choice>
+      ) : kind === "picker" ? (
+        <UI.FieldPicker
+          label="Fields"
+          options={["order.id", "customer.email", "amount"].map((value) => ({
+            value,
+            label: value,
+          }))}
+          multiple
+          value={picked}
+          onValueChange={pick}
+        />
+      ) : kind === "number" ? (
+        <UI.NumberField
+          aria-label="Retries"
+          value={text}
+          onValueChange={setText}
+        />
+      ) : kind === "json" ? (
+        <UI.JsonEditor
+          aria-label="Sample JSON"
+          value={text}
+          onValueChange={setText}
+        />
+      ) : (
+        <UI.ListEditor label="Parameters" keyed rows={rows} change={change} />
+      )}
+    </div>
+  );
+}
 export const examples = [
+  demo("Forms", "DateTimeField", <UI.DateTimeField aria-label="Run at" />),
+  demo("Forms", "Choice", <ControlSample kind="choice" />),
+  demo("Forms", "NumberField", <ControlSample kind="number" />),
+  demo("Forms", "JsonEditor", <ControlSample kind="json" />),
+  demo(
+    "Forms",
+    "SecretInput",
+    <UI.SecretInput aria-label="Example secret" placeholder="Example secret" />,
+  ),
+  demo("Forms", "FieldPicker", <ControlSample kind="picker" />),
+  demo("Forms", "ListEditor", <ControlSample kind="list" />),
   demo("Layout", "WorkflowMark", <UI.WorkflowMark />),
   demo(
     "Actions",

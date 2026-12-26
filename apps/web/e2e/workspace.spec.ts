@@ -66,9 +66,12 @@ test("commands, responsive settings and persistent preferences", async ({
   const input = page.getByPlaceholder("Find actions or workflows…");
   await input.fill("Settings");
   await input.press("Enter");
-  await page.getByLabel("Command shortcut").selectOption("j");
+  await page.getByRole("combobox", { name: "Command shortcut" }).click();
+  await page.getByRole("option", { name: / J$/i }).click();
   await page.reload();
-  await expect(page.getByLabel("Command shortcut")).toHaveValue("j");
+  await expect(
+    page.getByRole("combobox", { name: "Command shortcut" }),
+  ).toContainText(/ J$/i);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByRole("main")).toHaveScreenshot("settings-mobile.png");

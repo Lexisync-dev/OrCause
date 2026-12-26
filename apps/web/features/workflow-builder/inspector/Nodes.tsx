@@ -5,7 +5,7 @@ import {
   isTrigger,
   type NodeDefinition,
 } from "@workflow/node-definitions";
-import { Button, Label, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Label } from "@workflow/ui";
 import {
   CircleAlert,
   Info,
@@ -140,16 +140,16 @@ export function Inspector({
             {isTrigger(data.kind) && (
               <div className={s.field}>
                 <Label htmlFor="trigger-kind">Trigger type</Label>
-                <NativeSelect
+                <Choice
                   id="trigger-kind"
                   value={data.kind}
-                  onChange={(event) => {
+                  onValueChange={(chosenValue) => {
                     const kind =
-                      event.target.value === "errorTrigger"
+                      chosenValue === "errorTrigger"
                         ? "errorTrigger"
-                        : event.target.value === "schedule"
+                        : chosenValue === "schedule"
                           ? "schedule"
-                          : event.target.value === "webhook"
+                          : chosenValue === "webhook"
                             ? "webhook"
                             : "manual";
                     update({
@@ -162,19 +162,13 @@ export function Inspector({
                     });
                   }}
                 >
-                  <NativeSelectOption value="manual">
-                    Manual trigger
-                  </NativeSelectOption>
-                  <NativeSelectOption value="errorTrigger">
+                  <ChoiceOption value="manual">Manual trigger</ChoiceOption>
+                  <ChoiceOption value="errorTrigger">
                     Error Trigger
-                  </NativeSelectOption>
-                  <NativeSelectOption value="schedule">
-                    Schedule Trigger
-                  </NativeSelectOption>
-                  <NativeSelectOption value="webhook">
-                    Webhook Trigger
-                  </NativeSelectOption>
-                </NativeSelect>
+                  </ChoiceOption>
+                  <ChoiceOption value="schedule">Schedule Trigger</ChoiceOption>
+                  <ChoiceOption value="webhook">Webhook Trigger</ChoiceOption>
+                </Choice>
               </div>
             )}
             {data.kind === "errorTrigger" && (

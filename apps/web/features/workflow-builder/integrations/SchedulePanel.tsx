@@ -1,12 +1,6 @@
 import type { PlaygroundVersion, ScheduleAction } from "@workflow/contracts";
 import { scheduleTimes } from "@workflow/node-definitions";
-import {
-  Button,
-  Input,
-  Label,
-  NativeSelect,
-  NativeSelectOption,
-} from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input, Label } from "@workflow/ui";
 import { Clock3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { changeSchedule, scheduleStatus } from "../../../lib/api/actions";
@@ -81,22 +75,22 @@ export function ScheduleSettings({
     <>
       <div className={s.field}>
         <Label htmlFor="frequency">Repeat</Label>
-        <NativeSelect
+        <Choice
           id="frequency"
           value={showCron ? "custom" : config.cron}
-          onChange={(e) => {
-            const cron = e.target.value;
+          onValueChange={(chosenValue) => {
+            const cron = chosenValue;
             setCustom(cron === "custom");
             if (cron !== "custom") change({ ...config, cron });
           }}
         >
           {presets.map(([cron, label]) => (
-            <NativeSelectOption key={cron} value={cron}>
+            <ChoiceOption key={cron} value={cron}>
               {label}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-          <NativeSelectOption value="custom">Custom cron</NativeSelectOption>
-        </NativeSelect>
+          <ChoiceOption value="custom">Custom cron</ChoiceOption>
+        </Choice>
       </div>
       {showCron && (
         <div className={s.field}>
@@ -113,17 +107,19 @@ export function ScheduleSettings({
       )}
       <div className={s.field}>
         <Label htmlFor="timezone">Time zone</Label>
-        <NativeSelect
+        <Choice
           id="timezone"
           value={config.timezone}
-          onChange={(e) => change({ ...config, timezone: e.target.value })}
+          onValueChange={(chosenValue) =>
+            change({ ...config, timezone: chosenValue })
+          }
         >
           {Array.from(new Set([...zones, config.timezone])).map((zone) => (
-            <NativeSelectOption key={zone} value={zone}>
+            <ChoiceOption key={zone} value={zone}>
               {zone}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
+        </Choice>
       </div>
       <Upcoming config={config} />
     </>

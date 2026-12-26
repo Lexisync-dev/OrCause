@@ -13,7 +13,7 @@ import {
   sortRules,
   ValidationError,
 } from "@workflow/node-definitions";
-import { Button, Input, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input } from "@workflow/ui";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import {
@@ -176,42 +176,42 @@ export function SortRules(props: CollectionProps) {
             maxLength={512}
             onChange={(e) => update(i, { field: e.target.value })}
           />
-          <NativeSelect
+          <Choice
             aria-label={`Data type ${i + 1}`}
             className="w-full"
             value={rule.type}
-            onChange={(e) =>
-              update(i, { type: e.target.value as SortRule["type"] })
+            onValueChange={(chosenValue) =>
+              update(i, { type: chosenValue as SortRule["type"] })
             }
           >
             {Object.entries(sortTypes).map(([value, label]) => (
-              <NativeSelectOption key={value} value={value}>
+              <ChoiceOption key={value} value={value}>
                 {label}
-              </NativeSelectOption>
+              </ChoiceOption>
             ))}
-          </NativeSelect>
-          <NativeSelect
+          </Choice>
+          <Choice
             aria-label={`Direction ${i + 1}`}
             className="w-full"
             value={rule.direction}
-            onChange={(e) =>
-              update(i, { direction: e.target.value as SortRule["direction"] })
+            onValueChange={(chosenValue) =>
+              update(i, { direction: chosenValue as SortRule["direction"] })
             }
           >
-            <NativeSelectOption value="asc">Ascending</NativeSelectOption>
-            <NativeSelectOption value="desc">Descending</NativeSelectOption>
-          </NativeSelect>
-          <NativeSelect
+            <ChoiceOption value="asc">Ascending</ChoiceOption>
+            <ChoiceOption value="desc">Descending</ChoiceOption>
+          </Choice>
+          <Choice
             aria-label={`Null placement ${i + 1}`}
             className="w-full"
             value={rule.nulls}
-            onChange={(e) =>
-              update(i, { nulls: e.target.value as SortRule["nulls"] })
+            onValueChange={(chosenValue) =>
+              update(i, { nulls: chosenValue as SortRule["nulls"] })
             }
           >
-            <NativeSelectOption value="first">Nulls first</NativeSelectOption>
-            <NativeSelectOption value="last">Nulls last</NativeSelectOption>
-          </NativeSelect>
+            <ChoiceOption value="first">Nulls first</ChoiceOption>
+            <ChoiceOption value="last">Nulls last</ChoiceOption>
+          </Choice>
         </div>
       ))}
       <Button

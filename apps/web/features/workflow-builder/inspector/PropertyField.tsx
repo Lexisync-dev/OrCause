@@ -1,10 +1,14 @@
 import type { NodeProperty } from "@workflow/node-definitions";
 import {
+  Choice,
+  ChoiceOption,
   Input,
+  JsonEditor,
   Label,
-  NativeSelect,
-  NativeSelectOption,
+  NumberField,
   Textarea,
+  ToggleGroup,
+  ToggleGroupItem,
 } from "@workflow/ui";
 import s from "../builder.module.css";
 import { ExpressionField } from "../expressions/ExpressionField";
@@ -56,14 +60,31 @@ export function PropertyField({
   return (
     <div className={s.field}>
       <Label htmlFor={id}>{label}</Label>
-      {options ? (
-        <NativeSelect {...props} className="w-full">
+      {key === "valueMode" && options ? (
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          id={id}
+          aria-label={label}
+          value={value || "fixed"}
+          onValueChange={(next) => {
+            if (next) change(next);
+          }}
+        >
           {Object.entries(options).map(([v, text]) => (
-            <NativeSelectOption value={v} key={v}>
+            <ToggleGroupItem key={v} value={v} className="flex-1">
               {text}
-            </NativeSelectOption>
+            </ToggleGroupItem>
           ))}
-        </NativeSelect>
+        </ToggleGroup>
+      ) : options ? (
+        <Choice id={id} value={value} onValueChange={change} className="w-full">
+          {Object.entries(options).map(([v, text]) => (
+            <ChoiceOption value={v} key={v}>
+              {text}
+            </ChoiceOption>
+          ))}
+        </Choice>
       ) : expression ? (
         <ExpressionField
           key={nodeId}
@@ -73,12 +94,20 @@ export function PropertyField({
           change={change}
         />
       ) : numeric ? (
-        <Input
-          {...props}
-          inputMode="numeric"
+        <NumberField
+          id={id}
+          value={value}
+          onValueChange={change}
           pattern="[0-9]*"
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
+        />
+      ) : key === "json" || key === "headers" ? (
+        <JsonEditor
+          id={id}
+          className="min-h-36 font-mono"
+          value={value}
+          onValueChange={change}
         />
       ) : multiline ? (
         <Textarea className="min-h-36 font-mono" {...props} />

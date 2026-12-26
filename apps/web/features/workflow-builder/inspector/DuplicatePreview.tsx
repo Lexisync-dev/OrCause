@@ -5,12 +5,7 @@ import {
   maxDuplicateFields,
   ValidationError,
 } from "@workflow/node-definitions";
-import {
-  Label,
-  NativeSelect,
-  NativeSelectOption,
-  Textarea,
-} from "@workflow/ui";
+import { FieldPicker, Label, Textarea } from "@workflow/ui";
 import { useId } from "react";
 import {
   PreviewInput,
@@ -105,25 +100,18 @@ export function DuplicatePreview(props: CollectionProps) {
             item references are supported.
           </small>
           {options.length > 0 && (
-            <NativeSelect
-              aria-label="Add comparison field"
-              value=""
-              disabled={selected.length >= maxDuplicateFields}
-              onChange={(e) => change([...selected, e.target.value].join("\n"))}
-            >
-              <NativeSelectOption value="" disabled>
-                Add field from input
-              </NativeSelectOption>
-              {options.map((field) => (
-                <NativeSelectOption
-                  key={field}
-                  value={field}
-                  disabled={selected.includes(field)}
-                >
-                  {field}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <FieldPicker
+              multiple
+              label="Comparison fields from input"
+              options={[...new Set([...options, ...selected])].map((value) => ({
+                value,
+                label: value,
+              }))}
+              value={selected}
+              onValueChange={(next) => {
+                if (next.length <= maxDuplicateFields) change(next.join("\n"));
+              }}
+            />
           )}
         </section>
       )}

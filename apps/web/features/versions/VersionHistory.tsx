@@ -2,8 +2,8 @@
 
 import {
   Button,
-  NativeSelect,
-  NativeSelectOption,
+  Choice,
+  ChoiceOption,
   PageHeader,
   ResourceState,
 } from "@workflow/ui";
@@ -145,22 +145,20 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
                 </p>
               )}
               <div className="my-4">
-                <NativeSelect
+                <Choice
                   aria-label="Compare against"
                   value={base}
-                  onChange={(e) => setBase(e.target.value)}
+                  onValueChange={(chosenValue) => setBase(chosenValue)}
                 >
-                  <NativeSelectOption value="">
-                    Compare against…
-                  </NativeSelectOption>
+                  <ChoiceOption value="">Compare against…</ChoiceOption>
                   {history.data?.versions
                     .filter((v) => v.id !== selected)
                     .map((v) => (
-                      <NativeSelectOption key={v.id} value={v.id}>
+                      <ChoiceOption key={v.id} value={v.id}>
                         Version {v.versionNo}
-                      </NativeSelectOption>
+                      </ChoiceOption>
                     ))}
-                </NativeSelect>
+                </Choice>
                 {base &&
                   (compare.data ? (
                     <>

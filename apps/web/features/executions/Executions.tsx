@@ -4,9 +4,10 @@ import type { ExecutionFilters, WorkspaceRun } from "@workflow/contracts";
 import {
   ActionToolbar,
   Button,
-  Input,
-  NativeSelect,
-  NativeSelectOption,
+  Choice,
+  ChoiceOption,
+  DateTimeField,
+  FieldPicker,
   PageControls,
   PageHeader,
   ResourceState,
@@ -85,29 +86,26 @@ export default function Executions() {
         </Button>
       </PageHeader>
       <ActionToolbar aria-label="Execution filters">
-        <NativeSelect
-          className="max-w-60"
-          aria-label="Workflow"
+        <FieldPicker
+          label="Workflow"
           value={workflowId}
-          onChange={(e) => filter(e.target.value)}
-        >
-          <NativeSelectOption value="">All workflows</NativeSelectOption>
-          {workflows.data?.map((w) => (
-            <NativeSelectOption key={w.id} value={w.id}>
-              {w.name}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <NativeSelect
+          onValueChange={filter}
+          options={[
+            { value: "", label: "All workflows" },
+            ...(workflows.data ?? []).map((w) => ({
+              value: w.id,
+              label: w.name,
+            })),
+          ]}
+        />
+        <Choice
           aria-label="Execution status"
           value={status ?? ""}
-          onChange={(e) =>
-            setStatus(
-              (e.target.value || undefined) as ExecutionFilters["status"],
-            )
+          onValueChange={(chosenValue) =>
+            setStatus((chosenValue || undefined) as ExecutionFilters["status"])
           }
         >
-          <NativeSelectOption value="">All statuses</NativeSelectOption>
+          <ChoiceOption value="">All statuses</ChoiceOption>
           {[
             "queued",
             "running",
@@ -116,13 +114,13 @@ export default function Executions() {
             "failed",
             "cancelled",
           ].map((s) => (
-            <NativeSelectOption key={s} value={s}>
+            <ChoiceOption key={s} value={s}>
               {s[0].toUpperCase() + s.slice(1)}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
-        <Input
-          className="w-44"
+        </Choice>
+        <DateTimeField
+          className="w-52"
           type="date"
           value={day}
           aria-label="Local execution date"

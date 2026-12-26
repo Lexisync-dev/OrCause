@@ -1,11 +1,5 @@
 "use client";
-import {
-  Button,
-  NativeSelect,
-  NativeSelectOption,
-  PageHeader,
-  toast,
-} from "@workflow/ui";
+import { Button, Choice, ChoiceOption, PageHeader, toast } from "@workflow/ui";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
@@ -15,7 +9,7 @@ import {
   usePreferences,
 } from "../../lib/stores/preferences";
 
-function Choice({
+function Preference({
   title,
   hint,
   value,
@@ -34,18 +28,18 @@ function Choice({
         <h2 className="font-medium">{title}</h2>
         <p className="text-sm text-muted-foreground">{hint}</p>
       </div>
-      <NativeSelect
+      <Choice
         aria-label={title}
         className="max-w-60"
         value={value}
-        onChange={(e) => change(e.target.value)}
+        onValueChange={(chosenValue) => change(chosenValue)}
       >
         {options.map(([id, name]) => (
-          <NativeSelectOption key={id} value={id}>
+          <ChoiceOption key={id} value={id}>
             {name}
-          </NativeSelectOption>
+          </ChoiceOption>
         ))}
-      </NativeSelect>
+      </Choice>
     </div>
   );
 }
@@ -72,7 +66,7 @@ export default function Settings() {
           aria-label="Workspace preferences"
           className="min-w-0 divide-y rounded-lg border bg-card px-5"
         >
-          <Choice
+          <Preference
             title="Appearance"
             hint="Use the device theme or choose a fixed palette."
             value={mounted ? (theme ?? "system") : "system"}
@@ -83,7 +77,7 @@ export default function Settings() {
             ]}
             change={setTheme}
           />
-          <Choice
+          <Preference
             title="Execution time zone"
             hint="For execution timestamps. Calendar schedules use the trigger’s own time zone."
             value={prefs.zone}
@@ -96,7 +90,7 @@ export default function Settings() {
             ]}
             change={(zone) => change({ zone })}
           />
-          <Choice
+          <Preference
             title="Server autosave"
             hint="Default for newly opened saved workflows. Published graphs stay immutable. Edits create drafts."
             value={String(prefs.automatic)}
@@ -106,7 +100,7 @@ export default function Settings() {
             ]}
             change={(v) => change({ automatic: v === "true" })}
           />
-          <Choice
+          <Preference
             title="Autosave delay"
             hint="Wait for a pause in editing before saving."
             value={String(prefs.delay)}
@@ -117,7 +111,7 @@ export default function Settings() {
             ]}
             change={(v) => change({ delay: Number(v) })}
           />
-          <Choice
+          <Preference
             title="Command shortcut"
             hint="Open workflow search and builder actions."
             value={prefs.shortcut}
@@ -127,7 +121,7 @@ export default function Settings() {
             ])}
             change={(shortcut) => change({ shortcut })}
           />
-          <Choice
+          <Preference
             title="Execution history window"
             hint="Default view in Executions. Older runs remain available. No stored runs are deleted."
             value={String(prefs.days)}
@@ -137,7 +131,7 @@ export default function Settings() {
             ]}
             change={(v) => change({ days: Number(v) })}
           />
-          <Choice
+          <Preference
             title="Run notifications"
             hint="In-app messages for worker runs tracked in this builder tab."
             value={prefs.notices}

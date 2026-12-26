@@ -8,7 +8,7 @@ import {
   maxFilterRules,
   ValidationError,
 } from "@workflow/node-definitions";
-import { Button, Input, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input } from "@workflow/ui";
 import { Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import {
@@ -104,20 +104,20 @@ export function FilterRules(props: Props) {
             maxLength={512}
             onChange={(e) => update(i, { field: e.target.value })}
           />
-          <NativeSelect
+          <Choice
             aria-label={`Comparison ${i + 1}`}
             className="w-full"
             value={rule.operator}
-            onChange={(e) =>
-              update(i, { operator: e.target.value as FilterRule["operator"] })
+            onValueChange={(chosenValue) =>
+              update(i, { operator: chosenValue as FilterRule["operator"] })
             }
           >
             {Object.entries(filterOperators).map(([key, label]) => (
-              <NativeSelectOption key={key} value={key}>
+              <ChoiceOption key={key} value={key}>
                 {label}
-              </NativeSelectOption>
+              </ChoiceOption>
             ))}
-          </NativeSelect>
+          </Choice>
           <Input
             aria-label={`Value ${i + 1}`}
             placeholder="Value or item reference"

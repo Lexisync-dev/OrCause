@@ -74,7 +74,8 @@ test("webhook import requires an active replacement credential", async ({
   });
   const create = page.getByRole("button", { name: "Create draft" });
   await expect(create).toBeDisabled();
-  await page.getByLabel(/Receive · POST/).selectOption(id);
+  await page.getByRole("combobox", { name: /Receive · POST/ }).click();
+  await page.getByRole("option", { name: "Test sender" }).click();
   await create.click();
   await expect(page.getByLabel("Workflow name")).toHaveValue("Incoming event");
   const workflow = new URL(page.url()).searchParams.get("workflow");
