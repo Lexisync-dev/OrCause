@@ -130,12 +130,13 @@ test("order starter is a fresh, persistable graph with all three branch pairs wi
   });
 });
 
-test("the palette shows each operation's custom symbol in its catalog color", async () => {
+test("the palette shows each operation's custom symbol in monochrome", async () => {
   const { definitions } = await import("@workflow/node-definitions");
   const html = renderToStaticMarkup(createElement(Palette, { drag: {} }));
   for (const { type, color } of Object.values(definitions)) {
     expect(html).toContain(`data-kind="${type}"`);
-    expect(html).toContain(`fill="${color}"`);
+    expect(html).not.toContain(`fill="${color}"`);
+    expect(html).toContain('fill="var(--foreground)"');
   }
 });
 

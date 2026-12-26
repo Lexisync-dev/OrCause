@@ -8,7 +8,7 @@
 .tools {
   margin-block: 6px;
 }
-.tools select,
+.tools [data-slot="select-trigger"],
 .search input {
   height: 30px;
   font-size: 12px;

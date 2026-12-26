@@ -1,5 +1,5 @@
 import type { PlaygroundVersion, TriggerAction } from "@workflow/contracts";
-import { Button, Label, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Label } from "@workflow/ui";
 import {
   changeErrorTrigger,
   errorTriggerStatus,
@@ -24,22 +24,22 @@ export function FailureSource({
   return (
     <div className={s.field}>
       <Label htmlFor="failure-source">Source workflow</Label>
-      <NativeSelect
+      <Choice
         id="failure-source"
         className="w-full"
         value={value}
-        onChange={(event) => change(event.target.value)}
+        onValueChange={(chosenValue) => change(chosenValue)}
       >
-        <NativeSelectOption value="">Choose a workflow</NativeSelectOption>
+        <ChoiceOption value="">Choose a workflow</ChoiceOption>
         {value && !sources.some((w) => w.id === value) && (
-          <NativeSelectOption value={value}>{value}</NativeSelectOption>
+          <ChoiceOption value={value}>{value}</ChoiceOption>
         )}
         {sources.map((w) => (
-          <NativeSelectOption key={w.id} value={w.id}>
+          <ChoiceOption key={w.id} value={w.id}>
             {w.name}
-          </NativeSelectOption>
+          </ChoiceOption>
         ))}
-      </NativeSelect>
+      </Choice>
       {query.error && <p role="alert">{query.error.message}</p>}
       {query.data && !sources.length && (
         <p className={s.hint}>Save another workflow to monitor its failures.</p>

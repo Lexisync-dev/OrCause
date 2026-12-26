@@ -6,12 +6,19 @@
 @source "../features";
 @source "../../../packages/expression-editor/src";
 @source "../../../packages/data-viewer/src";
+@source "../../../packages/node-forms/src";
 
 @layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: "Roboto Variable", system-ui, sans-serif;
+    font-family: var(--font-interface);
   }
 
   /* Keep the drag target stable while the visible thumb grows on hover. */

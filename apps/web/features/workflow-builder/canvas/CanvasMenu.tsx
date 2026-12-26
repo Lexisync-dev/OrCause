@@ -31,10 +31,12 @@ import { ArrangeItems } from "./AlignmentControls";
 import { AddNote, GroupAction, useFitCanvas } from "./AnnotationsLayer";
 import { fitOptions } from "./Canvas";
 import style from "./canvas-menu.module.css";
+import { compatibleNodes, type OpenEnd } from "./connections";
 import { insertChoices } from "./edge-insertion";
 import { centeredPosition } from "./palette-drop";
 
 export type MenuSubject =
+  | { type: "extend"; end: OpenEnd }
   | { type: "canvas" | "nodes" }
   | { type: "edge"; id: string; kind?: PlaygroundKind };
 
@@ -62,6 +64,8 @@ export function CanvasMenu({
   const selection = selectedGroup(state).nodes;
   const position = flow.screenToFlowPosition({ x: target.x, y: target.y });
   const at = centeredPosition(position);
+  const choices =
+    target.type === "extend" ? compatibleNodes(state, target.end) : [];
   const full = nodes.length >= 40;
   const edgeFull = full || edges.length >= 80;
   const hasTrigger = nodes.some((n) => isTrigger(n.data.kind));
@@ -127,7 +131,40 @@ export function CanvasMenu({
         className={style.menu}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
-        {target.type === "canvas" ? (
+        {target.type === "extend" ? (
+          <>
+            <DropdownMenuLabel>
+              {target.end.side === "source" ? "Connect from" : "Connect to"}{" "}
+              {nodeName(target.end.nodeId)}
+            </DropdownMenuLabel>
+            {!choices.length && (
+              <DropdownMenuItem disabled>
+                {edgeFull
+                  ? "Workflow limit reached"
+                  : "No available connections"}
+              </DropdownMenuItem>
+            )}
+            {choices.map((choice) => (
+              <DropdownMenuItem
+                key={choice.kind + choice.port}
+                textValue={choice.label}
+                onSelect={() => {
+                  if (!actions.extend(target.end, choice, position)) {
+                    toast.error(
+                      "Connection unavailable. Check the ports and try again.",
+                    );
+                    return;
+                  }
+                  afterEdit(false);
+                  inspect();
+                }}
+              >
+                <Glyph kind={choice.kind} />
+                {choice.label}
+              </DropdownMenuItem>
+            ))}
+          </>
+        ) : target.type === "canvas" ? (
           <>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger disabled={full}>
@@ -146,7 +183,9 @@ export function CanvasMenu({
                         <DropdownMenuItem
                           key={type}
                           disabled={isTrigger(type) && hasTrigger}
-                          onSelect={() => add(type, at)}
+                          onSelect={() =>
+                            add(type, centeredPosition(position, type))
+                          }
                         >
                           <Glyph kind={type} />
                           {definitions[type].name}

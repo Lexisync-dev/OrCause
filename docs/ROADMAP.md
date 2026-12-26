@@ -2,7 +2,7 @@
 
 ## Workspace follow-up
 
-See [progress](PROGRESS.md) through Phase 36.5. Proposed Phase 37 begins with a design review of shared navigation, page headers and spacing across themes and viewport sizes. Also validate the Linux visual baseline on the hosted CI runner and profile real 40-node workflows on mobile with keyboard and screen readers. Consider nested per-breakpoint conditions, workspace-synchronized notification receipts and three-way draft merging. Keep worker execution separate from preview fixtures.
+See [progress](PROGRESS.md) through Phase 42. Check high-density layouts with dynamic Switch ports and long translated labels. Test connection rerouting with touch and keyboard-only input before expanding gesture support. Validate the Linux visual baseline on the hosted CI runner and profile real 40-node workflows on mobile with keyboard and screen readers. Consider nested per-breakpoint conditions, workspace-synchronized notification receipts and three-way draft merging. Keep worker execution separate from preview fixtures.
 
 ## Current node sequence
 

@@ -8,7 +8,7 @@ import {
   type SwitchRule,
   switchRules,
 } from "@workflow/node-definitions";
-import { Button, Input, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input } from "@workflow/ui";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import {
   PreviewInput,
@@ -179,20 +179,20 @@ export function SwitchRules({ node, graph, change }: Props) {
               <Trash2 />
             </Button>
           </div>
-          <NativeSelect
+          <Choice
             className="w-full"
             aria-label={`Rule ${i + 1} comparison`}
             value={rule.operator}
-            onChange={(e) =>
-              modify(i, { operator: e.target.value as SwitchRule["operator"] })
+            onValueChange={(chosenValue) =>
+              modify(i, { operator: chosenValue as SwitchRule["operator"] })
             }
           >
             {Object.entries(comparisons).map(([value, label]) => (
-              <NativeSelectOption key={value} value={value}>
+              <ChoiceOption key={value} value={value}>
                 {label}
-              </NativeSelectOption>
+              </ChoiceOption>
             ))}
-          </NativeSelect>
+          </Choice>
           <Input
             aria-label={`Rule ${i + 1} value`}
             value={rule.value}

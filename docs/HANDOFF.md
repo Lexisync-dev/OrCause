@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-26.** Local branch `frontend-architecture` starts at `efce6b1` on main. Verified code through `bc5dbc2`. No push or running stack replacement. Preserve unrelated `future.md`, `packages/database/src/options.ts`, `.agents/`, `.codex/` and `.minimalistic/`.
+**Snapshot taken 2026-12-27.** Branch `frontend-authoring-experience` started at `de8cf3e`. Phase 42 was verified on top of `801fc15`. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-All eight Phase 36.5 steps are committed. See [frontend ownership](FRONTEND_ARCHITECTURE.md) for the new paths and [progress](PROGRESS.md) for the commit sequence. The browser suite uses an isolated stack. The running development deployment has not been rebuilt.
+Phases 38–42 add shared controls, editor layout tools, distinct monochrome nodes, connection editing and schema-driven forms. No database migration or deployment change. The branch has not been pushed. See [progress](PROGRESS.md).
 
 ## Earlier milestones
 
@@ -90,9 +90,15 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 
 **Metrics** shares run selection with History, Logs and Traces. It derives per-run and per-attempt times from the saved execution records. Active runs refresh every 2.5 seconds while visible. Expand node rows for individual attempt outcomes and durations.
 
-The builder uses the marble and charcoal themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
+The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use neutral foreground and surface tokens across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+On 2026-12-27 the Phase 42 changes on `801fc15` passed the frozen offline install, a production Next.js build and all 27 Turbo typechecks (25 cached on the final run). Boundary checks covered 27 workspaces. Tests passed for web (217), UI (13), node forms (4), the expression editor (2) and the API (10). All 13 isolated Chromium scenarios passed against disposable local services. They cover worker runs, conflicting autosaves, focus restoration, loose connections, rerouting, undo, retained edits across tabs and a bypass followed by a full preview. The contracts and node definitions packages have typecheck scripts only.
+
+The Lexisync follow-up on `17cdbe3` passed the frozen offline install, production build, 26 typechecks (22 cached), boundary checks, 210 web tests, 10 UI tests, two expression editor tests and eight isolated Chromium scenarios. The mobile settings baseline was regenerated for the font change. A separate local screenshot review covered the showcase, editor, settings, library and executions.
+
+On 2026-12-26 the Phase 37 working tree on `06cf390` passed the production Next.js build, 26 typecheck tasks (22 cached), boundary checks, 210 web tests, 10 UI tests and eight Chromium scenarios using disposable PostgreSQL and Redis with a local API, scheduler and worker. A separate temporary screenshot pass covered the library, builder, settings, executions and showcase at selected widths from 390 to 1440px across both themes. Hosted CI and manual screen reader verification remain outstanding.
 
 At bc5dbc2 the frozen offline install, boundary checks, tracked-file Biome checks and production Next.js Turbopack build passed. All 26 typechecks passed (25 cached on the final run), along with 40 non-integration Turbo tasks (22 cached), 57 isolated integration tests and seven local Chromium scenarios. The new scenario checks expression field mapping, preview, Escape and Apply. Hosted CI remains unverified.
 
@@ -119,7 +125,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-For a new frontend phase, review navigation, headers and spacing in the library and builder at desktop and narrow widths in both themes. Check the [roadmap](ROADMAP.md) and confirm the intended scope before implementation. Push or rebuild the development stack only on request.
+Review the five local authoring commits. Test a saved workflow with large Switch branches in both themes. Drag from a port into empty space, select and reroute a wire, undo, then open a node and switch between Parameters and Settings. See [frontend ownership](FRONTEND_ARCHITECTURE.md). The existing local Podman stack was not rebuilt.
 
 ## Refresh this file at the next stopping point
 

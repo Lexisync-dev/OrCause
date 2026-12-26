@@ -1,11 +1,17 @@
 import { Button } from "@workflow/ui";
 import { useViewportStore } from "@xyflow/react";
-import { Copy, Scan, SlidersHorizontal, Trash2 } from "lucide-react";
+import {
+  Copy,
+  Scan,
+  SkipForward,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import { type CSSProperties, createContext, useContext } from "react";
 
 import s from "./node.module.css";
 
-export type NodeAction = "edit" | "duplicate" | "focus" | "delete";
+export type NodeAction = "edit" | "bypass" | "duplicate" | "focus" | "delete";
 export const ActionContext = createContext<
   ((id: string, action: NodeAction) => void) | null
 >(null);
@@ -13,6 +19,7 @@ export const ActionContext = createContext<
 const actions = [
   ["edit", "Edit", SlidersHorizontal],
   ["duplicate", "Duplicate", Copy],
+  ["bypass", "Test without", SkipForward],
   ["focus", "Focus", Scan],
   ["delete", "Delete", Trash2],
 ] as const;
@@ -29,13 +36,19 @@ export function NodeActions(props: ActionProps) {
   );
 }
 
-type ActionProps = { id: string; label: string; manual: boolean };
-export function ActionButtons({ id, label, manual }: ActionProps) {
+type ActionProps = {
+  id: string;
+  label: string;
+  manual: boolean;
+  canBypass?: boolean;
+};
+export function ActionButtons({ id, label, manual, canBypass }: ActionProps) {
   const perform = useContext(ActionContext);
   return (
     <div className={s.buttons}>
       {actions.map(([action, title, Icon]) =>
-        manual && action === "duplicate" ? null : (
+        (manual && action === "duplicate") ||
+        (action === "bypass" && !canBypass) ? null : (
           <Button
             key={action}
             type="button"

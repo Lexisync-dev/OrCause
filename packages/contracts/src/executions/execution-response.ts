@@ -20,6 +20,7 @@ export interface PlaygroundResult {
   events: RunStatus[];
   attempts: {
     nodeKey: string;
+    durationMs?: number;
     handled?: boolean;
     status: AttemptStatus;
     output: Outputs | null;

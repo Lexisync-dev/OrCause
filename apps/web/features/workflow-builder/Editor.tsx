@@ -15,17 +15,23 @@ import {
   SheetTitle,
   toast,
   useDefaultLayout,
+  useGroupRef,
 } from "@workflow/ui";
 import { useKeyPress, useReactFlow } from "@xyflow/react";
 import {
   ArrowLeft,
+  ChevronRight,
   CloudUpload,
   FlaskConical,
+  Maximize,
+  Minimize,
   PanelBottom,
   PanelLeft,
   PanelRight,
   Pencil,
+  RotateCcw,
   Save,
+  Scan,
   Settings2,
 } from "lucide-react";
 import Link from "next/link";
@@ -67,8 +73,9 @@ import {
   toDraft,
 } from "./model/graph";
 import { catalog } from "./nodes/node-catalog";
-import { edgeStatuses, nodeStatuses } from "./nodes/node-status";
+import { edgeStatuses, nodeFacts, nodeStatuses } from "./nodes/node-status";
 import { Palette } from "./nodes/Palette";
+import { bypassCandidate, withoutTransform } from "./nodes/test-bypass";
 import { BuilderStoreContext, useBuilderStore } from "./stores/useBuilderStore";
 import { EditorControls } from "./toolbar/EditorControls";
 import { PublishReview } from "./toolbar/PublishReview";
@@ -127,6 +134,7 @@ export function Editor({
     updateSelected,
     removeSelected,
     connect,
+    reconnect,
     onNodesChange,
     onEdgesChange,
   } = useBuilderStore((s) => s.actions);
@@ -149,11 +157,67 @@ export function Editor({
     matchesCanvas && !run.error && pending !== "run" && pending !== "test"
       ? run.result
       : undefined;
+  const [bypassed, setBypassed] = useState<{
+    id: string;
+    result: typeof canvasResult;
+  }>();
   const states = nodeStatuses(nodes, edges, canvasResult);
   const [historyRevision, refreshHistory] = useState(0);
   const palette = usePanel(),
     inspector = usePanel(),
     results = usePanel();
+  const horizontal = useGroupRef(),
+    vertical = useGroupRef();
+  const [focusMode, focus] = useState(false);
+  const [fullScreen, full] = useState(false);
+  useEffect(() => {
+    const sync = () => full(!!document.fullscreenElement);
+    sync();
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  useEffect(() => {
+    if (!focusMode) return;
+    const onEscape = (e: KeyboardEvent) => {
+      if (
+        e.key === "Escape" &&
+        !e.defaultPrevented &&
+        !expanded &&
+        !menu &&
+        !sheet &&
+        !document.querySelector(
+          '[role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]',
+        ) &&
+        !(
+          e.target instanceof Element &&
+          e.target.closest("input,textarea,[contenteditable=true]")
+        )
+      ) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        focus(false);
+      }
+    };
+    window.addEventListener("keydown", onEscape, true);
+    return () => window.removeEventListener("keydown", onEscape, true);
+  }, [focusMode, expanded, menu, sheet]);
+  async function fullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      toast.error("Fullscreen is unavailable in this browser.");
+    }
+  }
+  function resetLayout() {
+    focus(false);
+    horizontal.current?.setLayout({
+      palette: 20,
+      workspace: 55,
+      inspector: 25,
+    });
+    vertical.current?.setLayout({ canvas: 72, results: 28 });
+  }
   const columns = useDefaultLayout({ id: "builder-columns-v1" });
   const rows = useDefaultLayout({ id: "builder-rows-v1" });
   const flow = useReactFlow<Tile>();
@@ -166,6 +230,7 @@ export function Editor({
     openInspector();
   }
   function openInspector() {
+    focus(false);
     if (compact) setSheet("inspector");
     else inspector.expand();
   }
@@ -192,6 +257,7 @@ export function Editor({
         x: anchor ? anchor.position.x + 254 : 0,
         y: anchor?.position.y ?? 0,
       },
+      kind,
     );
     addNode(tile(kind, id, x, y));
     openInspector();
@@ -256,6 +322,13 @@ export function Editor({
     !run.active;
   const requiresRun =
     !!webhook || nodes.some((node) => node.data.kind === "httpRequest");
+  const bypasses = useMemo(() => {
+    const eligible = new Set<string>();
+    if (validation.valid && !requiresRun)
+      for (const { id } of nodes)
+        if (bypassCandidate(validation.graph, id)) eligible.add(id);
+    return eligible;
+  }, [validation, nodes, requiresRun]);
   const leaving = useRef(false);
   const automaticSave = useEffectEvent(
     async (draft: Parameters<typeof toDraft>[0]) => {
@@ -360,6 +433,7 @@ export function Editor({
     breakpoints?: string[],
     copy = false,
     policy?: { field?: string; equals?: string; onFailure?: boolean },
+    bypassId?: string,
   ) {
     if (busy || writingRef.current || (action === "test" && requiresRun))
       return;
@@ -412,6 +486,7 @@ export function Editor({
         return;
       }
       setView("results");
+      focus(false);
       results.expand();
       if (action === "cancel") {
         if (!version || !run.activeRunId) return;
@@ -426,11 +501,21 @@ export function Editor({
         return;
       }
       if (action === "test") {
+        const graph = bypassId
+          ? withoutTransform(validation.graph, bypassId)
+          : serialize({ name, nodes, edges });
+        if (!graph) {
+          toast.error(
+            "This node is required by another step. Test the full workflow instead.",
+          );
+          return;
+        }
         showExecution();
         run.track(null);
-        const graph = serialize({ name, nodes, edges });
         const result = await preview.mutateAsync([graph]);
         run.setResult(result);
+        setBypassed(bypassId ? { id: bypassId, result } : undefined);
+        if (bypassId) return;
         setPreview({ source: "test", test: testSnapshot(graph, result) });
         return;
       }
@@ -513,6 +598,7 @@ export function Editor({
   }
   const right = (
     <Inspector
+      expanded={expanded}
       graph={{ nodes, edges }}
       version={version}
       savedCurrent={savedCurrent}
@@ -548,6 +634,7 @@ export function Editor({
   );
   const center = (
     <ResizablePanelGroup
+      groupRef={vertical}
       id="builder-rows"
       orientation="vertical"
       defaultLayout={rows.defaultLayout}
@@ -599,6 +686,15 @@ export function Editor({
             <Canvas
               validation={validation}
               states={states}
+              details={{
+                facts: nodeFacts(canvasResult),
+                bypass:
+                  busy || writing || run.active ? new Set<string>() : bypasses,
+                skipped:
+                  canvasResult && bypassed?.result === canvasResult
+                    ? bypassed.id
+                    : undefined,
+              }}
               routes={edgeStatuses(edges, states, canvasResult)}
               restored={
                 !!saved?.runId && run.runId === saved.runId && !run.active
@@ -606,7 +702,9 @@ export function Editor({
               onAction={(id, action) => {
                 const node = nodes.find((n) => n.id === id);
                 if (!node) return;
-                if (action === "edit") expandNode(id);
+                if (action === "bypass")
+                  void perform("test", undefined, false, undefined, id);
+                else if (action === "edit") expandNode(id);
                 else if (action === "duplicate") {
                   if (!duplicate(id))
                     return toast.error("This builder supports up to 40 nodes.");
@@ -660,11 +758,16 @@ export function Editor({
                 if (event.metaKey || event.ctrlKey) return;
                 // A drawer on the first tap intercepts the second click.
                 if (compact) expandNode(n.id);
+                else if (focusMode) select(n.id);
                 else choose(n.id);
               }}
               onPaneClick={() => select("")}
               onEdgeClick={(event) => {
                 if (!event.metaKey && !event.ctrlKey) select("");
+              }}
+              onLoose={(end, x, y) => setMenu({ type: "extend", end, x, y })}
+              onReconnect={(edge, connection) => {
+                if (reconnect(edge.id, connection)) clearInactiveRun();
               }}
               onConnect={({ source, target, sourceHandle, targetHandle }) => {
                 if (
@@ -722,8 +825,96 @@ export function Editor({
     </ResizablePanelGroup>
   );
 
+  const panelControls = (
+    <fieldset className={s.controls} aria-label="Builder panels">
+      {[
+        {
+          label: "Nodes",
+          Icon: PanelLeft,
+          pressed: compact ? sheet === "nodes" : palette.open,
+          action: compact ? () => setSheet("nodes") : palette.toggle,
+        },
+        {
+          label: "Execution results",
+          Icon: PanelBottom,
+          pressed: results.open,
+          action: results.toggle,
+        },
+        {
+          label: "Inspector",
+          Icon: PanelRight,
+          pressed: compact ? sheet === "inspector" : inspector.open,
+          action: compact ? () => setSheet("inspector") : inspector.toggle,
+        },
+      ].map(({ label, Icon, pressed, action }) => (
+        <Button
+          key={label}
+          size="icon-sm"
+          variant={!focusMode && pressed ? "secondary" : "ghost"}
+          aria-pressed={!focusMode && pressed}
+          title={label}
+          aria-label={label}
+          onClick={() => {
+            focus(false);
+            if (!focusMode || !pressed) action();
+          }}
+        >
+          <Icon className="size-[18px]" />
+        </Button>
+      ))}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-pressed={focusMode}
+        title="Canvas focus mode"
+        aria-label="Canvas focus mode"
+        onClick={() => focus(!focusMode)}
+      >
+        <Scan />
+      </Button>
+      {!compact && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="mt-auto"
+            title="Reset panel layout"
+            aria-label="Reset panel layout"
+            onClick={resetLayout}
+          >
+            <RotateCcw />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title="Fullscreen"
+            aria-label="Fullscreen"
+            aria-pressed={fullScreen}
+            onClick={fullscreen}
+          >
+            {fullScreen ? <Minimize /> : <Maximize />}
+          </Button>
+        </>
+      )}
+    </fieldset>
+  );
+  const refit = useEffectEvent(() => fitCanvas());
+  const layoutKey = `${focusMode}-${fullScreen}`;
+  const lastLayout = useRef(layoutKey);
+  useEffect(() => {
+    if (lastLayout.current === layoutKey) return;
+    const frame = requestAnimationFrame(() => {
+      lastLayout.current = layoutKey;
+      refit();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [layoutKey]);
   return (
-    <main className={s.builder} onBlurCapture={finishEdit}>
+    <main
+      data-focus={focusMode}
+      className={s.builder}
+      onBlurCapture={finishEdit}
+    >
       <header className={s.toolbar}>
         <Button variant="ghost" size="icon" asChild>
           <Link
@@ -759,6 +950,23 @@ export function Editor({
                   {
                     title: "Builder",
                     items: [
+                      {
+                        id: "focus",
+                        label: focusMode ? "Exit canvas focus" : "Focus canvas",
+                        run: () => focus(!focusMode),
+                      },
+                      {
+                        id: "resetLayout",
+                        label: "Reset panel layout",
+                        run: resetLayout,
+                      },
+                      {
+                        id: "fullscreen",
+                        label: fullScreen
+                          ? "Exit fullscreen"
+                          : "Enter fullscreen",
+                        run: () => void fullscreen(),
+                      },
                       ...(canSave
                         ? [
                             {
@@ -790,6 +998,7 @@ export function Editor({
                         label: `Show ${view}`,
                         run: () => {
                           setView(view);
+                          focus(false);
                           results.expand();
                         },
                       })),
@@ -867,6 +1076,17 @@ export function Editor({
           }}
         />
         <div className={s.identity}>
+          <span className={s.crumb}>
+            <Link
+              href="/"
+              onClick={(e) => {
+                if (!mayLeave()) e.preventDefault();
+              }}
+            >
+              Workflows
+            </Link>
+            <ChevronRight size={14} />
+          </span>
           <label className={s.title}>
             <input
               aria-label="Workflow name"
@@ -902,40 +1122,7 @@ export function Editor({
                       : "Local draft"}
           </span>
         </div>
-        <fieldset className={s.controls} aria-label="Builder panels">
-          {[
-            {
-              label: "Nodes",
-              Icon: PanelLeft,
-              pressed: compact ? sheet === "nodes" : palette.open,
-              action: compact ? () => setSheet("nodes") : palette.toggle,
-            },
-            {
-              label: "Execution results",
-              Icon: PanelBottom,
-              pressed: results.open,
-              action: results.toggle,
-            },
-            {
-              label: "Inspector",
-              Icon: PanelRight,
-              pressed: compact ? sheet === "inspector" : inspector.open,
-              action: compact ? () => setSheet("inspector") : inspector.toggle,
-            },
-          ].map(({ label, Icon, pressed, action }) => (
-            <Button
-              key={label}
-              size="icon-sm"
-              variant={pressed ? "secondary" : "ghost"}
-              aria-pressed={pressed}
-              title={label}
-              aria-label={label}
-              onClick={action}
-            >
-              <Icon className="size-[18px]" />
-            </Button>
-          ))}
-        </fieldset>
+        {compact && panelControls}
         <ThemeToggle />
         <div className={s.actions}>
           <Button
@@ -1008,6 +1195,7 @@ export function Editor({
           )}
         </div>
       </header>
+      {!compact && panelControls}
       <div className={s.workspace}>
         {compact ? (
           <>
@@ -1063,6 +1251,7 @@ export function Editor({
         ) : (
           <ResizablePanelGroup
             orientation="horizontal"
+            groupRef={horizontal}
             id="builder-columns"
             defaultLayout={columns.defaultLayout}
             onLayoutChanged={columns.onLayoutChanged}

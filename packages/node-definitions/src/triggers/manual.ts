@@ -3,7 +3,9 @@ import { parse, validateTriggerInput } from "../core/validation";
 export const manualDefinition = {
   type: "manual",
   category: "triggers",
-  properties: [{ key: "json", label: "Input JSON", multiline: true }],
+  properties: [
+    { key: "json", control: "json", label: "Input JSON", multiline: true },
+  ],
   version: 1,
   ports: ["out"],
   name: "Manual trigger",

@@ -7,7 +7,7 @@ import {
   ports,
 } from "@workflow/node-definitions";
 import { type Draft, serialize, tile, wire } from "../model/graph";
-import { overlapsTile } from "./alignment";
+import { availablePosition } from "./palette-drop";
 
 export const insertChoices = Object.values(definitions).flatMap(
   ({ type, name }) =>
@@ -45,8 +45,7 @@ export function splitEdge(
       : n,
   );
   const x = (from.x + to.x + shift) / 2;
-  let y = (from.y + to.y) / 2;
-  while (nodes.some((n) => overlapsTile(n, x, y))) y += 128;
+  const { y } = availablePosition(nodes, { x, y: (from.y + to.y) / 2 }, kind);
   nodes.push(tile(kind, id, x, y));
   // Merge resolves collisions in input order. Replace the edge in place.
   const edges = [...draft.edges];

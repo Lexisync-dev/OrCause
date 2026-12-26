@@ -5,6 +5,7 @@ const config: NextConfig = {
   transpilePackages: [
     "@workflow/expression-editor",
     "@workflow/data-viewer",
+    "@workflow/node-forms",
     "@workflow/ui",
   ],
 };

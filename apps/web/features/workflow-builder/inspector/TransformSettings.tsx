@@ -7,13 +7,7 @@ import {
   transform,
   ValidationError,
 } from "@workflow/node-definitions";
-import {
-  Button,
-  Input,
-  Label,
-  NativeSelect,
-  NativeSelectOption,
-} from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input, Label } from "@workflow/ui";
 import { Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import {
@@ -213,18 +207,18 @@ export function TransformSettings(props: Props) {
           <div key={key} className={s.rules}>
             <Label htmlFor={id}>{label}</Label>
             {options ? (
-              <NativeSelect
+              <Choice
                 className="w-full"
                 id={id}
                 value={config[key]}
-                onChange={(e) => set(e.target.value)}
+                onValueChange={(chosenValue) => set(chosenValue)}
               >
                 {Object.entries(options).map(([value, text]) => (
-                  <NativeSelectOption key={value} value={value}>
+                  <ChoiceOption key={value} value={value}>
                     {text}
-                  </NativeSelectOption>
+                  </ChoiceOption>
                 ))}
-              </NativeSelect>
+              </Choice>
             ) : (
               <Input
                 id={id}

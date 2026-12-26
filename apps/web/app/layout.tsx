@@ -1,4 +1,4 @@
-import "@fontsource-variable/roboto";
+import "@fontsource-variable/fira-code";
 import "./globals.css";
 import { Toaster } from "@workflow/ui";
 import type { Metadata } from "next";

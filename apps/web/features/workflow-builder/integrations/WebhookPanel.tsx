@@ -1,10 +1,10 @@
 import type { PlaygroundVersion, WebhookAction } from "@workflow/contracts";
 import {
   Button,
+  Choice,
+  ChoiceOption,
   Input,
   Label,
-  NativeSelect,
-  NativeSelectOption,
   toast,
 } from "@workflow/ui";
 import { Copy, RefreshCw } from "lucide-react";
@@ -31,23 +31,23 @@ export function WebhookCredential({
   return (
     <div className={s.field}>
       <Label htmlFor="hook-secret">Webhook secret</Label>
-      <NativeSelect
+      <Choice
         id="hook-secret"
         value={value}
-        onChange={(e) => change(e.target.value)}
+        onValueChange={(chosenValue) => change(chosenValue)}
       >
-        <NativeSelectOption value="">Choose credential</NativeSelectOption>
+        <ChoiceOption value="">Choose credential</ChoiceOption>
         {value && !options.some((c) => c.id === value) && (
-          <NativeSelectOption value={value} disabled>
+          <ChoiceOption value={value} disabled>
             Unavailable credential
-          </NativeSelectOption>
+          </ChoiceOption>
         )}
         {options.map((c) => (
-          <NativeSelectOption key={c.id} value={c.id}>
+          <ChoiceOption key={c.id} value={c.id}>
             {c.name}
-          </NativeSelectOption>
+          </ChoiceOption>
         ))}
-      </NativeSelect>
+      </Choice>
       {vault.error && <span role="alert">{vault.error.message}</span>}
       {vault.data && !vault.data.enabled && (
         <span>Credential storage is disabled.</span>

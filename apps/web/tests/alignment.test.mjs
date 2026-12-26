@@ -7,6 +7,8 @@ import {
   arrangeSelection,
   snapDrag,
   snapNodes,
+  tileHeight,
+  tileWidth,
 } from "../features/workflow-builder/canvas/alignment";
 import { palettePlacement } from "../features/workflow-builder/canvas/palette-drop";
 import {
@@ -158,8 +160,10 @@ test("row and column commands separate overlapping tiles and undo as one layout 
   actions.selectAll();
   actions.arrange("row");
   const row = getState();
-  expect(positions(row.nodes).map((p) => p.x)).toEqual([0, 254, 508, 762]);
-  expect(positions(row.nodes).every((p) => p.y === 104)).toBe(true);
+  expect(positions(row.nodes).map((p) => p.x)).toEqual([0, 246, 518, 772]);
+  expect(row.nodes.every((n) => n.position.y + tileHeight(n) / 2 === 148)).toBe(
+    true,
+  );
   expect(row.edges).toEqual(example().edges);
   expect(row.matchesCanvas).toBe(true);
   actions.arrange("row");
@@ -172,8 +176,10 @@ test("row and column commands separate overlapping tiles and undo as one layout 
     positions(getState().nodes)
       .map((p) => p.y)
       .sort((a, b) => a - b),
-  ).toEqual([0, 128, 256, 384]);
-  expect(positions(getState().nodes).every((p) => p.x === 264)).toBe(true);
+  ).toEqual([0, 128, 248, 384]);
+  expect(
+    getState().nodes.every((n) => n.position.x + tileWidth(n) / 2 === 366),
+  ).toBe(true);
 });
 
 test("palette preview uses flow coordinates and drops the horizontal guide after collision avoidance", () => {
@@ -185,7 +191,7 @@ test("palette preview uses flow coordinates and drops the horizontal guide after
     { x: 298, y: 5 },
   );
   const collision = palettePlacement(fixed, "math", { x: 103, y: 45 }, 1);
-  expect(collision.position).toEqual({ x: 0, y: 128 });
+  expect(collision.position).toEqual({ x: 7, y: 131 });
   expect(collision.guides.map((g) => g.axis)).toEqual(["x"]);
 });
 

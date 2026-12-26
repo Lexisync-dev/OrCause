@@ -1,12 +1,20 @@
 "use client";
-import { Button, Input, Kbd, TooltipProvider, toast } from "@workflow/ui";
+import {
+  Button,
+  Input,
+  Kbd,
+  PageHeader,
+  ResourceState,
+  TooltipProvider,
+  toast,
+  WorkflowMark,
+} from "@workflow/ui";
 import {
   AppWindow,
   Blocks,
   ChevronRight,
   Copy,
   LayoutGrid,
-  ListFilter,
   MousePointer2,
   PanelTop,
   Search,
@@ -67,25 +75,7 @@ export function Gallery() {
       <header className={s.top}>
         <div className={s.bar}>
           <Link href="/" className={s.home}>
-            <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
-              <path
-                d="M10 20H14Q20 20 20 14T26 8H32M14 20Q20 20 20 26T26 32H32"
-                fill="none"
-                stroke="var(--input)"
-                strokeWidth="5"
-              />
-              <rect
-                x="1"
-                y="12"
-                width="16"
-                height="16"
-                rx="5"
-                fill="var(--primary)"
-              />
-              <circle cx="32" cy="8" r="8" fill="var(--input)" />
-              <circle cx="32" cy="32" r="8" fill="var(--primary)" />
-            </svg>
-            Workflow Engine
+            <WorkflowMark /> Workflow Engine
           </Link>
           <span className={s.crumb}>
             <ChevronRight size={16} />
@@ -96,6 +86,7 @@ export function Gallery() {
             <Input
               ref={search}
               aria-label="Search components"
+              type="search"
               placeholder="Search components"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -123,112 +114,11 @@ export function Gallery() {
         </div>
       </header>
       <main className={s.main}>
-        <section className={s.banner}>
-          <div>
-            <h1>Design system</h1>
-            <p>
-              Explore {examples.length} interactive components from{" "}
-              <code>@workflow/ui</code>
-            </p>
-          </div>
-          <svg viewBox="0 0 440 194" aria-hidden="true" className={s.art}>
-            <defs>
-              <pattern
-                id="grid"
-                width="17"
-                height="17"
-                patternUnits="userSpaceOnUse"
-              >
-                <circle cx="5" cy="5" r="1.7" fill="var(--border)" />
-              </pattern>
-            </defs>
-            <circle cx="225" cy="96" r="195" fill="url(#grid)" opacity=".64" />
-            <g transform="rotate(-12 106 95)">
-              <rect
-                x="38"
-                y="24"
-                width="132"
-                height="132"
-                rx="38"
-                fill="var(--border)"
-              />
-              <rect
-                x="58"
-                y="46"
-                width="92"
-                height="48"
-                rx="24"
-                fill="var(--primary)"
-              />
-              <circle
-                cx="126"
-                cy="70"
-                r="17"
-                fill="var(--primary-foreground)"
-              />
-              <path
-                d="M66 122H141"
-                stroke="var(--primary-foreground)"
-                strokeWidth="8"
-                strokeLinecap="round"
-              />
-              <circle cx="92" cy="122" r="12" fill="var(--primary)" />
-            </g>
-            <path
-              d="M197 39Q198 66 224 67Q198 68 197 95Q196 68 170 67Q196 66 197 39"
-              fill="var(--input)"
-            />
-            <g transform="rotate(11 302 80)">
-              <rect
-                x="250"
-                y="14"
-                width="128"
-                height="108"
-                rx="24"
-                fill="var(--primary-foreground)"
-              />
-              <circle cx="282" cy="46" r="15" fill="var(--primary)" />
-              <path
-                d="m275 46 5 5 9-10"
-                stroke="var(--primary-foreground)"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M313 46H356M272 78H355M272 96H326"
-                stroke="var(--border)"
-                strokeWidth="8"
-                strokeLinecap="round"
-              />
-            </g>
-            <g transform="rotate(-9 230 135)">
-              <rect
-                x="162"
-                y="108"
-                width="147"
-                height="57"
-                rx="29"
-                fill="var(--primary)"
-              />
-              <path
-                d="M188 136H239M263 136H285M274 125V147"
-                stroke="var(--primary-foreground)"
-                strokeWidth="5"
-                strokeLinecap="round"
-              />
-            </g>
-            <path
-              d="M247 138L290 162L271 166L263 184Z"
-              fill="var(--primary)"
-              stroke="var(--primary-foreground)"
-              strokeWidth="4"
-              strokeLinejoin="round"
-            />
-            <circle cx="373" cy="135" r="33" fill="var(--border)" />
-            <circle cx="373" cy="135" r="12" fill="var(--primary-foreground)" />
-          </svg>
-        </section>
+        <PageHeader
+          title="Design system"
+          description={`${examples.length} interactive components from @workflow/ui`}
+        />
+        {!query && category === "All" && <Foundations />}
         <nav className={s.filters} aria-label="Component categories">
           {(Object.keys(categories) as Category[]).map((key) => {
             const Icon = categories[key];
@@ -268,9 +158,7 @@ export function Gallery() {
           ))}
         </div>
         {!visible.length && (
-          <div className="flex flex-col items-center gap-4 py-16">
-            <ListFilter />
-            <p role="status">No matching components</p>
+          <ResourceState state="empty" title="No matching components">
             <Button
               variant="secondary"
               onClick={() => {
@@ -280,9 +168,125 @@ export function Gallery() {
             >
               Reset filters
             </Button>
-          </div>
+          </ResourceState>
         )}
       </main>
     </TooltipProvider>
+  );
+}
+
+const tones = [
+  "background",
+  "card",
+  "muted",
+  "border",
+  "foreground",
+  "primary",
+  "execution-active",
+  "success",
+  "warning",
+  "destructive",
+] as const;
+function Foundations() {
+  const [view, show] = useState("Colors");
+  return (
+    <section
+      aria-label="Design tokens"
+      className="rounded-lg border bg-card p-4 sm:p-6"
+    >
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-medium">
+          Foundations{" "}
+          <span className="text-sm font-normal text-muted-foreground dark:hidden">
+            Lexisync Light
+          </span>
+          <span className="hidden text-sm font-normal text-muted-foreground dark:inline">
+            Lexisync Dark
+          </span>
+        </h2>
+        <div className="flex flex-wrap gap-1">
+          {["Colors", "Type", "Spacing", "Elevation"].map((key) => (
+            <Button
+              type="button"
+              key={key}
+              size="sm"
+              variant={view === key ? "secondary" : "ghost"}
+              aria-pressed={view === key}
+              onClick={() => show(key)}
+            >
+              {key}
+            </Button>
+          ))}
+        </div>
+      </div>
+      {view === "Colors" && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 xl:grid-cols-10">
+          {tones.map((tone) => (
+            <button
+              type="button"
+              className="group cursor-pointer text-left text-xs"
+              key={tone}
+              title={`Copy var(--${tone})`}
+              aria-label={`Copy ${tone} token`}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(`var(--${tone})`);
+                  toast.success("Token copied");
+                } catch {
+                  toast.error("Clipboard unavailable");
+                }
+              }}
+            >
+              <span
+                className="mb-2 block h-14 rounded-md border border-foreground/10 group-hover:ring-2 group-hover:ring-ring group-hover:ring-offset-2 group-hover:ring-offset-card"
+                style={{ backgroundColor: `var(--${tone})` }}
+              />
+              {tone === "execution-active"
+                ? "Execution"
+                : tone[0].toUpperCase() + tone.slice(1)}
+            </button>
+          ))}
+        </div>
+      )}
+      {view === "Type" && (
+        <div className="space-y-2">
+          <div className="text-page font-semibold tracking-tight">
+            Workflow library
+          </div>
+          <div className="text-sm">Body · Fira Code · 14px</div>
+          <div className="text-xs text-muted-foreground">Secondary · 12px</div>
+          <code className="text-sm">
+            <span className="text-syntax-field">$execution</span>
+            <span className="text-syntax-keyword">.id</span>
+          </code>
+        </div>
+      )}
+      {view === "Spacing" && (
+        <div className="flex flex-wrap items-end gap-6">
+          {[1, 2, 3, 4, 6, 8, 12].map((n) => (
+            <div key={n} className="text-xs">
+              <div
+                className="mb-2 w-10 rounded-sm bg-primary"
+                style={{ height: `calc(var(--spacing) * ${n})` }}
+              />
+              {n * 4}px
+            </div>
+          ))}
+        </div>
+      )}
+      {view === "Elevation" && (
+        <div className="flex flex-wrap gap-6 py-3 text-sm">
+          {["control", "menu", "dialog"].map((t) => (
+            <div
+              className="rounded-md border bg-popover px-6 py-3 capitalize"
+              key={t}
+              style={{ boxShadow: `var(--elevation-${t})` }}
+            >
+              {t}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

@@ -15,6 +15,7 @@ test("canvas zoom offers named controls and reports the current scale", () => {
     edges: draft.edges,
     routes: new Map(),
     states: new Map(),
+    details: { facts: new Map(), bypass: new Set() },
     validation: validateCanvas(draft.nodes, draft.edges),
   });
   const html = renderToStaticMarkup(

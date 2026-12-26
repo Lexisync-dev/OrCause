@@ -86,3 +86,26 @@ export function edgeStatuses(
   }
   return routes;
 }
+
+export function nodeFacts(result?: PlaygroundResult) {
+  const facts = new Map<
+    string,
+    { durationMs?: number; counts: Map<string, number> }
+  >();
+  for (const { nodeKey, durationMs, output } of result?.attempts ?? []) {
+    const counts = new Map<string, number>();
+    for (const [port, value] of Object.entries(output ?? {})) {
+      if (
+        value &&
+        typeof value === "object" &&
+        "items" in value &&
+        Array.isArray(value.items) &&
+        "count" in value &&
+        value.count === value.items.length
+      )
+        counts.set(port, value.items.length);
+    }
+    facts.set(nodeKey, { durationMs, counts });
+  }
+  return facts;
+}

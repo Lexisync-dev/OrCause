@@ -65,6 +65,8 @@ export const waitDefinition: NodeDefinition = {
     },
     {
       key: "until",
+      control: "timestamp",
+      help: "Pick a UTC date or enter an ISO timestamp with an explicit offset.",
       when: { key: "mode", values: ["until"] },
       label: "Date and time (ISO 8601 with zone)",
     },

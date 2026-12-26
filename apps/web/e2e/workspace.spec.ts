@@ -66,9 +66,12 @@ test("commands, responsive settings and persistent preferences", async ({
   const input = page.getByPlaceholder("Find actions or workflows…");
   await input.fill("Settings");
   await input.press("Enter");
-  await page.getByLabel("Command shortcut").selectOption("j");
+  await page.getByRole("combobox", { name: "Command shortcut" }).click();
+  await page.getByRole("option", { name: / J$/i }).click();
   await page.reload();
-  await expect(page.getByLabel("Command shortcut")).toHaveValue("j");
+  await expect(
+    page.getByRole("combobox", { name: "Command shortcut" }),
+  ).toContainText(/ J$/i);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByRole("main")).toHaveScreenshot("settings-mobile.png");
@@ -130,5 +133,182 @@ test("lazy expression editor maps sample fields and commits only on Apply", asyn
   await studio.getByRole("button", { name: "Apply expression" }).click();
   await expect(node.locator("#setting-value")).toHaveValue(
     "{{ $json.hourlyRate }}",
+  );
+});
+
+test("shared controls, theme persistence and the token explorer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const search = page.getByRole("searchbox", { name: "Search workflows" });
+  await expect(search).toHaveCSS("height", "36px");
+  await expect(search).toHaveCSS("font-family", /Fira Code/);
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
+  await expect(page.getByLabel("Workflow status")).toHaveCSS("height", "36px");
+  await expect(page.getByRole("link", { name: "New workflow" })).toHaveCSS(
+    "height",
+    "36px",
+  );
+  await page.getByRole("button", { name: "Toggle color theme" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.goto("/design-system");
+  await expect(page.getByText("Lexisync Dark", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(9, 9, 11)",
+  );
+  await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const tokens = page.getByRole("region", { name: "Design tokens" });
+  await tokens.getByRole("button", { name: "Spacing" }).click();
+  await expect(tokens.getByText("24px", { exact: true })).toBeVisible();
+  await page
+    .getByLabel("Search components", { exact: true })
+    .fill("PageControls");
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
+  await expect(page.getByText("Page 2 of 3")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/design-system", "/", "/executions", "/settings"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      path,
+    ).toBeLessThanOrEqual(390);
+  }
+});
+
+test("focus hides side panels without losing layout or the selected node", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const focus = page.getByRole("button", { name: "Canvas focus mode" });
+  const inspector = page.getByRole("region", {
+    name: "Inspector",
+    exact: true,
+  });
+  await expect(inspector).toBeVisible();
+  const width = await inspector.evaluate((el) => el.clientWidth);
+  await focus.click();
+  await expect(inspector).toBeHidden();
+  await expect(page.locator("#results")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(inspector).toBeVisible();
+  expect(await inspector.evaluate((el) => el.clientWidth)).toBe(width);
+  await page.getByRole("button", { name: "Reset panel layout" }).click();
+  await expect(page.getByLabel("Node name", { exact: true })).toHaveValue(
+    "Check total",
+  );
+});
+
+test("extend a branch on empty canvas and undo the entire gesture", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Canvas focus mode" }).click();
+  const handle = page.locator(
+    '.react-flow__node[data-id="standard"] .react-flow__handle-right',
+  );
+  await expect(handle).toBeVisible();
+  await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+  await handle.hover();
+  const box = await page.locator(".react-flow__pane").boundingBox();
+  if (!box) throw Error("Expected a canvas");
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.87, box.y + box.height * 0.48, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  const item = page.getByRole("menuitem", { name: "Math", exact: true });
+  await expect(item).toBeVisible();
+  await item.click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(5);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+});
+
+test("reconnect a selected edge from Yes to No and undo", async ({ page }) => {
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Canvas focus mode" }).click();
+  const old = page.locator('[data-drop-edge="check:yes:priority"]');
+  await expect(old).toBeAttached();
+  const point = await old.evaluate((element) => {
+    const path = element as SVGPathElement;
+    const p = path
+      .getPointAtLength(path.getTotalLength() * 0.25)
+      .matrixTransform(path.getScreenCTM() ?? undefined);
+    return { x: p.x, y: p.y };
+  });
+  await page.mouse.click(point.x, point.y);
+  const anchor = page.locator(
+    ".react-flow__edge.selected .react-flow__edgeupdater-source",
+  );
+  const handle = page.locator(
+    '.react-flow__node[data-id="check"] [data-handleid="no"]',
+  );
+  await anchor.hover();
+  await page.mouse.down();
+  const box = await handle.boundingBox();
+  if (!box) throw Error("No branch handle");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  await expect(
+    page.locator('[data-drop-edge="check:no:priority"]'),
+  ).toBeAttached();
+  await page.keyboard.press("Control+z");
+  await expect(old).toBeAttached();
+});
+
+test("expanded node settings retain parameter edits across tabs", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await page.getByText("Copy hours", { exact: true }).first().dblclick();
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  const field = editor.locator("#setting-field");
+  await field.fill("estimatedHours");
+  await editor.getByRole("tab", { name: "Settings", exact: true }).click();
+  await expect(field).toBeHidden();
+  await expect(editor.getByText("Node ID", { exact: true })).toBeVisible();
+  await expect(editor.getByText("On failure", { exact: true })).toBeVisible();
+  await editor.getByRole("tab", { name: "Parameters", exact: true }).click();
+  await expect(field).toHaveValue("estimatedHours");
+});
+
+test("test without one transform leaves the authoring graph intact", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  const rate = page.locator('.react-flow__node[data-id="rate"]');
+  await rate.hover();
+  await rate
+    .getByRole("button", {
+      name: "Test without Apply hourly rate",
+      exact: true,
+    })
+    .click();
+  await expect(
+    rate.getByText("Bypassed in test", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+  await expect(
+    page.locator(
+      '.react-flow__node[data-id="quote"] [data-status="succeeded"]',
+    ),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Test workflow", exact: true })
+    .click();
+  await expect(rate.locator('[data-status="succeeded"]')).toBeVisible();
+  await expect(rate.getByText("Bypassed in test", { exact: true })).toHaveCount(
+    0,
   );
 });

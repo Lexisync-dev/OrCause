@@ -12,13 +12,7 @@ import {
   metricRules,
   ValidationError,
 } from "@workflow/node-definitions";
-import {
-  Button,
-  Input,
-  Label,
-  NativeSelect,
-  NativeSelectOption,
-} from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input, Label } from "@workflow/ui";
 import { Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import {
@@ -134,12 +128,12 @@ export function AggregateSettings(props: Props) {
               <Trash2 />
             </Button>
           </div>
-          <NativeSelect
+          <Choice
             className="w-full"
             aria-label={`Operation ${i + 1}`}
             value={metric.operation}
-            onChange={(e) => {
-              const operation = e.target.value as AggregateOperation;
+            onValueChange={(chosenValue) => {
+              const operation = chosenValue as AggregateOperation;
               update(i, {
                 operation,
                 name:
@@ -150,11 +144,11 @@ export function AggregateSettings(props: Props) {
             }}
           >
             {Object.entries(aggregateOperations).map(([value, label]) => (
-              <NativeSelectOption key={value} value={value}>
+              <ChoiceOption key={value} value={value}>
                 {label}
-              </NativeSelectOption>
+              </ChoiceOption>
             ))}
-          </NativeSelect>
+          </Choice>
           {metric.operation !== "count" && (
             <>
               <Label htmlFor={`${id}-field-${i}`}>Numeric field</Label>

@@ -36,7 +36,7 @@ test("Remove Duplicates previews a sorted sample, field choices, retained and mi
     keep: "first",
   };
   const html = render();
-  expect(html).toContain('value="customer.id"');
+  expect(html).toContain('title="customer.id"');
   expect(html).toContain("2 kept · 1 removed");
   expect(html).toContain("Removed sample");
   expect(html).toContain("missing fields");

@@ -69,7 +69,7 @@
   color: var(--destructive);
 }
 .outcome[data-state="running"] {
-  color: var(--primary);
+  color: var(--execution-active);
 }
 .outcome[data-state="waiting"] svg,
 .outcome[data-state="queued"] svg {

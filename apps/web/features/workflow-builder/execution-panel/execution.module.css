@@ -6,8 +6,7 @@
 .bar,
 .summary,
 .summary span,
-.step summary,
-.status {
+.step summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -41,35 +40,6 @@
 .summary span {
   gap: 5px;
 }
-.status {
-  font-size: 12px;
-  text-transform: capitalize;
-  white-space: nowrap;
-  color: var(--muted-foreground);
-}
-.status:before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.status[data-state="succeeded"] {
-  color: var(--success);
-}
-.status[data-state="failed"] {
-  color: var(--destructive);
-}
-.status:is(
-  [data-state="error handled"],
-  [data-state="queued"],
-  [data-state="waiting"]
-) {
-  color: var(--warning);
-}
-.status[data-state="running"] {
-  color: var(--primary);
-}
 .step {
   border-top: 1px solid var(--border-subtle);
 }
@@ -97,7 +67,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.step .status {
+.step [data-slot="status-badge"] {
   margin-left: auto;
 }
 .step .muted,

@@ -1,6 +1,6 @@
 import { DataViewer } from "@workflow/data-viewer";
 import { referenceOptions } from "@workflow/expression-editor";
-import { NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Choice, ChoiceOption } from "@workflow/ui";
 import { useState } from "react";
 import { PreviewInput } from "../expressions/ExpressionPreview";
 import { previewSource } from "../expressions/expression-preview";
@@ -48,19 +48,19 @@ export function NodeInput({
   return (
     <>
       {snapshot && (
-        <NativeSelect
+        <Choice
           className="w-full"
           aria-label="Inspect input source"
           value={selected?.id ?? ""}
-          onChange={(e) => choose(e.target.value)}
+          onValueChange={(chosenValue) => choose(chosenValue)}
         >
-          <NativeSelectOption value="">Node input</NativeSelectOption>
+          <ChoiceOption value="">Node input</ChoiceOption>
           {available.map((n) => (
-            <NativeSelectOption key={n.id} value={n.id}>
+            <ChoiceOption key={n.id} value={n.id}>
               {n.label || n.id}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
+        </Choice>
       )}
       {!selected && <PreviewInput nodeId={id} data={data} />}
       {ports && value === undefined ? (

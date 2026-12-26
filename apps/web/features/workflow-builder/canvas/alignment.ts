@@ -1,25 +1,28 @@
 import { inputPorts, ports } from "@workflow/node-definitions";
 import type { Tile } from "../model/graph";
 
+import { nodeDesign } from "../nodes/node-design";
+
 type Axis = "x" | "y";
 type Point = Tile["position"];
 export type Guide = { axis: Axis; at: number; start: number; end: number };
 export type Arrangement = "horizontal" | "vertical" | "row" | "column";
 
 // React Flow measurements are absent until a tile mounts and after undo.
-export const tileSize = { x: 204, y: 88 };
-export function portHeight(count: number) {
-  return Math.max(tileSize.y, count * 28);
+export const tileSize = { x: nodeDesign().width, y: nodeDesign().height };
+export function tileWidth(node: Tile) {
+  return node.measured?.width ?? nodeDesign(node.data?.kind).width;
 }
 export function tileHeight(node: Tile) {
   if (node.measured?.height !== undefined) return node.measured.height;
   return node.data
-    ? portHeight(
+    ? nodeDesign(
+        node.data.kind,
         Math.max(
           inputPorts(node.data.kind).length,
           ports(node.data.kind, node.data.config).length,
         ),
-      )
+      ).height
     : tileSize.y;
 }
 export function overlapsTile(
@@ -27,15 +30,17 @@ export function overlapsTile(
   x: number,
   y: number,
   height = tileSize.y,
+  width = tileSize.x,
 ) {
   return (
-    Math.abs(node.position.x - x) < 210 &&
+    x + width + 6 > node.position.x &&
+    node.position.x + tileWidth(node) + 6 > x &&
     y + height + 22 > node.position.y &&
     node.position.y + tileHeight(node) + 22 > y
   );
 }
 function size(node: Tile, axis: Axis) {
-  return axis === "x" ? (node.measured?.width ?? tileSize.x) : tileHeight(node);
+  return axis === "x" ? tileWidth(node) : tileHeight(node);
 }
 
 function bounds(nodes: Tile[], axis: Axis) {

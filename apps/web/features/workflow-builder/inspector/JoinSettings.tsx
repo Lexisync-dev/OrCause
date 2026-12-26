@@ -6,7 +6,7 @@ import {
   type NodeDefinition,
   ValidationError,
 } from "@workflow/node-definitions";
-import { Input, Label, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Choice, ChoiceOption, Input, Label } from "@workflow/ui";
 import { useId } from "react";
 import form from "../builder.module.css";
 import {
@@ -101,18 +101,18 @@ export function JoinSettings(props: Props) {
               </small>
             )}
             {options ? (
-              <NativeSelect
+              <Choice
                 id={id}
                 value={node.data.config[key]}
                 className="w-full"
-                onChange={(e) => update(e.target.value)}
+                onValueChange={(chosenValue) => update(chosenValue)}
               >
                 {Object.entries(options).map(([value, text]) => (
-                  <NativeSelectOption value={value} key={value}>
+                  <ChoiceOption value={value} key={value}>
                     {text}
-                  </NativeSelectOption>
+                  </ChoiceOption>
                 ))}
-              </NativeSelect>
+              </Choice>
             ) : (
               <>
                 <Input

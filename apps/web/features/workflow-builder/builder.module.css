@@ -22,8 +22,8 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 .toolbar :is(button, a) {
-  height: 34px;
-  border-radius: 8px;
+  height: var(--control-height);
+  border-radius: calc(var(--radius) - 2px);
   font-size: 13px;
   gap: 6px;
   box-shadow: none;
@@ -117,7 +117,7 @@
 .controls [aria-pressed="true"] {
   background: var(--card);
   color: var(--foreground);
-  box-shadow: 0 1px 3px #0002;
+  box-shadow: var(--elevation-control);
 }
 .controls button:where(:hover),
 .toolbar > :is(button, a):where(:hover) {
@@ -169,17 +169,16 @@
   font-size: 12px;
   line-height: 1.4;
 }
-.field [data-slot="native-select-wrapper"],
-.field select {
+.field [data-slot="select-trigger"] {
   width: 100%;
   min-width: 0;
 }
 .field input,
-.field select {
+.field [data-slot="select-trigger"] {
   height: 34px;
 }
 .field input,
-.field select,
+.field [data-slot="select-trigger"],
 .field textarea {
   font-size: 13px;
   border-radius: 7px;
@@ -226,7 +225,7 @@
   padding: 3px;
   background: var(--card);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 2px 5px #0000000d;
+  box-shadow: var(--elevation-control);
   border-radius: 9px;
 }
 .zoom button,
@@ -408,8 +407,16 @@
 }
 /* Reserve the longest run label so status changes never shift adjacent controls. */
 .runButton {
-  width: 7rem;
+  width: 8.5rem;
   transition-property: background-color, color, box-shadow;
+}
+.runButton[data-variant="default"] {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--success);
+}
+.runButton[data-variant="default"]:enabled:hover {
+  background: color-mix(in srgb, var(--success) 10%, var(--card));
 }
 .runButton[aria-busy="true"] {
   opacity: 1;
@@ -472,7 +479,7 @@
     padding: 0;
   }
 }
-@media (min-width: 535px) and (max-width: 680px) {
+@media (min-width: 640px) and (max-width: 680px) {
   .actions button:not(:last-child) {
     width: auto;
     padding-inline: 9px;
@@ -481,7 +488,7 @@
     display: inline;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 425px) {
   .actions button:last-child {
     width: 40px;
   }
@@ -637,4 +644,73 @@
 }
 .canvas:fullscreen {
   background: var(--background);
+}
+
+.crumb {
+  display: none;
+}
+.identity {
+  min-width: 0;
+}
+@media (min-width: 1200px) {
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+  .crumb a:hover {
+    color: var(--foreground);
+    text-decoration: underline;
+  }
+}
+@media (min-width: 921px) {
+  .builder {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .toolbar {
+    grid-column: 1 / -1;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  }
+  .builder > .controls {
+    flex-direction: column;
+    gap: 6px;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    padding: 10px 0;
+    overflow-y: auto;
+  }
+  .builder > .controls button {
+    width: 34px;
+    height: 34px;
+    position: relative;
+  }
+  .builder > .controls button[aria-pressed="true"] {
+    background: var(--muted);
+    box-shadow: none;
+  }
+  .builder > .controls button[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    height: 18px;
+    width: 3px;
+    background: var(--primary);
+    border-radius: 0 3px 3px 0;
+  }
+}
+.builder[data-focus="true"]
+  .workspace
+  :is(
+    [id="palette"],
+    [id="inspector"],
+    [id="results"],
+    [data-slot="resizable-handle"]
+  ) {
+  /* biome-ignore lint/complexity/noImportantStyles: panel roots set inline display and must retain their saved sizes. */
+  display: none !important;
 }

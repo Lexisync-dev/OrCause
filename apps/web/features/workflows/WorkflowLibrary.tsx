@@ -2,11 +2,14 @@
 
 import { definitions } from "@workflow/node-definitions";
 import {
+  ActionToolbar,
   Button,
-  Input,
-  NativeSelect,
-  NativeSelectOption,
+  Choice,
+  ChoiceOption,
+  PageControls,
   PageHeader,
+  ResourceState,
+  SearchField,
 } from "@workflow/ui";
 import {
   ArrowUpRight,
@@ -14,7 +17,6 @@ import {
   List,
   Plus,
   RefreshCw,
-  Search,
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -50,9 +52,19 @@ export default function Home() {
   const rows =
     library.data &&
     personalRows(libraryRows(library.data, search, status, sort), items, group);
+  const [requested, setPage] = useState(1);
+  const pageSize = 12;
+  const page = Math.min(
+    requested,
+    Math.max(1, Math.ceil((rows?.length ?? 0) / pageSize)),
+  );
+  const shown = rows?.slice((page - 1) * pageSize, page * pageSize);
   return (
     <WorkspaceShell page="Workflows">
-      <PageHeader title="Workflows" className="mb-7">
+      <PageHeader
+        title="Workflows"
+        actionsClassName="max-sm:w-full max-sm:*:grow max-sm:[&_[data-variant=default]]:w-full"
+      >
         <ImportWorkflow />
         <Button asChild variant="outline">
           <Link href="/builder">Resume local draft</Link>
@@ -64,63 +76,68 @@ export default function Home() {
           </Link>
         </Button>
       </PageHeader>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative mr-auto w-full max-w-sm">
-          <Search
-            size={16}
-            className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            className="pl-9"
-            type="search"
-            aria-label="Search workflows"
-            placeholder="Search workflows"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <NativeSelect
+      <ActionToolbar
+        aria-label="Workflow filters"
+        className="mb-4 max-sm:[&_[data-slot=select-trigger]]:grow"
+      >
+        <SearchField
+          label="Search workflows"
+          value={search}
+          className="mr-auto min-w-44 sm:flex-1 max-sm:max-w-none"
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+        <Choice
           aria-label="Collection"
           value={group}
-          onChange={(e) => setGroup(e.target.value)}
+          onValueChange={(chosenValue) => {
+            setGroup(chosenValue);
+            setPage(1);
+          }}
         >
-          <NativeSelectOption value="all">All workflows</NativeSelectOption>
-          <NativeSelectOption value="favorites">Favorites</NativeSelectOption>
-          <NativeSelectOption value="recent">
-            Recently opened
-          </NativeSelectOption>
+          <ChoiceOption value="all">All workflows</ChoiceOption>
+          <ChoiceOption value="favorites">Favorites</ChoiceOption>
+          <ChoiceOption value="recent">Recently opened</ChoiceOption>
           {[...folders].sort().map((f) => (
-            <NativeSelectOption key={f} value={`folder:${f}`}>
+            <ChoiceOption key={f} value={`folder:${f}`}>
               Folder / {f}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
           {[...labels].sort().map((t) => (
-            <NativeSelectOption key={t} value={`tag:${t}`}>
+            <ChoiceOption key={t} value={`tag:${t}`}>
               Tag / {t}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
-        <NativeSelect
+        </Choice>
+        <Choice
           aria-label="Workflow status"
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
+          onValueChange={(chosenValue) => {
+            setStatus(chosenValue);
+            setPage(1);
+          }}
         >
           {["all", "draft", "published", "active"].map((k) => (
-            <NativeSelectOption key={k} value={k}>
+            <ChoiceOption key={k} value={k}>
               {k === "all" ? "All states" : k[0].toUpperCase() + k.slice(1)}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
-        <NativeSelect
+        </Choice>
+        <Choice
           disabled={group === "recent"}
           aria-label="Sort workflows"
           value={sort}
-          onChange={(e) => setSort(e.target.value)}
+          onValueChange={(chosenValue) => {
+            setSort(chosenValue);
+            setPage(1);
+          }}
         >
-          <NativeSelectOption value="recent">Last updated</NativeSelectOption>
-          <NativeSelectOption value="oldest">Oldest first</NativeSelectOption>
-          <NativeSelectOption value="name">Name A–Z</NativeSelectOption>
-        </NativeSelect>
+          <ChoiceOption value="recent">Last updated</ChoiceOption>
+          <ChoiceOption value="oldest">Oldest first</ChoiceOption>
+          <ChoiceOption value="name">Name A–Z</ChoiceOption>
+        </Choice>
         <Button
           variant="ghost"
           size="icon"
@@ -138,37 +155,41 @@ export default function Home() {
         >
           <RefreshCw className={library.isFetching ? "animate-spin" : ""} />
         </Button>
-      </div>
+      </ActionToolbar>
       {library.isError && (
-        <p role="alert">
-          {apiMessage(
-            library.error,
-            "Could not load workflows. Try refreshing.",
-          )}
-        </p>
+        <ResourceState
+          state="error"
+          title={apiMessage(library.error, "Could not load workflows.")}
+        >
+          <Button variant="outline" onClick={() => void library.refetch()}>
+            Try again
+          </Button>
+        </ResourceState>
       )}
-      {library.isPending && <p role="status">Loading workflows…</p>}
-      {rows && (
+      {library.isPending && (
+        <ResourceState state="loading" title="Loading workflows…" />
+      )}
+      {shown && shown.length > 0 && (
         <ul
           className={
             grid
               ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-              : "divide-y rounded-xl border bg-card"
+              : "divide-y divide-border-subtle rounded-lg border bg-card"
           }
         >
-          {rows.map((entry) => (
+          {shown.map((entry) => (
             <li
               key={entry.id}
               className={
                 grid
                   ? "min-w-0 rounded-xl border bg-card p-2 hover:border-foreground/40"
-                  : "flex flex-wrap items-center pr-2 hover:bg-muted"
+                  : "flex flex-wrap items-center px-3 py-1 transition-colors hover:bg-muted max-sm:pb-2"
               }
             >
               <Link
                 onClick={() => patch(entry.id, { opened: Date.now() })}
                 href={`/builder?workflow=${entry.id}`}
-                className="flex min-w-44 flex-1 items-center gap-3 p-4 font-medium"
+                className="flex min-w-0 basis-44 grow items-center gap-3 px-1 py-3 font-medium max-sm:basis-full max-sm:py-2"
               >
                 <span className="w-8 shrink-0">
                   {entry.trigger ? (
@@ -181,10 +202,10 @@ export default function Home() {
                   className={
                     grid
                       ? "min-w-0"
-                      : "grid min-w-0 flex-1 items-center gap-1 lg:grid-cols-[minmax(0,1fr)_120px_114px] lg:gap-4"
+                      : "grid min-w-0 flex-1 items-center gap-1 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_120px_114px] lg:gap-4"
                   }
                 >
-                  <span className="block min-w-0">
+                  <span className="block min-w-0 row-span-2 lg:row-span-1">
                     <span className="block truncate text-sm">{entry.name}</span>
                     <span className="block truncate text-xs font-normal text-muted-foreground">
                       {[
@@ -200,19 +221,19 @@ export default function Home() {
                         : "No trigger"}
                     </span>
                   </span>
-                  <span className="flex flex-wrap gap-x-2 text-xs font-normal lg:flex-col">
+                  <span className="flex flex-wrap gap-x-2 text-xs font-normal max-lg:justify-end lg:flex-col">
                     <span>
                       {entry.published ? "Published" : "Draft"} v
                       {entry.versionNo}
                     </span>
                     {entry.activeVersionNo != null && (
-                      <span className="font-medium text-emerald-700 dark:text-emerald-300">
+                      <span className="font-medium text-success">
                         Active v{entry.activeVersionNo}
                       </span>
                     )}
                   </span>
                   <time
-                    className="text-xs font-normal text-muted-foreground"
+                    className="text-xs font-normal text-muted-foreground max-lg:text-right"
                     dateTime={entry.updatedAt}
                     title={new Date(entry.updatedAt).toLocaleString()}
                   >
@@ -224,27 +245,61 @@ export default function Home() {
                   </time>
                 </span>
               </Link>
-              <Button variant="ghost" size="sm" asChild>
-                <Link
-                  href={`/versions?workflow=${entry.id}`}
-                  aria-label={`Versions of ${entry.name}`}
-                >
-                  Versions
-                </Link>
-              </Button>
-              <Activation entry={entry} />
-              <Organize entry={entry} />
-              <WorkflowActions entry={entry} />
+              <ActionToolbar
+                aria-label={`Actions for ${entry.name}`}
+                className="ml-auto justify-end gap-0.5 max-sm:w-full"
+              >
+                <Button variant="ghost" size="sm" asChild>
+                  <Link
+                    href={`/versions?workflow=${entry.id}`}
+                    aria-label={`Versions of ${entry.name}`}
+                  >
+                    Versions
+                  </Link>
+                </Button>
+                <Activation entry={entry} />
+                <Organize entry={entry} />
+                <WorkflowActions entry={entry} />
+              </ActionToolbar>
             </li>
           ))}
-          {!rows.length && (
-            <li className="p-10 text-center text-sm text-muted-foreground">
-              {library.data?.length
-                ? "No matches. Clear your search or choose All workflows."
-                : "Create a workflow or try the order fulfillment template below."}
-            </li>
-          )}
         </ul>
+      )}
+      {rows && (
+        <PageControls
+          label="Workflow pages"
+          page={page}
+          pageSize={pageSize}
+          total={rows.length}
+          onPageChange={setPage}
+        />
+      )}
+      {rows && !rows.length && !library.isError && (
+        <ResourceState
+          state="empty"
+          title={
+            library.data?.length ? "No matching workflows" : "No workflows yet"
+          }
+          description={
+            library.data?.length
+              ? "Try a different search or collection."
+              : "Start with a blank workflow or try the order fulfillment template."
+          }
+        >
+          {!!library.data?.length && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSearch("");
+                setGroup("all");
+                setStatus("all");
+                setPage(1);
+              }}
+            >
+              Clear filters
+            </Button>
+          )}
+        </ResourceState>
       )}
       <footer className="mt-5 flex flex-wrap justify-between gap-3 text-sm text-muted-foreground">
         <Link

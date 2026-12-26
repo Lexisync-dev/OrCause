@@ -38,8 +38,8 @@ const tokens = new MatchDecorator({
   decoration: (m) =>
     Decoration.mark({
       class: m[0].startsWith("$")
-        ? "text-sky-600 dark:text-sky-300 font-bold"
-        : "text-violet-600 dark:text-violet-300",
+        ? "text-syntax-field font-semibold"
+        : "text-syntax-keyword",
     }),
 });
 const highlight = ViewPlugin.fromClass(
@@ -124,6 +124,7 @@ export default function ExpressionStudio({
             background: "var(--muted)",
             color: "var(--foreground)",
           },
+          ".cm-scroller": { fontFamily: "var(--font-data)" },
           ".cm-content": { caretColor: "var(--foreground)" },
         }),
         autocompletion({

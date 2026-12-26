@@ -156,7 +156,7 @@ export function Results({
                 <span title={runId ?? "Temporary preview"}>
                   {runId ? `Run ${runId.slice(0, 8)}` : "Preview"}
                 </span>
-                <StatusBadge className={x.status} status={result.status} />
+                <StatusBadge variant="inline" status={result.status} />
                 <span>
                   <Timer size={13} />
                   {result.durationMs} ms
@@ -238,7 +238,7 @@ export function Results({
                       {node && <Glyph kind={node.data.kind} />}
                       <span title={label}>{label}</span>
                       <StatusBadge
-                        className={x.status}
+                        variant="inline"
                         status={
                           attempt.handled ? "error handled" : attempt.status
                         }

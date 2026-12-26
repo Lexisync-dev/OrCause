@@ -1,6 +1,12 @@
 "use client";
 
-import { Button, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import {
+  Button,
+  Choice,
+  ChoiceOption,
+  PageHeader,
+  ResourceState,
+} from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -38,22 +44,20 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
   const data = snapshot.data;
   if (history.error)
     return (
-      <p role="alert">
-        {apiMessage(history.error, "Could not load version history.")}
-      </p>
+      <ResourceState
+        state="error"
+        title={apiMessage(history.error, "Could not load version history.")}
+      />
     );
-  if (!current) return <p role="status">Loading versions…</p>;
+  if (!current)
+    return <ResourceState state="loading" title="Loading versions…" />;
   return (
     <>
-      <header className="mb-6 flex flex-wrap items-center gap-3">
-        <div className="mr-auto min-w-0">
-          <p className="text-sm text-muted-foreground">Version history</p>
-          <h1 className="truncate text-2xl font-medium">{current.name}</h1>
-        </div>
+      <PageHeader title={current.name} description="Version history">
         <Button asChild variant="outline">
           <Link href={`/builder?workflow=${workflowId}`}>Open builder</Link>
         </Button>
-      </header>
+      </PageHeader>
       <div className="grid gap-5 md:grid-cols-[240px_minmax(0,1fr)]">
         <nav
           aria-label="Workflow versions"
@@ -80,7 +84,9 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
           ))}
         </nav>
         <section className="rounded-xl border bg-card p-5">
-          {snapshot.isPending && <p role="status">Loading snapshot…</p>}
+          {snapshot.isPending && (
+            <ResourceState state="loading" title="Loading snapshot…" />
+          )}
           {snapshot.error && (
             <p role="alert">
               {apiMessage(snapshot.error, "Could not load snapshot.")}
@@ -139,22 +145,20 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
                 </p>
               )}
               <div className="my-4">
-                <NativeSelect
+                <Choice
                   aria-label="Compare against"
                   value={base}
-                  onChange={(e) => setBase(e.target.value)}
+                  onValueChange={(chosenValue) => setBase(chosenValue)}
                 >
-                  <NativeSelectOption value="">
-                    Compare against…
-                  </NativeSelectOption>
+                  <ChoiceOption value="">Compare against…</ChoiceOption>
                   {history.data?.versions
                     .filter((v) => v.id !== selected)
                     .map((v) => (
-                      <NativeSelectOption key={v.id} value={v.id}>
+                      <ChoiceOption key={v.id} value={v.id}>
                         Version {v.versionNo}
-                      </NativeSelectOption>
+                      </ChoiceOption>
                     ))}
-                </NativeSelect>
+                </Choice>
                 {base &&
                   (compare.data ? (
                     <>

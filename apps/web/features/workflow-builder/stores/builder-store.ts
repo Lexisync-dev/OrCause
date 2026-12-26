@@ -5,7 +5,7 @@ import {
   pruneGroups,
 } from "@workflow/contracts";
 import { ports } from "@workflow/node-definitions";
-import type { OnEdgesChange, OnNodesChange } from "@xyflow/react";
+import type { Connection, OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import { createStore } from "zustand/vanilla";
 import {
   type Arrangement,
@@ -15,6 +15,12 @@ import {
 } from "../canvas/alignment";
 import { canGroup, noteSize } from "../canvas/annotations";
 import { layoutWorkflow } from "../canvas/auto-layout";
+import {
+  type ConnectionChoice,
+  extendConnection,
+  type OpenEnd,
+  reconnect,
+} from "../canvas/connections";
 import { splitEdge } from "../canvas/edge-insertion";
 import type { Diagnostic } from "../execution-panel/RunDiagnostics";
 import type { PreviewState } from "../expressions/expression-preview";
@@ -70,6 +76,12 @@ export type BuilderState = Draft & {
     addNode: (node: Tile) => void;
     updateSelected: (data: Tile["data"]) => void;
     removeSelected: () => void;
+    reconnect: (id: string, connection: Connection) => boolean;
+    extend: (
+      end: OpenEnd,
+      choice: ConnectionChoice,
+      point: Tile["position"],
+    ) => boolean;
     connect: (
       source: string,
       target: string,
@@ -302,6 +314,20 @@ export function createBuilderStore(
           }
         },
         paste: (at) => insert(get().clipboard, at),
+        extend: (end, choice, point) => {
+          const id = crypto.randomUUID();
+          const next = extendConnection(get(), end, choice, point, id);
+          if (!next) return false;
+          edit({ ...selectOne(next.nodes, id), edges: clearEdges(next.edges) });
+          onNodeAdded?.(choice.kind);
+          return true;
+        },
+        reconnect: (id, connection) => {
+          const edges = reconnect(get(), id, connection);
+          if (!edges) return false;
+          edit({ edges });
+          return true;
+        },
         insertOnEdge: (edgeId, kind, port) => {
           const id = crypto.randomUUID();
           const next = splitEdge(get(), edgeId, kind, port, id);

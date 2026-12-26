@@ -8,13 +8,7 @@ import {
   maxLoopSteps,
   ValidationError,
 } from "@workflow/node-definitions";
-import {
-  Button,
-  Input,
-  Label,
-  NativeSelect,
-  NativeSelectOption,
-} from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input, Label } from "@workflow/ui";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import {
@@ -148,20 +142,20 @@ export function LoopSettings(props: CollectionProps) {
               <Trash2 />
             </Button>
           </div>
-          <NativeSelect
+          <Choice
             className="w-full"
             aria-label={`Step ${i + 1} operation`}
             value={step.operation}
-            onChange={(e) =>
-              update(i, { operation: e.target.value as LoopStep["operation"] })
+            onValueChange={(chosenValue) =>
+              update(i, { operation: chosenValue as LoopStep["operation"] })
             }
           >
             {Object.entries(loopOperations).map(([value, label]) => (
-              <NativeSelectOption key={value} value={value}>
+              <ChoiceOption key={value} value={value}>
                 {label}
-              </NativeSelectOption>
+              </ChoiceOption>
             ))}
-          </NativeSelect>
+          </Choice>
           {step.operation !== "replace" && (
             <>
               <Label htmlFor={`${id}-field-${i}`}>Target field</Label>

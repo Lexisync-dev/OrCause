@@ -194,3 +194,17 @@ Pinned data stays in editor memory. Preview can start after a pinned default out
 ## 2026-12-26 · Frontend ownership
 
 Keep URL handling in Next.js and feature state close to its screen. This lets the builder evolve while preserving links to saved workflows and executions. Shared inspection and expression editing take caller-supplied data so they can be reused without depending on the builder store or authenticated HTTP client. Keep graph-specific node forms in the builder. [Import checks](../scripts/web-boundaries.mjs) guard these boundaries alongside workspace rules.
+
+## 2026-12-26 · Shared visual roles
+
+Keep the existing light, dark and system preference values so saved choices continue to work. Use semantic colors from @workflow/ui and reserve the primary accent for interactive selection and actions. Execution status retains text alongside color. The UI package owns presentation and accessible controls. Data fetching, cursor interpretation, filtering and saved preferences stay in web features.
+
+## 2026-12-26 · Lexisync appearance
+
+Use the public GraphQL client as the visual reference for both themes. Deliver Fira Code through Fontsource to keep page rendering independent of external font services. Keep workflow state colors separate from syntax tokens, with darker light-mode expression colors and stronger field outlines for contrast. Preserve the existing theme preference keys.
+
+## 2026-12-26 · Authoring controls and canvas
+
+- Separate neutral node identity from semantic run and port color. Keep one geometry catalog for rendering and layout so first render, paste and undo agree on sizes.
+- Restrict bypass to a single validated preview of a transformation. Worker execution always uses the published graph. This avoids silently changing a published automation or its external effects.
+- Keep serializable presentation metadata in node definitions, shared controls in UI and rendering in node forms. Web supplies graph-aware and credential controls via slots. Hidden field values survive changes in visibility. The existing server validators remain authoritative.

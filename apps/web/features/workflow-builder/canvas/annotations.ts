@@ -1,6 +1,6 @@
 import type { CanvasAnnotation } from "@workflow/contracts";
 import type { Tile } from "../model/graph";
-import { tileHeight, tileSize } from "./alignment";
+import { tileHeight, tileWidth } from "./alignment";
 
 export function annotationRect(item: CanvasAnnotation, nodes: Tile[]) {
   if (item.type === "note")
@@ -10,9 +10,7 @@ export function annotationRect(item: CanvasAnnotation, nodes: Tile[]) {
   const x = Math.min(...members.map((n) => n.position.x)) - 24;
   const y = Math.min(...members.map((n) => n.position.y)) - 62;
   const right =
-    Math.max(
-      ...members.map((n) => n.position.x + (n.measured?.width ?? tileSize.x)),
-    ) + 24;
+    Math.max(...members.map((n) => n.position.x + tileWidth(n))) + 24;
   const bottom =
     Math.max(...members.map((n) => n.position.y + tileHeight(n))) + 24;
   return { x, y, width: Math.max(254, right - x), height: bottom - y };
@@ -21,7 +19,7 @@ export function annotationRect(item: CanvasAnnotation, nodes: Tile[]) {
 function canvasBoxes(nodes: Tile[], annotations: CanvasAnnotation[]) {
   const boxes = nodes.map((n) => ({
     ...n.position,
-    width: n.measured?.width ?? tileSize.x,
+    width: tileWidth(n),
     height: tileHeight(n),
   }));
   for (const a of annotations) {

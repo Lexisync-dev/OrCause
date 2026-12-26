@@ -1,13 +1,13 @@
 import {
   Button,
+  Choice,
+  ChoiceOption,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
   Input,
-  NativeSelect,
-  NativeSelectOption,
   toast,
 } from "@workflow/ui";
 import { useRouter } from "next/navigation";
@@ -160,24 +160,24 @@ export function Form({
               className="grid gap-1 break-all"
             >
               {n.label} · {n.config.method} {n.config.url}
-              <NativeSelect
+              <Choice
                 id={`map-${n.id}`}
                 value={choices.get(n.id) ?? ""}
-                onChange={(e) =>
-                  pick(new Map(choices).set(n.id, e.target.value))
+                onValueChange={(chosenValue) =>
+                  pick(new Map(choices).set(n.id, chosenValue))
                 }
               >
-                <NativeSelectOption value="">
+                <ChoiceOption value="">
                   {options.length
                     ? "Choose credential"
                     : "No matching credentials"}
-                </NativeSelectOption>
+                </ChoiceOption>
                 {options.map((c) => (
-                  <NativeSelectOption key={c.id} value={c.id}>
+                  <ChoiceOption key={c.id} value={c.id}>
                     {c.name}
-                  </NativeSelectOption>
+                  </ChoiceOption>
                 ))}
-              </NativeSelect>
+              </Choice>
             </label>
           ))}
           {save.error && (

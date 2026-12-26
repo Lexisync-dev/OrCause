@@ -21,13 +21,13 @@
   margin-right: auto;
 }
 .bar button,
-.bar select {
+.bar [data-slot="select-trigger"] {
   font-size: 12px;
   height: 32px;
   border-radius: 7px;
   padding-block: 0;
 }
-.bar select {
+.bar [data-slot="select-trigger"] {
   max-width: 40vw;
 }
 .pane,
@@ -78,7 +78,7 @@
   .bar h2 {
     flex-basis: 100%;
   }
-  .bar select {
+  .bar [data-slot="select-trigger"] {
     max-width: 34vw;
   }
 }

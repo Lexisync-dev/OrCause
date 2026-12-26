@@ -1,4 +1,4 @@
-import { Button, Input, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input } from "@workflow/ui";
 import { Search, X } from "lucide-react";
 import { useState } from "react";
 import type { LogPage } from "../../../lib/executions/run-logs";
@@ -49,18 +49,18 @@ export function LogEntries({ page }: { page: LogPage }) {
             </Button>
           )}
         </div>
-        <NativeSelect
+        <Choice
           aria-label="Log level"
           value={level}
-          onChange={(e) => setLevel(e.target.value)}
+          onValueChange={(chosenValue) => setLevel(chosenValue)}
         >
-          <NativeSelectOption value="">All levels</NativeSelectOption>
+          <ChoiceOption value="">All levels</ChoiceOption>
           {["error", "warn", "info", "debug"].map((value) => (
-            <NativeSelectOption key={value} value={value}>
+            <ChoiceOption key={value} value={value}>
               {value.toUpperCase()}
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-        </NativeSelect>
+        </Choice>
       </div>
       <div className={s.meta}>
         <span>

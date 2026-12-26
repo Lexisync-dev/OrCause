@@ -93,7 +93,123 @@ function MiniSidebar() {
   );
 }
 
+function PagingDemo() {
+  const [page, change] = useState(1);
+  return (
+    <div className={width}>
+      <UI.PageControls
+        label="Example pages"
+        page={page}
+        onPageChange={change}
+        total={32}
+        pageSize={12}
+      />
+    </div>
+  );
+}
+function StateDemo() {
+  const [state, set] = useState<"empty" | "loading" | "error">("empty");
+  return (
+    <div className={width}>
+      <UI.ResourceState
+        state={state}
+        className="mb-3 py-5"
+        title={
+          {
+            empty: "No matching runs",
+            loading: "Loading runs…",
+            error: "Could not load runs",
+          }[state]
+        }
+      />
+      <div className={row}>
+        {(["empty", "loading", "error"] as const).map((v) => (
+          <UI.Button
+            key={v}
+            size="sm"
+            variant={state === v ? "secondary" : "ghost"}
+            aria-pressed={state === v}
+            onClick={() => set(v)}
+          >
+            {v}
+          </UI.Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+function ControlSample({ kind }: { kind: string }) {
+  const [text, setText] = useState(
+    kind === "number" ? "2" : kind === "json" ? '{ "hours": 4 }' : "draft",
+  );
+  const [rows, change] = useState([{ key: "queue", value: "orders" }]);
+  const [picked, pick] = useState<string[]>([]);
+  return (
+    <div className={width}>
+      {kind === "choice" ? (
+        <UI.Choice value={text} onValueChange={setText} aria-label="Version">
+          <UI.ChoiceOption value="draft">Draft</UI.ChoiceOption>
+          <UI.ChoiceOption value="published">Published</UI.ChoiceOption>
+        </UI.Choice>
+      ) : kind === "picker" ? (
+        <UI.FieldPicker
+          label="Fields"
+          options={["order.id", "customer.email", "amount"].map((value) => ({
+            value,
+            label: value,
+          }))}
+          multiple
+          value={picked}
+          onValueChange={pick}
+        />
+      ) : kind === "number" ? (
+        <UI.NumberField
+          aria-label="Retries"
+          value={text}
+          onValueChange={setText}
+        />
+      ) : kind === "json" ? (
+        <UI.JsonEditor
+          aria-label="Sample JSON"
+          value={text}
+          onValueChange={setText}
+        />
+      ) : (
+        <UI.ListEditor label="Parameters" keyed rows={rows} change={change} />
+      )}
+    </div>
+  );
+}
 export const examples = [
+  demo("Forms", "DateTimeField", <UI.DateTimeField aria-label="Run at" />),
+  demo("Forms", "Choice", <ControlSample kind="choice" />),
+  demo("Forms", "NumberField", <ControlSample kind="number" />),
+  demo("Forms", "JsonEditor", <ControlSample kind="json" />),
+  demo(
+    "Forms",
+    "SecretInput",
+    <UI.SecretInput aria-label="Example secret" placeholder="Example secret" />,
+  ),
+  demo("Forms", "FieldPicker", <ControlSample kind="picker" />),
+  demo("Forms", "ListEditor", <ControlSample kind="list" />),
+  demo("Layout", "WorkflowMark", <UI.WorkflowMark />),
+  demo(
+    "Actions",
+    "ActionToolbar",
+    <UI.ActionToolbar aria-label="Example actions">
+      <UI.Button variant="outline" onClick={notify("Draft saved")}>
+        Save
+      </UI.Button>
+      <UI.Button onClick={notify("Workflow published")}>Publish</UI.Button>
+    </UI.ActionToolbar>,
+  ),
+  demo(
+    "Forms",
+    "SearchField",
+    <UI.SearchField label="Search runs" className={width} />,
+  ),
+  demo("Feedback", "ResourceState", <StateDemo />),
+  demo("Navigation", "PageControls", <PagingDemo />),
   demo(
     "Actions",
     "Button",
@@ -353,20 +469,33 @@ export const examples = [
   demo(
     "Navigation",
     "Command",
-    <UI.Command className="max-w-64 border border-border">
-      <UI.CommandInput placeholder="Search actions…" />
-      <UI.CommandList>
-        <UI.CommandEmpty>No results</UI.CommandEmpty>
-        <UI.CommandItem onSelect={notify("Open selected")}>
-          <Folder />
-          Open
-        </UI.CommandItem>
-        <UI.CommandItem onSelect={notify("Settings selected")}>
-          <Settings />
-          Settings
-        </UI.CommandItem>
-      </UI.CommandList>
-    </UI.Command>,
+    <UI.Dialog>
+      <UI.DialogTrigger asChild>
+        <UI.Button variant="outline">Open commands</UI.Button>
+      </UI.DialogTrigger>
+      <UI.DialogContent>
+        <UI.DialogHeader>
+          <UI.DialogTitle>Commands</UI.DialogTitle>
+          <UI.DialogDescription>
+            Search or select an action.
+          </UI.DialogDescription>
+        </UI.DialogHeader>
+        <UI.Command className="border border-border">
+          <UI.CommandInput placeholder="Search actions…" />
+          <UI.CommandList>
+            <UI.CommandEmpty>No results</UI.CommandEmpty>
+            <UI.CommandItem onSelect={notify("Open selected")}>
+              <Folder />
+              Open
+            </UI.CommandItem>
+            <UI.CommandItem onSelect={notify("Settings selected")}>
+              <Settings />
+              Settings
+            </UI.CommandItem>
+          </UI.CommandList>
+        </UI.Command>
+      </UI.DialogContent>
+    </UI.Dialog>,
   ),
   demo(
     "Navigation",
@@ -766,14 +895,11 @@ export const examples = [
     "Feedback",
     "StatusBadge",
     <div className={row}>
-      <UI.StatusBadge
-        status="Running"
-        className="rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground"
-      />
-      <UI.StatusBadge
-        status="Failed"
-        className="rounded-full bg-muted px-3 py-1 text-sm text-destructive"
-      />
+      {["queued", "running", "waiting", "succeeded", "failed", "cancelled"].map(
+        (status) => (
+          <UI.StatusBadge key={status} status={status} />
+        ),
+      )}{" "}
     </div>,
   ),
 ];

@@ -1,5 +1,12 @@
 export interface NodeProperty {
-  control?: "integer" | "webhookCredential";
+  control?:
+    | "integer"
+    | "webhookCredential"
+    | "json"
+    | "headers"
+    | "segmented"
+    | "timestamp";
+  help?: string;
   expressionMode?: string;
   collection?:
     | "steps"
@@ -17,6 +24,7 @@ export interface NodeProperty {
 export const field = { key: "field", label: "Field" };
 export const valueMode = {
   key: "valueMode",
+  control: "segmented" as const,
   label: "Value mode",
   options: { fixed: "Fixed", expression: "Expression" },
 };

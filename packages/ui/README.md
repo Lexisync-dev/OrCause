@@ -37,8 +37,19 @@ Open `/design-system` in the web app to search the examples, filter by category,
 
 The [entry point](src/index.ts) also exposes the existing StatusBadge, useIsMobile, cn and toast. Compose Command with Popover for a searchable picker. Compose Calendar with Popover for date selection.
 
+## Workspace patterns
+
+- Use WorkflowMark for the product symbol and PageHeader for a screen title, optional description and actions. Pass `actionsClassName` to adjust wrapping for narrow layouts. ActionToolbar groups controls in a fieldset. Give filter groups an accessible label.
+- SearchField takes a required `label` and forwards input props and refs. Its className sizes the wrapper. Keep query state and filtering in the feature.
+- Use Table for tabular data. Pair numbered PageControls with a one-based page, positive pageSize and total. Reset the page when filters change and clamp it when data shrinks. For cursor feeds pass loaded, moreLabel and onMore. The feature retains fetched rows and hides the control when there is no next page.
+- Use ResourceState for empty, loading and error feedback. Pass recovery controls as children, outside the live region. Use the inline StatusBadge variant in compact run inspectors.
+
 ## Theming and maintenance
 
-The kit maps Material 3 surface and content roles to two palettes in [styles.css](src/styles.css). Light mode uses Timeless Elegance of Marble Veins and dark mode uses Understated Elegance in Charcoal Grays. Use the semantic success, warning and destructive colors for state feedback. Set `.dark` on the document root for dark mode, including portalled content. Override semantic tokens in the application or pass a className for a single instance. The web app imports Tailwind Preflight before the kit. The kit limits its own base resets to component slots.
+The kit maps Material 3 surface and content roles to two palettes in [styles.css](src/styles.css). Lexisync Light and Lexisync Dark follow the [Lexisync GraphQL client](https://graphql.lexisync.work/). Both use neutral zinc surfaces and controls, purple for active execution, green for success, amber for waiting and red for failure. Input outlines and light syntax colors are adjusted for contrast. Use the semantic success, warning and destructive colors for state feedback. Set `.dark` on the document root for dark mode, including portalled content. Override semantic tokens in the application or pass a className for a single instance. The web app imports Tailwind Preflight before the kit. The kit limits its own base resets to component slots.
+
+The type scale uses locally bundled Fira Code, 12px for metadata, 14px for controls and 24–30px for page titles. Use a 4px spacing grid, 8px action gaps, 24px section spacing, 36px standard controls and 16px control icons. Use the control, menu and dialog shadows for their respective surfaces. Add custom Tailwind scale names to [the merge configuration](src/lib/utils.ts) so consumers can override defaults.
+
+Use the Foundations panel in the showcase to switch token views and copy CSS variables. [Contrast tests](tests/foundations.test.mjs) check core text pairs at 4.5:1 and input boundaries at 3:1 against the solid surfaces. Check translucent states, focus, reduced motion and portalled overlays in the browser when changing themes.
 
 Use [components.json](components.json) for registry settings and package import aliases. Review registry updates for local accessibility, theme and server-rendering changes. Re-export new modules in the entry point. Verify with `bun run --cwd packages/ui test`, `bun run --cwd packages/ui typecheck`, `bun run check:boundaries`, `bun run lint` and `bun run --cwd apps/web build`.

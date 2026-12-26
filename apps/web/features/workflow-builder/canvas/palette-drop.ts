@@ -1,12 +1,13 @@
 import type { PlaygroundKind } from "@workflow/contracts";
 import { isTrigger, ports } from "@workflow/node-definitions";
 import { type NodeGroup, type Tile, tile } from "../model/graph";
-import { overlapsTile, snapNodes, tileSize } from "./alignment";
-
+import { nodeDesign } from "../nodes/node-design";
+import { overlapsTile, snapNodes } from "./alignment";
 export type Point = Tile["position"];
 
-export function centeredPosition(point: Point) {
-  return { x: point.x - tileSize.x / 2, y: point.y - tileSize.y / 2 };
+export function centeredPosition(point: Point, kind?: PlaygroundKind) {
+  const frame = nodeDesign(kind);
+  return { x: point.x - frame.width / 2, y: point.y - frame.height / 2 };
 }
 
 export function planDrop(
@@ -39,8 +40,13 @@ export function planDrop(
     : ({ type: "insert", edgeId, port: outputs[0] } as const);
 }
 
-export function availablePosition(nodes: Tile[], { x, y }: Point) {
-  while (nodes.some((n) => overlapsTile(n, x, y))) y += 128;
+export function availablePosition(
+  nodes: Tile[],
+  { x, y }: Point,
+  kind?: PlaygroundKind,
+) {
+  const { width, height } = nodeDesign(kind);
+  while (nodes.some((n) => overlapsTile(n, x, y, height, width))) y += 128;
   return { x, y };
 }
 
@@ -50,14 +56,14 @@ export function palettePlacement(
   point: Point,
   zoom: number,
 ) {
-  const { x, y } = centeredPosition(point);
+  const { x, y } = centeredPosition(point, kind);
   const { offset, guides } = snapNodes(
     [tile(kind, "preview", x, y)],
     nodes,
     zoom,
   );
   const snapped = { x: x + offset.x, y: y + offset.y };
-  const position = availablePosition(nodes, snapped);
+  const position = availablePosition(nodes, snapped, kind);
   // The collision fallback moves the tile down, away from its target row.
   return {
     position,
