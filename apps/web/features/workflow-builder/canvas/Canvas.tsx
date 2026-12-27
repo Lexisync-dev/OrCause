@@ -41,6 +41,7 @@ import {
   Plus,
   TriangleAlert,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   type CSSProperties,
   createContext,
@@ -163,9 +164,20 @@ const DetailsContext = createContext<{
   bypass: ReadonlySet<string>;
   skipped?: string;
 }>({ facts: new Map(), bypass: new Set() });
-const StatusContext = createContext<ReadonlyMap<string, NodeStatus>>(new Map());
+const StatusContext = createContext<{
+  states: ReadonlyMap<string, NodeStatus>;
+  live: boolean;
+  reduced: boolean;
+}>({ states: new Map(), live: false, reduced: false });
 
-function TileView({ id, data, selected }: NodeProps<Tile>) {
+const glyphStates = {
+  idle: { scale: 1 },
+  selected: { scale: 1.06 },
+  hover: { scale: 1.12 },
+  dragging: { scale: 0.94 },
+};
+
+function TileView({ id, data, selected, dragging }: NodeProps<Tile>) {
   const { origin, pick, targets } = useContext(PortContext);
   const connected = useNodeConnections({ handleType: "source" });
   const allowed = targets?.filter((o) => o.id === id);
@@ -191,7 +203,8 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
     };
   }
   const issues = useContext(IssueContext).get(id);
-  const status = useContext(StatusContext).get(id);
+  const { states, live, reduced } = useContext(StatusContext);
+  const status = states.get(id);
   const { facts, bypass, skipped } = useContext(DetailsContext);
   const fact = facts.get(id);
   const count =
@@ -227,7 +240,18 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
         } as CSSProperties
       }
     >
-      <div
+      <motion.div
+        initial={false}
+        animate={
+          reduced
+            ? "idle"
+            : dragging
+              ? "dragging"
+              : selected
+                ? "selected"
+                : "idle"
+        }
+        whileHover={reduced || dragging || origin ? undefined : "hover"}
         className={n.tile}
         title={[
           label.trim() || definition.name,
@@ -292,8 +316,13 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
             <span className="sr-only">{issues.join(" ")}</span>
           </span>
         )}
-        {status && <NodeStatusBadge status={status} />}
-        <Glyph kind={kind} />
+        {status && <NodeStatusBadge key={status} status={status} live={live} />}
+        <motion.span
+          variants={glyphStates}
+          transition={{ type: "spring", visualDuration: 0.16, bounce: 0.1 }}
+        >
+          <Glyph kind={kind} />
+        </motion.span>
         {debug?.pins?.has(id) && (
           <span className={n.pin} title="Pinned">
             <Pin aria-hidden="true" size={13} />
@@ -349,7 +378,7 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
               )}
           </Handle>
         ))}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -462,6 +491,8 @@ export function Canvas({
   onInsert: (id: string, x: number, y: number) => void;
   onAction: (id: string, action: NodeAction) => void;
 }) {
+  const reduced = !!useReducedMotion();
+  const live = !restored && !reduced;
   const fitCanvas = useFitCanvas();
   const portInfo = new Map(
     nodes.map((n) => [
@@ -512,9 +543,9 @@ export function Canvas({
       void camera.fitView({
         nodes: [{ id: active }],
         maxZoom: 1,
-        duration: 180,
+        duration: reduced ? 0 : 180,
       });
-  }, [active, follow, camera]);
+  }, [active, follow, camera, reduced]);
   const fitOnResize = useEffectEvent(fitCanvas);
   const container = useRef<HTMLDivElement>(null);
   useCanvasZoom(container, minZoom, maxZoom);
@@ -537,7 +568,6 @@ export function Canvas({
       className={s.canvas}
       ref={container}
       data-compact={nav.compact}
-      data-restored={restored}
       onFocusCapture={(event) => placeTools(event.target, event.currentTarget)}
       onPointerOver={(event) => placeTools(event.target, event.currentTarget)}
     >
@@ -566,7 +596,7 @@ export function Canvas({
         <ActionContext.Provider value={onAction}>
           <IssueContext.Provider value={validation.byNode}>
             <DetailsContext.Provider value={details}>
-              <StatusContext.Provider value={states}>
+              <StatusContext.Provider value={{ states, live, reduced }}>
                 <ReactFlow<Tile>
                   onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
                   {...props}
@@ -715,6 +745,7 @@ export function Canvas({
                       data: {
                         boxes,
                         status,
+                        restored,
                         caption,
                         onInsert,
                         square: nav.square,
