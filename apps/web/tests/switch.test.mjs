@@ -102,6 +102,6 @@ test("tall switches reserve enough space when copied before React Flow measures 
     })),
   );
   const copy = duplicateGroup({ nodes: [node], edges: [] }, [node]).nodes[0];
-  expect(tileHeight(node)).toBe(252);
+  expect(tileHeight(node)).toBe(300);
   expect(copy.position.y).toBeGreaterThan(node.position.y + tileHeight(node));
 });

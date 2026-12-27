@@ -235,6 +235,33 @@ test("focus hides side panels without losing layout or the selected node", async
   );
 });
 
+test("canvas names sit below centered icons and handles align with the icon face", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const tiles = page.locator(".react-flow__node");
+  await expect(tiles).toHaveCount(4);
+  for (const tile of await tiles.all()) {
+    const face = await tile.locator("div[data-kind]").boundingBox();
+    const icon = await tile.locator("svg[data-kind]").boundingBox();
+    const name = await tile.locator("strong").boundingBox();
+    if (!face || !icon || !name) throw Error("Missing canvas tile content");
+    const x = face.x + face.width / 2;
+    const y = face.y + face.height / 2;
+    expect(Math.abs(icon.x + icon.width / 2 - x)).toBeLessThan(1);
+    expect(Math.abs(icon.y + icon.height / 2 - y)).toBeLessThan(1);
+    expect(Math.abs(name.x + name.width / 2 - x)).toBeLessThan(1);
+    expect(name.y).toBeGreaterThan(face.y + face.height);
+    const handles = tile.locator(".react-flow__handle-right");
+    if ((await handles.count()) === 1) {
+      const handle = await handles.boundingBox();
+      if (!handle) throw Error("Missing output handle");
+      expect(Math.abs(handle.y + handle.height / 2 - y)).toBeLessThan(1);
+    }
+  }
+});
+
 test("extend a branch on empty canvas and undo the entire gesture", async ({
   page,
 }) => {

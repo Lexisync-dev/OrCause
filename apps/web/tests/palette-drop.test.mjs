@@ -97,7 +97,7 @@ test("canvas drop uses release coordinates exactly once and restores the click p
   handlers.onPointerUp(event(350));
   handlers.onClick({ detail: 1 });
   expect(calls).toEqual([["output", { x: 350, y: 50 }, { type: "canvas" }]]);
-  expect(centeredPosition({ x: -35, y: 75 })).toEqual({ x: -137, y: 31 });
+  expect(centeredPosition({ x: -35, y: 75 })).toEqual({ x: -115, y: 31 });
   handlers.onPointerDown(event(10));
   handlers.onPointerUp(event(10));
   handlers.onClick({ detail: 1 });

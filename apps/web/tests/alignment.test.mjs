@@ -32,8 +32,8 @@ test("snap range is six screen pixels across zoom levels and uses the nearest pe
   expect(snapNodes(moving, peers, 0.5)).toEqual({
     offset: { x: 2, y: -12 },
     guides: [
-      { axis: "x", at: 104, start: 312, end: 688 },
-      { axis: "y", at: 344, start: 0, end: 904 },
+      { axis: "x", at: 82, start: 312, end: 736 },
+      { axis: "y", at: 368, start: 0, end: 860 },
     ],
   });
   expect(snapNodes(moving, peers, 2).offset).toEqual({ x: 2, y: 0 });
@@ -46,7 +46,7 @@ test("different tile sizes align their edges when centers are outside the thresh
     ...node("wide", 100, 400),
     measured: { width: 260, height: 88 },
   };
-  const snap = snapNodes([node("drag", 153, 0)], [wide], 1);
+  const snap = snapNodes([node("drag", 197, 0)], [wide], 1);
   expect(snap.offset.x).toBe(3);
   expect(snap.guides[0].at).toBe(360);
 });
@@ -160,8 +160,8 @@ test("row and column commands separate overlapping tiles and undo as one layout 
   actions.selectAll();
   actions.arrange("row");
   const row = getState();
-  expect(positions(row.nodes).map((p) => p.x)).toEqual([0, 246, 518, 772]);
-  expect(row.nodes.every((n) => n.position.y + tileHeight(n) / 2 === 148)).toBe(
+  expect(positions(row.nodes).map((p) => p.x)).toEqual([0, 176, 352, 528]);
+  expect(row.nodes.every((n) => n.position.y + tileHeight(n) / 2 === 172)).toBe(
     true,
   );
   expect(row.edges).toEqual(example().edges);
@@ -176,22 +176,22 @@ test("row and column commands separate overlapping tiles and undo as one layout 
     positions(getState().nodes)
       .map((p) => p.y)
       .sort((a, b) => a - b),
-  ).toEqual([0, 128, 248, 384]);
+  ).toEqual([0, 176, 352, 528]);
   expect(
-    getState().nodes.every((n) => n.position.x + tileWidth(n) / 2 === 366),
+    getState().nodes.every((n) => n.position.x + tileWidth(n) / 2 === 344),
   ).toBe(true);
 });
 
 test("palette preview uses flow coordinates and drops the horizontal guide after collision avoidance", () => {
   const fixed = [node("origin", 0, 0)];
   expect(palettePlacement(fixed, "set", { x: 400, y: 49 }, 1).position).toEqual(
-    { x: 298, y: 0 },
+    { x: 320, y: 0 },
   );
   expect(palettePlacement(fixed, "set", { x: 400, y: 49 }, 0).position).toEqual(
-    { x: 298, y: 5 },
+    { x: 320, y: 5 },
   );
-  const collision = palettePlacement(fixed, "math", { x: 103, y: 45 }, 1);
-  expect(collision.position).toEqual({ x: 7, y: 131 });
+  const collision = palettePlacement(fixed, "math", { x: 83, y: 45 }, 1);
+  expect(collision.position).toEqual({ x: 0, y: 160 });
   expect(collision.guides.map((g) => g.axis)).toEqual(["x"]);
 });
 
@@ -224,7 +224,7 @@ test("equal spacing uses the real width of each neighbor and respects Alt bypass
   const { guides, offset } = snapNodes([middle], [left, right], 1);
   expect(offset.x).toBe(-3);
   expect(guides.filter((g) => g.distance).map((g) => g.distance)).toEqual([
-    46, 46,
+    90, 90,
   ]);
   expect(snapNodes([middle], [left, right], 0).offset.x).toBe(0);
 });

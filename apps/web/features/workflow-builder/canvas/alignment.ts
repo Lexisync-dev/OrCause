@@ -16,6 +16,7 @@ export type Arrangement = "horizontal" | "vertical" | "row" | "column";
 
 // React Flow measurements are absent until a tile mounts and after undo.
 export const tileSize = { x: nodeDesign().width, y: nodeDesign().height };
+export const rowStep = tileSize.y + 24;
 export function tileWidth(node: Tile) {
   return node.measured?.width ?? nodeDesign(node.data?.kind).width;
 }

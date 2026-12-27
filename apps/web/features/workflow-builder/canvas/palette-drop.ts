@@ -2,12 +2,12 @@ import type { PlaygroundKind } from "@workflow/contracts";
 import { isTrigger, ports } from "@workflow/node-definitions";
 import { type NodeGroup, type Tile, tile } from "../model/graph";
 import { nodeDesign } from "../nodes/node-design";
-import { overlapsTile, snapNodes } from "./alignment";
+import { overlapsTile, rowStep, snapNodes } from "./alignment";
 export type Point = Tile["position"];
 
 export function centeredPosition(point: Point, kind?: PlaygroundKind) {
   const frame = nodeDesign(kind);
-  return { x: point.x - frame.width / 2, y: point.y - frame.height / 2 };
+  return { x: point.x - frame.width / 2, y: point.y - frame.faceHeight / 2 };
 }
 
 export function planDrop(
@@ -46,7 +46,7 @@ export function availablePosition(
   kind?: PlaygroundKind,
 ) {
   const { width, height } = nodeDesign(kind);
-  while (nodes.some((n) => overlapsTile(n, x, y, height, width))) y += 128;
+  while (nodes.some((n) => overlapsTile(n, x, y, height, width))) y += rowStep;
   return { x, y };
 }
 

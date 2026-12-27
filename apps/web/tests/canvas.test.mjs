@@ -71,7 +71,7 @@ test("a copy keeps independent config and avoids occupied slots", () => {
     () => "copy",
   ).nodes;
   expect(copy.id).toBe("copy");
-  expect(copy.position.y).toBe(384);
+  expect(copy.position.y).toBe(480);
   expect(copy.data.label).toBe("Priority order copy");
   expect(copy.data.config).toEqual(source.data.config);
   expect(copy.data.config).not.toBe(source.data.config);
