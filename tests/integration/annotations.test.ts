@@ -116,6 +116,7 @@ test("canvas metadata survives saves and publication without entering execution 
     expect(page.runs[0]).not.toHaveProperty("input");
     expect(page.runs[0].trigger).toBe("manual");
     expect((await feed("status=active&trigger=manual")).runs).toHaveLength(1);
+    expect((await feed("status=finished")).runs).toEqual([]);
     expect((await feed("trigger=schedule")).runs).toEqual([]);
     for (const filter of ["trigger=bad", "sort=bad", "direction=bad"]) {
       expect((await fetch(`${base}/runs?${filter}`)).status).toBe(400);

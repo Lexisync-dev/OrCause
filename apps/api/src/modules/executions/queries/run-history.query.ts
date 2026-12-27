@@ -119,6 +119,7 @@ export async function listWorkspaceRuns(
   if (workflowId) query.andWhere("w.id=:workflowId", { workflowId });
   if (trigger) query.andWhere(`${origin}=:trigger`, { trigger });
   if (status === "active") query.andWhere("r.finished_at IS NULL");
+  else if (status === "finished") query.andWhere("r.finished_at IS NOT NULL");
   else if (status) query.andWhere("r.status=:status", { status });
   if (from) query.andWhere("r.queued_at>=:from", { from });
   if (until) query.andWhere("r.queued_at<:until", { until });

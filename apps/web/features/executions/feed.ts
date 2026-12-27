@@ -1,4 +1,8 @@
-import type { ExecutionTrigger, RunSummary } from "@workflow/contracts";
+import {
+  type ExecutionTrigger,
+  executionTriggers,
+  type RunSummary,
+} from "@workflow/contracts";
 
 export function dateRange(day: string) {
   if (!day) return {};
@@ -29,3 +33,26 @@ export const triggerNames: Record<ExecutionTrigger, string> = {
   schedule: "Schedule",
   errorTrigger: "Error",
 };
+
+export const statuses = [
+  "active",
+  "finished",
+  "queued",
+  "running",
+  "waiting",
+  "succeeded",
+  "failed",
+  "cancelled",
+] as const;
+export function linkedFilters(params: import("../analytics/report").Params) {
+  const workflowId =
+    typeof params.workflowId === "string" &&
+    /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(params.workflowId)
+      ? params.workflowId
+      : undefined;
+  return {
+    workflowId,
+    trigger: executionTriggers.find((key) => key === params.trigger),
+    status: statuses.find((key) => key === params.status),
+  };
+}

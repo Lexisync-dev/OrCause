@@ -1717,3 +1717,65 @@ test("analytics charts a worker run and keeps the selected view across UTC range
   await button("Last 7 days").click();
   await expect(table.locator("tbody tr")).toHaveCount(7);
 });
+
+test("analytics drill-downs preserve UTC days and show only matching executions", async ({
+  page,
+}) => {
+  await runTemplate(page);
+  await page.goto("/analytics");
+  const compare = page.getByRole("button", { name: "Compare previous period" });
+  const activity = page.getByRole("region", { name: "Run activity" });
+  const runs = page.getByRole("table", { name: "Workflow executions" });
+  const period = page.getByRole("region", { name: "Period comparison" });
+  const status = page.getByRole("combobox", { name: "Execution status" });
+  await compare.click();
+  await expect(period).toContainText("Previous period");
+  const chart = activity.locator(".recharts-bar-rectangle path").first();
+  await expect(chart).toBeVisible();
+  await chart.click();
+  await expect(status).toContainText("Succeeded");
+  await expect(runs).toContainText(/succeeded/i);
+  const params = new URL(page.url()).searchParams;
+  expect(params.get("start")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(params.get("end")).toBe(params.get("start"));
+  await expect(
+    page.getByRole("button", { name: "Choose date range" }),
+  ).toContainText("UTC");
+  await page.goBack();
+  await expect(compare).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("tab", { name: "Duration", exact: true }).click();
+  await activity
+    .getByRole("link", { name: /Finished runs on/ })
+    .first()
+    .click();
+  await expect(status).toContainText("All finished");
+  await expect(runs).toContainText(/succeeded/i);
+  await page.goBack();
+  await expect(
+    page.getByRole("tab", { name: "Duration", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("link", { name: "Inspect succeeded runs" }).click();
+  await expect(status).toContainText("Succeeded");
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
+  await expect(status).toContainText("All statuses");
+  await expect(page.getByLabel("Local execution date")).toBeVisible();
+  await page.goBack();
+  await page.setViewportSize({ width: 360, height: 760 });
+  await expect(period).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page
+    .getByRole("link", { name: /View \d+ runs of/ })
+    .first()
+    .click();
+  await expect(runs).toContainText(/succeeded/i);
+  expect(new URL(page.url()).searchParams.get("workflowId")).toBeTruthy();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});

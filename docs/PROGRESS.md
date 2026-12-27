@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-28 on `frontend-execution-center` from `cd074e2`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Phase 56 · Analytics drill-down and comparison · 2026-12-28
+
+- [Analytics](../apps/web/features/analytics/Analytics.tsx) keeps the selected UTC dates, tab and comparison in the URL. Click a daily stack segment, duration point, outcome slice or workflow count to open matching executions. The daily table and outcome links support keyboard navigation. Workflow names still open the builder.
+- [Comparison](../apps/web/features/analytics/PeriodComparison.tsx) fetches the preceding, equally long calendar window only when enabled. A dashed line aligns the two windows by day. Success rate changes use percentage points. A zero base with new runs shows “New”, and missing duration samples stay empty. Node trends compare finished attempts by node kind.
+- Drill-down uses inclusive UTC start and end dates. The API receives an exclusive next midnight. `finished` includes all terminal outcomes that contribute to the duration mean. Clearing filters restores the local date field.
+
 ## Phase 55 · Execution Center · 2026-12-28
 
 - [Execution table](../apps/web/features/executions/RunTable.tsx) has server-side sorting and filters, an optional five-second refresh, mobile rows, linked workflows and same-workflow comparison. Summary counts and average cover the loaded pages.

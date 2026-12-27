@@ -1,4 +1,4 @@
-import type { RunAnalytics } from "@workflow/contracts";
+import type { ExecutionFilters, RunAnalytics } from "@workflow/contracts";
 
 const dayMs = 86400000;
 export type Period = { start: string; end: string };
@@ -81,3 +81,52 @@ export const rangeText = ({ start, end }: Period) =>
   full.formatRange(Date.parse(start), Date.parse(end));
 export const percent = (value: number, total: number) =>
   total ? `${Number(((100 * value) / total).toFixed(1))}%` : "—";
+
+export function previousPeriod({ start, end }: Period): Period {
+  const last = Date.parse(start) - dayMs;
+  return {
+    start: date(last - (Date.parse(end) - Date.parse(start))),
+    end: date(last),
+  };
+}
+
+export type Params = Record<string, string | string[] | undefined>;
+export function readPeriod({ start, end }: Params) {
+  if (
+    typeof start === "string" &&
+    typeof end === "string" &&
+    interval(start, end)
+  )
+    return { start, end };
+}
+
+export function executionLink(
+  period: Period,
+  filters: Pick<ExecutionFilters, "status" | "workflowId" | "trigger"> = {},
+) {
+  const q = new URLSearchParams({ start: period.start, end: period.end });
+  if (filters.trigger) q.set("trigger", filters.trigger);
+  if (filters.status) q.set("status", filters.status);
+  if (filters.workflowId) q.set("workflowId", filters.workflowId);
+  return `/executions?${q}`;
+}
+
+export function change(current: number, previous: number) {
+  if (previous === 0) return current === 0 ? "0%" : "New";
+  const delta = Number((((current - previous) / previous) * 100).toFixed(1));
+  return `${delta > 0 ? "+" : ""}${delta}%`;
+}
+
+export function successDelta(
+  current: ReturnType<typeof outcomes>,
+  previous: ReturnType<typeof outcomes>,
+) {
+  if (!current.total || !previous.total) return "—";
+  const delta = Number(
+    (
+      100 *
+      (current.succeeded / current.total - previous.succeeded / previous.total)
+    ).toFixed(1),
+  );
+  return `${delta > 0 ? "+" : ""}${delta} pp`;
+}

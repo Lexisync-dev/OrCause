@@ -137,7 +137,7 @@
 .rowActions > button {
   color: var(--foreground);
 }
-@container feed (max-width: 820px) {
+@container feed (max-width: 910px) {
   .filters {
     grid-template-columns: 1fr 1fr 1fr;
   }
@@ -148,6 +148,8 @@
     min-width: 0;
     width: 100%;
   }
+}
+@container feed (max-width: 820px) {
   .mobileSort {
     display: flex;
     gap: 6px;
@@ -205,6 +207,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
   }
+  .filters > button[aria-label="Choose date range"],
   .filters > div {
     grid-column: 1 / -1;
   }

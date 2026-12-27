@@ -104,7 +104,7 @@ export type ExecutionTrigger = (typeof executionTriggers)[number];
 export type ExecutionSort = (typeof executionSorts)[number];
 export interface ExecutionFilters {
   workflowId?: string;
-  status?: RunStatus | "active";
+  status?: RunStatus | "active" | "finished";
   trigger?: ExecutionTrigger;
   sort?: ExecutionSort;
   direction?: "asc" | "desc";

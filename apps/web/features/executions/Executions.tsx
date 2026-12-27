@@ -25,42 +25,47 @@ import { workspaceRuns } from "../../lib/api/actions";
 import { apiMessage, unwrap } from "../../lib/query/client";
 import { useWorkflowList } from "../../lib/query/resources";
 import { usePreferences } from "../../lib/stores/preferences";
-import { elapsed } from "../analytics/report";
+import { DateFilter } from "../analytics/DateFilter";
+import {
+  elapsed,
+  executionLink,
+  interval,
+  type Period,
+} from "../analytics/report";
 import { Comparison } from "./Comparison";
 import s from "./center.module.css";
 import { ExecutionDetails } from "./ExecutionDetails";
-import { dateRange, statistics, triggerNames } from "./feed";
+import { dateRange, statistics, statuses, triggerNames } from "./feed";
 import { RunTable } from "./RunTable";
 
-const statuses = [
-  "active",
-  "queued",
-  "running",
-  "waiting",
-  "succeeded",
-  "failed",
-  "cancelled",
-] as const;
-
-export default function Executions() {
+export default function Executions({
+  initialPeriod,
+  initialFilters,
+}: {
+  initialPeriod?: Period;
+  initialFilters: ExecutionFilters;
+}) {
+  const [period, setPeriod] = useState(initialPeriod);
   const [baseline, pick] = useState<WorkspaceRun>();
   const [other, compare] = useState<WorkspaceRun>();
   const [selected, select] = useState<WorkspaceRun>();
   const workflows = useWorkflowList();
-  const [filters, setFilters] = useState<ExecutionFilters>({});
+  const [filters, setFilters] = useState<ExecutionFilters>(initialFilters);
   const [day, setDay] = useState("");
   const [live, setLive] = useState(true);
   const days = usePreferences((state) => state.days);
   const [all, showAll] = useState(false);
   const [now] = useState(Date.now);
-  const windowDays = days && !all && !day ? days : 0;
+  const windowDays = days && !all && !day && !period ? days : 0;
   const query = {
     ...filters,
-    ...(day
-      ? dateRange(day)
-      : windowDays
-        ? { from: new Date(now - days * 86400000).toISOString() }
-        : {}),
+    ...(period
+      ? interval(period.start, period.end)
+      : day
+        ? dateRange(day)
+        : windowDays
+          ? { from: new Date(now - days * 86400000).toISOString() }
+          : {}),
   };
   const feed = useInfiniteQuery({
     queryKey: ["workspace-runs", query],
@@ -82,7 +87,21 @@ export default function Executions() {
         : next === "workflow" || next === "status";
     setFilters({ ...filters, sort: next, direction: asc ? "asc" : "desc" });
   }
+  function updateFilters(next: ExecutionFilters, nextPeriod = period) {
+    setFilters(next);
+    setPeriod(nextPeriod);
+    if (nextPeriod)
+      window.history.replaceState(null, "", executionLink(nextPeriod, next));
+  }
   function reset() {
+    if (
+      period ||
+      initialFilters.workflowId ||
+      initialFilters.status ||
+      initialFilters.trigger
+    )
+      window.history.replaceState(null, "", "/executions");
+    setPeriod(undefined);
     setFilters({});
     setDay("");
     showAll(true);
@@ -91,7 +110,13 @@ export default function Executions() {
     <WorkspaceShell page="Executions">
       <PageHeader title="Executions">
         <Button variant="ghost" asChild>
-          <Link href="/analytics">
+          <Link
+            href={
+              period
+                ? `/analytics?${new URLSearchParams(period)}`
+                : "/analytics"
+            }
+          >
             <ChartColumn />
             Analytics
           </Link>
@@ -132,7 +157,7 @@ export default function Executions() {
             label="Workflow"
             value={filters.workflowId ?? ""}
             onValueChange={(workflowId) =>
-              setFilters({ ...filters, workflowId: workflowId || undefined })
+              updateFilters({ ...filters, workflowId: workflowId || undefined })
             }
             options={[
               { value: "", label: "All workflows" },
@@ -146,7 +171,7 @@ export default function Executions() {
             aria-label="Execution status"
             value={filters.status ?? ""}
             onValueChange={(status) =>
-              setFilters({
+              updateFilters({
                 ...filters,
                 status: statuses.find((s) => s === status),
               })
@@ -155,9 +180,11 @@ export default function Executions() {
             <ChoiceOption value="">All statuses</ChoiceOption>
             {statuses.map((key) => (
               <ChoiceOption key={key} value={key}>
-                {key === "active"
-                  ? "All active"
-                  : key[0].toUpperCase() + key.slice(1)}
+                {key === "finished"
+                  ? "All finished"
+                  : key === "active"
+                    ? "All active"
+                    : key[0].toUpperCase() + key.slice(1)}
               </ChoiceOption>
             ))}
           </Choice>
@@ -165,7 +192,7 @@ export default function Executions() {
             aria-label="Trigger type"
             value={filters.trigger ?? ""}
             onValueChange={(trigger) =>
-              setFilters({
+              updateFilters({
                 ...filters,
                 trigger: executionTriggers.find((k) => k === trigger),
               })
@@ -178,13 +205,20 @@ export default function Executions() {
               </ChoiceOption>
             ))}
           </Choice>
-          <DateTimeField
-            type="date"
-            value={day}
-            aria-label="Local execution date"
-            title="Queue date in device time"
-            onChange={(e) => setDay(e.target.value)}
-          />
+          {period ? (
+            <DateFilter
+              value={period}
+              onApply={(next) => updateFilters(filters, next)}
+            />
+          ) : (
+            <DateTimeField
+              type="date"
+              value={day}
+              aria-label="Local execution date"
+              title="Queue date in device time"
+              onChange={(e) => setDay(e.target.value)}
+            />
+          )}
           <Button
             variant="ghost"
             onClick={reset}

@@ -17,10 +17,10 @@ export class RunHistoryQueryDto {
 
 export class WorkspaceRunsDto extends RunHistoryQueryDto {
   @ValidateIf((_, v) => v !== undefined) @IsUUID() workflowId?: string;
-  @ApiPropertyOptional({ enum: [...runStatuses, "active"] })
+  @ApiPropertyOptional({ enum: [...runStatuses, "active", "finished"] })
   @ValidateIf((_, v) => v !== undefined)
-  @IsIn([...runStatuses, "active"])
-  status?: RunStatus | "active";
+  @IsIn([...runStatuses, "active", "finished"])
+  status?: RunStatus | "active" | "finished";
   @ApiPropertyOptional({ enum: executionTriggers })
   @ValidateIf((_, v) => v !== undefined)
   @IsIn(executionTriggers)
