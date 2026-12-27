@@ -146,6 +146,12 @@ export function Editor({
   } = useBuilderStore((s) => s.actions);
   const group = selectedGroup({ nodes, edges });
   const current = nodes.find((n) => n.id === selected);
+  const [inspectorView, setInspectorView] = useState<{
+    nodeId: string;
+    tab: string;
+  }>();
+  if (inspectorView && inspectorView.nodeId !== selected)
+    setInspectorView(undefined);
   const [pending, setPending] = useState<
     "save" | "publish" | "run" | "test" | "dispatch" | "cancel" | null
   >(null);
@@ -617,10 +623,29 @@ export function Editor({
     setSheet(null);
     setExpanded(true);
   }
+  function toggleBreakpoint(id: string) {
+    mark((old) =>
+      old.includes(id) ? old.filter((key) => key !== id) : [...old, id],
+    );
+  }
   const right = (
     <Inspector
       baseline={savedNodes.find((n) => n.id === selected)?.data}
-      expanded={expanded}
+      tab={
+        expanded && inspectorView?.tab === "links"
+          ? "parameters"
+          : inspectorView?.tab
+      }
+      setTab={(tab) => setInspectorView({ nodeId: selected, tab })}
+      navigate={expanded ? undefined : select}
+      breakpoint={
+        current && current.data.kind !== "wait" && !settingsTrigger
+          ? {
+              checked: marks.includes(current.id),
+              toggle: () => toggleBreakpoint(current.id),
+            }
+          : undefined
+      }
       graph={{ nodes, edges }}
       version={version}
       savedCurrent={savedCurrent}
@@ -702,10 +727,7 @@ export function Editor({
               paused: canvasResult?.wait?.breakpoint
                 ? canvasResult.wait.nodeKey
                 : undefined,
-              toggle: (id) =>
-                mark((old) =>
-                  old.includes(id) ? old.filter((k) => k !== id) : [...old, id],
-                ),
+              toggle: toggleBreakpoint,
             }}
           >
             <Canvas
@@ -1251,7 +1273,13 @@ export function Editor({
               <WorkflowAction
                 icon={Settings2}
                 label={failure ? "Error trigger settings" : "Webhook settings"}
-                onClick={() => choose(settingsTrigger.id)}
+                onClick={() => {
+                  choose(settingsTrigger.id);
+                  setInspectorView({
+                    nodeId: settingsTrigger.id,
+                    tab: "settings",
+                  });
+                }}
               />
             ) : (
               <RunButton

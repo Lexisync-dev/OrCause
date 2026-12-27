@@ -859,6 +859,215 @@ test("reconnect a selected edge from Yes to No and undo", async ({ page }) => {
   await expect(old).toBeAttached();
 });
 
+test("inspector follows branch links and finds fields without losing edits", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const panel = page.getByRole("region", { name: "Inspector", exact: true });
+  const name = panel.getByLabel("Node name", { exact: true });
+  const field = panel.locator("#setting-field");
+  const tab = (name: string) => panel.getByRole("tab", { name, exact: true });
+  await field.fill("amount");
+  await tab("Settings").click();
+  await panel.getByRole("switch", { name: "Breakpoint" }).click();
+  await expect(
+    page.getByRole("button", { name: "Breakpoint on Check total" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await tab("Links").click();
+  await expect(
+    panel.getByRole("button", { name: /Standard order No/ }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: /Priority order Yes/ }).click();
+  await expect(name).toHaveValue("Priority order");
+  await expect(tab("Parameters")).toHaveAttribute("aria-selected", "true");
+  await tab("Links").click();
+  await panel.getByRole("button", { name: /Check total Yes/ }).click();
+  await tab("Settings").click();
+  await panel.getByRole("button", { name: "Find parameter" }).click();
+  await page.getByPlaceholder("Find parameter…").fill("Field");
+  await page.keyboard.press("Enter");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("amount");
+  await page
+    .getByRole("button", { name: "Debug workflow", exact: true })
+    .click();
+  await expect(
+    page.getByRole("checkbox", { name: /Check total/ }),
+  ).toBeChecked();
+});
+
+test("inspector drawer switches nodes without closing on a small screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 815, height: 573 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Inspector", exact: true });
+  const button = (name: string) =>
+    panel.getByRole("button", { name, exact: true });
+  const name = panel.getByLabel("Node name", { exact: true });
+  await button("Previous node").click();
+  await expect(name).toHaveValue("Manual trigger");
+  await expect(button("Previous node")).toBeDisabled();
+  await button("Next node").click();
+  await expect(name).toHaveValue("Check total");
+  await button("Switch node").click();
+  await page.getByRole("combobox", { name: "Find node" }).fill("standard");
+  await page.keyboard.press("Enter");
+  await expect(name).toHaveValue("Standard order");
+  await expect(button("Next node")).toBeDisabled();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await panel.getByRole("tab", { name: "Settings" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    panel.getByRole("tab", { name: "Links", selected: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: /Check total No/ }),
+  ).toBeVisible();
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await expect(button("Switch node")).toBeInViewport();
+});
+
+test("webhook toolbar opens the trigger inspector on Settings", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const panel = page.getByRole("region", { name: "Inspector", exact: true });
+  await panel.getByRole("button", { name: "Previous node" }).click();
+  await panel.getByRole("combobox", { name: "Trigger type" }).click();
+  await page.getByRole("option", { name: "Webhook Trigger" }).click();
+  const shortcut = page.getByRole("button", { name: "Webhook settings" });
+  await shortcut.click();
+  await expect(
+    panel.getByRole("tab", { name: "Settings", selected: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByText("Save this draft to listen for a test event."),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "Next node" }).click();
+  await expect(
+    panel.getByRole("tab", { name: "Parameters", selected: true }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 815, height: 573 });
+  await shortcut.click();
+  await expect(
+    panel.getByRole("tab", { name: "Settings", selected: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByText("Save this draft to listen for a test event."),
+  ).toBeVisible();
+});
+
+test("inspector shows long Switch routes and named Join inputs in both directions", async ({
+  page,
+}) => {
+  const route = "InternationalPriorityFulfillment";
+  const destination = "InternationalFulfillmentReconciliation".repeat(2);
+  await page.evaluate(
+    ({ route, destination }) => {
+      function node(
+        id: string,
+        kind: string,
+        label: string,
+        x: number,
+        config: Record<string, string>,
+      ) {
+        return {
+          id,
+          type: "workflow",
+          position: { x, y: 0 },
+          data: { kind, label, config },
+        };
+      }
+      const nodes = [
+        node("start", "manual", "Start", 0, { json: "{}" }),
+        node("route", "switch", "Route orders", 240, {
+          mode: "first",
+          valueMode: "fixed",
+          value: "country",
+          rules: JSON.stringify([
+            {
+              id: "case_export",
+              label: route,
+              color: "#ffffff",
+              operator: "equals",
+              value: "export",
+            },
+          ]),
+        }),
+        node("join", "join", destination, 480, {
+          mode: "inner",
+          leftKey: "id",
+          rightKey: "id",
+          collision: "error",
+          limit: "1000",
+        }),
+      ];
+      const edges = [
+        {
+          id: "start-route",
+          source: "start",
+          sourceHandle: "out",
+          target: "route",
+          targetHandle: "in",
+        },
+        {
+          id: "export",
+          source: "route",
+          sourceHandle: "case_export",
+          target: "join",
+          targetHandle: "left",
+        },
+        {
+          id: "other",
+          source: "route",
+          sourceHandle: "fallback",
+          target: "join",
+          targetHandle: "right",
+        },
+      ];
+      localStorage.setItem(
+        "workflow-builder:draft:v1",
+        JSON.stringify({ name: "Routes", nodes, edges }),
+      );
+    },
+    { route, destination },
+  );
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Inspector", exact: true });
+  await panel.getByRole("button", { name: "Next node" }).click();
+  const links = panel.getByRole("tab", { name: "Links" });
+  await links.click();
+  const list = panel.getByRole("tabpanel", { name: "Links" });
+  const branch = list.getByRole("button", {
+    name: new RegExp(`${route} → Left`),
+  });
+  await expect(branch).toBeVisible();
+  await expect(list.getByText("Fallback → Right")).toBeVisible();
+  expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await branch.click();
+  await expect(panel.getByLabel("Node name", { exact: true })).toHaveValue(
+    destination,
+  );
+  await links.click();
+  await expect(
+    list.getByRole("button", { name: /Route orders Fallback → Right/ }),
+  ).toBeVisible();
+  await branch.click();
+  await expect(panel.getByLabel("Node name", { exact: true })).toHaveValue(
+    "Route orders",
+  );
+});
+
 test("expanded node settings retain parameter edits across tabs", async ({
   page,
 }) => {

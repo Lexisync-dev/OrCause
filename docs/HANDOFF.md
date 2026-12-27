@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-27.** Branch `frontend-node-editor-refinement` started at `dc36236` on main. Phases 48–54 are committed locally through `bef2e05`. The local Podman stack was rebuilt from this checkout. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`. The branch has not been pushed or merged.
+**Snapshot taken 2026-12-28.** Branch `frontend-node-editor-refinement` started at `dc36236` on main. Phases 48–54 are committed locally through `bef2e05`. The [inspector redesign](PROGRESS.md#node-inspector--2026-12-28) builds on the debugger toolbar button in `4c7874c`. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`. The branch has not been pushed or merged.
 
 ## Resume in five minutes
 
@@ -94,6 +94,8 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+The inspector changes passed the web production build, 232 web tests and 13 targeted Chrome tests in two batches using isolated services. Chrome covered long Switch routes, named Join inputs, the Webhook settings shortcut, parameter search, breakpoint sync and keyboard switching. The drawer was checked at 815 × 573 and 320 × 568 in a desktop browser. Physical touch and screen reader verification remain open.
+
 After the rebuild, all 12 local services started. The API health and workflow thumbnail routes returned HTTP 200. A fresh Chrome session verified the sample node path and table output, timeline replay and exit, library grid thumbnails and reduced motion without page errors. This smoke test used preview execution and did not queue a worker run.
 
 The Phase 54 build passed. All 28 workspace typechecks passed (13 cached), plus boundary checks and Biome on the affected files. Tests passed for web (232), API (10), UI (13), expression editor (4) and data mapping (4). The API tests require permission to bind local ports. The 40-test Chrome run passed against an isolated API, scheduler, worker, PostgreSQL and Redis. After refining the narrow header, a fresh production build and seven focused Chrome tests passed including an additional mixed-array keyboard and drag case. Both runs used disposable services. No physical device, hosted CI or screen reader checks ran.
@@ -136,6 +138,8 @@ On `27f1523` plus the palette, web typecheck and 164 web tests passed. Isolated 
 On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concurrency 3 with disposable PostgreSQL and Redis, including 161 web and 57 integration tests. The production build passed 25 tasks with 22 cached. Boundary checks passed. A separate live API and BullMQ worker returned the same custom 201, JSON and header twice for one authenticated event with one successful workflow run. The temporary services were removed. No manual browser walkthrough was performed. Repository lint flags unrelated import ordering in `.env.webhook-demo/send.mjs`.
 
 ## First next action
+
+Review the inspector changes against `4c7874c`. Check keyboard focus with a screen reader when following Links and navigating the node picker. Only the web service needs rebuilding for these frontend changes.
 
 Review `git log --oneline dc36236..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
 

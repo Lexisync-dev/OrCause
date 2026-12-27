@@ -49,8 +49,10 @@ export function ParameterTools({
   node,
   baseline,
   switchTab,
+  compact,
 }: {
   node: Tile;
+  compact: boolean;
   baseline?: Tile["data"];
   switchTab: (value: string) => void;
 }) {
@@ -65,7 +67,7 @@ export function ParameterTools({
   ).length;
   return (
     <>
-      {changes > 0 && (
+      {!compact && changes > 0 && (
         <span
           className="text-[11px] hidden @[340px]:inline whitespace-nowrap text-muted-foreground px-1"
           role="status"
@@ -97,7 +99,7 @@ export function ParameterTools({
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="p-0 w-72"
+          className="p-0 w-[min(90vw,18rem)]"
           onCloseAutoFocus={(event) => {
             const el = destination.current;
             if (!el) return;
@@ -145,36 +147,41 @@ export function ParameterTools({
           </Command>
         </PopoverContent>
       </Popover>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Node reference"
-            title="Node reference"
+      {!compact && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Node reference"
+              title="Node reference"
+            >
+              <BookOpen />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="text-sm space-y-3 max-w-[90vw]"
           >
-            <BookOpen />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="text-sm space-y-3 max-w-[90vw]">
-          <strong>{definition.name}</strong>
-          <p>{definition.hint}</p>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-            <dt>Inputs</dt>
-            <dd>
-              {inputPorts(kind)
-                .map((p) => p.label)
-                .join(", ") || "Trigger"}
-            </dd>
-            <dt>Outputs</dt>
-            <dd>
-              {outputPorts(kind, config)
-                .map((p) => p.label)
-                .join(", ") || "Terminal"}
-            </dd>
-          </dl>
-        </PopoverContent>
-      </Popover>
+            <strong>{definition.name}</strong>
+            <p>{definition.hint}</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+              <dt>Inputs</dt>
+              <dd>
+                {inputPorts(kind)
+                  .map((p) => p.label)
+                  .join(", ") || "Trigger"}
+              </dd>
+              <dt>Outputs</dt>
+              <dd>
+                {outputPorts(kind, config)
+                  .map((p) => p.label)
+                  .join(", ") || "Terminal"}
+              </dd>
+            </dl>
+          </PopoverContent>
+        </Popover>
+      )}
     </>
   );
 }

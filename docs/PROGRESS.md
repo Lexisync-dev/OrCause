@@ -1,6 +1,6 @@
 # Implementation progress
 
-Last reviewed 2026-12-27 through Phase 54 on `frontend-node-editor-refinement`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 through the node inspector redesign on `frontend-node-editor-refinement`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
 ## Editor refinement · Phases 48–54 · 2026-12-27
 
@@ -104,9 +104,11 @@ Canvas controls group editing actions and offer 25–200% zoom presets, selectio
 
 Results (`66ce9c3`) and History (`702100b`) share compact status indicators and explicit JSON copy controls. Logs (`9722366`) filter the loaded entries by severity and text, including fallback history events. Traces (`f12d7cf`) align span start and end offsets and highlight failures. Metrics shows the queue and execution portions of elapsed time separately from per-node durations. Sorting by label or attempt count preserves the scale relative to the longest node.
 
-## Node inspector · 2026-12-22
+## Node inspector · 2026-12-28
 
-The editable node header stays visible while fields scroll. Configuration opens by default when switching nodes. Supported nodes show their failure policy and configured retry count even with error handling collapsed. Validation remains visible above the collapsible sections. Empty and multi-selection views explain the available actions.
+The docked inspector and drawer keep the editable name, validation, tabs and node navigation visible while fields scroll. Selecting a different node opens Parameters. Webhook and Error Trigger toolbar shortcuts open Settings directly. Search jumps to controls across Parameters and Settings. Settings contains node details, eligible debug breakpoints, error handling, trigger controls and deletion. Breakpoints share the canvas and debugger's session state. They do not change a saved workflow.
+
+Use Links to follow incoming and outgoing connections. Each route displays the named output and input where available, including dynamic Switch branches and Join sides. Previous and next follow editor order, like the expanded editor. The footer picker shares the canvas search by name, type and ID. Motion animates the selected tab, content and node position indicator and respects reduced motion.
 
 ## Builder toolbar and node palette · 2026-12-22
 
