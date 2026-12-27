@@ -8,14 +8,16 @@ import {
 } from "@workflow/ui";
 import { useReactFlow, type Viewport } from "@xyflow/react";
 import { Compass } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { usePreferences } from "../../../lib/stores/preferences";
+import s from "../builder.module.css";
 import type { Tile } from "../model/graph";
 import { useBuilderStore } from "../stores/useBuilderStore";
 
 export function useNavigation(
   nodes: Tile[],
   edges: ReadonlyArray<{ source: string; target: string }>,
+  executionLabel?: string,
 ) {
   const groups = useBuilderStore((s) => s.annotations).filter(
     (a) => a.type === "group",
@@ -48,29 +50,46 @@ export function useNavigation(
         adjacent.add(e.target);
       }
     }
+  const summaryId = useId();
+  const summary =
+    selected.size > 1
+      ? `${selected.size} selected`
+      : (executionLabel ??
+        `${nodes.length} ${nodes.length === 1 ? "node" : "nodes"} · ${edges.length} ${edges.length === 1 ? "connection" : "connections"}`);
+  const description = hidden.size
+    ? `${hidden.size} hidden · ${summary}`
+    : summary;
   const panel = (
     <Popover open={open} onOpenChange={show}>
       <PopoverTrigger asChild>
-        <button
+        <Button
           type="button"
-          className="grid size-6 place-items-center rounded hover:bg-muted"
+          variant="ghost"
+          className={s.navigator}
           aria-label="Navigate canvas"
+          aria-describedby={summaryId}
+          title={`Navigate canvas · ${description}`}
         >
-          <Compass size={16} />
-        </button>
+          <Compass aria-hidden="true" className="size-[17px]" />
+          <span id={summaryId} role="status">
+            {description}
+          </span>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="grid max-h-[70dvh] w-72 gap-3 overflow-auto text-xs"
+        aria-label="Navigate canvas"
+        collisionPadding={10}
+        className="grid max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-72 grid-cols-1 gap-3 overflow-auto text-xs"
       >
         <Input
           type="search"
           aria-label="Find node"
-          placeholder="Find node by name, kind or ID"
+          placeholder="Search by name, type or ID"
           value={query}
           onChange={(e) => search(e.target.value)}
         />
-        <div className="grid max-h-36 overflow-auto">
+        <div className="grid max-h-36 grid-cols-1 overflow-auto">
           {nodes
             .filter((n) =>
               [n.id, n.data.label, n.data.kind]

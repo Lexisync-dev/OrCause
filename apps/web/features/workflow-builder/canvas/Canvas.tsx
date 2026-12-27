@@ -478,7 +478,7 @@ export function Canvas({
       new Map(outputPorts(n.data.kind, n.data.config).map((p) => [p.id, p])),
     ]),
   );
-  const nav = useNavigation(nodes, edges);
+  const nav = useNavigation(nodes, edges, executionLabel);
   const selectedCount = nodes.filter((n) => n.selected).length;
   const [link, setLink] = useState<{
     origin: OpenEnd;
@@ -763,28 +763,19 @@ export function Canvas({
         </ActionContext.Provider>
       </PortContext.Provider>
       <AlignmentGuides />
-      <div className={s.count} role="status">
+      <div className={s.count}>
         {nav.panel}
-        {nav.hidden.size > 0 && <span>{nav.hidden.size} hidden · </span>}
         {states.size > 0 && (
-          <button
+          <Button
             type="button"
-            className="mr-2 border-r pr-2"
+            variant="ghost"
+            size="sm"
             aria-pressed={follow}
             onClick={() => setFollow(!follow)}
           >
             {follow ? "Following" : "Follow run"}
-          </button>
+          </Button>
         )}
-        {selectedCount > 1
-          ? `${selectedCount} selected`
-          : (executionLabel ?? (
-              <>
-                {nodes.length} {nodes.length === 1 ? "node" : "nodes"} ·{" "}
-                {edges.length}{" "}
-                {edges.length === 1 ? "connection" : "connections"}
-              </>
-            ))}
       </div>
       {!nodes.length && (
         <p className={s.blank}>Add a trigger from Nodes to start.</p>

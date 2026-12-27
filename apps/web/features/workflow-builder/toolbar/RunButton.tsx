@@ -1,6 +1,6 @@
-import { Button, Spinner } from "@workflow/ui";
 import { Play, Square } from "lucide-react";
 import s from "../builder.module.css";
+import { WorkflowAction } from "./WorkflowAction";
 
 export function RunButton({
   canRun,
@@ -22,36 +22,31 @@ export function RunButton({
   // Keep one control mounted while dispatch, polling and cancellation settle.
   const stopping = !!activeRunId || cancelling;
   const pending = starting || cancelling;
-  const Icon = stopping ? Square : Play;
   const label = cancelling
-    ? "Cancelling…"
+    ? "Cancelling run"
     : starting
-      ? "Starting…"
+      ? "Starting run"
       : stopping
         ? "Cancel run"
-        : "Run";
-  const title = activeRunId
-    ? `Cancel run ${activeRunId.slice(0, 8)}. Completed work cannot be undone.`
-    : pending
-      ? label
+        : "Run workflow";
+  const hint = pending
+    ? label
+    : activeRunId
+      ? `Cancel run ${activeRunId.slice(0, 8)}. Completed work cannot be undone.`
       : canRun
-        ? "Run published version on a worker"
+        ? "Run published workflow on a worker"
         : "Save and publish before running";
 
   return (
-    <Button
+    <WorkflowAction
       className={s.runButton}
       variant={stopping ? "destructive" : "default"}
-      aria-label={
-        cancelling ? "Cancelling run" : stopping ? "Cancel run" : "Run workflow"
-      }
-      aria-busy={pending}
-      title={title}
-      disabled={busy || pending || (!stopping && !canRun)}
+      icon={stopping ? Square : Play}
+      label={label}
+      pending={pending}
+      hint={hint}
+      disabled={busy || (!stopping && !canRun)}
       onClick={stopping ? cancel : start}
-    >
-      {pending ? <Spinner /> : <Icon fill="currentColor" />}
-      <span>{label}</span>
-    </Button>
+    />
   );
 }

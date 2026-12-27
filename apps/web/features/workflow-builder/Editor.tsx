@@ -13,6 +13,7 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
+  TooltipProvider,
   toast,
   useDefaultLayout,
   useGroupRef,
@@ -79,6 +80,7 @@ import { BuilderStoreContext, useBuilderStore } from "./stores/useBuilderStore";
 import { EditorControls } from "./toolbar/EditorControls";
 import { PublishReview } from "./toolbar/PublishReview";
 import { RunButton } from "./toolbar/RunButton";
+import { WorkflowAction } from "./toolbar/WorkflowAction";
 import { WorkflowMenu } from "./toolbar/WorkflowMenu";
 import { diagnostics } from "./validation/diagnostics";
 import { GraphValidation } from "./validation/GraphValidation";
@@ -794,7 +796,7 @@ export function Editor({
           </DebugContext.Provider>
         </div>
       </ResizablePanel>
-      <ResizableHandle withHandle aria-label="Resize execution results" />
+      <ResizableHandle aria-label="Resize execution results" />
       <ResizablePanel
         id="results"
         {...results.props}
@@ -1124,74 +1126,89 @@ export function Editor({
         {panelControls}
         <ThemeToggle />
         <div className={s.actions}>
-          <Button
-            variant="ghost"
-            title={
-              requiresRun
-                ? webhook
-                  ? "Listen for a test event in the trigger inspector."
-                  : "Publish and run to send HTTP requests."
-                : (validation.issues[0]?.message ??
-                  "Temporary test without a worker")
-            }
-            aria-label="Test workflow"
-            disabled={
-              writing || requiresRun || busy || !validation.valid || run.active
-            }
-            onClick={() => perform("test")}
-          >
-            <FlaskConical />
-            <span>Test</span>
-          </Button>
-          <Button
-            variant="outline"
-            aria-label="Save workflow"
-            title="Save workflow to the server"
-            disabled={busy || !canSave}
-            onClick={() => perform("save")}
-          >
-            <Save />
-            <span>{pending === "save" ? "Saving…" : "Save"}</span>
-          </Button>
-          <Button
-            variant="secondary"
-            aria-label="Publish workflow"
-            title={
-              validation.issues[0]?.message ??
-              (savedCurrent
-                ? "Publish saved version"
-                : "Save changes before publishing")
-            }
-            disabled={
-              busy || !validation.valid || !savedCurrent || version.published
-            }
-            onClick={() => setReview(true)}
-          >
-            <CloudUpload />
-            <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
-          </Button>
-          {settingsTrigger && !run.activeRunId ? (
-            <Button
-              title={failure ? "Error trigger settings" : "Webhook settings"}
-              aria-label={
-                failure ? "Error trigger settings" : "Webhook settings"
+          <TooltipProvider delayDuration={250} disableHoverableContent>
+            <WorkflowAction
+              icon={FlaskConical}
+              variant="ghost"
+              label="Test workflow"
+              pending={pending === "test"}
+              hint={
+                pending === "test"
+                  ? "Testing workflow…"
+                  : requiresRun
+                    ? webhook
+                      ? "Listen for a test event in the trigger inspector."
+                      : "Publish and run to send HTTP requests."
+                    : run.active
+                      ? "Wait for the current run to finish."
+                      : (validation.issues[0]?.message ??
+                        "Test workflow without a worker")
               }
-              onClick={() => choose(settingsTrigger.id)}
-            >
-              <Settings2 />
-              <span>Settings</span>
-            </Button>
-          ) : (
-            <RunButton
-              canRun={canRun}
-              busy={busy}
-              starting={pending === "run"}
-              cancelling={pending === "cancel"}
-              activeRunId={run.activeRunId}
-              start={() => perform("run")}
-              cancel={() => perform("cancel")}
+              disabled={
+                writing ||
+                requiresRun ||
+                busy ||
+                !validation.valid ||
+                run.active
+              }
+              onClick={() => perform("test")}
             />
-          )}
+            <WorkflowAction
+              icon={Save}
+              variant="outline"
+              label="Save workflow"
+              pending={pending === "save" || writing}
+              hint={
+                pending === "save" || writing
+                  ? "Saving workflow…"
+                  : savedCurrent
+                    ? "All changes saved"
+                    : !name.trim()
+                      ? "Enter a workflow name before saving"
+                      : (validation.issues.find((issue) => issue.blocksSave)
+                          ?.message ?? "Save workflow")
+              }
+              disabled={busy || !canSave}
+              onClick={() => perform("save")}
+            />
+            <WorkflowAction
+              icon={CloudUpload}
+              variant="secondary"
+              label="Publish workflow"
+              pending={pending === "publish"}
+              hint={
+                pending === "publish"
+                  ? "Publishing workflow…"
+                  : (validation.issues[0]?.message ??
+                    (!savedCurrent
+                      ? "Save changes before publishing"
+                      : version.published
+                        ? "This version is already published"
+                        : "Publish workflow"))
+              }
+              disabled={
+                busy || !validation.valid || !savedCurrent || version.published
+              }
+              onClick={() => setReview(true)}
+            />
+            {settingsTrigger && !run.activeRunId ? (
+              <WorkflowAction
+                icon={Settings2}
+                label={failure ? "Error trigger settings" : "Webhook settings"}
+                onClick={() => choose(settingsTrigger.id)}
+              />
+            ) : (
+              <RunButton
+                canRun={canRun}
+                busy={busy}
+                starting={pending === "run"}
+                cancelling={pending === "cancel"}
+                activeRunId={run.activeRunId}
+                start={() => perform("run")}
+                cancel={() => perform("cancel")}
+              />
+            )}
+          </TooltipProvider>
         </div>
       </header>
       <div className={s.workspace}>
@@ -1266,11 +1283,11 @@ export function Editor({
                 {left}
               </div>
             </ResizablePanel>
-            <ResizableHandle withHandle aria-label="Resize node palette" />
+            <ResizableHandle aria-label="Resize node palette" />
             <ResizablePanel id="workspace" minSize={355}>
               {center}
             </ResizablePanel>
-            <ResizableHandle withHandle aria-label="Resize inspector" />
+            <ResizableHandle aria-label="Resize inspector" />
             <ResizablePanel
               id="inspector"
               {...inspector.props}

@@ -294,6 +294,122 @@ test("focus hides side panels without losing layout or the selected node", async
   );
 });
 
+test("workflow action icons explain disabled states and the canvas navigator stays reachable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1272, height: 894 });
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const header = page.locator("header").first();
+  for (const [name, hint] of [
+    ["Test workflow", "Test workflow without a worker"],
+    ["Save workflow", "Save workflow"],
+    ["Publish workflow", "Save changes before publishing"],
+    ["Run workflow", "Save and publish before running"],
+  ] as const) {
+    const action = header.getByRole("button", { name, exact: true });
+    await expect(action).toHaveText("");
+    await expect(action.locator("svg")).toBeVisible();
+    await action.hover();
+    await expect(
+      page.getByRole("tooltip", { name: hint, exact: true }),
+    ).toBeVisible();
+  }
+  for (const [label, x] of [
+    ["Resize node palette", 390],
+    ["Resize inspector", 856],
+  ] as const) {
+    await page.getByLabel(label).hover();
+    await page.mouse.down();
+    await page.mouse.move(x, 300, { steps: 6 });
+    await page.mouse.up();
+  }
+  const nav = page.getByRole("button", { name: "Navigate canvas" });
+  await expect(nav.locator("svg")).toBeVisible();
+  await nav.click({ position: { x: 16, y: 16 } });
+  const find = page.getByRole("searchbox", { name: "Find node" });
+  await expect(find).toBeFocused();
+  await find.fill("priority");
+  await page
+    .getByRole("dialog", { name: "Navigate canvas" })
+    .getByRole("button", { name: "Priority order · set", exact: true })
+    .click();
+  await expect(find).toBeHidden();
+  await nav.press("Enter");
+  await expect(find).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(nav).toBeFocused();
+});
+
+test("plain panel dividers still resize with the mouse and keyboard", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  for (const name of [
+    "Resize node palette",
+    "Resize inspector",
+    "Resize execution results",
+  ]) {
+    const divider = page.getByRole("separator", { name });
+    await expect(divider).toBeVisible();
+    await expect(divider.locator("svg")).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 815, height: 573 });
+  const divider = page.getByRole("separator", {
+    name: "Resize execution results",
+  });
+  await expect(page.getByLabel("Resize inspector")).toBeHidden();
+  const top = () => divider.evaluate((el) => el.getBoundingClientRect().top);
+  await divider.hover();
+  const initial = await top();
+  await page.mouse.down();
+  await page.mouse.move(403, initial - 40, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(top).toBeLessThan(initial - 20);
+  const resized = await top();
+  await divider.press("ArrowDown");
+  await expect.poll(top).toBeGreaterThan(resized);
+});
+
+test("execution tabs show icon labels on hover and keyboard focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1272, height: 894 });
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const views = page.getByRole("tablist", { name: "Execution views" });
+  const tip = page.getByRole("tooltip");
+  for (const name of [
+    "Execution results",
+    "History",
+    "Logs",
+    "Traces",
+    "Metrics",
+  ]) {
+    const tab = views.getByRole("tab", { name, exact: true });
+    await expect(tab).toHaveText("");
+    await expect(tab.locator("svg")).toBeVisible();
+    await tab.hover();
+    await expect(
+      page.getByRole("tooltip", { name, exact: true }),
+    ).toBeVisible();
+  }
+  await page.mouse.move(0, 0);
+  await expect(tip).toHaveCount(0);
+  await views
+    .getByRole("tab", { name: "Execution results" })
+    .press("ArrowRight");
+  await expect(
+    views.getByRole("tab", { name: "History", selected: true }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("tooltip", { name: "History", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+});
+
 test("dark canvas stays distinct from the palette without a corner attribution", async ({
   page,
 }) => {
@@ -485,6 +601,7 @@ test("find and reset a parameter, navigate nodes and remember widths", async ({
   await editor
     .getByRole("button", { name: "Previous node", exact: true })
     .click();
+  await expect(editor.getByRole("separator").locator("svg")).toHaveCount(0);
   const handle = editor.getByRole("separator").first();
   const measure = () => handle.evaluate((el) => el.getBoundingClientRect().x);
   const start = await measure();

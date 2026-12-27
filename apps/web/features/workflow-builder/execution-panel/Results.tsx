@@ -8,6 +8,10 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from "@workflow/ui";
 import {
   ChartColumn,
@@ -86,17 +90,25 @@ export function Results({
           aria-label="Execution views"
           className={s.views}
         >
-          {executionViews.map(({ value, label, Icon }) => (
-            <TabsTrigger
-              key={value}
-              value={value}
-              title={label}
-              aria-label={label}
-            >
-              <Icon />
-              {label}
-            </TabsTrigger>
-          ))}
+          <TooltipProvider delayDuration={250} disableHoverableContent>
+            {executionViews.map(({ value, label, Icon }) => (
+              <Tooltip key={value}>
+                <TabsTrigger value={value} asChild>
+                  <TooltipTrigger aria-label={label}>
+                    <Icon aria-hidden="true" className="size-[17px]" />
+                  </TooltipTrigger>
+                </TabsTrigger>
+                <TooltipContent
+                  side="bottom"
+                  sideOffset={6}
+                  align={value === "results" ? "start" : "center"}
+                  collisionPadding={8}
+                >
+                  {label}
+                </TooltipContent>
+              </Tooltip>
+            ))}
+          </TooltipProvider>
         </TabsList>
         {view === "history" && workflowId && (
           <Button
