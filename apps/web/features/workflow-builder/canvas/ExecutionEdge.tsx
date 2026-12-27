@@ -6,6 +6,7 @@ import {
   useViewportStore,
 } from "@xyflow/react";
 import { Plus } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import s from "../nodes/node.module.css";
 import { detour } from "./edge-routing";
 
@@ -18,7 +19,15 @@ export function ExecutionEdge(props: EdgeProps) {
     (props.data?.square ? getSmoothStepPath(props) : getBezierPath(props));
   const zoom = useViewportStore((s) => s.transform[2]);
   const insert = props.data?.onInsert;
-  const status = props.data?.status;
+  const reduced = useReducedMotion();
+  const status = props.data?.restored ? undefined : props.data?.status;
+  const flowing = status === "pending" || status === "running";
+  const signal =
+    flowing || status === "succeeded" || status === "failed"
+      ? status
+      : props.selected
+        ? "selected"
+        : undefined;
   const caption =
     typeof props.data?.caption === "string" ? props.data.caption : "";
   const width = Math.min(152, Math.max(36, caption.length * 6.6 + 14));
@@ -34,19 +43,32 @@ export function ExecutionEdge(props: EdgeProps) {
         style={props.style}
         interactionWidth={props.interactionWidth}
       />
-      {(status === "pending" ||
-        status === "running" ||
-        status === "succeeded" ||
-        status === "failed") && (
-        <path
-          className={s.signal}
-          data-route={status}
-          d={path}
-          pathLength={100}
-          fill="none"
-          pointerEvents="none"
-        />
-      )}
+      <AnimatePresence initial={flowing}>
+        {!reduced && signal && (
+          <motion.path
+            key={signal}
+            className={s.signal}
+            data-route={signal}
+            d={path}
+            fill="none"
+            pointerEvents="none"
+            aria-hidden="true"
+            initial={{
+              pathLength: 0.16,
+              pathSpacing: 1.1,
+              pathOffset: -0.16,
+              opacity: 0,
+            }}
+            animate={{ pathOffset: 1, opacity: [0, 1, 1, 0] }}
+            transition={{
+              duration: flowing ? 0.94 : 0.5,
+              ease: flowing ? "linear" : "easeOut",
+              times: [0, 0.15, 0.8, 1],
+              repeat: flowing ? Infinity : 0,
+            }}
+          />
+        )}
+      </AnimatePresence>
       <path
         d={path}
         data-drop-edge={props.id}

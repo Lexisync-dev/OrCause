@@ -34,6 +34,7 @@ import {
   Save,
   Settings2,
 } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import {
   useContext,
@@ -165,9 +166,9 @@ export function Editor({
   }>();
   const states = nodeStatuses(nodes, edges, canvasResult);
   const [historyRevision, refreshHistory] = useState(0);
-  const palette = usePanel(),
-    inspector = usePanel(),
-    results = usePanel();
+  const palette = usePanel("left"),
+    inspector = usePanel("right"),
+    results = usePanel("bottom");
   const horizontal = useGroupRef(),
     vertical = useGroupRef();
   const [focusMode, focus] = useState(false);
@@ -804,35 +805,38 @@ export function Editor({
         defaultSize="28%"
         maxSize="60%"
       >
-        <Results
-          key={historyRevision}
-          workflowId={version?.id}
-          panelOpen={results.open}
-          onHistoryDispatch={(id, versionNo, uncertain) => {
-            if (
-              !savedCurrent ||
-              version.versionNo !== versionNo ||
-              run.active ||
-              busy
-            )
-              return;
-            showExecution();
-            run.track(id, uncertain);
-          }}
-          onFirstHistoryOpen={() => {
-            const panel = results.props.panelRef.current;
-            if (panel && panel.getSize().asPercentage < 42) panel.resize("50%");
-          }}
-          result={run.result}
-          error={run.error}
-          busy={
-            pending === "test" || pending === "run" || pending === "dispatch"
-          }
-          runId={run.runId}
-          retry={run.uncertain ? () => perform("dispatch") : undefined}
-          refresh={run.refresh}
-          close={results.collapse}
-        />
+        <motion.div {...results.content}>
+          <Results
+            key={historyRevision}
+            workflowId={version?.id}
+            panelOpen={results.open}
+            onHistoryDispatch={(id, versionNo, uncertain) => {
+              if (
+                !savedCurrent ||
+                version.versionNo !== versionNo ||
+                run.active ||
+                busy
+              )
+                return;
+              showExecution();
+              run.track(id, uncertain);
+            }}
+            onFirstHistoryOpen={() => {
+              const panel = results.props.panelRef.current;
+              if (panel && panel.getSize().asPercentage < 42)
+                panel.resize("50%");
+            }}
+            result={run.result}
+            error={run.error}
+            busy={
+              pending === "test" || pending === "run" || pending === "dispatch"
+            }
+            runId={run.runId}
+            retry={run.uncertain ? () => perform("dispatch") : undefined}
+            refresh={run.refresh}
+            close={results.collapse}
+          />
+        </motion.div>
       </ResizablePanel>
     </ResizablePanelGroup>
   );
@@ -1279,9 +1283,9 @@ export function Editor({
               maxSize="32%"
               groupResizeBehavior="preserve-pixel-size"
             >
-              <div className="h-full" inert={busy}>
+              <motion.div {...palette.content} inert={busy}>
                 {left}
-              </div>
+              </motion.div>
             </ResizablePanel>
             <ResizableHandle aria-label="Resize node palette" />
             <ResizablePanel id="workspace" minSize={355}>
@@ -1296,9 +1300,9 @@ export function Editor({
               maxSize="40%"
               groupResizeBehavior="preserve-pixel-size"
             >
-              <div className="h-full" inert={busy}>
+              <motion.div {...inspector.content} inert={busy}>
                 {!expanded && right}
-              </div>
+              </motion.div>
             </ResizablePanel>
           </ResizablePanelGroup>
         )}

@@ -28,6 +28,7 @@ import {
   Trash2,
   Workflow,
 } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { type RefObject, useId, useRef, useState } from "react";
 import { usePreferences } from "../../../lib/stores/preferences";
 import s from "../builder.module.css";
@@ -54,6 +55,7 @@ export function useNavigation(
   const search = useRef<HTMLInputElement>(null);
   const [marks, save] = useState(new Map<string, Viewport>());
   const flow = useReactFlow();
+  const reduced = useReducedMotion();
   const selected = new Set(nodes.filter((n) => n.selected).map((n) => n.id));
   const hidden = new Set(
     groups
@@ -145,7 +147,7 @@ export function useNavigation(
                     void flow.fitView({
                       nodes: [node],
                       maxZoom: 1.1,
-                      duration: 220,
+                      duration: reduced ? 0 : 220,
                     }),
                 );
               }}
@@ -361,6 +363,7 @@ function Bookmarks({
   close: () => void;
 }) {
   const flow = useReactFlow();
+  const reduced = useReducedMotion();
   const [name, title] = useState("");
   return (
     <>
@@ -399,7 +402,7 @@ function Bookmarks({
               variant="ghost"
               className="min-w-0 flex-1 justify-start text-xs"
               onClick={() => {
-                void flow.setViewport(view, { duration: 180 });
+                void flow.setViewport(view, { duration: reduced ? 0 : 180 });
                 close();
               }}
             >

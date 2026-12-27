@@ -575,6 +575,93 @@ test("reduced motion skips drawing and run selection movement", async ({
   );
 });
 
+test("canvas motion leaves ports fixed and follows only traversed edges", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const tile = await settledTile(page, "trigger");
+  const port = tile.locator(".react-flow__handle-right");
+  const icon = tile.locator("svg[data-kind]");
+  const width = () => icon.evaluate((el) => el.getBoundingClientRect().width);
+  const size = await width();
+  const anchor = await port.boundingBox();
+  await icon.hover();
+  await expect.poll(width).toBeGreaterThan(size);
+  expect(await port.boundingBox()).toEqual(anchor);
+  await page
+    .getByRole("button", { name: "Test workflow", exact: true })
+    .click();
+  await expect(tile.locator('[data-state="succeeded"]')).toBeVisible();
+  const signals = page.locator('path[data-route="succeeded"]');
+  await expect(signals).toHaveCount(2);
+  await expect(page.locator('[data-route="skipped"]')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      signals.evaluateAll((paths) =>
+        paths.every(
+          (path) =>
+            path.getAttribute("d") ===
+              path.parentElement
+                ?.querySelector("[data-drop-edge]")
+                ?.getAttribute("d") &&
+            getComputedStyle(path).pointerEvents === "none" &&
+            parseFloat(getComputedStyle(path).strokeDashoffset) === -1 &&
+            getComputedStyle(path).opacity === "0",
+        ),
+      ),
+    )
+    .toBe(true);
+});
+
+test("reduced motion preserves canvas status without scaling icons or drawing pulses", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/builder");
+  const tile = await settledTile(page, "check");
+  const icon = tile.locator("svg[data-kind]");
+  await icon.hover();
+  await expect(icon.locator("..")).toHaveCSS("transform", "none");
+  await page
+    .getByRole("button", { name: "Test workflow", exact: true })
+    .click();
+  await expect(tile.locator('[data-state="succeeded"]')).toBeVisible();
+  await expect(page.locator(".react-flow__edge-path")).toHaveCount(3);
+  await expect(page.locator("path[data-route]")).toHaveCount(0);
+  await expect(
+    tile.locator('div[data-kind] > span[aria-hidden="true"]'),
+  ).toHaveCount(0);
+});
+
+test("builder panels reverse interrupted exits and restore their sizes", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  for (const [id, name] of [
+    ["palette", "Nodes"],
+    ["inspector", "Inspector"],
+    ["results", "Execution results"],
+  ] as const) {
+    const toggle = page.getByRole("button", { name, exact: true });
+    const panel = page.locator(`#${id}`);
+    const size = () =>
+      panel.evaluate((el) => [el.clientWidth, el.clientHeight]);
+    const before = await size();
+    await toggle.click();
+    await expect(panel).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await toggle.dblclick();
+    await expect.poll(size).toEqual(before);
+    await expect(panel.locator(":scope > div > div").first()).toHaveCSS(
+      "opacity",
+      "1",
+    );
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  }
+});
+
 test("plain panel dividers still resize with the mouse and keyboard", async ({
   page,
 }) => {
