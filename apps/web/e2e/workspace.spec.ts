@@ -1197,3 +1197,112 @@ test("motion gallery honors reduced motion", async ({ page }) => {
   await tokens.getByRole("button", { name: "Preview motion" }).click();
   await expect(tokens.getByText("Reduced motion enabled")).toBeVisible();
 });
+
+test.describe("touch authoring", () => {
+  test.use({ hasTouch: true, viewport: { width: 815, height: 573 } });
+  test("compact editor links tab panels and preserves parameter edits", async ({
+    page,
+  }) => {
+    await page.goto("/builder");
+    const tile = await settledTile(page, "check");
+    await tile.locator("svg[data-kind]").tap();
+    const editor = page.getByRole("dialog", { name: "Node editor" });
+    const tabs = editor.getByRole("tablist", { name: "Node editor views" });
+    await editor.locator("#setting-field").fill("amount");
+    await tabs.getByRole("tab", { name: "Input" }).tap();
+    await expect(
+      editor.getByRole("tabpanel", { name: "Input", exact: true }),
+    ).toBeVisible();
+    await tabs.getByRole("tab", { name: "Input" }).press("ArrowRight");
+    await expect(
+      editor.getByRole("tabpanel", { name: "Node", exact: true }),
+    ).toBeVisible();
+    await expect(editor.locator("#setting-field")).toHaveValue("amount");
+    await page.setViewportSize({ width: 390, height: 720 });
+    await expect(editor.getByRole("button", { name: "Done" })).toBeInViewport();
+    expect(
+      await editor.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  });
+  test("40-node draft stays navigable by touch and keyboard after auto-layout", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const nodes = Array.from({ length: 40 }, (_, i) => ({
+        id: `n${i}`,
+        type: "workflow",
+        position: { x: (i % 8) * 260, y: Math.floor(i / 8) * 180 },
+        data: {
+          kind: i ? "set" : "manual",
+          label: `Stage ${i + 1}`,
+          config: i
+            ? { field: "value", value: "example", valueMode: "fixed" }
+            : { json: "{}" },
+        },
+      }));
+      const edges = nodes.slice(1).map(({ id }, i) => ({
+        id: `n${i}:out:${id}`,
+        source: `n${i}`,
+        target: id,
+        sourceHandle: "out",
+        targetHandle: "in",
+      }));
+      localStorage.setItem(
+        "workflow-builder:draft:v1",
+        JSON.stringify({ name: "Long workflow", nodes, edges }),
+      );
+    });
+    await page.goto("/builder");
+    const nav = page.getByRole("button", { name: "Navigate canvas" });
+    await expect(nav).toContainText("40 nodes");
+    await page.getByRole("button", { name: "Auto-layout", exact: true }).tap();
+    await expect(
+      page.getByRole("button", { name: "Undo", exact: true }),
+    ).toBeEnabled();
+    await nav.tap();
+    const find = page.getByRole("combobox", { name: "Find node" });
+    await find.fill("Stage 40");
+    await find.press("Enter");
+    const last = page.locator('.react-flow__node[data-id="n39"]');
+    await expect(last).toBeInViewport();
+    await expect
+      .poll(() => page.locator(".react-flow__node").count())
+      .toBeLessThan(40);
+    await last.locator("svg[data-kind]").tap();
+    await expect(page.getByLabel("Node name", { exact: true })).toHaveValue(
+      "Stage 40",
+    );
+  });
+});
+
+test("mapping navigates array samples and supports keyboard and drag placement", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await editTile(page, "priority", "Priority order");
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  await editor.getByText("Edit sample JSON", { exact: true }).first().click();
+  const orders = Array.from({ length: 26 }, (_, i) =>
+    i === 25 ? { last: 1 } : { price: i === 0 ? "free" : i, sku: "Item" },
+  );
+  await editor
+    .getByLabel("Sample input JSON")
+    .first()
+    .fill(JSON.stringify({ orders }));
+  await editor.getByRole("button", { name: "Build mapping" }).click();
+  const mapping = page.getByRole("dialog", { name: "Map fields" });
+  await mapping.getByLabel("Mapping mode").click();
+  await page.getByRole("option", { name: "Map each item" }).click();
+  await expect(
+    mapping.getByRole("button", { name: "Map $json.price", exact: true }),
+  ).toContainText("string / number");
+  await mapping
+    .getByRole("button", { name: "Map $json.sku", exact: true })
+    .press("Enter");
+  await expect(mapping.getByLabel("Source 1")).toHaveValue("$json.sku");
+  await mapping.getByRole("button", { name: "Next items" }).click();
+  await mapping
+    .getByRole("button", { name: "Map $json.last", exact: true })
+    .dragTo(mapping.getByRole("button", { name: "Add row" }));
+  await expect(mapping.getByLabel("Source 2")).toHaveValue("$json.last");
+});

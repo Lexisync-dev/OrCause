@@ -101,7 +101,11 @@ function MappingDialog({
   close,
 }: Props & { initial?: Mapping; close: () => void }) {
   const { data, available } = useNodeInput(node);
-  const { ancestors } = referenceOptions(node.id, graph);
+  const { nodes, edges } = graph;
+  const { ancestors } = useMemo(
+    () => referenceOptions(node.id, { nodes, edges }),
+    [node.id, nodes, edges],
+  );
   const { config } = node.data;
   const [rows, setRows] = useState<Rule[]>(
     () => initial?.rows.map((r, id) => ({ ...r, id })) ?? [],
@@ -137,7 +141,14 @@ function MappingDialog({
   function browse(query: string, page: number) {
     setBrowsers({ ...browsers, [scope]: { query, page } });
   }
-  const current = fields.filter((f) => f.path.startsWith(root));
+  const current = useMemo(
+    () => fields.filter((f) => f.path.startsWith(root)),
+    [fields, root],
+  );
+  const byPath = useMemo(
+    () => new Map(fields.map((field) => [field.path, field])),
+    [fields],
+  );
   const matches = current.filter((f) =>
     f.path.toLowerCase().includes(query.toLowerCase()),
   );
@@ -154,7 +165,11 @@ function MappingDialog({
     ...(list ? { each } : {}),
     rows: rows.map(({ id, ...row }) => row),
   });
-  const preview = previewMapping(source, node.id, data, ancestors);
+  const preview = useMemo(
+    () =>
+      previewMapping(source, node.id, { source: sample, override }, ancestors),
+    [source, node.id, sample, override, ancestors],
+  );
   function add(field?: Field) {
     if (rows.length < 32)
       setRows([
@@ -217,12 +232,23 @@ function MappingDialog({
               value={query}
               onChange={(e) => browse(e.target.value, 0)}
             />
+            <span className="sr-only" role="status">
+              {matches.length} matching fields. {rows.length} of 32
+              destinations.
+            </span>
             <div
               className={css.fields}
               key={JSON.stringify([scope, start, query])}
             >
               {matches.slice(start, start + 20).map((f) => (
                 <button
+                  disabled={rows.length >= 32}
+                  aria-description={[
+                    f.types?.join(" or ") ?? f.type,
+                    f.missing ? `missing from ${f.missing} sample items` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
                   type="button"
                   key={f.path}
                   title={[
@@ -363,7 +389,7 @@ function MappingDialog({
                 </p>
               )}
               {rows.map((row, index) => {
-                const field = fields.find((f) => f.path === row.source);
+                const field = byPath.get(row.source);
                 const label = String(index + 1);
                 return (
                   <div key={row.id} className={css.row}>

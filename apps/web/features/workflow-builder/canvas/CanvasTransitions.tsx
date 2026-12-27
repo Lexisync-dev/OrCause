@@ -15,7 +15,12 @@ export function layoutFrame(
   if (progress >= 1) return nodes;
   return nodes.map((node) => {
     const a = from.get(node.id);
-    if (!a || node.dragging) return node;
+    if (
+      !a ||
+      node.dragging ||
+      (a.x === node.position.x && a.y === node.position.y)
+    )
+      return node;
     const b = node.position;
     return {
       ...node,
@@ -82,7 +87,13 @@ export function NodeChanges({ nodes }: { nodes: Tile[] }) {
   useLayoutEffect(() => {
     const before = previous.current;
     previous.current = nodes;
-    if (reduced || before === nodes) return;
+    if (
+      reduced ||
+      before === nodes ||
+      (before.length === nodes.length &&
+        before.every((node, i) => node.id === nodes[i].id))
+    )
+      return;
     const ids = new Set(nodes.map((n) => n.id));
     const old = new Set(before.map((n) => n.id));
     const changed = [

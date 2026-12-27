@@ -221,3 +221,9 @@ Use the public GraphQL client as the visual reference for both themes. Deliver F
 - Keep typed projections as a versioned JSON plan in a separate value mode. The string-valued configuration remains compatible with older fixed values and expression templates. Only nodes accepting objects or JSON bodies opt in. Use the same browser-safe package for preview, validation and execution.
 - Use single restricted source paths and bounded transforms. An optional default handles absence and null. Invalid types, disallowed ancestors and malformed references still fail. Collection predicate syntax remains separate.
 - Store only built-in snippet identifiers as favorites. Keep comparison samples in the expanded dialog. Neither sampled values nor run outputs become literal graph fields through auto-mapping.
+
+## Editor replay and library previews · 2026-12-27
+
+Replay is a local visualization of recorded attempts. It never starts a run, advances a paused worker or changes the draft. Only a matching graph can display replay frames. Preview data, pinning and worker execution remain separate.
+
+The workflow grid requests a single batch for the visible page. The API filters by workspace and archive state before projecting node positions, kinds and edge endpoints. This avoids loading complete workflow definitions for a list and keeps configurations and run data out of thumbnail responses. The list remains usable if preview loading fails.

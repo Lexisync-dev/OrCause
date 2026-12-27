@@ -14,6 +14,7 @@ import {
   ResizablePanelGroup,
   Switch,
   Tabs,
+  TabsContent,
   TabsList,
   TabsTrigger,
   useDefaultLayout,
@@ -295,18 +296,13 @@ export function NodeEditor({
             </Button>
           </nav>
           <PreviewSourceSelect />
-          {!compact && !test.reason && <NodeTest test={test} />}
+          {!test.reason && <NodeTest test={test} />}
           <Button variant="outline" size="sm" onClick={close}>
             Done
           </Button>
         </div>
         {compact ? (
           <Tabs value={tab} onValueChange={setTab} className={s.mobile}>
-            {!test.reason && (
-              <div className="self-center">
-                <NodeTest test={test} />
-              </div>
-            )}
             <TabsList aria-label="Node editor views">
               {panes.map((p) => (
                 <TabsTrigger value={p.title} key={p.title}>
@@ -315,16 +311,22 @@ export function NodeEditor({
               ))}
             </TabsList>
             {panes.map((p) => (
-              <motion.div
-                initial={false}
-                animate={{ opacity: tab === p.title ? 1 : 0 }}
-                transition={{ duration: reduced ? 0 : motionTiming.fast }}
-                hidden={tab !== p.title}
+              <TabsContent
+                value={p.title}
+                forceMount
+                asChild
                 key={p.title}
-                className={p.title === "Node" ? s.parameters : s.data}
+                hidden={tab !== p.title}
               >
-                {p.content}
-              </motion.div>
+                <motion.div
+                  initial={false}
+                  animate={{ opacity: tab === p.title ? 1 : 0 }}
+                  transition={{ duration: reduced ? 0 : motionTiming.fast }}
+                  className={p.title === "Node" ? s.parameters : s.data}
+                >
+                  {p.content}
+                </motion.div>
+              </TabsContent>
             ))}
           </Tabs>
         ) : (

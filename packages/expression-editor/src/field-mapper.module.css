@@ -96,3 +96,13 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
+@media (pointer: coarse) {
+  .mapper button,
+  .mapper input[type="search"] {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  .mapper .row button:has(> svg:only-child) {
+    min-width: 44px;
+  }
+}

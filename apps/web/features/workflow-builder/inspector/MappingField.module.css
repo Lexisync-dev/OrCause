@@ -114,3 +114,16 @@
   outline-offset: 2px;
   background: color-mix(in srgb, var(--primary) 7%, transparent);
 }
+.fields button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.fields button:focus-visible {
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .fields button,
+  .pager button {
+    min-height: 44px;
+  }
+}

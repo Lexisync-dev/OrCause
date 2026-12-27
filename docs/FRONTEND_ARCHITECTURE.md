@@ -1,6 +1,6 @@
 # Frontend ownership and refactoring checks
 
-## Current structure after Phase 47
+## Current structure after Phase 54
 
 All eleven URLs and their query parameters remain stable. Start in [web](../apps/web) and follow the ownership table when making changes.
 
@@ -24,6 +24,8 @@ Keep reusable packages browser-safe and independent of the app. Register new pac
 ## Authoring components
 
 - [MotionProvider](../apps/web/components/providers/MotionProvider.tsx) configures Motion for React across the application. The [shared presets](../packages/ui/src/motion.ts) express durations in seconds. Shared CSS tokens set the matching timings for Radix surfaces and Sonner notifications. Keep focus, dismissal and removal under each primitive’s control. Use `motion/react` for interactive transitions. The execution tabs and run list each have a local selection indicator so scrolling and resizing stay independent. Respect the system setting through `MotionConfig` and use `useReducedMotion` for effects such as the [publish preview](../apps/web/features/workflow-builder/toolbar/WorkflowPreview.tsx) drawing its connections. React Flow owns canvas positioning and gestures.
+- [Timeline](../apps/web/features/workflow-builder/execution-panel/ExecutionTimeline.tsx) reuses the canvas only when the displayed workflow matches the result. [Replay frames](../apps/web/features/workflow-builder/execution-panel/replay.ts) are read-only and scoped to the current result object. Use the response order for steps. No per-step start timestamps are available here, so the bars compare duration without implying wall-clock alignment or concurrency.
+- [Canvas transitions](../apps/web/features/workflow-builder/canvas/CanvasTransitions.tsx) interpolate the displayed positions during explicit auto-layout. Pointer and keyboard interaction interrupt the transition. The store records the final graph once. Addition and removal feedback ignores pointer events.
 - [Canvas](../apps/web/features/workflow-builder/canvas/Canvas.tsx) animates the glyph inside each node and the execution badge. Keep the tile and its ports stationary relative to one another. [Edge signals](../apps/web/features/workflow-builder/canvas/ExecutionEdge.tsx) follow the computed route on a separate SVG path that ignores pointer events. Only pending and running routes loop. Restoring completed runs shows static results.
 - [Panel transitions](../apps/web/features/workflow-builder/hooks/usePanel.ts) move the contents of the palette, inspector and execution panel. A second toggle can reverse an exit before collapse. The resizable panel group owns dimensions, drag handles and saved layouts. Compact side sheets keep their shared Radix transitions.
 - Use [UI primitives](../packages/ui/src/components/ui) for controls. Declare conditional fields, controls and help in the browser-safe catalog. Pass application callbacks through [NodeParameters](../apps/web/features/workflow-builder/inspector/NodeParameters.tsx). Keep composite editors such as Join and HTTP settings local to the builder.

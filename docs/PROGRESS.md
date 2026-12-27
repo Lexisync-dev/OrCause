@@ -1,12 +1,22 @@
 # Implementation progress
 
-Last reviewed 2026-12-27 through Phase 47 at `3726876`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-27 through Phase 54 on `frontend-node-editor-refinement`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Editor refinement · Phases 48–54 · 2026-12-27
+
+- 48 (`6029143`) keeps test controls in the [expanded editor](../apps/web/features/workflow-builder/inspector/NodeEditor.tsx) header. Switch emitted ports without rendering every output viewer at once. Inspect recorded input or edit the sample separately.
+- 49 (`1f9cf53`) samples array windows, indicates optional and mixed fields, remembers independent searches and pages, and accepts field drops on Add row. See [mapping limits](../packages/data-mapping/README.md).
+- 50 (`d133cff`) adds a Timeline tab to execution results. Scrubbing and playback project a prefix of the recorded attempts on the matching canvas. Longest highlights the largest positive attempt duration. No worker request is made to replay.
+- 51 (`f08b64d`) adds visual feedback during connection, insertion, duplication and removal. Auto-layout projects intermediate positions without adding them to editor history.
+- 52 (`b22ee79`) adds a remembered grid view with batched topology previews, copy link, trigger filtering and folder/tag search.
+- 53 (`a3ea096`) moves Motion configuration to the web root. Shared timings drive workspace transitions and the Motion preview in the design system.
+- 54 improves compact tab accessibility, touch targets, field announcements, mapping lookup and graph rendering. Browser coverage includes a 40-node draft, keyboard navigation and emulated touch. Physical devices and assistive technology still need manual verification.
 
 ## Data mapping and expression tools · Phases 46–47 · 2026-12-27
 
 - 46 (`bbe15fa`, `f223479`, `ea8f13a`) adds [typed data mapping](../packages/data-mapping/README.md) to Set field, HTTP Request bodies and Respond to Webhook. Click or drag sample and upstream fields, auto-match existing destinations, project each array item and preview changes. Applying updates one value. The worker evaluates the stored plan with live inputs.
 - 47 (`e98f355`, `0b693a5`) adds [expression defaults and authoring tools](../packages/expressions/README.md#defaults-and-authoring-tools). The shared parser supplies ranges for diagnostics, reference inspection, formatting and safe upstream ID remapping. The expanded editor supports searchable built-in snippets, favorites, function completions and independent sample comparisons.
-- Limits include first-item field discovery in array mode, no general-purpose code, and no output snapshots in the independent comparison inputs. Preview samples are illustrative. Actual data can differ and downstream nodes still enforce their own constraints.
+- Limits include bounded discovery in array mode, no general-purpose code, and no output snapshots in the independent comparison inputs. Preview samples are illustrative. Actual data can differ and downstream nodes still enforce their own constraints.
 
 ## Builder interactions · Phases 43–45 · 2026-12-27
 

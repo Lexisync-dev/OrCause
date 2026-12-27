@@ -49,6 +49,7 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -499,11 +500,17 @@ export function Canvas({
   const reduced = !!useReducedMotion();
   const live = !restored && !reduced;
   const fitCanvas = useFitCanvas();
-  const portInfo = new Map(
-    nodes.map((n) => [
-      n.id,
-      new Map(outputPorts(n.data.kind, n.data.config).map((p) => [p.id, p])),
-    ]),
+  const portInfo = useMemo(
+    () =>
+      new Map(
+        nodes.map((n) => [
+          n.id,
+          new Map(
+            outputPorts(n.data.kind, n.data.config).map((p) => [p.id, p]),
+          ),
+        ]),
+      ),
+    [nodes],
   );
   const nav = useNavigation(nodes, edges, executionLabel);
   const selectedCount = nodes.filter((n) => n.selected).length;
@@ -512,8 +519,22 @@ export function Canvas({
     targets: ReturnType<typeof compatibleEndpoints>;
   }>();
   const presented = useLayoutTransition(nav.visible, layoutFrom, finishLayout);
-  const boxes = routingBoxes(presented.filter((n) => !n.hidden));
-  const samples = new Map(result?.attempts.map((a) => [a.nodeKey, a.output]));
+  const boxes = useMemo(
+    () => routingBoxes(presented.filter((n) => !n.hidden)),
+    [presented],
+  );
+  const samples = useMemo(
+    () => new Map(result?.attempts.map((a) => [a.nodeKey, a.output])),
+    [result],
+  );
+  const portContext = useMemo(
+    () => ({ pick: onLoose, ...link }),
+    [onLoose, link],
+  );
+  const statusContext = useMemo(
+    () => ({ states, live, reduced }),
+    [states, live, reduced],
+  );
   const startPort = link?.origin.side === "source" ? link.origin : undefined;
   const fromOutput = startPort && samples.get(startPort.nodeId);
   const shape =
@@ -523,8 +544,7 @@ export function Canvas({
   const selectedEdges = edges.filter((e) => e.selected);
   const first = selectedEdges[0];
   const edgePort = first?.sourceHandle ?? "out";
-  const output =
-    first && result?.attempts.find((a) => a.nodeKey === first.source)?.output;
+  const output = first && samples.get(first.source);
   const route = first
     ? `${nodes.find((n) => n.id === first.source)?.data.label} · ${portInfo.get(first.source)?.get(edgePort)?.label ?? edgePort} → ${nodes.find((n) => n.id === first.target)?.data.label}`
     : "";
@@ -598,11 +618,11 @@ export function Canvas({
         disconnect={onDisconnect}
         pick={onLoose}
       />
-      <PortContext.Provider value={{ pick: onLoose, ...link }}>
+      <PortContext.Provider value={portContext}>
         <ActionContext.Provider value={onAction}>
           <IssueContext.Provider value={validation.byNode}>
             <DetailsContext.Provider value={details}>
-              <StatusContext.Provider value={{ states, live, reduced }}>
+              <StatusContext.Provider value={statusContext}>
                 <ReactFlow<Tile>
                   onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
                   {...props}
