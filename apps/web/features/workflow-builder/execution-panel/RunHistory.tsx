@@ -6,7 +6,16 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
 import { DataViewer } from "@workflow/data-viewer";
-import { Button, Spinner, StatusBadge, toast } from "@workflow/ui";
+import {
+  Button,
+  Spinner,
+  StatusBadge,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  toast,
+} from "@workflow/ui";
 import {
   Ban,
   Braces,
@@ -14,6 +23,7 @@ import {
   CircleCheck,
   CircleX,
   Clock3,
+  Hourglass,
   LoaderCircle,
   Repeat2,
   RotateCcw,
@@ -57,18 +67,21 @@ const statusIcons = {
   failed: CircleX,
   running: LoaderCircle,
   waiting: Clock3,
-  queued: Clock3,
+  queued: Hourglass,
   cancelled: Ban,
 };
 
-const shortTime = new Intl.DateTimeFormat(undefined, {
+const rowWidth = 168;
+const rowHeight = 38;
+const timeOptions = {
   month: "short",
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
   hourCycle: "h23",
-});
+} as const;
+const shortTime = new Intl.DateTimeFormat(undefined, timeOptions);
 
 export function RunRow({
   run,
@@ -83,53 +96,66 @@ export function RunRow({
 }) {
   const zone = usePreferences((s) => s.zone);
   const Icon = statusIcons[run.status];
-  const Source = run.retryOf ? RotateCcw : run.rerunOf ? Repeat2 : null;
+  const date = new Date(run.queuedAt);
+  const time = zone
+    ? date.toLocaleString(undefined, { ...timeOptions, timeZone: zone })
+    : shortTime.format(date);
   const type = run.retryOf ? "Retry" : run.rerunOf ? "Rerun" : "Run";
   const elapsed = run.finishedAt
     ? duration(run.queuedAt, run.finishedAt)
     : null;
+  const queued = timestamp(run.queuedAt);
   const description = [
     `${type} ${run.id}`,
     `v${run.versionNo}`,
-    timestamp(run.queuedAt),
+    queued,
     run.status,
     elapsed,
   ]
     .filter(Boolean)
     .join(" · ");
   return (
-    <button
-      type="button"
-      className={s.row}
-      aria-pressed={selected}
-      disabled={disabled}
-      onClick={() => onSelect(run.id)}
-      title={description}
-    >
-      <span className={s.rowLine}>
-        <time dateTime={run.queuedAt}>
-          {zone
-            ? new Date(run.queuedAt).toLocaleString(undefined, {
-                timeZone: zone,
-              })
-            : shortTime.format(new Date(run.queuedAt))}
-        </time>
-        <span>{elapsed}</span>
-      </span>
-      <span className={s.rowLine}>
-        <span className={s.outcome} data-state={run.status}>
-          <Icon aria-hidden="true" size={14} />
-          {run.status}
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className={s.row}
+          aria-pressed={selected}
+          aria-label={description}
+          disabled={disabled}
+          onClick={() => onSelect(run.id)}
+        >
+          <span className={s.outcome} data-state={run.status}>
+            <Icon
+              aria-hidden="true"
+              size={15}
+              className={
+                run.status === "running"
+                  ? "motion-safe:animate-spin"
+                  : undefined
+              }
+            />
+          </span>
+          <time dateTime={run.queuedAt}>{time}</time>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent
+        side="right"
+        align="start"
+        sideOffset={6}
+        collisionPadding={8}
+        className="grid gap-1 text-left"
+      >
+        <span className="flex items-center justify-between gap-4 font-semibold">
+          <span className="capitalize">{run.status}</span>
+          {elapsed && <span>{elapsed}</span>}
         </span>
-        <span className={s.identity}>
-          {Source && <Source size={12} aria-hidden="true" />}
-          <span>v{run.versionNo}</span>
-          <span aria-hidden="true">·</span>
-          <span className="sr-only">{type} </span>
-          <code>{run.id.slice(0, 8)}</code>
+        <span>
+          {type} {run.id.slice(0, 8)} · v{run.versionNo}
         </span>
-      </span>
-    </button>
+        <span>{queued}</span>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -214,7 +240,7 @@ export function RunHistory({
   const virtual = useVirtualizer({
     count: rows.length,
     getScrollElement: () => list.current,
-    estimateSize: () => (horizontal ? 198 : 51),
+    estimateSize: () => (horizontal ? rowWidth : rowHeight),
     horizontal,
     enabled: long,
     overscan: 6,
@@ -307,82 +333,84 @@ export function RunHistory({
   return (
     <div className={s.layout}>
       <nav ref={list} className={s.runs} aria-label="Workflow runs">
-        {long ? (
-          <div
-            style={{
-              position: "relative",
-              flex: "none",
-              ...(horizontal
-                ? { width: virtual.getTotalSize(), height: 52 }
-                : { height: virtual.getTotalSize() }),
-            }}
-          >
-            {virtual.getVirtualItems().map((item) => {
-              const row = rows[item.index];
-              return (
-                <div
-                  key={row.id}
-                  data-index={item.index}
-                  ref={virtual.measureElement}
-                  style={{
-                    position: "absolute",
-                    left: 0,
-                    top: 0,
-                    width: horizontal ? 198 : "100%",
-                    transform: horizontal
-                      ? `translateX(${item.start}px)`
-                      : `translateY(${item.start}px)`,
-                  }}
-                >
-                  <RunRow
-                    run={row}
-                    selected={selected === row.id}
-                    disabled={!!pending}
-                    onSelect={select}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          rows.map((row) => (
-            <RunRow
-              key={row.id}
-              run={row}
-              selected={selected === row.id}
-              disabled={!!pending}
-              onSelect={select}
-            />
-          ))
-        )}
-        {history.isFetching ? (
-          <Spinner className="m-4" />
-        ) : history.error ? (
-          <div role="alert" className="p-2 text-sm">
-            {apiMessage(history.error, "Could not load execution history.")}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                history.isFetchNextPageError
-                  ? void history.fetchNextPage()
-                  : void history.refetch()
-              }
+        <TooltipProvider delayDuration={250} disableHoverableContent>
+          {long ? (
+            <div
+              style={{
+                position: "relative",
+                flex: "none",
+                ...(horizontal
+                  ? { width: virtual.getTotalSize(), height: rowHeight }
+                  : { height: virtual.getTotalSize() }),
+              }}
             >
-              Try again
-            </Button>
-          </div>
-        ) : (
-          history.hasNextPage && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void history.fetchNextPage()}
-            >
-              Load older runs
-            </Button>
-          )
-        )}
+              {virtual.getVirtualItems().map((item) => {
+                const row = rows[item.index];
+                return (
+                  <div
+                    key={row.id}
+                    data-index={item.index}
+                    ref={virtual.measureElement}
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      top: 0,
+                      width: horizontal ? rowWidth : "100%",
+                      transform: horizontal
+                        ? `translateX(${item.start}px)`
+                        : `translateY(${item.start}px)`,
+                    }}
+                  >
+                    <RunRow
+                      run={row}
+                      selected={selected === row.id}
+                      disabled={!!pending}
+                      onSelect={select}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            rows.map((row) => (
+              <RunRow
+                key={row.id}
+                run={row}
+                selected={selected === row.id}
+                disabled={!!pending}
+                onSelect={select}
+              />
+            ))
+          )}
+          {history.isFetching ? (
+            <Spinner className="m-4" />
+          ) : history.error ? (
+            <div role="alert" className="p-2 text-sm">
+              {apiMessage(history.error, "Could not load execution history.")}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  history.isFetchNextPageError
+                    ? void history.fetchNextPage()
+                    : void history.refetch()
+                }
+              >
+                Try again
+              </Button>
+            </div>
+          ) : (
+            history.hasNextPage && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void history.fetchNextPage()}
+              >
+                Load older runs
+              </Button>
+            )
+          )}
+        </TooltipProvider>
       </nav>
       {selected && diagnostic && (
         <RunDiagnostics

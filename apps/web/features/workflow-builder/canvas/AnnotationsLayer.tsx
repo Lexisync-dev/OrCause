@@ -1,5 +1,5 @@
 import type { CanvasAnnotation } from "@workflow/contracts";
-import { Button, DropdownMenuItem } from "@workflow/ui";
+import { DropdownMenuItem } from "@workflow/ui";
 import { useReactFlow, useViewport, ViewportPortal } from "@xyflow/react";
 import {
   BoxSelect,
@@ -25,6 +25,7 @@ import {
   placeNote,
 } from "./annotations";
 import s from "./annotations.module.css";
+import { CanvasButton } from "./CanvasButton";
 
 export function useFitCanvas() {
   const flow = useReactFlow();
@@ -58,12 +59,10 @@ export function GroupAction({
       Group nodes
     </DropdownMenuItem>
   ) : (
-    <Button
-      size="icon-sm"
-      variant="ghost"
+    <CanvasButton
       disabled={disabled || !available}
       aria-label="Group selected nodes"
-      title={
+      hint={
         available
           ? "Group selected nodes"
           : "Select at least two nodes. Include whole groups or a subset of one group."
@@ -71,7 +70,7 @@ export function GroupAction({
       onClick={actions.groupSelection}
     >
       <Group />
-    </Button>
+    </CanvasButton>
   );
 }
 
@@ -114,17 +113,14 @@ export function AddNote({
       Add sticky note
     </DropdownMenuItem>
   ) : (
-    <Button
+    <CanvasButton
       ref={button}
-      size="icon-sm"
-      variant="ghost"
       disabled={disabled || count >= 40}
-      title="Add sticky note"
       aria-label="Add sticky note"
       onClick={create}
     >
       <StickyNote />
-    </Button>
+    </CanvasButton>
   );
 }
 

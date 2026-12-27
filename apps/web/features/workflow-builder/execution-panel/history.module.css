@@ -9,7 +9,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: 178px minmax(0, 1fr);
 }
 .runs,
 .detail {
@@ -26,43 +26,30 @@
   }
 }
 .row {
-  display: grid;
+  display: flex;
+  align-items: center;
   flex: none;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-  padding: 7px 12px;
-  border-bottom: 1px solid var(--border-subtle);
+  gap: 9px;
+  height: 38px;
+  padding: 0 11px;
   cursor: pointer;
   text-align: left;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  line-height: 17px;
   white-space: nowrap;
   color: var(--muted-foreground);
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
 }
 .row time {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--foreground);
   text-overflow: ellipsis;
   overflow: hidden;
 }
-.rowLine {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-}
-.identity,
 .outcome {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  flex: none;
 }
-.outcome {
-  text-transform: capitalize;
-}
-.outcome[data-state="succeeded"] svg {
+.outcome[data-state="succeeded"] {
   color: var(--success);
 }
 .outcome[data-state="failed"] {
@@ -71,24 +58,18 @@
 .outcome[data-state="running"] {
   color: var(--execution-active);
 }
-.outcome[data-state="waiting"] svg,
-.outcome[data-state="queued"] svg {
+.outcome[data-state="waiting"],
+.outcome[data-state="queued"] {
   color: var(--warning);
 }
-.identity {
-  min-width: 0;
-  font-size: 11px;
-}
-.identity code {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.row:hover {
+.row:hover,
+.row[aria-pressed="true"] {
+  color: var(--foreground);
   background: var(--muted);
 }
 .row[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
-  box-shadow: inset 3px 0 var(--primary);
+  font-weight: 500;
+  box-shadow: inset 2px 0 var(--primary);
 }
 .row:focus-visible {
   outline: 2px solid var(--ring);
@@ -209,7 +190,7 @@
 }
 @container (width < 760px) {
   .layout {
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: 172px minmax(0, 1fr);
   }
 
   .detail {
@@ -236,13 +217,13 @@
     border-bottom: 1px solid var(--border-subtle);
   }
   .row {
-    width: 198px;
+    width: 168px;
     border-right: 1px solid var(--border-subtle);
     border-bottom: 0;
-    padding: 6px 10px;
+    padding-inline: 8px;
   }
   .row[aria-pressed="true"] {
-    box-shadow: inset 0 -3px var(--primary);
+    box-shadow: inset 0 -2px var(--primary);
   }
 }
 .retry {

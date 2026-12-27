@@ -1,5 +1,4 @@
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import s from "../builder.module.css";
 import { useBuilderStore } from "../stores/useBuilderStore";
+import { CanvasButton } from "./CanvasButton";
 
 export function AlignmentGuides() {
   const guides = useBuilderStore((state) => state.guides);
@@ -103,15 +103,9 @@ export function ArrangeMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          title="Arrange selected nodes"
-          aria-label="Arrange selected nodes"
-          disabled={disabled}
-        >
+        <CanvasButton aria-label="Arrange selected nodes" disabled={disabled}>
           <LayoutGrid />
-        </Button>
+        </CanvasButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <ArrangeItems count={count} />

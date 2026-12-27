@@ -34,6 +34,7 @@ import s from "../builder.module.css";
 import type { Tile } from "../model/graph";
 import { Glyph } from "../nodes/NodeGlyph";
 import { useBuilderStore } from "../stores/useBuilderStore";
+import { CanvasButton } from "./CanvasButton";
 
 export function useNavigation(
   nodes: Tile[],
@@ -82,19 +83,18 @@ export function useNavigation(
   const panel = (
     <Popover open={open} onOpenChange={show}>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
+        <CanvasButton
+          size="sm"
           className={s.navigator}
           aria-label="Navigate canvas"
           aria-describedby={summaryId}
-          title={`Navigate canvas · ${description}`}
+          hint={`Navigate canvas · ${description}`}
         >
           <Compass aria-hidden="true" className="size-[17px]" />
           <span id={summaryId} role="status">
             {description}
           </span>
-        </Button>
+        </CanvasButton>
       </PopoverTrigger>
       <PopoverContent
         align="start"

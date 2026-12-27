@@ -406,6 +406,110 @@ test("canvas navigator keeps search in place while scrolling a long workflow", a
   await expect(panel.getByText(/Save your current position/)).toBeVisible();
 });
 
+test("canvas controls explain actions, shortcuts and snapping on hover and focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 815, height: 573 });
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  for (const [name, text] of [
+    ["Undo", /Undo .*Z/],
+    ["Redo", /Redo .*Shift/],
+    ["Auto-layout", /Auto-layout .*Shift/],
+    ["Add sticky note", "Add sticky note"],
+    ["Snap to nodes", /Hold Alt to bypass/],
+    ["Editor shortcuts", "Editor shortcuts"],
+    ["Zoom out", "Zoom out"],
+    ["Zoom in", "Zoom in"],
+    ["Fit workflow", "Fit workflow"],
+  ] as const) {
+    await page.getByRole("button", { name, exact: true }).hover();
+    await expect(page.getByRole("tooltip", { name: text })).toBeVisible();
+  }
+  const magnet = page.getByRole("button", { name: "Snap to nodes" });
+  await magnet.click();
+  await page.mouse.move(0, 0);
+  await page
+    .getByRole("button", { name: "Editor shortcuts" })
+    .press("Shift+Tab");
+  await expect(magnet).toBeFocused();
+  await expect(
+    page.getByRole("tooltip", { name: /Click to enable/ }),
+  ).toBeVisible();
+  await magnet.press("Enter");
+  await expect(magnet).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: "Zoom options", exact: false })
+    .click();
+  await expect(
+    page.getByRole("menuitem", { name: "Fit workflow" }),
+  ).toBeVisible();
+});
+
+test("publish review previews the graph and run details stay on demand", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 815, height: 573 });
+  await page.goto("/builder?workflow=order-starter");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Toggle color theme").click();
+  await button("Save workflow").click();
+  await button("Publish workflow").click();
+  const review = page.getByRole("dialog", { name: "Publish version 1?" });
+  await expect(review.getByText("Graph checks passed")).toBeVisible();
+  const icons = review.locator("svg[data-kind]");
+  await expect(icons).toHaveCount(17);
+  expect(
+    await icons.evaluateAll((items) =>
+      items.every((icon) => {
+        const box = icon.getBoundingClientRect();
+        const tile =
+          icon.parentElement?.previousElementSibling?.getBoundingClientRect();
+        return (
+          tile &&
+          box.width > 0 &&
+          box.left >= tile.left &&
+          box.right <= tile.right &&
+          box.top >= tile.top &&
+          box.bottom <= tile.bottom
+        );
+      }),
+    ),
+  ).toBe(true);
+  await expect(review).toContainText("17 nodes · 21 connections");
+  await page.setViewportSize({ width: 360, height: 540 });
+  await expect(button("Publish version 1")).toBeInViewport();
+  expect(await review.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await page.setViewportSize({ width: 815, height: 573 });
+  await review.getByRole("button", { name: "Cancel" }).click();
+  await expect(button("Run workflow")).toBeDisabled();
+  await button("Publish workflow").click();
+  await button("Publish version 1").click();
+  await button("Run workflow").click();
+  await expect(button("Run workflow")).toBeEnabled();
+  await page.getByRole("tab", { name: "Logs", exact: true }).click();
+  const row = page
+    .getByRole("navigation", { name: "Workflow runs" })
+    .getByRole("button", { name: /succeeded/ })
+    .first();
+  await expect(row).toBeVisible();
+  await expect(row).toHaveText(/\d+:\d+:\d+/);
+  await expect(row).not.toHaveText(/succeeded|v1|ms/i);
+  await row.hover();
+  const tooltip = page.getByRole("tooltip");
+  await expect(page.getByRole("tooltip", { name: /succeeded/i })).toBeVisible();
+  await expect(tooltip).toContainText("v1");
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toHaveCount(0);
+  await row.focus();
+  await expect(tooltip).toContainText("Run");
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+});
+
 test("plain panel dividers still resize with the mouse and keyboard", async ({
   page,
 }) => {

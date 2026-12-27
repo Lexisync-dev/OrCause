@@ -1,12 +1,12 @@
 import type { PlaygroundKind } from "@workflow/contracts";
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
+  TooltipProvider,
   toast,
 } from "@workflow/ui";
 import { useConnection, useReactFlow } from "@xyflow/react";
@@ -31,6 +31,7 @@ import s from "../builder.module.css";
 import { ArrangeMenu } from "../canvas/AlignmentControls";
 import { AddNote, GroupAction } from "../canvas/AnnotationsLayer";
 import { fitOptions } from "../canvas/Canvas";
+import { CanvasButton } from "../canvas/CanvasButton";
 import { CanvasMenu, type MenuTarget } from "../canvas/CanvasMenu";
 import { insertionIssue, selectedGroup, type Tile } from "../model/graph";
 import { useBuilderStore } from "../stores/useBuilderStore";
@@ -199,130 +200,119 @@ export function EditorControls({
     );
   }
   return (
-    <div className={s.editTools}>
-      {menu && !disabled && (
-        <CanvasMenu
-          target={menu}
-          close={closeMenu}
-          command={command}
-          add={add}
-          inspect={inspect}
-          afterEdit={afterEdit}
-        />
-      )}
-      {count > 1 && (
-        <fieldset className={s.groupTools} aria-label="Selection actions">
-          <span className={s.selectionCount} role="status">
-            {count} selected
-          </span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title="Focus selection"
-            aria-label="Focus selection"
-            disabled={disabled}
-            onClick={() =>
-              void flow.fitView({ ...fitOptions, nodes: group.nodes })
-            }
+    <TooltipProvider delayDuration={250} disableHoverableContent>
+      <div className={s.editTools}>
+        {menu && !disabled && (
+          <CanvasMenu
+            target={menu}
+            close={closeMenu}
+            command={command}
+            add={add}
+            inspect={inspect}
+            afterEdit={afterEdit}
+          />
+        )}
+        {count > 1 && (
+          <fieldset className={s.groupTools} aria-label="Selection actions">
+            <span className={s.selectionCount} role="status">
+              {count} selected
+            </span>
+            <CanvasButton
+              aria-label="Focus selection"
+              disabled={disabled}
+              onClick={() =>
+                void flow.fitView({ ...fitOptions, nodes: group.nodes })
+              }
+            >
+              <Focus />
+            </CanvasButton>
+            <GroupAction disabled={disabled} />
+            <ArrangeMenu count={count} disabled={disabled} />
+            {entries
+              .filter(
+                ([id]) =>
+                  id === "copy" || id === "duplicate" || id === "delete",
+              )
+              .map(([id, label, Icon]) => {
+                const description = `${id === "delete" ? "Delete" : label} ${count} nodes`;
+                return (
+                  <CanvasButton
+                    key={id}
+                    aria-label={description}
+                    hint={
+                      (id === "duplicate" && errors.duplicate) ||
+                      `${description} (${hint(id)})`
+                    }
+                    disabled={disabled || !enabled[id]}
+                    onClick={() => execute(id)}
+                  >
+                    <Icon />
+                  </CanvasButton>
+                );
+              })}
+            <CanvasButton
+              hint="Clear selection (Esc)"
+              aria-label="Clear selection"
+              disabled={disabled || !enabled.clearSelection}
+              onClick={() => execute("clearSelection")}
+            >
+              <X />
+            </CanvasButton>
+          </fieldset>
+        )}
+        {entries.slice(0, 3).map(([id, label, Icon]) => (
+          <CanvasButton
+            key={id}
+            data-divider={id === "autoLayout" ? "" : undefined}
+            disabled={disabled || !enabled[id]}
+            hint={`${label} (${hint(id)})`}
+            aria-label={label}
+            onClick={() => execute(id)}
           >
-            <Focus />
-          </Button>
-          <GroupAction disabled={disabled} />
-          <ArrangeMenu count={count} disabled={disabled} />
-          {entries
-            .filter(
-              ([id]) => id === "copy" || id === "duplicate" || id === "delete",
-            )
-            .map(([id, label, Icon]) => {
-              const description = `${id === "delete" ? "Delete" : label} ${count} nodes`;
-              return (
-                <Button
-                  key={id}
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={description}
-                  title={
-                    (id === "duplicate" && errors.duplicate) ||
-                    `${description} (${hint(id)})`
-                  }
-                  disabled={disabled || !enabled[id]}
-                  onClick={() => execute(id)}
-                >
-                  <Icon />
-                </Button>
-              );
-            })}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title="Clear selection (Esc)"
-            aria-label="Clear selection"
-            disabled={disabled || !enabled.clearSelection}
-            onClick={() => execute("clearSelection")}
-          >
-            <X />
-          </Button>
-        </fieldset>
-      )}
-      {entries.slice(0, 3).map(([id, label, Icon]) => (
-        <Button
-          key={id}
-          data-divider={id === "autoLayout" ? "" : undefined}
-          variant="ghost"
-          size="icon-sm"
-          disabled={disabled || !enabled[id]}
-          title={`${label} (${hint(id)})`}
-          aria-label={label}
-          onClick={() => execute(id)}
+            <Icon />
+          </CanvasButton>
+        ))}
+        <AddNote disabled={disabled} />
+        <CanvasButton
+          aria-label="Snap to nodes"
+          aria-pressed={state.snapping}
+          disabled={disabled}
+          hint={
+            state.snapping
+              ? "Snap to nodes is on · Hold Alt to bypass"
+              : "Snap to nodes is off · Click to enable"
+          }
+          className={s.magnet}
+          onClick={actions.toggleSnapping}
         >
-          <Icon />
-        </Button>
-      ))}
-      <AddNote disabled={disabled} />
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Snap to nodes"
-        aria-pressed={state.snapping}
-        disabled={disabled}
-        title={
-          state.snapping
-            ? "Snapping on · Hold Alt to bypass"
-            : "Enable snapping to nodes"
-        }
-        className={s.magnet}
-        onClick={actions.toggleSnapping}
-      >
-        <Magnet />
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Editor shortcuts"
-            data-divider=""
-            title="Editor shortcuts"
-            disabled={disabled}
-          >
-            <Keyboard />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <p className="px-2 py-1.5 text-xs text-muted-foreground">
-            Shift + drag to box select. {modifier === "⌘" ? "⌘" : "Ctrl"} +
-            click to toggle nodes.
-          </p>
-          {entries.map(([id]) => (
-            <Fragment key={id}>
-              {(id === "autoLayout" || id === "save") && (
-                <DropdownMenuSeparator />
-              )}
-              {command(id)}
-            </Fragment>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+          <Magnet />
+        </CanvasButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <CanvasButton
+              aria-label="Editor shortcuts"
+              data-divider=""
+              disabled={disabled}
+            >
+              <Keyboard />
+            </CanvasButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <p className="px-2 py-1.5 text-xs text-muted-foreground">
+              Shift + drag to box select. {modifier === "⌘" ? "⌘" : "Ctrl"} +
+              click to toggle nodes.
+            </p>
+            {entries.map(([id]) => (
+              <Fragment key={id}>
+                {(id === "autoLayout" || id === "save") && (
+                  <DropdownMenuSeparator />
+                )}
+                {command(id)}
+              </Fragment>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </TooltipProvider>
   );
 }

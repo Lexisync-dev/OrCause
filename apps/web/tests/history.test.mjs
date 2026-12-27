@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { TooltipProvider } from "@workflow/ui";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RerunForm } from "../features/workflow-builder/execution-panel/RerunForm";
@@ -385,19 +386,23 @@ test("empty trace searches are distinct from unavailable Tempo", async () => {
 test("compact execution rows preserve state, duration, version and retry identity", () => {
   const render = (overrides, selected) =>
     renderToStaticMarkup(
-      createElement(RunRow, {
-        run: {
-          id: "12345678-1234-1234-1234-123456789012",
-          queuedAt: time,
-          versionNo: 4,
-          status: "succeeded",
-          finishedAt: "2026-12-18T10:00:00.767Z",
-          ...overrides,
-        },
-        selected,
-        disabled: false,
-        onSelect: () => {},
-      }),
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(RunRow, {
+          run: {
+            id: "12345678-1234-1234-1234-123456789012",
+            queuedAt: time,
+            versionNo: 4,
+            status: "succeeded",
+            finishedAt: "2026-12-18T10:00:00.767Z",
+            ...overrides,
+          },
+          selected,
+          disabled: false,
+          onSelect: () => {},
+        }),
+      ),
     );
   const html = render({ retryOf: "original" }, true);
   for (const value of [
@@ -407,10 +412,20 @@ test("compact execution rows preserve state, duration, version and retry identit
     "767 ms",
     "v4",
     "Retry",
-    "<code>12345678</code>",
+    'aria-label="Retry 12345678-1234-1234-1234-123456789012',
   ])
     expect(html).toContain(value);
-  for (const status of ["queued", "running", "failed", "cancelled"]) {
+  const visible = html.replace(/<[^>]+>/g, "");
+  expect(visible).not.toContain("767 ms");
+  expect(visible).not.toContain("Retry");
+  expect(visible).not.toContain("12345678");
+  for (const status of [
+    "queued",
+    "running",
+    "waiting",
+    "failed",
+    "cancelled",
+  ]) {
     const row = render(
       { status, rerunOf: "original", finishedAt: null },
       false,

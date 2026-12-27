@@ -7,12 +7,12 @@ import {
   portPosition,
 } from "@workflow/node-definitions";
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  TooltipProvider,
   toast,
 } from "@workflow/ui";
 import {
@@ -66,6 +66,7 @@ import type { NodeStatus, nodeFacts } from "../nodes/node-status";
 import { type CanvasValidation, handleIssue } from "../validation/validation";
 import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
+import { CanvasButton } from "./CanvasButton";
 import { useNavigation } from "./CanvasNavigator";
 import { ConnectionPreview } from "./ConnectionPreview";
 import { compatibleEndpoints, type OpenEnd } from "./connections";
@@ -363,27 +364,25 @@ function Zoom({ hasSelection }: { hasSelection: boolean }) {
   const flow = useReactFlow();
   return (
     <fieldset className={s.zoom} aria-label="Canvas zoom">
-      <Button
-        variant="ghost"
-        size="icon-sm"
+      <CanvasButton
+        side="top"
         aria-label="Zoom out"
-        title="Zoom out"
         disabled={zoom <= minZoom}
         onClick={() => flow.zoomOut()}
       >
         <Minus />
-      </Button>
+      </CanvasButton>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
+          <CanvasButton
+            side="top"
             size="sm"
             className={s.scale}
-            title="Zoom options"
+            hint="Zoom options"
             aria-label={`Zoom options, ${Math.round(zoom * 100)}%`}
           >
             {Math.round(zoom * 100)}% <ChevronDown />
-          </Button>
+          </CanvasButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           side="top"
@@ -421,25 +420,17 @@ function Zoom({ hasSelection }: { hasSelection: boolean }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button
-        variant="ghost"
-        size="icon-sm"
+      <CanvasButton
+        side="top"
         aria-label="Zoom in"
-        title="Zoom in"
         disabled={zoom >= maxZoom}
         onClick={() => flow.zoomIn()}
       >
         <Plus />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Fit workflow"
-        title="Fit workflow"
-        onClick={fitCanvas}
-      >
+      </CanvasButton>
+      <CanvasButton side="top" aria-label="Fit workflow" onClick={fitCanvas}>
         <Maximize />
-      </Button>
+      </CanvasButton>
     </fieldset>
   );
 }
@@ -763,24 +754,30 @@ export function Canvas({
         </ActionContext.Provider>
       </PortContext.Provider>
       <AlignmentGuides />
-      <div className={s.count}>
-        {nav.panel}
-        {states.size > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-pressed={follow}
-            onClick={() => setFollow(!follow)}
-          >
-            {follow ? "Following" : "Follow run"}
-          </Button>
+      <TooltipProvider delayDuration={250} disableHoverableContent>
+        <div className={s.count}>
+          {nav.panel}
+          {states.size > 0 && (
+            <CanvasButton
+              aria-label={follow ? "Following" : "Follow run"}
+              hint={
+                follow
+                  ? "Stop following the active node"
+                  : "Keep the active node in view"
+              }
+              size="sm"
+              aria-pressed={follow}
+              onClick={() => setFollow(!follow)}
+            >
+              {follow ? "Following" : "Follow run"}
+            </CanvasButton>
+          )}
+        </div>
+        {!nodes.length && (
+          <p className={s.blank}>Add a trigger from Nodes to start.</p>
         )}
-      </div>
-      {!nodes.length && (
-        <p className={s.blank}>Add a trigger from Nodes to start.</p>
-      )}
-      <Zoom hasSelection={selectedCount > 0} />
+        <Zoom hasSelection={selectedCount > 0} />
+      </TooltipProvider>
     </div>
   );
 }

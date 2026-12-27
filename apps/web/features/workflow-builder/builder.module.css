@@ -402,7 +402,9 @@
   transition-property: background-color, color, box-shadow;
 }
 /* Disabled actions still need pointer events for their explanatory tooltips. */
-.actions button:disabled {
+.actions button:disabled,
+.editTools button:disabled,
+.zoom button:disabled {
   pointer-events: auto;
   cursor: not-allowed;
 }
@@ -658,4 +660,11 @@
   color: var(--background);
   font: 10px / 14px var(--font-data);
   white-space: nowrap;
+}
+
+.editTools button:enabled:hover,
+.zoom button:enabled:hover,
+.editTools .magnet[aria-pressed="true"]:hover {
+  background: color-mix(in srgb, var(--foreground) 16%, var(--card));
+  color: var(--foreground);
 }

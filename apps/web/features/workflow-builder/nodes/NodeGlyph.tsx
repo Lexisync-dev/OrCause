@@ -259,6 +259,8 @@ export function Glyph({ kind }: { kind: PlaygroundKind }) {
     <svg
       aria-hidden="true"
       className={s.mark}
+      width="32"
+      height="32"
       viewBox="0 0 32 32"
       fill="none"
       stroke="currentColor"
