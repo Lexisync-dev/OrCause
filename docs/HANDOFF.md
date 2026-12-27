@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-27.** Branch `frontend-node-editor-refinement` started at `dc36236` on main. Phases 48–54 are local. Phase 53 was `a3ea096`. The Phase 54 working tree verified on top of that commit includes this snapshot. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`. No deployment, push or merge was requested. The running local stack still uses the earlier canvas-motion build.
+**Snapshot taken 2026-12-27.** Branch `frontend-node-editor-refinement` started at `dc36236` on main. Phases 48–54 are committed locally through `bef2e05`. The local Podman stack was rebuilt from this checkout. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`. The branch has not been pushed or merged.
 
 ## Resume in five minutes
 
@@ -94,6 +94,8 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+After the rebuild, all 12 local services started. The API health and workflow thumbnail routes returned HTTP 200. A fresh Chrome session verified the sample node path and table output, timeline replay and exit, library grid thumbnails and reduced motion without page errors. This smoke test used preview execution and did not queue a worker run.
+
 The Phase 54 build passed. All 28 workspace typechecks passed (13 cached), plus boundary checks and Biome on the affected files. Tests passed for web (232), API (10), UI (13), expression editor (4) and data mapping (4). The API tests require permission to bind local ports. The 40-test Chrome run passed against an isolated API, scheduler, worker, PostgreSQL and Redis. After refining the narrow header, a fresh production build and seven focused Chrome tests passed including an additional mixed-array keyboard and drag case. Both runs used disposable services. No physical device, hosted CI or screen reader checks ran.
 
 ### Earlier phase results
@@ -135,7 +137,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review `git log --oneline dc36236..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. To test in the regular local stack, rebuild both API and web when requested. If the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
+Review `git log --oneline dc36236..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
 
 ## Refresh this file at the next stopping point
 
