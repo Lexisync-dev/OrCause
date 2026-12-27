@@ -126,16 +126,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.choice small {
-  display: block;
-  font-weight: 400;
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .star {
   width: 30px;
   height: 32px;
@@ -156,7 +146,6 @@
   }
 }
 @container (width < 270px) {
-  .choice small,
   .choice > svg:last-child {
     display: none;
   }

@@ -21,6 +21,16 @@ async function settledTile(page: Page, id: string) {
   return tile;
 }
 
+async function focusCanvas(page: Page) {
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+  await page.keyboard.press("Control+k");
+  const search = page.getByPlaceholder("Find nodes, actions or workflows…");
+  await search.fill("Focus canvas");
+  await search.press("Enter");
+  await expect(search).toBeHidden();
+  await expect(page.locator("#results")).toBeHidden();
+}
+
 async function editTile(page: Page, id: string, name: string) {
   const tile = await settledTile(page, id);
   await tile.getByText(name, { exact: true }).dblclick();
@@ -212,6 +222,46 @@ test("shared controls, theme persistence and the token explorer", async ({
   }
 });
 
+test("palette shows descriptions on hover and keyboard focus without moving rows", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const handle = page.getByLabel("Resize node palette");
+  await handle.hover();
+  await page.mouse.down();
+  await page.mouse.move(340, 300, { steps: 8 });
+  await page.mouse.up();
+  const palette = page.getByRole("region", { name: "Node palette" });
+  await expect
+    .poll(() => palette.evaluate((el) => el.clientWidth))
+    .toBeGreaterThan(270);
+  const manual = palette.getByRole("button", {
+    name: "Add Manual trigger",
+    exact: true,
+  });
+  const tooltip = page.getByRole("tooltip");
+  await expect(manual).toHaveText("Manual trigger");
+  await expect(tooltip).toBeHidden();
+  const size = await manual.boundingBox();
+  await manual.hover();
+  await expect(tooltip).toHaveText("Start with JSON");
+  expect(await manual.boundingBox()).toEqual(size);
+  const favorite = palette.getByRole("button", {
+    name: "Favorite Manual trigger",
+  });
+  const star = await favorite.boundingBox();
+  const tip = await tooltip.boundingBox();
+  if (!star || !tip) throw Error("Missing palette controls");
+  expect(tip.x).toBeGreaterThan(star.x + star.width);
+  const search = palette.getByRole("textbox", { name: "Search nodes" });
+  await search.hover();
+  await expect(tooltip).toBeHidden();
+  await search.fill("Start with JSON");
+  await palette.getByRole("button", { name: "Clear search" }).press("Tab");
+  await expect(manual).toBeFocused();
+  await expect(tooltip).toHaveText("Start with JSON");
+});
+
 test("focus hides side panels without losing layout or the selected node", async ({
   page,
 }) => {
@@ -223,14 +273,16 @@ test("focus hides side panels without losing layout or the selected node", async
   await expect(
     panels.getByRole("button", { name: "Fullscreen" }),
   ).toBeVisible();
-  const focus = panels.getByRole("button", { name: "Canvas focus mode" });
+  await expect(
+    panels.getByRole("button", { name: "Canvas focus mode" }),
+  ).toHaveCount(0);
   const inspector = page.getByRole("region", {
     name: "Inspector",
     exact: true,
   });
   await expect(inspector).toBeVisible();
   const width = await inspector.evaluate((el) => el.clientWidth);
-  await focus.click();
+  await focusCanvas(page);
   await expect(inspector).toBeHidden();
   await expect(page.locator("#results")).toBeHidden();
   await page.keyboard.press("Escape");
@@ -273,8 +325,7 @@ test("extend a branch on empty canvas and undo the entire gesture", async ({
   page,
 }) => {
   await page.goto("/builder");
-  await page.getByRole("button", { name: "Canvas focus mode" }).click();
-  await expect(page.locator("#results")).toBeHidden();
+  await focusCanvas(page);
   await page.getByRole("button", { name: "Zoom out", exact: true }).click();
   const standard = await settledTile(page, "standard");
   const handle = standard.locator(".react-flow__handle-right");
@@ -311,7 +362,7 @@ test("extend a branch on empty canvas and undo the entire gesture", async ({
 
 test("reconnect a selected edge from Yes to No and undo", async ({ page }) => {
   await page.goto("/builder");
-  await page.getByRole("button", { name: "Canvas focus mode" }).click();
+  await focusCanvas(page);
   const old = page.locator('[data-drop-edge="check:yes:priority"]');
   await expect(old).toBeAttached();
   const point = await old.evaluate((element) => {

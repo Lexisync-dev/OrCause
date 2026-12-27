@@ -1,6 +1,13 @@
 import type { PlaygroundKind } from "@workflow/contracts";
 import { definitions } from "@workflow/node-definitions";
-import { Button, Input } from "@workflow/ui";
+import {
+  Button,
+  Input,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@workflow/ui";
 import { ChevronRight, Clock3, Plus, Search, Star, X } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
 import { type PaletteDrag, usePaletteDrag } from "../canvas/usePaletteDrag";
@@ -93,81 +100,92 @@ export function Palette({
         </div>
       </div>
       <div className={s.list} key={term}>
-        {groups.map(({ title, kinds }) => {
-          if (!kinds.length) return null;
-          const open = !!term || !collapsed.includes(title);
-          const label = (
-            <>
-              {title}
-              <span>{kinds.length}</span>
-            </>
-          );
-          return (
-            <div className={s.group} key={title}>
-              <h3>
-                {term ? (
-                  label
-                ) : (
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() =>
-                      setCollapsed(
-                        open
-                          ? [...collapsed, title]
-                          : collapsed.filter((t) => t !== title),
-                      )
-                    }
-                  >
-                    <ChevronRight size={14} />
-                    {title === "Favorites" && <Star size={13} />}
-                    {title === "Recently used" && <Clock3 size={13} />}
-                    {label}
-                  </button>
-                )}
-              </h3>
-              {open &&
-                kinds.map((kind) => {
-                  const { name } = definitions[kind];
-                  const favorite = favorites.includes(kind);
-                  const action = favorite
-                    ? `Remove ${name} from favorites`
-                    : `Favorite ${name}`;
-                  return (
-                    <div className={s.row} key={kind}>
-                      <button
-                        type="button"
-                        className={s.choice}
-                        {...handlers(kind)}
-                        title={`${descriptions[kind]} · Drag onto the canvas or click to add`}
-                        aria-label={`Add ${name}`}
-                      >
-                        <Glyph kind={kind} />
-                        <span>
-                          {name}
-                          <small>{descriptions[kind]}</small>
-                        </span>
-                        <Plus size={15} />
-                      </button>
-                      <button
-                        className={s.star}
-                        type="button"
-                        title={action}
-                        aria-label={action}
-                        onClick={() => toggle(kind)}
-                        data-favorite={favorite}
-                      >
-                        <Star
-                          size={14}
-                          fill={favorite ? "currentColor" : "none"}
-                        />
-                      </button>
-                    </div>
-                  );
-                })}
-            </div>
-          );
-        })}
+        <TooltipProvider delayDuration={350} disableHoverableContent>
+          {groups.map(({ title, kinds }) => {
+            if (!kinds.length) return null;
+            const open = !!term || !collapsed.includes(title);
+            const label = (
+              <>
+                {title}
+                <span>{kinds.length}</span>
+              </>
+            );
+            return (
+              <div className={s.group} key={title}>
+                <h3>
+                  {term ? (
+                    label
+                  ) : (
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() =>
+                        setCollapsed(
+                          open
+                            ? [...collapsed, title]
+                            : collapsed.filter((t) => t !== title),
+                        )
+                      }
+                    >
+                      <ChevronRight size={14} />
+                      {title === "Favorites" && <Star size={13} />}
+                      {title === "Recently used" && <Clock3 size={13} />}
+                      {label}
+                    </button>
+                  )}
+                </h3>
+                {open &&
+                  kinds.map((kind) => {
+                    const { name } = definitions[kind];
+                    const favorite = favorites.includes(kind);
+                    const action = favorite
+                      ? `Remove ${name} from favorites`
+                      : `Favorite ${name}`;
+                    return (
+                      <div className={s.row} key={kind}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              className={s.choice}
+                              {...handlers(kind)}
+                              aria-label={`Add ${name}`}
+                            >
+                              <Glyph kind={kind} />
+                              <span>{name}</span>
+                              <Plus size={15} />
+                            </button>
+                          </TooltipTrigger>
+                          {!ghost && (
+                            <TooltipContent
+                              side="right"
+                              sideOffset={44}
+                              className="pointer-events-none max-w-60"
+                            >
+                              {descriptions[kind]}
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
+                        <button
+                          className={s.star}
+                          type="button"
+                          title={action}
+                          aria-label={action}
+                          onClick={() => toggle(kind)}
+                          data-favorite={favorite}
+                        >
+                          <Star
+                            size={14}
+                            fill={favorite ? "currentColor" : "none"}
+                          />
+                        </button>
+                      </div>
+                    );
+                  })}
+              </div>
+            );
+          })}
+        </TooltipProvider>
         {!groups.some((group) => group.kinds.length) && (
           <div className={s.empty} role="status">
             No matching nodes

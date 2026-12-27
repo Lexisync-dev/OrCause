@@ -31,7 +31,6 @@ import {
   Pencil,
   RotateCcw,
   Save,
-  Scan,
   Settings2,
 } from "lucide-react";
 import Link from "next/link";
@@ -873,16 +872,6 @@ export function Editor({
           <Icon className="size-[18px]" />
         </Button>
       ))}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-pressed={focusMode}
-        title="Canvas focus mode"
-        aria-label="Canvas focus mode"
-        onClick={() => focus(!focusMode)}
-      >
-        <Scan />
-      </Button>
       {!compact && (
         <>
           <Button
