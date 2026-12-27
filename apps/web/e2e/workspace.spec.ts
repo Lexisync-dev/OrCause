@@ -4,7 +4,7 @@ async function settledTile(page: Page, id: string) {
   const tile = page.locator(`.react-flow__node[data-id="${id}"]`);
   await expect(page.locator(".react-flow__edge")).toHaveCount(3);
   // The initial ResizeObserver fit can move a tile after its edges appear.
-  // Check its screen position across the resize debounce before double-clicking.
+  // Check its screen position across the resize debounce before pointer input.
   let previous = "";
   await expect
     .poll(
@@ -240,26 +240,37 @@ test("extend a branch on empty canvas and undo the entire gesture", async ({
 }) => {
   await page.goto("/builder");
   await page.getByRole("button", { name: "Canvas focus mode" }).click();
-  const handle = page.locator(
-    '.react-flow__node[data-id="standard"] .react-flow__handle-right',
-  );
-  await expect(handle).toBeVisible();
+  await expect(page.locator("#results")).toBeHidden();
   await page.getByRole("button", { name: "Zoom out", exact: true }).click();
-  await handle.hover();
+  const standard = await settledTile(page, "standard");
+  const handle = standard.locator(".react-flow__handle-right");
   const box = await page.locator(".react-flow__pane").boundingBox();
   if (!box) throw Error("Expected a canvas");
+  await handle.hover();
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.87, box.y + box.height * 0.48, {
-    steps: 12,
-  });
-  await page.mouse.up();
-  await page.getByPlaceholder("Search nodes and ports…").fill("Math");
+  try {
+    await page.mouse.move(box.x + box.width * 0.87, box.y + box.height * 0.48, {
+      steps: 12,
+    });
+    await expect(page.locator('g[data-validity="pending"]')).toBeVisible();
+  } finally {
+    await page.mouse.up();
+  }
+  const picker = page.getByPlaceholder("Search nodes and ports…");
+  await expect(picker).toBeVisible();
+  await picker.fill("Math");
   const item = page.getByRole("option", { name: "Math", exact: true });
   await expect(item).toBeVisible();
   await item.click();
   await expect(page.locator(".react-flow__node")).toHaveCount(5);
+  await expect(
+    page.locator('[data-drop-edge^="standard:out:"]'),
+  ).toBeAttached();
   await expect(page.locator(".react-flow__edge")).toHaveCount(4);
   await page.keyboard.press("Control+z");
+  await expect(page.locator('[data-drop-edge^="standard:out:"]')).toHaveCount(
+    0,
+  );
   await expect(page.locator(".react-flow__node")).toHaveCount(4);
   await expect(page.locator(".react-flow__edge")).toHaveCount(3);
 });
