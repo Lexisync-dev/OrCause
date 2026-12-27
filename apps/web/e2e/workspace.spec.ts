@@ -21,6 +21,16 @@ async function settledTile(page: Page, id: string) {
   return tile;
 }
 
+async function focusCanvas(page: Page) {
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+  await page.keyboard.press("Control+k");
+  const search = page.getByPlaceholder("Find nodes, actions or workflows…");
+  await search.fill("Focus canvas");
+  await search.press("Enter");
+  await expect(search).toBeHidden();
+  await expect(page.locator("#results")).toBeHidden();
+}
+
 async function editTile(page: Page, id: string, name: string) {
   const tile = await settledTile(page, id);
   await tile.getByText(name, { exact: true }).dblclick();
@@ -45,9 +55,9 @@ test("step on a worker and compare two runs", async ({ page }) => {
     page.getByRole("button", { name, exact: true });
   await button("Use template").first().click();
   await button("Navigate canvas").click();
-  const find = page.getByRole("searchbox", { name: "Find node" });
+  const find = page.getByRole("combobox", { name: "Find node" });
   await find.fill("Copy hours");
-  await page.getByRole("button", { name: /Copy hours ·/ }).click();
+  await page.getByRole("option", { name: /Copy hours/ }).click();
   await button("Publish workflow").click();
   await button("Publish version 1").click();
   await expect(button("Run workflow")).toBeEnabled();
@@ -212,18 +222,67 @@ test("shared controls, theme persistence and the token explorer", async ({
   }
 });
 
-test("focus hides side panels without losing layout or the selected node", async ({
+test("palette shows descriptions on hover and keyboard focus without moving rows", async ({
   page,
 }) => {
   await page.goto("/builder");
-  const focus = page.getByRole("button", { name: "Canvas focus mode" });
+  const handle = page.getByLabel("Resize node palette");
+  await handle.hover();
+  await page.mouse.down();
+  await page.mouse.move(340, 300, { steps: 8 });
+  await page.mouse.up();
+  const palette = page.getByRole("region", { name: "Node palette" });
+  await expect
+    .poll(() => palette.evaluate((el) => el.clientWidth))
+    .toBeGreaterThan(270);
+  const manual = palette.getByRole("button", {
+    name: "Add Manual trigger",
+    exact: true,
+  });
+  const tooltip = page.getByRole("tooltip");
+  await expect(manual).toHaveText("Manual trigger");
+  await expect(tooltip).toBeHidden();
+  const size = await manual.boundingBox();
+  await manual.hover();
+  await expect(tooltip).toHaveText("Start with JSON");
+  expect(await manual.boundingBox()).toEqual(size);
+  const favorite = palette.getByRole("button", {
+    name: "Favorite Manual trigger",
+  });
+  const star = await favorite.boundingBox();
+  const tip = await tooltip.boundingBox();
+  if (!star || !tip) throw Error("Missing palette controls");
+  expect(tip.x).toBeGreaterThan(star.x + star.width);
+  const search = palette.getByRole("textbox", { name: "Search nodes" });
+  await search.hover();
+  await expect(tooltip).toBeHidden();
+  await search.fill("Start with JSON");
+  await palette.getByRole("button", { name: "Clear search" }).press("Tab");
+  await expect(manual).toBeFocused();
+  await expect(tooltip).toHaveText("Start with JSON");
+});
+
+test("focus hides side panels without losing layout or the selected node", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1018, height: 716 });
+  await page.goto("/builder");
+  const panels = page
+    .locator("header")
+    .getByRole("group", { name: "Builder panels" });
+  await expect(
+    panels.getByRole("button", { name: "Fullscreen" }),
+  ).toBeVisible();
+  await expect(
+    panels.getByRole("button", { name: "Canvas focus mode" }),
+  ).toHaveCount(0);
   const inspector = page.getByRole("region", {
     name: "Inspector",
     exact: true,
   });
   await expect(inspector).toBeVisible();
   const width = await inspector.evaluate((el) => el.clientWidth);
-  await focus.click();
+  await focusCanvas(page);
   await expect(inspector).toBeHidden();
   await expect(page.locator("#results")).toBeHidden();
   await page.keyboard.press("Escape");
@@ -235,12 +294,239 @@ test("focus hides side panels without losing layout or the selected node", async
   );
 });
 
+test("workflow action icons explain disabled states and the canvas navigator stays reachable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1272, height: 894 });
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const header = page.locator("header").first();
+  for (const [name, hint] of [
+    ["Test workflow", "Test workflow without a worker"],
+    ["Save workflow", "Save workflow"],
+    ["Publish workflow", "Save changes before publishing"],
+    ["Run workflow", "Save and publish before running"],
+  ] as const) {
+    const action = header.getByRole("button", { name, exact: true });
+    await expect(action).toHaveText("");
+    await expect(action.locator("svg")).toBeVisible();
+    await action.hover();
+    await expect(
+      page.getByRole("tooltip", { name: hint, exact: true }),
+    ).toBeVisible();
+  }
+  for (const [label, x] of [
+    ["Resize node palette", 390],
+    ["Resize inspector", 856],
+  ] as const) {
+    await page.getByLabel(label).hover();
+    await page.mouse.down();
+    await page.mouse.move(x, 300, { steps: 6 });
+    await page.mouse.up();
+  }
+  const nav = page.getByRole("button", { name: "Navigate canvas" });
+  await expect(nav.locator("svg")).toBeVisible();
+  await nav.click({ position: { x: 16, y: 16 } });
+  const find = page.getByRole("combobox", { name: "Find node" });
+  await expect(find).toBeFocused();
+  await find.fill("priority");
+  await page
+    .getByRole("dialog", { name: "Navigate canvas" })
+    .getByRole("option", { name: /Priority order/ })
+    .click();
+  await expect(find).toBeHidden();
+  await nav.press("Enter");
+  await expect(find).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(nav).toBeFocused();
+});
+
+test("canvas navigator keeps search in place while scrolling a long workflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 815, height: 573 });
+  await page.goto("/builder?workflow=order-starter");
+  const trigger = page.getByRole("button", { name: "Navigate canvas" });
+  await trigger.click();
+  const panel = page.getByRole("dialog", { name: "Navigate canvas" });
+  const search = panel.getByRole("combobox", { name: "Find node" });
+  await expect(search).toBeFocused();
+  const list = panel.getByRole("listbox");
+  const rows = list.getByRole("option");
+  await expect(rows).toHaveCount(17);
+  await expect(rows.first().locator("svg[data-kind]")).toBeVisible();
+  const heights = await rows.evaluateAll((items) =>
+    items.map((el) => el.clientHeight),
+  );
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(36);
+  expect(new Set(heights).size).toBe(1);
+  // Let the popover finish scaling before comparing positions.
+  await panel.evaluate(async (el) => {
+    await Promise.all(
+      el.getAnimations().map((animation) => animation.finished),
+    );
+  });
+  const searchTop = () =>
+    search.evaluate((el) => el.getBoundingClientRect().top);
+  const position = await searchTop();
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => list.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  expect(Math.abs((await searchTop()) - position)).toBeLessThan(1);
+  expect(
+    await panel.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+    ),
+  ).toBe(true);
+  await search.fill("missing-node");
+  await expect(panel.getByText("No matching nodes")).toBeVisible();
+  await search.fill("freight");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Add shipping");
+  await search.fill("Math");
+  await expect(rows).toHaveCount(3);
+  await search.press("ArrowDown");
+  await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
+  await search.press("Enter");
+  await expect(panel).toBeHidden();
+  await trigger.click();
+  await expect(search).toHaveValue("");
+  await panel.getByRole("tab", { name: "Bookmarks" }).click();
+  await expect(list).toBeHidden();
+  const bookmark = panel.getByLabel("Bookmark name");
+  await bookmark.fill("Shipping");
+  await bookmark.press("Enter");
+  await panel.getByRole("button", { name: /^Shipping/ }).click();
+  await expect(panel).toBeHidden();
+  await trigger.click();
+  await panel.getByRole("tab", { name: "Bookmarks" }).click();
+  await panel.getByRole("button", { name: "Remove Shipping" }).click();
+  await expect(panel.getByText(/Save your current position/)).toBeVisible();
+});
+
+test("plain panel dividers still resize with the mouse and keyboard", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  for (const name of [
+    "Resize node palette",
+    "Resize inspector",
+    "Resize execution results",
+  ]) {
+    const divider = page.getByRole("separator", { name });
+    await expect(divider).toBeVisible();
+    await expect(divider.locator("svg")).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 815, height: 573 });
+  const divider = page.getByRole("separator", {
+    name: "Resize execution results",
+  });
+  await expect(page.getByLabel("Resize inspector")).toBeHidden();
+  const top = () => divider.evaluate((el) => el.getBoundingClientRect().top);
+  await divider.hover();
+  const initial = await top();
+  await page.mouse.down();
+  await page.mouse.move(403, initial - 40, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(top).toBeLessThan(initial - 20);
+  const resized = await top();
+  await divider.press("ArrowDown");
+  await expect.poll(top).toBeGreaterThan(resized);
+});
+
+test("execution tabs show icon labels on hover and keyboard focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1272, height: 894 });
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const views = page.getByRole("tablist", { name: "Execution views" });
+  const tip = page.getByRole("tooltip");
+  for (const name of [
+    "Execution results",
+    "History",
+    "Logs",
+    "Traces",
+    "Metrics",
+  ]) {
+    const tab = views.getByRole("tab", { name, exact: true });
+    await expect(tab).toHaveText("");
+    await expect(tab.locator("svg")).toBeVisible();
+    await tab.hover();
+    await expect(
+      page.getByRole("tooltip", { name, exact: true }),
+    ).toBeVisible();
+  }
+  await page.mouse.move(0, 0);
+  await expect(tip).toHaveCount(0);
+  await views
+    .getByRole("tab", { name: "Execution results" })
+    .press("ArrowRight");
+  await expect(
+    views.getByRole("tab", { name: "History", selected: true }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("tooltip", { name: "History", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+});
+
+test("dark canvas stays distinct from the palette without a corner attribution", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  await expect(page.locator(".react-flow__attribution")).toHaveCount(0);
+  const surface = page.locator(".react-flow__background");
+  const palette = page.getByRole("region", { name: "Node palette" });
+  const light = await surface.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await page.getByRole("button", { name: "Toggle color theme" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  const panel = await palette.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await expect(surface).not.toHaveCSS("background-color", light);
+  await expect(surface).not.toHaveCSS("background-color", panel);
+});
+
+test("canvas names sit below centered icons and handles align with the icon face", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const tiles = page.locator(".react-flow__node");
+  await expect(tiles).toHaveCount(4);
+  for (const tile of await tiles.all()) {
+    const face = await tile.locator("div[data-kind]").boundingBox();
+    const icon = await tile.locator("svg[data-kind]").boundingBox();
+    const name = await tile.locator("strong").boundingBox();
+    if (!face || !icon || !name) throw Error("Missing canvas tile content");
+    const x = face.x + face.width / 2;
+    const y = face.y + face.height / 2;
+    expect(Math.abs(icon.x + icon.width / 2 - x)).toBeLessThan(1);
+    expect(Math.abs(icon.y + icon.height / 2 - y)).toBeLessThan(1);
+    expect(Math.abs(name.x + name.width / 2 - x)).toBeLessThan(1);
+    expect(name.y).toBeGreaterThan(face.y + face.height);
+    const handles = tile.locator(".react-flow__handle-right");
+    if ((await handles.count()) === 1) {
+      const handle = await handles.boundingBox();
+      if (!handle) throw Error("Missing output handle");
+      expect(Math.abs(handle.y + handle.height / 2 - y)).toBeLessThan(1);
+    }
+  }
+});
+
 test("extend a branch on empty canvas and undo the entire gesture", async ({
   page,
 }) => {
   await page.goto("/builder");
-  await page.getByRole("button", { name: "Canvas focus mode" }).click();
-  await expect(page.locator("#results")).toBeHidden();
+  await focusCanvas(page);
   await page.getByRole("button", { name: "Zoom out", exact: true }).click();
   const standard = await settledTile(page, "standard");
   const handle = standard.locator(".react-flow__handle-right");
@@ -277,7 +563,7 @@ test("extend a branch on empty canvas and undo the entire gesture", async ({
 
 test("reconnect a selected edge from Yes to No and undo", async ({ page }) => {
   await page.goto("/builder");
-  await page.getByRole("button", { name: "Canvas focus mode" }).click();
+  await focusCanvas(page);
   const old = page.locator('[data-drop-edge="check:yes:priority"]');
   await expect(old).toBeAttached();
   const point = await old.evaluate((element) => {
@@ -380,6 +666,7 @@ test("find and reset a parameter, navigate nodes and remember widths", async ({
   await editor
     .getByRole("button", { name: "Previous node", exact: true })
     .click();
+  await expect(editor.getByRole("separator").locator("svg")).toHaveCount(0);
   const handle = editor.getByRole("separator").first();
   const measure = () => handle.evaluate((el) => el.getBoundingClientRect().x);
   const start = await measure();
@@ -479,7 +766,8 @@ test("nested groups resize, save and reload with a persistent compact canvas", a
     .press("ArrowRight");
   await expect.poll(width).toBe(initial + 16);
   await page.getByRole("button", { name: "Navigate canvas" }).click();
-  await page.getByLabel("Compact canvas", { exact: true }).check();
+  await page.getByRole("tab", { name: "View", exact: true }).click();
+  await page.getByRole("switch", { name: "Compact canvas" }).click();
   await page.keyboard.press("Escape");
   await page
     .getByRole("button", { name: "Save workflow", exact: true })
@@ -489,8 +777,9 @@ test("nested groups resize, save and reload with a persistent compact canvas", a
   await expect(groups).toHaveCount(2);
   await expect.poll(width).toBe(initial + 16);
   await page.getByRole("button", { name: "Navigate canvas" }).click();
+  await page.getByRole("tab", { name: "View", exact: true }).click();
   await expect(
-    page.getByLabel("Compact canvas", { exact: true }),
+    page.getByRole("switch", { name: "Compact canvas" }),
   ).toBeChecked();
 });
 

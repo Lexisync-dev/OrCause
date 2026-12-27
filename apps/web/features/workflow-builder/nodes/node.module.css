@@ -4,76 +4,60 @@
   width: 32px;
   height: 32px;
 }
-.tile {
-  --tone: color-mix(in srgb, var(--ink) 50%, var(--foreground));
-  position: relative;
-
+.frame {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 14px;
-
-  border: 1px solid color-mix(in srgb, var(--border) 86%, var(--foreground));
-  background: var(--card);
-  box-shadow:
-    inset 0 1px 0 light-dark(#ffffffab, #ffffff09),
-    0 1px 2px #0000000d,
-    0 4px 10px #0000000a;
+  justify-content: center;
+  align-items: flex-start;
 }
-.tile[data-kind="condition"] {
-  padding-right: 34px;
-  gap: 8px;
+.tile {
+  --tone: var(--foreground);
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  border: 2px solid color-mix(in srgb, var(--border) 78%, var(--foreground));
+  box-shadow: 0 2px 4px #0000000d;
 }
 .tile:hover {
-  border-color: var(--tone);
+  border-color: var(--muted-foreground);
 }
 .tile[data-active="true"] {
-  border-color: var(--tone);
-  box-shadow:
-    0 0 0 1px var(--tone),
-    0 0 0 6px color-mix(in srgb, var(--ink) 18%, transparent);
-}
-:global(.dark) .tile {
-  --tone: color-mix(in srgb, var(--ink) 44%, white);
+  border-color: var(--foreground);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--foreground) 14%, transparent);
 }
 .tile .mark {
-  width: 39px;
-  height: 39px;
+  width: 44px;
+  height: 44px;
 }
 .caption {
-  min-width: 0;
-  flex: 1;
-  display: grid;
-  gap: 2px;
-  grid-template-columns: minmax(0, 1fr);
-}
-.caption > * {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--caption-width);
+  height: var(--caption-height);
+  padding: 9px 3px 0;
+  text-align: center;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.caption span {
-  color: var(--tone);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  line-height: 14px;
 }
 .caption strong {
-  white-space: normal;
   overflow-wrap: anywhere;
+  overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 19px;
   font-weight: 600;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.25px;
 }
 .caption small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--muted-foreground);
-  font: 12px / 16px var(--font-data);
+  font: 12px / 18px var(--font-data);
 }
 .caption i {
   color: var(--tone);
@@ -107,52 +91,40 @@
 .portLabel {
   position: absolute;
   top: 50%;
+  left: calc(100% + 6px);
   transform: translateY(-50%);
-  right: 17px;
   pointer-events: none;
-  color: var(--tone);
-  font-size: 11px;
-  font-weight: 650;
-}
-.tile[data-kind="switch"] {
-  padding: 0 88px 0 10px;
-  gap: 6px;
-}
-.tile[data-kind="switch"] .mark {
-  width: 30px;
-  height: 30px;
-}
-.tile[data-kind="switch"] .portLabel {
   color: var(--foreground);
-  max-width: 71px;
+  background: var(--xy-background-color);
+  padding-inline: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  max-width: 76px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.tile[data-kind="switch"][data-overview="true"] .portLabel {
-  display: none;
-}
-.tile[data-kind="switch"][data-overview="true"] {
-  padding-right: 15px;
 }
 .tile[data-overview="true"] .mark {
   width: 50px;
   height: 50px;
 }
-.tile[data-overview="true"] .caption span,
+.tile[data-overview="true"] .portLabel,
 .tile[data-overview="true"] .caption small {
   display: none;
 }
 .tile[data-overview="true"] .caption strong {
-  font-size: 18px;
-  line-height: 21px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  font-size: 16px;
 }
 
+.tile :global(.react-flow__handle-left) .portLabel {
+  left: auto;
+  right: calc(100% + 6px);
+}
+.tile:is(:hover, :focus-within, [data-active="true"]):has(.quickAdd)
+  :global(.react-flow__handle-right)
+  .portLabel {
+  left: calc(100% + 40px);
+}
 .tile[data-status="running"] {
   --state: var(--execution-active);
   border-color: var(--state);
@@ -182,40 +154,37 @@
   filter: grayscale(1);
   opacity: 0.65;
 }
-.badge {
+.badge,
+.pin {
   position: absolute;
-  right: 15px;
-  top: 0;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 7px;
-  color: var(--state, var(--muted-foreground));
-  border: 1px solid color-mix(in srgb, currentColor 48%, var(--card));
-  background: color-mix(in srgb, currentColor 7%, var(--card));
-  border-radius: 14px;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 600;
-  text-transform: capitalize;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.tile[data-overview="true"] .badge {
-  padding: 4px;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
   background: var(--state, var(--muted-foreground));
   color: var(--card);
-  border-color: var(--card);
-  right: 8px;
-  border-radius: 50%;
-  border-width: 2px;
+}
+.badge {
+  top: -11px;
+  right: 10px;
+  pointer-events: none;
+}
+.pin {
+  bottom: -6px;
+  left: 10px;
+  background: var(--foreground);
+}
+.tile[data-overview="true"] .badge {
+  width: 30px;
+  height: 30px;
 }
 .tile[data-overview="true"] .badge svg {
   width: 21px;
   height: 21px;
 }
-.tile[data-overview="true"] .badge span {
+.badge span {
   position: absolute;
   clip-path: inset(50%);
   width: 1px;
@@ -246,7 +215,7 @@
   cursor: default;
 }
 :global([data-tools-below]) .tools {
-  top: 100%;
+  top: calc(100% + var(--caption-height));
   bottom: auto;
   transform-origin: top center;
   padding: 8px 0 0;
@@ -393,9 +362,8 @@
 }
 .invalid {
   position: absolute;
-  top: 0;
-  right: 14px;
-  transform: translateY(-50%);
+  bottom: -6px;
+  right: 10px;
   display: grid;
   place-items: center;
   color: var(--destructive);
@@ -407,12 +375,12 @@
   pointer-events: none;
 }
 .tile[data-overview="true"] .invalid {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
 }
 .tile[data-overview="true"] .invalid svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 .tile :global(.react-flow__handle.connectingto) {
   --tone: var(--destructive);
@@ -459,15 +427,6 @@
   color: var(--primary-foreground);
 }
 
-.tile[data-named-inputs="true"] {
-  padding-left: 48px;
-  gap: 7px;
-}
-.tile[data-named-inputs="true"] :global(.react-flow__handle-left) .portLabel {
-  left: 15px;
-  right: auto;
-  color: var(--foreground);
-}
 .tile[data-paused="true"] {
   outline: 3px solid #d99023;
   outline-offset: 4px;
@@ -493,22 +452,6 @@
 .stop[aria-pressed="true"] {
   background: #d04853;
   box-shadow: 0 0 0 2px var(--background);
-}
-
-.detail {
-  position: absolute;
-  bottom: -10px;
-  right: 18px;
-  padding: 1px 6px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--muted-foreground);
-  background: var(--card);
-  font: 11px / 16px var(--font-data);
-  pointer-events: none;
-}
-.tile[data-overview="true"] .caption strong {
-  -webkit-line-clamp: 2;
 }
 
 .edgeLabel rect {
@@ -586,11 +529,6 @@
   background: var(--muted);
 }
 
-[data-compact="true"] .tile .caption small,
-[data-compact="true"] .tile .caption span {
+[data-compact="true"] .tile .caption small {
   display: none;
-}
-[data-compact="true"] .tile .mark {
-  width: 30px;
-  height: 30px;
 }

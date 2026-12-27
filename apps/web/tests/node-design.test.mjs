@@ -13,21 +13,23 @@ import { nodeDesign } from "../features/workflow-builder/nodes/node-design";
 import { nodeFacts } from "../features/workflow-builder/nodes/node-status";
 import { withoutTransform } from "../features/workflow-builder/nodes/test-bypass";
 
-test("each operation has distinct pre-measurement geometry and room for dynamic ports", () => {
-  const kinds = Object.keys(definitions);
-  expect(
-    new Set(
-      kinds.map((k) => {
-        const { width, height } = nodeDesign(k);
-        return `${width}x${height}`;
-      }),
-    ).size,
-  ).toBe(kinds.length);
+test("canvas frames reserve the caption below a shared square icon face", () => {
+  for (const kind of Object.keys(definitions)) {
+    expect(nodeDesign(kind)).toMatchObject({
+      width: 160,
+      height: 136,
+      faceHeight: 88,
+    });
+  }
   const sw = tile("switch", "sw", 0, 0);
-  expect(tileWidth(sw)).toBe(244);
-  expect(overlapsTile(sw, 232, 0)).toBe(true);
-  expect(overlapsTile(sw, -232, 0)).toBe(false);
-  expect(nodeDesign("switch", 9).height).toBe(252);
+  expect(tileWidth(sw)).toBe(160);
+  expect(overlapsTile(sw, 150, 0)).toBe(true);
+  expect(overlapsTile(sw, -170, 0)).toBe(false);
+  expect(overlapsTile(sw, 0, 120)).toBe(true);
+  expect(nodeDesign("switch", 9)).toMatchObject({
+    faceHeight: 252,
+    height: 300,
+  });
 });
 test("node facts keep zero counts and actual timings, ignoring unrelated arrays", () => {
   const facts = nodeFacts({

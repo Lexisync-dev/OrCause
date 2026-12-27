@@ -37,6 +37,7 @@ import {
   Focus,
   Maximize,
   Minus,
+  Pin,
   Plus,
   TriangleAlert,
 } from "lucide-react";
@@ -60,7 +61,7 @@ import {
 import { Glyph } from "../nodes/NodeGlyph";
 import { NodeStatusBadge } from "../nodes/NodeStatusBadge";
 import n from "../nodes/node.module.css";
-import { nodeDesign } from "../nodes/node-design";
+import { captionHeight, faceSize, nodeDesign } from "../nodes/node-design";
 import type { NodeStatus, nodeFacts } from "../nodes/node-status";
 import { type CanvasValidation, handleIssue } from "../validation/validation";
 import { AlignmentGuides } from "./AlignmentControls";
@@ -82,35 +83,48 @@ function InputCount() {
   );
 }
 
-export function NodeCaption({ data }: { data: Tile["data"] }) {
+export function NodeCaption({
+  data,
+  detail,
+}: {
+  data: Tile["data"];
+  detail?: string;
+}) {
   const { kind, label, config } = data;
   const name = definitions[kind].name;
   const hasField = kind === "math" || kind === "set" || kind === "condition";
   const title = label.trim() || name;
   return (
     <div className={n.caption}>
-      <span>{isTrigger(kind) ? "Trigger" : name}</span>
       <strong>{title}</strong>
-      {kind === "wait" && (
-        <small>
-          {config.mode === "until"
-            ? config.until || "Choose time"
-            : `${config.amount} ${config.unit}`}
-        </small>
+      {detail ? (
+        <small>{detail}</small>
+      ) : (
+        <>
+          {kind === "wait" && (
+            <small>
+              {config.mode === "until"
+                ? config.until || "Choose time"
+                : `${config.amount} ${config.unit}`}
+            </small>
+          )}
+          {hasField && (
+            <small>
+              {config.valueMode === "expression" && (
+                <i title="Expression">ƒx</i>
+              )}
+              {config.field || "Choose field"}
+            </small>
+          )}
+          {kind === "splitOut" && (
+            <small>
+              {config.valueMode === "expression" ? "ƒx " : ""}
+              {config.value || "Choose array"}
+            </small>
+          )}
+          {inputPorts(kind).some((p) => p.multiple) && <InputCount />}
+        </>
       )}
-      {hasField && (
-        <small>
-          {config.valueMode === "expression" && <i title="Expression">ƒx</i>}
-          {config.field || "Choose field"}
-        </small>
-      )}
-      {kind === "splitOut" && (
-        <small>
-          {config.valueMode === "expression" ? "ƒx " : ""}
-          {config.value || "Choose array"}
-        </small>
-      )}
-      {inputPorts(kind).some((p) => p.multiple) && <InputCount />}
     </div>
   );
 }
@@ -199,129 +213,142 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
     if (handles) refresh(id);
   }, [handles, id, refresh]);
   const overview = useViewportStore((state) => state.transform[2] < 0.6);
+  const frame = nodeDesign(kind, Math.max(inputs.length, outputs.length));
   return (
     <div
-      className={n.tile}
-      title={[
-        label.trim() || definition.name,
-        label.trim() && label !== definition.name ? definition.name : null,
-        status,
-        issues?.join(" "),
-      ]
-        .filter(Boolean)
-        .join(" · ")}
-      data-dim={!!allowed && !allowed.length && id !== origin?.nodeId}
-      data-invalid={!!issues}
-      data-status={status}
-      data-paused={debug?.paused === id}
-      data-kind={kind}
-      data-named-inputs={inputs.length > 1}
-      data-active={selected}
-      data-overview={overview}
+      className={n.frame}
       style={
         {
-          "--ink": "var(--foreground)",
-          ...nodeDesign(kind, Math.max(inputs.length, outputs.length)),
+          width: frame.width,
+          height: frame.height,
+          "--caption-width": `${frame.width}px`,
+          "--caption-height": `${captionHeight}px`,
         } as CSSProperties
       }
     >
-      {debug && kind !== "wait" && (
-        <button
-          type="button"
-          className={`${n.stop} nodrag nopan`}
-          aria-label={`Breakpoint on ${label || id}`}
-          aria-pressed={debug.marks.includes(id)}
-          title="Toggle breakpoint for the next debug run"
-          onClick={(e) => {
-            e.stopPropagation();
-            debug.toggle(id);
-          }}
-        />
-      )}
-      <NodeActions
-        id={id}
-        label={label.trim() || definition.name}
-        manual={isTrigger(kind)}
-        canBypass={bypass.has(id)}
-      />
-      {inputs.map(({ id: port, label: portLabel }, i) => (
-        <Handle
-          key={`input-${port}`}
-          {...portProps("target", port)}
-          type="target"
-          position={Position.Left}
-          id={port}
-          title={portLabel}
-          aria-label={`${label} ${port === "in" ? "input" : `${portLabel} input`}`}
-          style={{ top: `${portPosition(i, inputs.length) * 100}%` }}
-        >
-          {inputs.length > 1 && (
-            <span className={n.portLabel}>{portLabel}</span>
-          )}
-        </Handle>
-      ))}
-      {issues && (
-        <span className={n.invalid}>
-          <TriangleAlert size={14} />
-          <span className="sr-only">{issues.join(" ")}</span>
-        </span>
-      )}
-      {status && <NodeStatusBadge status={status} />}
-      <Glyph kind={kind} />
-      {detail && !overview && <span className={n.detail}>{detail}</span>}
-      {debug?.pins?.has(id) && (
-        <span className="absolute -bottom-3 left-3 rounded border bg-background px-1 text-xs">
-          Pinned
-        </span>
-      )}
-      <NodeCaption data={data} />
-      {!overview &&
-        !origin &&
-        outputs.map(({ id: port, label: portLabel }, index) =>
-          connected.some((conn) => conn.sourceHandle === port) ? null : (
-            <button
-              key={`add-${port}`}
-              type="button"
-              className={`${n.quickAdd} nodrag nopan`}
-              style={{ top: `${portPosition(index, outputs.length) * 100}%` }}
-              aria-label={`Add after ${label} · ${portLabel}`}
-              title={`Connect ${portLabel}`}
-              onKeyDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                const rect = e.currentTarget.getBoundingClientRect();
-                pick?.(
-                  { nodeId: id, side: "source", port },
-                  rect.right + (130 * rect.width) / 24,
-                  rect.y + rect.height / 2,
-                );
-              }}
-            >
-              <Plus size={14} />
-            </button>
-          ),
+      <div
+        className={n.tile}
+        title={[
+          label.trim() || definition.name,
+          label.trim() && label !== definition.name ? definition.name : null,
+          status,
+          detail,
+          issues?.join(" "),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        data-dim={!!allowed && !allowed.length && id !== origin?.nodeId}
+        data-invalid={!!issues}
+        data-status={status}
+        data-paused={debug?.paused === id}
+        data-kind={kind}
+        data-active={selected}
+        data-overview={overview}
+        style={{
+          width: faceSize,
+          height: frame.faceHeight,
+          borderRadius: frame.borderRadius,
+        }}
+      >
+        {debug && kind !== "wait" && (
+          <button
+            type="button"
+            className={`${n.stop} nodrag nopan`}
+            aria-label={`Breakpoint on ${label || id}`}
+            aria-pressed={debug.marks.includes(id)}
+            title="Toggle breakpoint for the next debug run"
+            onClick={(e) => {
+              e.stopPropagation();
+              debug.toggle(id);
+            }}
+          />
         )}
-      {outputs.map(({ id: port, label: portLabel, color }, index) => (
-        <Handle
-          key={port}
-          {...portProps("source", port)}
-          type="source"
-          id={port}
-          aria-label={`${label} ${portLabel}`}
-          title={portLabel}
-          position={Position.Right}
-          style={
-            {
-              top: `${portPosition(index, outputs.length) * 100}%`,
-              ...(color ? { "--tone": color } : {}),
-            } as CSSProperties
-          }
-        >
-          {outputs.length > 1 && (
-            <span className={n.portLabel}>{portLabel}</span>
+        <NodeActions
+          id={id}
+          label={label.trim() || definition.name}
+          manual={isTrigger(kind)}
+          canBypass={bypass.has(id)}
+        />
+        {inputs.map(({ id: port, label: portLabel }, i) => (
+          <Handle
+            key={`input-${port}`}
+            {...portProps("target", port)}
+            type="target"
+            position={Position.Left}
+            id={port}
+            title={portLabel}
+            aria-label={`${label} ${port === "in" ? "input" : `${portLabel} input`}`}
+            style={{ top: `${portPosition(i, inputs.length) * 100}%` }}
+          >
+            {inputs.length > 1 && (
+              <span className={n.portLabel}>{portLabel}</span>
+            )}
+          </Handle>
+        ))}
+        {issues && (
+          <span className={n.invalid}>
+            <TriangleAlert size={14} />
+            <span className="sr-only">{issues.join(" ")}</span>
+          </span>
+        )}
+        {status && <NodeStatusBadge status={status} />}
+        <Glyph kind={kind} />
+        {debug?.pins?.has(id) && (
+          <span className={n.pin} title="Pinned">
+            <Pin aria-hidden="true" size={13} />
+            <span className="sr-only">Pinned</span>
+          </span>
+        )}
+        <NodeCaption data={data} detail={detail} />
+        {!overview &&
+          !origin &&
+          outputs.map(({ id: port, label: portLabel }, index) =>
+            connected.some((conn) => conn.sourceHandle === port) ? null : (
+              <button
+                key={`add-${port}`}
+                type="button"
+                className={`${n.quickAdd} nodrag nopan`}
+                style={{ top: `${portPosition(index, outputs.length) * 100}%` }}
+                aria-label={`Add after ${label} · ${portLabel}`}
+                title={`Connect ${portLabel}`}
+                onKeyDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  pick?.(
+                    { nodeId: id, side: "source", port },
+                    rect.right + (130 * rect.width) / 24,
+                    rect.y + rect.height / 2,
+                  );
+                }}
+              >
+                <Plus size={14} />
+              </button>
+            ),
           )}
-        </Handle>
-      ))}
+        {outputs.map(({ id: port, label: portLabel, color }, index) => (
+          <Handle
+            key={port}
+            {...portProps("source", port)}
+            type="source"
+            id={port}
+            aria-label={`${label} ${portLabel}`}
+            title={portLabel}
+            position={Position.Right}
+            style={
+              {
+                top: `${portPosition(index, outputs.length) * 100}%`,
+                ...(color ? { "--tone": color } : {}),
+              } as CSSProperties
+            }
+          >
+            {outputs.length > 1 &&
+              !connected.some((conn) => conn.sourceHandle === port) && (
+                <span className={n.portLabel}>{portLabel}</span>
+              )}
+          </Handle>
+        ))}
+      </div>
     </div>
   );
 }
@@ -451,7 +478,7 @@ export function Canvas({
       new Map(outputPorts(n.data.kind, n.data.config).map((p) => [p.id, p])),
     ]),
   );
-  const nav = useNavigation(nodes, edges);
+  const nav = useNavigation(nodes, edges, executionLabel);
   const selectedCount = nodes.filter((n) => n.selected).length;
   const [link, setLink] = useState<{
     origin: OpenEnd;
@@ -552,6 +579,7 @@ export function Canvas({
                 <ReactFlow<Tile>
                   onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
                   {...props}
+                  proOptions={{ hideAttribution: true }}
                   connectionLineComponent={ConnectionPreview}
                   autoPanOnNodeDrag
                   autoPanOnConnect
@@ -727,7 +755,7 @@ export function Canvas({
                       style={{ width: 162, height: 96, bottom: 48 }}
                     />
                   )}
-                  <Background gap={20} size={1.35} color="var(--border)" />
+                  <Background gap={20} size={1.35} color="var(--canvas-dot)" />
                 </ReactFlow>
               </StatusContext.Provider>
             </DetailsContext.Provider>
@@ -735,28 +763,19 @@ export function Canvas({
         </ActionContext.Provider>
       </PortContext.Provider>
       <AlignmentGuides />
-      <div className={s.count} role="status">
+      <div className={s.count}>
         {nav.panel}
-        {nav.hidden.size > 0 && <span>{nav.hidden.size} hidden · </span>}
         {states.size > 0 && (
-          <button
+          <Button
             type="button"
-            className="mr-2 border-r pr-2"
+            variant="ghost"
+            size="sm"
             aria-pressed={follow}
             onClick={() => setFollow(!follow)}
           >
             {follow ? "Following" : "Follow run"}
-          </button>
+          </Button>
         )}
-        {selectedCount > 1
-          ? `${selectedCount} selected`
-          : (executionLabel ?? (
-              <>
-                {nodes.length} {nodes.length === 1 ? "node" : "nodes"} ·{" "}
-                {edges.length}{" "}
-                {edges.length === 1 ? "connection" : "connections"}
-              </>
-            ))}
       </div>
       {!nodes.length && (
         <p className={s.blank}>Add a trigger from Nodes to start.</p>

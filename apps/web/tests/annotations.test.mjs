@@ -135,7 +135,7 @@ test("toolbar notes avoid nodes and previous notes in the same column", () => {
     placeNote(point, nodes, [
       { type: "note", ...first, width: 264, height: 172 },
     ]).y,
-  ).toBe(112);
+  ).toBe(160);
 });
 
 test("groups can nest, resize, and round trip without duplicate or partially overlapping groups", async () => {

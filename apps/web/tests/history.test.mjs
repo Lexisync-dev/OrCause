@@ -64,7 +64,7 @@ test("results and history are sibling tabs with no dialog trigger", () => {
     "Metrics",
   ]) {
     expect(results).toContain(`aria-label="${label}"`);
-    expect(results).toContain(`title="${label}"`);
+    expect(results).not.toContain(`>${label}<`);
   }
   expect(results).not.toContain('aria-haspopup="dialog"');
   expect(results).not.toContain('aria-label="Workflow runs"');

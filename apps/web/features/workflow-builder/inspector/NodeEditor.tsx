@@ -273,7 +273,6 @@ export function NodeEditor({
             {panes.flatMap(({ title, content }, i) => [
               i > 0 ? (
                 <ResizableHandle
-                  withHandle
                   key={`${title}-handle`}
                   aria-label={`Resize ${title}`}
                 />

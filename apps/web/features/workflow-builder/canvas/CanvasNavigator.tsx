@@ -1,21 +1,44 @@
+import { definitions } from "@workflow/node-definitions";
 import {
   Button,
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
   Input,
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Switch,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   toast,
 } from "@workflow/ui";
 import { useReactFlow, type Viewport } from "@xyflow/react";
-import { Compass } from "lucide-react";
-import { useState } from "react";
+import {
+  Bookmark,
+  ChevronRight,
+  Compass,
+  CornerDownLeft,
+  Maximize,
+  SlidersHorizontal,
+  Trash2,
+  Workflow,
+} from "lucide-react";
+import { type RefObject, useId, useRef, useState } from "react";
 import { usePreferences } from "../../../lib/stores/preferences";
+import s from "../builder.module.css";
 import type { Tile } from "../model/graph";
+import { Glyph } from "../nodes/NodeGlyph";
 import { useBuilderStore } from "../stores/useBuilderStore";
 
 export function useNavigation(
   nodes: Tile[],
   edges: ReadonlyArray<{ source: string; target: string }>,
+  executionLabel?: string,
 ) {
   const groups = useBuilderStore((s) => s.annotations).filter(
     (a) => a.type === "group",
@@ -27,8 +50,7 @@ export function useNavigation(
   const [square, route] = useState(false);
   const [focus, isolate] = useState(false);
   const [open, show] = useState(false);
-  const [query, search] = useState("");
-  const [name, title] = useState("");
+  const search = useRef<HTMLInputElement>(null);
   const [marks, save] = useState(new Map<string, Viewport>());
   const flow = useReactFlow();
   const selected = new Set(nodes.filter((n) => n.selected).map((n) => n.id));
@@ -48,168 +70,180 @@ export function useNavigation(
         adjacent.add(e.target);
       }
     }
+  const summaryId = useId();
+  const summary =
+    selected.size > 1
+      ? `${selected.size} selected`
+      : (executionLabel ??
+        `${nodes.length} ${nodes.length === 1 ? "node" : "nodes"} · ${edges.length} ${edges.length === 1 ? "connection" : "connections"}`);
+  const description = hidden.size
+    ? `${hidden.size} hidden · ${summary}`
+    : summary;
   const panel = (
     <Popover open={open} onOpenChange={show}>
       <PopoverTrigger asChild>
-        <button
+        <Button
           type="button"
-          className="grid size-6 place-items-center rounded hover:bg-muted"
+          variant="ghost"
+          className={s.navigator}
           aria-label="Navigate canvas"
+          aria-describedby={summaryId}
+          title={`Navigate canvas · ${description}`}
         >
-          <Compass size={16} />
-        </button>
+          <Compass aria-hidden="true" className="size-[17px]" />
+          <span id={summaryId} role="status">
+            {description}
+          </span>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="grid max-h-[70dvh] w-72 gap-3 overflow-auto text-xs"
+        aria-label="Navigate canvas"
+        collisionPadding={10}
+        sideOffset={8}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          search.current?.focus();
+        }}
+        className="w-[min(22rem,calc(100vw-20px))] overflow-hidden p-0"
       >
-        <Input
-          type="search"
-          aria-label="Find node"
-          placeholder="Find node by name, kind or ID"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-        <div className="grid max-h-36 overflow-auto">
-          {nodes
-            .filter((n) =>
-              [n.id, n.data.label, n.data.kind]
-                .join(" ")
-                .toLowerCase()
-                .includes(query.toLowerCase()),
-            )
-            .map((n) => (
-              <button
-                type="button"
-                className="truncate rounded p-1.5 text-left hover:bg-muted"
-                key={n.id}
-                onClick={() => {
-                  fold([]);
-                  show(false);
-                  requestAnimationFrame(
-                    () =>
-                      void flow.fitView({
-                        nodes: [n],
-                        maxZoom: 1.1,
-                        duration: 220,
-                      }),
+        <Tabs
+          defaultValue="nodes"
+          className="max-h-[min(28rem,var(--radix-popover-content-available-height))] gap-0"
+        >
+          <TabsList
+            aria-label="Canvas navigation"
+            variant="line"
+            className="w-full shrink-0 gap-0 border-b px-1"
+          >
+            <TabsTrigger value="nodes" className="px-1 text-xs">
+              <Workflow />
+              Nodes
+            </TabsTrigger>
+            <TabsTrigger value="view" className="px-1 text-xs">
+              <SlidersHorizontal />
+              View
+            </TabsTrigger>
+            <TabsTrigger value="bookmarks" className="px-1 text-xs">
+              <Bookmark />
+              Bookmarks
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent
+            value="nodes"
+            className="flex min-h-0 flex-col"
+            tabIndex={-1}
+          >
+            <NodeSearch
+              search={search}
+              nodes={nodes}
+              jump={(node) => {
+                fold([]);
+                show(false);
+                requestAnimationFrame(
+                  () =>
+                    void flow.fitView({
+                      nodes: [node],
+                      maxZoom: 1.1,
+                      duration: 220,
+                    }),
+                );
+              }}
+            />
+          </TabsContent>
+          <TabsContent
+            value="view"
+            className="min-h-0 overflow-y-auto overscroll-contain p-2 text-xs"
+          >
+            <ViewToggle
+              label="Compact canvas"
+              checked={compact}
+              onChange={(compactCanvas) => {
+                if (!update({ compactCanvas }))
+                  toast.error("Density changed for this session only.");
+              }}
+            />
+            <ViewToggle
+              label="Interactive minimap"
+              checked={mini}
+              onChange={map}
+            />
+            <ViewToggle
+              label="Right-angle connections"
+              checked={square}
+              onChange={route}
+            />
+            <ViewToggle
+              label="Focus selection and neighbors"
+              checked={focus}
+              onChange={isolate}
+            />
+            {groups.length > 0 && (
+              <section className="my-1 border-t pt-2">
+                <h3 className="px-2 py-1 text-muted-foreground">Groups</h3>
+                {groups.map((group) => {
+                  const folded = collapsed.includes(group.id);
+                  const disabled = group.nodeIds.some((id) => selected.has(id));
+                  return (
+                    <Button
+                      key={group.id}
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start px-2 text-xs"
+                      disabled={disabled}
+                      aria-expanded={!folded}
+                      title={
+                        disabled
+                          ? "Deselect group members to collapse"
+                          : undefined
+                      }
+                      onClick={() =>
+                        fold(
+                          folded
+                            ? collapsed.filter((id) => id !== group.id)
+                            : [...collapsed, group.id],
+                        )
+                      }
+                    >
+                      <ChevronRight className={folded ? "" : "rotate-90"} />
+                      <span className="sr-only">
+                        {folded ? "Expand" : "Collapse"}
+                      </span>
+                      <span className="truncate">{group.title || "Group"}</span>
+                      <span className="ml-auto text-muted-foreground">
+                        {group.nodeIds.length}
+                      </span>
+                    </Button>
                   );
+                })}
+              </section>
+            )}
+            <div className="mt-1 border-t pt-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-xs"
+                onClick={() => {
+                  show(false);
+                  const el =
+                    document.querySelector(".react-flow")?.parentElement;
+                  if (el?.requestFullscreen)
+                    void el
+                      .requestFullscreen()
+                      .catch(() => toast.error("Fullscreen unavailable"));
                 }}
               >
-                {n.data.label || n.id} · {n.data.kind}
-              </button>
-            ))}
-        </div>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={compact}
-            onChange={() => {
-              if (!update({ compactCanvas: !compact }))
-                toast.error("Density changed for this session only.");
-            }}
-          />
-          Compact canvas
-        </label>
-        <p className="text-muted-foreground">
-          Compact hides secondary details and tightens auto-layout. Hold Space
-          to pan.
-        </p>
-        {groups.map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            disabled={g.nodeIds.some((id) => selected.has(id))}
-            title="Deselect group members to collapse"
-            onClick={() =>
-              fold(
-                collapsed.includes(g.id)
-                  ? collapsed.filter((id) => id !== g.id)
-                  : [...collapsed, g.id],
-              )
-            }
-          >
-            {collapsed.includes(g.id) ? "Expand" : "Collapse"}{" "}
-            {g.title || "group"} · {g.nodeIds.length}
-          </button>
-        ))}
-        <label>
-          <input type="checkbox" checked={mini} onChange={() => map(!mini)} />{" "}
-          Interactive minimap
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={square}
-            onChange={() => route(!square)}
-          />{" "}
-          Right-angle connections
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={focus}
-            onChange={() => isolate(!focus)}
-          />{" "}
-          Focus selection and neighbors
-        </label>
-        <div className="flex gap-1">
-          <Input
-            aria-label="Bookmark name"
-            maxLength={50}
-            placeholder="Bookmark this view"
-            value={name}
-            onChange={(e) => title(e.target.value)}
-          />
-          <Button
-            size="sm"
-            disabled={!name.trim()}
-            onClick={() => {
-              save(new Map(marks).set(name.trim(), flow.getViewport()));
-              title("");
-            }}
-          >
-            Save
-          </Button>
-        </div>
-        {[...marks].map(([label, view]) => (
-          <div className="flex justify-between gap-1" key={label}>
-            <button
-              type="button"
-              className="truncate underline"
-              onClick={() => {
-                void flow.setViewport(view, { duration: 180 });
-                show(false);
-              }}
-            >
-              {label}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const next = new Map(marks);
-                next.delete(label);
-                save(next);
-              }}
-            >
-              Remove
-            </button>
-          </div>
-        ))}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            show(false);
-            const el = document.querySelector(".react-flow")?.parentElement;
-            if (el?.requestFullscreen)
-              void el
-                .requestFullscreen()
-                .catch(() => toast.error("Fullscreen unavailable"));
-          }}
-        >
-          Present canvas · Esc to exit
-        </Button>
+                <Maximize /> Present canvas
+                <span className="ml-auto text-muted-foreground">
+                  Esc to exit
+                </span>
+              </Button>
+            </div>
+          </TabsContent>
+          <TabsContent value="bookmarks" className="flex min-h-0 flex-col">
+            <Bookmarks marks={marks} save={save} close={() => show(false)} />
+          </TabsContent>
+        </Tabs>
       </PopoverContent>
     </Popover>
   );
@@ -231,4 +265,165 @@ export function useNavigation(
                 : n,
           ),
   };
+}
+
+function ViewToggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <label
+      htmlFor={id}
+      className="flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-md px-2 hover:bg-muted"
+    >
+      {label}
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </label>
+  );
+}
+
+function NodeSearch({
+  search,
+  nodes,
+  jump,
+}: {
+  search: RefObject<HTMLInputElement | null>;
+  nodes: Tile[];
+  jump: (node: Tile) => void;
+}) {
+  return (
+    <Command
+      label="Find node"
+      className="h-auto min-h-0 rounded-none [&_[data-slot=command-input-wrapper]]:h-11 [&_[data-slot=command-input-wrapper]]:shrink-0"
+      filter={(id, term, keywords = []) =>
+        [id, ...keywords]
+          .join(" ")
+          .toLowerCase()
+          .includes(term.trim().toLowerCase())
+          ? 1
+          : 0
+      }
+    >
+      <CommandInput
+        ref={search}
+        aria-label="Find node"
+        placeholder="Find by name, type or ID"
+      />
+      <CommandList className="max-h-[20.5rem] overscroll-contain p-1">
+        <CommandEmpty className="text-xs text-muted-foreground">
+          {nodes.length ? "No matching nodes" : "No nodes on this canvas"}
+        </CommandEmpty>
+        {nodes.map((node) => {
+          const { kind, label } = node.data;
+          const type = definitions[kind].name;
+          const name = label || node.id;
+          return (
+            <CommandItem
+              key={node.id}
+              value={node.id}
+              keywords={[name, kind, type]}
+              title={`${name} · ${type} · ${node.id}`}
+              className="group/node h-10 cursor-pointer gap-2.5 rounded-md px-2.5 text-[13px] [&_svg[data-kind]]:size-5!"
+              onSelect={() => jump(node)}
+            >
+              <Glyph kind={kind} />
+              <span className="flex-1 truncate font-medium">{name}</span>
+              {name !== type && (
+                <span className="max-w-[36%] truncate text-xs text-muted-foreground">
+                  {type}
+                </span>
+              )}
+              <CornerDownLeft
+                aria-hidden="true"
+                className="size-3.5 invisible group-data-[selected=true]/node:visible"
+              />
+            </CommandItem>
+          );
+        })}
+      </CommandList>
+    </Command>
+  );
+}
+
+function Bookmarks({
+  marks,
+  save,
+  close,
+}: {
+  marks: Map<string, Viewport>;
+  save: (marks: Map<string, Viewport>) => void;
+  close: () => void;
+}) {
+  const flow = useReactFlow();
+  const [name, title] = useState("");
+  return (
+    <>
+      {" "}
+      <form
+        className="flex items-center gap-2 border-b p-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!name.trim()) return;
+          save(new Map(marks).set(name.trim(), flow.getViewport()));
+          title("");
+        }}
+      >
+        <Input
+          aria-label="Bookmark name"
+          maxLength={50}
+          placeholder="Name this view"
+          className="h-8 text-sm"
+          value={name}
+          onChange={(e) => title(e.target.value)}
+        />
+        <Button size="sm" type="submit" disabled={!name.trim()}>
+          Save
+        </Button>
+      </form>
+      <div className="min-h-0 overflow-y-auto overscroll-contain p-1">
+        {!marks.size && (
+          <p className="px-4 py-5 text-center text-xs text-muted-foreground">
+            Save your current position and zoom for this session.
+          </p>
+        )}
+        {[...marks].map(([label, view]) => (
+          <div className="flex items-center gap-1" key={label}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="min-w-0 flex-1 justify-start text-xs"
+              onClick={() => {
+                void flow.setViewport(view, { duration: 180 });
+                close();
+              }}
+            >
+              <Bookmark />
+              <span className="truncate">{label}</span>
+              <span className="ml-auto text-muted-foreground">
+                {Math.round(view.zoom * 100)}%
+              </span>
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Remove ${label}`}
+              onClick={() => {
+                const next = new Map(marks);
+                next.delete(label);
+                save(next);
+              }}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+        ))}
+      </div>
+    </>
+  );
 }

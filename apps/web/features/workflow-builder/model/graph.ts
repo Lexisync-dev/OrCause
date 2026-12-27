@@ -15,7 +15,12 @@ import {
   validateNode,
 } from "@workflow/node-definitions";
 import type { Edge, Node } from "@xyflow/react";
-import { overlapsTile, tileHeight, tileWidth } from "../canvas/alignment";
+import {
+  overlapsTile,
+  rowStep,
+  tileHeight,
+  tileWidth,
+} from "../canvas/alignment";
 
 export type Tile = Node<
   { kind: PlaygroundKind; label: string; config: Record<string, string> },
@@ -228,7 +233,7 @@ export function duplicateGroup(
   const dx = at ? at.x - Math.min(...group.nodes.map((n) => n.position.x)) : 0;
   let offset = at
     ? at.y - Math.min(...group.nodes.map((n) => n.position.y))
-    : 128;
+    : rowStep;
   while (
     group.nodes.some((node) =>
       existing.some((n) =>
@@ -242,7 +247,7 @@ export function duplicateGroup(
       ),
     )
   )
-    offset += 128;
+    offset += rowStep;
   const nodes = group.nodes.map(({ id, position, data }) => {
     const { kind, label } = data;
     const copy = tile(
