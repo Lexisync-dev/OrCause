@@ -10,10 +10,12 @@ import {
   PageHeader,
   ResourceState,
   SearchField,
+  toast,
 } from "@workflow/ui";
 import {
   ArrowUpRight,
   LayoutGrid,
+  Link2,
   List,
   Plus,
   RefreshCw,
@@ -22,12 +24,16 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
+import { workflowThumbnails } from "../../lib/api/actions";
 import { apiMessage } from "../../lib/query/client";
 import { useWorkflowList } from "../../lib/query/resources";
+import { useApiQuery } from "../../lib/query/useApi";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
+import { WorkflowPreview } from "../workflow-builder/toolbar/WorkflowPreview";
 import { Activation } from "./Activation";
 import { ImportWorkflow } from "./ImportWorkflow";
 import { libraryRows, personalRows } from "./library";
+import styles from "./library.module.css";
 import { Organize, useOrganization } from "./Organization";
 import { WorkflowActions } from "./WorkflowActions";
 
@@ -36,6 +42,7 @@ export default function Home() {
   const library = useWorkflowList();
   const [grid, setGrid] = useState(false);
   const [status, setStatus] = useState("all");
+  const [trigger, setTrigger] = useState("all");
   const [sort, setSort] = useState("recent");
   const [group, setGroup] = useState("all");
   const { items: local, patch, load } = useOrganization();
@@ -51,7 +58,11 @@ export default function Home() {
   const labels = new Set(prefs.flatMap((p) => p?.tags ?? []));
   const rows =
     library.data &&
-    personalRows(libraryRows(library.data, search, status, sort), items, group);
+    personalRows(
+      libraryRows(library.data, search, status, sort, trigger, items),
+      items,
+      group,
+    );
   const [requested, setPage] = useState(1);
   const pageSize = 12;
   const page = Math.min(
@@ -59,6 +70,17 @@ export default function Home() {
     Math.max(1, Math.ceil((rows?.length ?? 0) / pageSize)),
   );
   const shown = rows?.slice((page - 1) * pageSize, page * pageSize);
+  const ids = shown?.map((w) => w.id) ?? [];
+  const thumbnails = useApiQuery(
+    ["thumbnails", shown?.map((w) => [w.id, w.revision])],
+    () => workflowThumbnails(ids),
+    { enabled: grid && !!ids.length, staleTime: 60_000 },
+  );
+  useEffect(() => {
+    try {
+      setGrid(localStorage.getItem("workflow:library:view") === "grid");
+    } catch {}
+  }, []);
   return (
     <WorkspaceShell page="Workflows">
       <PageHeader
@@ -82,6 +104,7 @@ export default function Home() {
       >
         <SearchField
           label="Search workflows"
+          placeholder="Search names, tags or folders"
           value={search}
           className="mr-auto min-w-44 sm:flex-1 max-sm:max-w-none"
           onChange={(e) => {
@@ -126,6 +149,23 @@ export default function Home() {
           ))}
         </Choice>
         <Choice
+          aria-label="Trigger type"
+          value={trigger}
+          onValueChange={(v) => {
+            setTrigger(v);
+            setPage(1);
+          }}
+        >
+          <ChoiceOption value="all">All triggers</ChoiceOption>
+          {(["manual", "schedule", "webhook", "errorTrigger"] as const).map(
+            (kind) => (
+              <ChoiceOption key={kind} value={kind}>
+                {definitions[kind].name}
+              </ChoiceOption>
+            ),
+          )}
+        </Choice>
+        <Choice
           disabled={group === "recent"}
           aria-label="Sort workflows"
           value={sort}
@@ -142,7 +182,16 @@ export default function Home() {
           variant="ghost"
           size="icon"
           aria-label={grid ? "List view" : "Grid view"}
-          onClick={() => setGrid(!grid)}
+          title={grid ? "List view" : "Grid view"}
+          onClick={() => {
+            setGrid(!grid);
+            try {
+              localStorage.setItem(
+                "workflow:library:view",
+                grid ? "list" : "grid",
+              );
+            } catch {}
+          }}
         >
           {grid ? <List /> : <LayoutGrid />}
         </Button>
@@ -156,6 +205,18 @@ export default function Home() {
           <RefreshCw className={library.isFetching ? "animate-spin" : ""} />
         </Button>
       </ActionToolbar>
+      {grid && thumbnails.isError && (
+        <div role="status" className="mb-3 text-sm">
+          Previews unavailable.{" "}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void thumbnails.refetch()}
+          >
+            Retry previews
+          </Button>
+        </div>
+      )}
       {library.isError && (
         <ResourceState
           state="error"
@@ -177,92 +238,145 @@ export default function Home() {
               : "divide-y divide-border-subtle rounded-lg border bg-card"
           }
         >
-          {shown.map((entry) => (
-            <li
-              key={entry.id}
-              className={
-                grid
-                  ? "min-w-0 rounded-xl border bg-card p-2 hover:border-foreground/40"
-                  : "flex flex-wrap items-center px-3 py-1 transition-colors hover:bg-muted max-sm:pb-2"
-              }
-            >
-              <Link
-                onClick={() => patch(entry.id, { opened: Date.now() })}
-                href={`/builder?workflow=${entry.id}`}
-                className="flex min-w-0 basis-44 grow items-center gap-3 px-1 py-3 font-medium max-sm:basis-full max-sm:py-2"
+          {shown.map((entry) => {
+            const thumbnail = thumbnails.data?.find(
+              (t) => t.id === entry.id && t.revision === entry.revision,
+            );
+            return (
+              <li
+                key={entry.id}
+                className={
+                  grid
+                    ? styles.card
+                    : "flex flex-wrap items-center px-3 py-1 transition-colors hover:bg-muted max-sm:pb-2"
+                }
               >
-                <span className="w-8 shrink-0">
-                  {entry.trigger ? (
-                    <Glyph kind={entry.trigger} />
-                  ) : (
-                    <Workflow size={20} />
-                  )}
-                </span>
-                <span
-                  className={
-                    grid
-                      ? "min-w-0"
-                      : "grid min-w-0 flex-1 items-center gap-1 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_120px_114px] lg:gap-4"
-                  }
-                >
-                  <span className="block min-w-0 row-span-2 lg:row-span-1">
-                    <span className="block truncate text-sm">{entry.name}</span>
-                    <span className="block truncate text-xs font-normal text-muted-foreground">
-                      {[
-                        items[entry.id]?.folder,
-                        ...(items[entry.id]?.tags ?? []),
-                      ]
-                        .filter(Boolean)
-                        .join(" / ")}
-                    </span>
-                    <span className="block text-xs font-normal text-muted-foreground">
-                      {entry.trigger
-                        ? definitions[entry.trigger].name
-                        : "No trigger"}
-                    </span>
-                  </span>
-                  <span className="flex flex-wrap gap-x-2 text-xs font-normal max-lg:justify-end lg:flex-col">
-                    <span>
-                      {entry.published ? "Published" : "Draft"} v
-                      {entry.versionNo}
-                    </span>
-                    {entry.activeVersionNo != null && (
-                      <span className="font-medium text-success">
-                        Active v{entry.activeVersionNo}
+                {grid && (
+                  <Link
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className={styles.diagram}
+                    href={`/builder?workflow=${entry.id}`}
+                    onClick={() => patch(entry.id, { opened: Date.now() })}
+                  >
+                    {thumbnail?.nodes.length ? (
+                      <>
+                        <WorkflowPreview {...thumbnail} />
+                        <small>
+                          {thumbnail.nodes.length} nodes ·{" "}
+                          {thumbnail.edges.length} connections
+                        </small>
+                      </>
+                    ) : (
+                      <span>
+                        {thumbnails.isPending
+                          ? "Loading preview…"
+                          : "No preview"}
                       </span>
                     )}
-                  </span>
-                  <time
-                    className="text-xs font-normal text-muted-foreground max-lg:text-right"
-                    dateTime={entry.updatedAt}
-                    title={new Date(entry.updatedAt).toLocaleString()}
-                  >
-                    {new Date(entry.updatedAt).toLocaleDateString(undefined, {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </time>
-                </span>
-              </Link>
-              <ActionToolbar
-                aria-label={`Actions for ${entry.name}`}
-                className="ml-auto justify-end gap-0.5 max-sm:w-full"
-              >
-                <Button variant="ghost" size="sm" asChild>
-                  <Link
-                    href={`/versions?workflow=${entry.id}`}
-                    aria-label={`Versions of ${entry.name}`}
-                  >
-                    Versions
                   </Link>
-                </Button>
-                <Activation entry={entry} />
-                <Organize entry={entry} />
-                <WorkflowActions entry={entry} />
-              </ActionToolbar>
-            </li>
-          ))}
+                )}
+                <Link
+                  onClick={() => patch(entry.id, { opened: Date.now() })}
+                  href={`/builder?workflow=${entry.id}`}
+                  className={`flex min-w-0 items-center gap-3 px-1 py-3 font-medium ${grid ? "" : "basis-44 grow max-sm:basis-full max-sm:py-2"}`}
+                >
+                  <span className="w-8 shrink-0">
+                    {entry.trigger ? (
+                      <Glyph kind={entry.trigger} />
+                    ) : (
+                      <Workflow size={20} />
+                    )}
+                  </span>
+                  <span
+                    className={
+                      grid
+                        ? "min-w-0"
+                        : "grid min-w-0 flex-1 items-center gap-1 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_120px_114px] lg:gap-4"
+                    }
+                  >
+                    <span className="block min-w-0 row-span-2 lg:row-span-1">
+                      <span className="block truncate text-sm">
+                        {entry.name}
+                      </span>
+                      <span className="block truncate text-xs font-normal text-muted-foreground">
+                        {[
+                          items[entry.id]?.folder,
+                          ...(items[entry.id]?.tags ?? []),
+                        ]
+                          .filter(Boolean)
+                          .join(" / ")}
+                      </span>
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {entry.trigger
+                          ? definitions[entry.trigger].name
+                          : "No trigger"}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap gap-x-2 text-xs font-normal max-lg:justify-end lg:flex-col">
+                      <span>
+                        {entry.published ? "Published" : "Draft"} v
+                        {entry.versionNo}
+                      </span>
+                      {entry.activeVersionNo != null && (
+                        <span className="font-medium text-success">
+                          Active v{entry.activeVersionNo}
+                        </span>
+                      )}
+                    </span>
+                    <time
+                      className="text-xs font-normal text-muted-foreground max-lg:text-right"
+                      dateTime={entry.updatedAt}
+                      title={new Date(entry.updatedAt).toLocaleString()}
+                    >
+                      {new Date(entry.updatedAt).toLocaleDateString(undefined, {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </time>
+                  </span>
+                </Link>
+                <ActionToolbar
+                  aria-label={`Actions for ${entry.name}`}
+                  className={`ml-auto justify-end gap-0.5 max-sm:w-full ${grid ? "w-full border-t pt-2" : ""}`}
+                >
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link
+                      href={`/versions?workflow=${entry.id}`}
+                      aria-label={`Versions of ${entry.name}`}
+                    >
+                      Versions
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Copy workflow link"
+                    aria-label={`Copy link to ${entry.name}`}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          new URL(
+                            `/builder?workflow=${entry.id}`,
+                            location.origin,
+                          ).href,
+                        );
+                        toast.success("Workflow link copied");
+                      } catch {
+                        toast.error("Clipboard access unavailable");
+                      }
+                    }}
+                  >
+                    <Link2 />
+                  </Button>
+                  <Activation entry={entry} />
+                  <Organize entry={entry} />
+                  <WorkflowActions entry={entry} />
+                </ActionToolbar>
+              </li>
+            );
+          })}
         </ul>
       )}
       {rows && (
@@ -293,6 +407,7 @@ export default function Home() {
                 setSearch("");
                 setGroup("all");
                 setStatus("all");
+                setTrigger("all");
                 setPage(1);
               }}
             >

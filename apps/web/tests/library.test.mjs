@@ -28,3 +28,15 @@ test("organizes folders and tags separately and sorts recent opens", async () =>
   expect(personalRows(rows, prefs, "folder:ops")).toEqual([rows[1]]);
   expect(personalRows(rows, prefs, "favorites")).toEqual([rows[0]]);
 });
+test("trigger, folder and tag filters compose with publication status", () => {
+  const workflows = [
+    { id: "w", name: "Sample", published: true, trigger: "webhook" },
+  ];
+  const prefs = { w: { folder: "Orders", tags: ["Finance"] } };
+  expect(
+    libraryRows(workflows, "FIN", "published", "name", "webhook", prefs),
+  ).toEqual(workflows);
+  expect(
+    libraryRows(workflows, "Orders", "all", "recent", "schedule", prefs),
+  ).toEqual([]);
+});

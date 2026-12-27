@@ -7,6 +7,7 @@ import type {
   SavedPlayground,
   WorkflowHistory,
   WorkflowOrganization,
+  WorkflowThumbnail,
 } from "@workflow/contracts";
 import { request } from "./client";
 
@@ -78,4 +79,12 @@ export async function organizeWorkflow(
 
 export async function dependencies() {
   return request<import("@workflow/contracts").Dependency[]>("dependencies");
+}
+
+export async function workflowThumbnails(ids: string[]) {
+  if (!Array.isArray(ids) || !ids.length || ids.length > 12)
+    throw Error("Invalid thumbnail request.");
+  return request<WorkflowThumbnail[]>(
+    `workflows/thumbnails?ids=${ids.map(id).join(",")}`,
+  );
 }

@@ -5,11 +5,16 @@ export function libraryRows(
   search: string,
   status: string,
   sort: string,
+  trigger = "all",
+  prefs: Record<string, Organization> = {},
 ) {
   const term = search.trim().toLowerCase();
   const rows = entries.filter(
     (w) =>
-      w.name.toLowerCase().includes(term) &&
+      (trigger === "all" || w.trigger === trigger) &&
+      [w.name, prefs[w.id]?.folder, ...(prefs[w.id]?.tags ?? [])].some((text) =>
+        text?.toLowerCase().includes(term),
+      ) &&
       (status === "all" ||
         (status === "active"
           ? w.activeVersionNo != null

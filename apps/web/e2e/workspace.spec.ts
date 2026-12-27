@@ -1167,3 +1167,24 @@ test("timeline scrubs a preview and restores the canvas on exit", async ({
     page.locator('.react-flow__node [data-status="succeeded"]'),
   ).toHaveCount(3);
 });
+
+test("library grid renders the saved topology and remembers the layout", async ({
+  page,
+}) => {
+  await page.goto("/builder?workflow=order-starter");
+  await page
+    .getByRole("button", { name: "Save workflow", exact: true })
+    .click();
+  await page.waitForURL(/workflow=[0-9a-f-]{36}/);
+  const id = new URL(page.url()).searchParams.get("workflow");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Grid view" }).click();
+  const card = page
+    .locator("li")
+    .filter({ has: page.locator(`a[href="/builder?workflow=${id}"]`) })
+    .last();
+  await expect(card.locator("svg[data-kind]")).toHaveCount(18);
+  await expect(card.getByText("17 nodes · 21 connections")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "List view" })).toBeVisible();
+});

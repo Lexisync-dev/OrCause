@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -7,10 +8,12 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from "@nestjs/common";
 import { ApiBody } from "@nestjs/swagger";
 import type { SavedPlayground } from "@workflow/contracts";
 import { httpTargets } from "@workflow/orchestrator";
+import { isUUID } from "class-validator";
 import {
   DraftDto,
   OrganizationDto,
@@ -55,6 +58,14 @@ export class WorkflowsController {
   @Get("workflows")
   list() {
     return this.service.list();
+  }
+  @Get("workflows/thumbnails")
+  thumbnails(@Query("ids") ids: string) {
+    const keys = typeof ids === "string" ? ids.split(",") : [];
+    if (!keys.length || keys.length > 12 || !keys.every((key) => isUUID(key))) {
+      throw new BadRequestException("Supply one to twelve workflow IDs.");
+    }
+    return this.service.thumbnails(keys);
   }
   @Get("workflows/:id")
   load(
