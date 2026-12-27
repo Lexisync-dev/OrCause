@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-async function editTile(page: Page, id: string, name: string) {
+async function settledTile(page: Page, id: string) {
   const tile = page.locator(`.react-flow__node[data-id="${id}"]`);
   await expect(page.locator(".react-flow__edge")).toHaveCount(3);
   // The initial ResizeObserver fit can move a tile after its edges appear.
@@ -18,6 +18,11 @@ async function editTile(page: Page, id: string, name: string) {
       { intervals: [250] },
     )
     .toBe(true);
+  return tile;
+}
+
+async function editTile(page: Page, id: string, name: string) {
+  const tile = await settledTile(page, id);
   await tile.getByText(name, { exact: true }).dblclick();
   await expect(
     page
@@ -109,7 +114,7 @@ test("a named fixture can be pinned and cleared in the expanded editor", async (
   page,
 }) => {
   await page.getByRole("button", { name: "Use template" }).first().click();
-  await page.getByText("Copy hours", { exact: true }).first().dblclick();
+  await editTile(page, "cost", "Copy hours");
   const editor = page.getByRole("dialog", { name: "Node editor" });
   await editor.getByText(/Test fixtures ·/).click();
   await editor.getByLabel("Fixture name").fill("Weekend estimate");
@@ -297,7 +302,7 @@ test("expanded node settings retain parameter edits across tabs", async ({
   page,
 }) => {
   await page.getByRole("button", { name: "Use template" }).first().click();
-  await page.getByText("Copy hours", { exact: true }).first().dblclick();
+  await editTile(page, "cost", "Copy hours");
   const editor = page.getByRole("dialog", { name: "Node editor" });
   const field = editor.locator("#setting-field");
   await field.fill("estimatedHours");
@@ -313,7 +318,7 @@ test("test without one transform leaves the authoring graph intact", async ({
   page,
 }) => {
   await page.getByRole("button", { name: "Use template" }).first().click();
-  const rate = page.locator('.react-flow__node[data-id="rate"]');
+  const rate = await settledTile(page, "rate");
   await rate.hover();
   await rate
     .getByRole("button", {
@@ -412,7 +417,7 @@ test("quick add, replacement and undo preserve a connected branch", async ({
   page,
 }) => {
   await page.goto("/builder");
-  const priority = page.locator('.react-flow__node[data-id="priority"]');
+  const priority = await settledTile(page, "priority");
   await priority.hover();
   await priority
     .getByRole("button", { name: /Add after Priority order/ })
