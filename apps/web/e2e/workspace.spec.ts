@@ -55,9 +55,9 @@ test("step on a worker and compare two runs", async ({ page }) => {
     page.getByRole("button", { name, exact: true });
   await button("Use template").first().click();
   await button("Navigate canvas").click();
-  const find = page.getByRole("searchbox", { name: "Find node" });
+  const find = page.getByRole("combobox", { name: "Find node" });
   await find.fill("Copy hours");
-  await page.getByRole("button", { name: /Copy hours ·/ }).click();
+  await page.getByRole("option", { name: /Copy hours/ }).click();
   await button("Publish workflow").click();
   await button("Publish version 1").click();
   await expect(button("Run workflow")).toBeEnabled();
@@ -327,18 +327,83 @@ test("workflow action icons explain disabled states and the canvas navigator sta
   const nav = page.getByRole("button", { name: "Navigate canvas" });
   await expect(nav.locator("svg")).toBeVisible();
   await nav.click({ position: { x: 16, y: 16 } });
-  const find = page.getByRole("searchbox", { name: "Find node" });
+  const find = page.getByRole("combobox", { name: "Find node" });
   await expect(find).toBeFocused();
   await find.fill("priority");
   await page
     .getByRole("dialog", { name: "Navigate canvas" })
-    .getByRole("button", { name: "Priority order · set", exact: true })
+    .getByRole("option", { name: /Priority order/ })
     .click();
   await expect(find).toBeHidden();
   await nav.press("Enter");
   await expect(find).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(nav).toBeFocused();
+});
+
+test("canvas navigator keeps search in place while scrolling a long workflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 815, height: 573 });
+  await page.goto("/builder?workflow=order-starter");
+  const trigger = page.getByRole("button", { name: "Navigate canvas" });
+  await trigger.click();
+  const panel = page.getByRole("dialog", { name: "Navigate canvas" });
+  const search = panel.getByRole("combobox", { name: "Find node" });
+  await expect(search).toBeFocused();
+  const list = panel.getByRole("listbox");
+  const rows = list.getByRole("option");
+  await expect(rows).toHaveCount(17);
+  await expect(rows.first().locator("svg[data-kind]")).toBeVisible();
+  const heights = await rows.evaluateAll((items) =>
+    items.map((el) => el.clientHeight),
+  );
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(36);
+  expect(new Set(heights).size).toBe(1);
+  // Let the popover finish scaling before comparing positions.
+  await panel.evaluate(async (el) => {
+    await Promise.all(
+      el.getAnimations().map((animation) => animation.finished),
+    );
+  });
+  const searchTop = () =>
+    search.evaluate((el) => el.getBoundingClientRect().top);
+  const position = await searchTop();
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => list.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  expect(Math.abs((await searchTop()) - position)).toBeLessThan(1);
+  expect(
+    await panel.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+    ),
+  ).toBe(true);
+  await search.fill("missing-node");
+  await expect(panel.getByText("No matching nodes")).toBeVisible();
+  await search.fill("freight");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Add shipping");
+  await search.fill("Math");
+  await expect(rows).toHaveCount(3);
+  await search.press("ArrowDown");
+  await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
+  await search.press("Enter");
+  await expect(panel).toBeHidden();
+  await trigger.click();
+  await expect(search).toHaveValue("");
+  await panel.getByRole("tab", { name: "Bookmarks" }).click();
+  await expect(list).toBeHidden();
+  const bookmark = panel.getByLabel("Bookmark name");
+  await bookmark.fill("Shipping");
+  await bookmark.press("Enter");
+  await panel.getByRole("button", { name: /^Shipping/ }).click();
+  await expect(panel).toBeHidden();
+  await trigger.click();
+  await panel.getByRole("tab", { name: "Bookmarks" }).click();
+  await panel.getByRole("button", { name: "Remove Shipping" }).click();
+  await expect(panel.getByText(/Save your current position/)).toBeVisible();
 });
 
 test("plain panel dividers still resize with the mouse and keyboard", async ({
@@ -701,7 +766,8 @@ test("nested groups resize, save and reload with a persistent compact canvas", a
     .press("ArrowRight");
   await expect.poll(width).toBe(initial + 16);
   await page.getByRole("button", { name: "Navigate canvas" }).click();
-  await page.getByLabel("Compact canvas", { exact: true }).check();
+  await page.getByRole("tab", { name: "View", exact: true }).click();
+  await page.getByRole("switch", { name: "Compact canvas" }).click();
   await page.keyboard.press("Escape");
   await page
     .getByRole("button", { name: "Save workflow", exact: true })
@@ -711,8 +777,9 @@ test("nested groups resize, save and reload with a persistent compact canvas", a
   await expect(groups).toHaveCount(2);
   await expect.poll(width).toBe(initial + 16);
   await page.getByRole("button", { name: "Navigate canvas" }).click();
+  await page.getByRole("tab", { name: "View", exact: true }).click();
   await expect(
-    page.getByLabel("Compact canvas", { exact: true }),
+    page.getByRole("switch", { name: "Compact canvas" }),
   ).toBeChecked();
 });
 
