@@ -6,12 +6,16 @@
   gap: 10px;
 }
 .viewer [role="tablist"] {
+  overflow-x: auto;
+  justify-content: flex-start;
+  scrollbar-width: thin;
   width: 100%;
   border-radius: 7px;
   height: 32px;
   padding: 2px;
 }
 .viewer [role="tab"] {
+  flex-shrink: 0;
   font-size: 12px;
   border-radius: 5px;
   padding-inline: 4px;
@@ -72,6 +76,9 @@
   flex-wrap: wrap;
 }
 .viewer [role="tablist"] {
+  overflow-x: auto;
+  justify-content: flex-start;
+  scrollbar-width: thin;
   height: auto;
   flex-wrap: wrap;
 }

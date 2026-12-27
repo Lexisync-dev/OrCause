@@ -1127,3 +1127,21 @@ test("publish and execute a mapped value on the worker", async ({ page }) => {
   await button("Run workflow").click();
   await expect(page.getByText(/"amount": 240/).first()).toBeVisible();
 });
+
+test("expanded editor tests a path and exposes searchable output formats", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await editTile(page, "check", "Check total");
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  await editor.getByRole("button", { name: "Test through node" }).click();
+  const output = editor.getByRole("region", { name: "Output", exact: true });
+  await expect(output.getByText(/Path test · succeeded/)).toBeVisible();
+  await output.getByRole("tab", { name: "Table", exact: true }).click();
+  await expect(output.getByRole("table")).toBeVisible();
+  await output.getByRole("tab", { name: "JSON", exact: true }).click();
+  await output.getByRole("searchbox").fill("total");
+  await expect(
+    output.getByRole("tab", { name: "Fields", selected: true }),
+  ).toBeVisible();
+});

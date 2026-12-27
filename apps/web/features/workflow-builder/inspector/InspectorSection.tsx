@@ -1,5 +1,6 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { type ReactNode, useState } from "react";
 import styles from "./inspector.module.css";
 
 export function InspectorSection({
@@ -15,8 +16,14 @@ export function InspectorSection({
   expanded?: boolean;
   children: ReactNode;
 }) {
+  const reduced = useReducedMotion();
+  const [visible, show] = useState(!!expanded);
   return (
-    <details className={styles.section} open={expanded}>
+    <details
+      className={styles.section}
+      open={expanded}
+      onToggle={(e) => show(e.currentTarget.open)}
+    >
       <summary>
         <Icon size={15} />
         <span>
@@ -25,7 +32,14 @@ export function InspectorSection({
         </span>
         <ChevronRight size={14} />
       </summary>
-      <div className={styles.fields}>{children}</div>
+      <motion.div
+        initial={false}
+        animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : -4 }}
+        transition={{ duration: reduced ? 0 : 0.14 }}
+        className={styles.fields}
+      >
+        {children}
+      </motion.div>
     </details>
   );
 }
