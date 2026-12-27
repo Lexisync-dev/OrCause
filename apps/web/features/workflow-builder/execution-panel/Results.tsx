@@ -24,7 +24,8 @@ import {
   SquareTerminal,
   Timer,
 } from "lucide-react";
-import { useState } from "react";
+import { motion } from "motion/react";
+import { useId, useState } from "react";
 import s from "../builder.module.css";
 import { ContinueRun } from "../debugger/Breakpoints";
 import { DebugWatch } from "../debugger/DebugWatch";
@@ -66,6 +67,7 @@ export function Results({
   busy: boolean;
   close: () => void;
 }) {
+  const indicatorId = useId();
   const view = useBuilderStore((s) => s.view);
   const onViewChange = useBuilderStore((s) => s.actions.setView);
   const nodes = useBuilderStore((s) => s.nodes);
@@ -86,29 +88,40 @@ export function Results({
     >
       <div className={s.heading}>
         <TabsList
+          asChild
           variant="line"
           aria-label="Execution views"
           className={s.views}
         >
-          <TooltipProvider delayDuration={250} disableHoverableContent>
-            {executionViews.map(({ value, label, Icon }) => (
-              <Tooltip key={value}>
-                <TabsTrigger value={value} asChild>
-                  <TooltipTrigger aria-label={label}>
-                    <Icon aria-hidden="true" className="size-[17px]" />
-                  </TooltipTrigger>
-                </TabsTrigger>
-                <TooltipContent
-                  side="bottom"
-                  sideOffset={6}
-                  align={value === "results" ? "start" : "center"}
-                  collisionPadding={8}
-                >
-                  {label}
-                </TooltipContent>
-              </Tooltip>
-            ))}
-          </TooltipProvider>
+          <motion.div layoutScroll>
+            <TooltipProvider delayDuration={250} disableHoverableContent>
+              {executionViews.map(({ value, label, Icon }) => (
+                <Tooltip key={value}>
+                  <TabsTrigger value={value} asChild>
+                    <TooltipTrigger aria-label={label}>
+                      <Icon aria-hidden="true" className="size-[17px]" />
+                      {view === value && (
+                        <motion.span
+                          aria-hidden="true"
+                          className={s.viewIndicator}
+                          layout="x"
+                          layoutId={indicatorId}
+                        />
+                      )}
+                    </TooltipTrigger>
+                  </TabsTrigger>
+                  <TooltipContent
+                    side="bottom"
+                    sideOffset={6}
+                    align={value === "results" ? "start" : "center"}
+                    collisionPadding={8}
+                  >
+                    {label}
+                  </TooltipContent>
+                </Tooltip>
+              ))}
+            </TooltipProvider>
+          </motion.div>
         </TabsList>
         {view === "history" && workflowId && (
           <Button

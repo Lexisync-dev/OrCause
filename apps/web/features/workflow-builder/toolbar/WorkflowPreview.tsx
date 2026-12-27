@@ -1,4 +1,5 @@
 import type { PlaygroundDraft } from "@workflow/contracts";
+import { motion, useReducedMotion } from "motion/react";
 import { Glyph } from "../nodes/NodeGlyph";
 
 // Render only the topology and operation symbols. No node inputs or credentials.
@@ -6,6 +7,7 @@ export function WorkflowPreview({
   nodes,
   edges,
 }: Pick<PlaygroundDraft, "nodes" | "edges">) {
+  const reduceMotion = useReducedMotion();
   if (!nodes.length) return null;
   const xs = nodes.map((n) => n.x);
   const ys = nodes.map((n) => n.y);
@@ -48,7 +50,14 @@ export function WorkflowPreview({
         if (!a || !b) return null;
         const mid = (a.x + b.x) / 2;
         return (
-          <path
+          <motion.path
+            initial={reduceMotion ? false : { pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{
+              duration: 0.22,
+              delay: 0.2 * (a.x / 400),
+              ease: "easeOut",
+            }}
             key={JSON.stringify([source, target, sourcePort, targetPort])}
             d={`M${a.x} ${a.y} C${mid} ${a.y} ${mid} ${b.y} ${b.x} ${b.y}`}
             fill="none"

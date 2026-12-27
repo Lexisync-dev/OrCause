@@ -510,6 +510,71 @@ test("publish review previews the graph and run details stay on demand", async (
   await expect(tooltip).toHaveCount(0);
 });
 
+test("the execution underline stays in the tab strip as the panel expands", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 815, height: 573 });
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const tabs = page.getByRole("tablist", { name: "Execution views" });
+  await tabs.getByRole("tab", { name: "Logs" }).click();
+  const selected = tabs.getByRole("tab", { selected: true });
+  const marker = selected.locator(':scope > span[aria-hidden="true"]');
+  await expect(marker).toBeVisible();
+  expect(
+    await marker.evaluate((el) => {
+      const line = el.getBoundingClientRect();
+      const tab = el.parentElement?.getBoundingClientRect();
+      return tab && line.top >= tab.top - 1 && line.bottom <= tab.bottom + 1;
+    }),
+  ).toBe(true);
+  await selected.press("ArrowRight");
+  await expect(
+    tabs.getByRole("tab", { name: "Traces", selected: true }),
+  ).toBeFocused();
+  await expect
+    .poll(() => marker.evaluate((el) => getComputedStyle(el).transform))
+    .toBe("none");
+});
+
+test("reduced motion skips drawing and run selection movement", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/builder?workflow=order-starter");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Save workflow").click();
+  await button("Publish workflow").click();
+  const edges = page
+    .getByRole("dialog", { name: "Publish version 1?" })
+    .locator("svg:has(svg[data-kind]) > path");
+  await expect(edges).toHaveCount(21);
+  expect(
+    await edges.evaluateAll((paths) =>
+      paths.every(
+        (el) => parseFloat(getComputedStyle(el).strokeDasharray) === 1,
+      ),
+    ),
+  ).toBe(true);
+  await button("Publish version 1").click();
+  for (let i = 0; i < 2; i++) {
+    await button("Run workflow").click();
+    await expect(button("Run workflow")).toBeEnabled();
+  }
+  await page.getByRole("tab", { name: "Logs", exact: true }).click();
+  const runs = page.getByRole("navigation", { name: "Workflow runs" });
+  await expect(runs.getByRole("button", { name: /succeeded/ })).toHaveCount(2);
+  const previous = runs.getByRole("button", { name: /succeeded/ }).nth(1);
+  await previous.click();
+  await expect(previous).toHaveAttribute("aria-pressed", "true");
+  const marker = previous.locator(':scope > span[aria-hidden="true"]');
+  await expect(marker).toBeVisible();
+  expect(await marker.evaluate((el) => getComputedStyle(el).transform)).toBe(
+    "none",
+  );
+});
+
 test("plain panel dividers still resize with the mouse and keyboard", async ({
   page,
 }) => {

@@ -26,6 +26,7 @@
   }
 }
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   flex: none;
@@ -69,7 +70,13 @@
 }
 .row[aria-pressed="true"] {
   font-weight: 500;
-  box-shadow: inset 2px 0 var(--primary);
+}
+.runIndicator {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--primary);
+  pointer-events: none;
 }
 .row:focus-visible {
   outline: 2px solid var(--ring);
@@ -222,8 +229,10 @@
     border-bottom: 0;
     padding-inline: 8px;
   }
-  .row[aria-pressed="true"] {
-    box-shadow: inset 0 -2px var(--primary);
+  .runIndicator {
+    inset: auto 0 0;
+    height: 2px;
+    width: auto;
   }
 }
 .retry {

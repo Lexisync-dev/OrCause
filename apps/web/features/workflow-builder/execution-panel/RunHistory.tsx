@@ -28,7 +28,8 @@ import {
   Repeat2,
   RotateCcw,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   cancelRun,
   inspectRun,
@@ -84,11 +85,13 @@ const timeOptions = {
 const shortTime = new Intl.DateTimeFormat(undefined, timeOptions);
 
 export function RunRow({
+  indicatorId,
   run,
   selected,
   disabled,
   onSelect,
 }: {
+  indicatorId: string;
   run: RunSummary;
   selected: boolean;
   disabled: boolean;
@@ -125,6 +128,13 @@ export function RunRow({
           disabled={disabled}
           onClick={() => onSelect(run.id)}
         >
+          {selected && (
+            <motion.span
+              aria-hidden="true"
+              className={s.runIndicator}
+              layoutId={indicatorId}
+            />
+          )}
           <span className={s.outcome} data-state={run.status}>
             <Icon
               aria-hidden="true"
@@ -188,6 +198,7 @@ export function RunHistory({
   workflowId: string;
   active: boolean;
 }) {
+  const indicatorId = useId();
   const client = useQueryClient();
   const setPreview = useBuilderStore((s) => s.actions.setPreview);
   const history = useInfiniteQuery({
@@ -332,7 +343,12 @@ export function RunHistory({
     );
   return (
     <div className={s.layout}>
-      <nav ref={list} className={s.runs} aria-label="Workflow runs">
+      <motion.nav
+        layoutScroll
+        ref={list}
+        className={s.runs}
+        aria-label="Workflow runs"
+      >
         <TooltipProvider delayDuration={250} disableHoverableContent>
           {long ? (
             <div
@@ -362,6 +378,7 @@ export function RunHistory({
                     }}
                   >
                     <RunRow
+                      indicatorId={indicatorId}
                       run={row}
                       selected={selected === row.id}
                       disabled={!!pending}
@@ -374,6 +391,7 @@ export function RunHistory({
           ) : (
             rows.map((row) => (
               <RunRow
+                indicatorId={indicatorId}
                 key={row.id}
                 run={row}
                 selected={selected === row.id}
@@ -411,7 +429,7 @@ export function RunHistory({
             )
           )}
         </TooltipProvider>
-      </nav>
+      </motion.nav>
       {selected && diagnostic && (
         <RunDiagnostics
           kind={diagnostic}

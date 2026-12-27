@@ -338,13 +338,16 @@
 .views [role="tab"][data-state="active"] {
   color: var(--primary);
 }
-/* Keep the shared line variant's indicator inside the scrollable row. */
 .views [role="tab"]::after {
+  display: none;
+}
+.viewIndicator {
+  position: absolute;
   inset-inline: 5px;
   bottom: 0;
-}
-.views [role="tab"][data-state="active"]::after {
+  height: 2px;
   background: var(--primary);
+  pointer-events: none;
 }
 .history {
   min-height: 0;

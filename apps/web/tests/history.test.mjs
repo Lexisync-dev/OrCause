@@ -390,6 +390,7 @@ test("compact execution rows preserve state, duration, version and retry identit
         TooltipProvider,
         null,
         createElement(RunRow, {
+          indicatorId: "run-indicator",
           run: {
             id: "12345678-1234-1234-1234-123456789012",
             queuedAt: time,
