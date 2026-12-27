@@ -12,6 +12,7 @@ import {
   toDraft,
 } from "../features/workflow-builder/model/graph";
 import { orderStarter } from "../features/workflow-builder/model/order-starter";
+import { Glyph } from "../features/workflow-builder/nodes/NodeGlyph";
 import { Palette } from "../features/workflow-builder/nodes/Palette";
 import { renderResults } from "./render-results";
 
@@ -130,14 +131,20 @@ test("order starter is a fresh, persistable graph with all three branch pairs wi
   });
 });
 
-test("the palette shows each operation's custom symbol in monochrome", async () => {
-  const { definitions } = await import("@workflow/node-definitions");
+test("every palette operation has a distinct symbol and light and dark icon colors", () => {
   const html = renderToStaticMarkup(createElement(Palette, { drag: {} }));
-  for (const { type, color } of Object.values(definitions)) {
-    expect(html).toContain(`data-kind="${type}"`);
-    expect(html).not.toContain(`fill="${color}"`);
-    expect(html).toContain('fill="var(--foreground)"');
+  const symbols = new Set();
+  for (const { type } of Object.values(definitions)) {
+    const icon = renderToStaticMarkup(createElement(Glyph, { kind: type }));
+    expect(html).toContain(icon);
+    expect(icon).toContain(`data-kind="${type}"`);
+    expect(icon).toContain('aria-hidden="true"');
+    expect(icon).toMatch(/color:light-dark\(#[\da-f]{6}, #[\da-f]{6}\)/i);
+    const art = icon.slice(icon.indexOf(">") + 1, icon.lastIndexOf("</svg>"));
+    expect(art).toContain("<path");
+    symbols.add(art);
   }
+  expect(symbols.size).toBe(Object.keys(definitions).length);
 });
 
 test("node captions identify expressions and fields without displaying values or trigger payloads", async () => {

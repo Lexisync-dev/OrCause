@@ -1,388 +1,274 @@
 import type { PlaygroundKind } from "@workflow/contracts";
-
+import type { ReactElement } from "react";
 import s from "./node.module.css";
 
-// A different silhouette for each operation, including at overview scale.
-const marks = {
-  respondToWebhook: (
-    <>
-      <path d="M4 12Q4 5 11 5H37Q44 5 44 12V31Q44 38 37 38H19L9 45V38Q4 37 4 31Z" />
-      <path
-        d="M22 14l-8 8 8 8M15 22h12q7 0 7 8"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </>
-  ),
-  errorTrigger: (
-    <>
-      <circle cx="24" cy="24" r="22" />
-      <path
-        d="M24 10 39 36H9ZM24 20v6m0 5v.5"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </>
-  ),
-  stopAndError: (
-    <>
-      <path d="M15 2h18l13 13v18L33 46H15L2 33V15Z" />
-      <path
-        d="M24 12v14m0 8v1"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
-    </>
-  ),
-  wait: (
-    <>
-      <rect x="3" y="2" width="42" height="44" rx="13" />
-      <path
-        d="M14 10h20M14 38h20M16 10v5c0 7 16 11 16 18v5M32 10v5c0 7-16 11-16 18v5"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-    </>
-  ),
-  schedule: (
-    <>
-      <path d="M24 1 41 8 47 25 39 41 22 47 6 39 1 22 9 7Z" />
-      <g fill="none" stroke="var(--card)" strokeWidth="3" strokeLinecap="round">
-        <circle cx="24" cy="24" r="14" />
-        <path d="M24 15v10l7 4" />
-      </g>
-    </>
-  ),
-  webhook: (
-    <>
-      <circle cx="24" cy="24" r="22" />
-      <g stroke="var(--card)" fill="none" strokeWidth="3" strokeLinecap="round">
-        <path d="M21 18l-6 10m6 3h9m0-5-6-10" />
-        <circle cx="24" cy="13" r="5" />
-        <circle cx="13" cy="31" r="5" />
-        <circle cx="35" cy="31" r="5" />
-      </g>
-    </>
-  ),
-  httpRequest: (
-    <>
-      <rect x="2" y="2" width="44" height="44" rx="15" />
-      <g fill="none" stroke="var(--card)" strokeWidth="2.3">
-        <circle cx="24" cy="24" r="14" />
-        <ellipse cx="24" cy="24" rx="6" ry="14" />
-        <path d="M10 24h28M13 16q11 5 22 0M13 32q11-5 22 0" />
-      </g>
-    </>
-  ),
-  manual: (
-    <>
-      <circle cx="24" cy="24" r="22" />
-      <path
-        d="M10 24a14 14 0 0 1 14-14"
-        stroke="var(--card)"
-        strokeOpacity=".55"
-        fill="none"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-      <path
-        fill="var(--card)"
-        d="M20 15.8a1.6 1.6 0 0 0-2 1.5v13.4a1.6 1.6 0 0 0 2.5 1.4l12-6.7a1.6 1.6 0 0 0 0-2.8Z"
-      />
-    </>
-  ),
-  set: (
-    <>
-      <rect x="2" y="3" width="36" height="35" rx="9" opacity=".38" />
-      <rect x="8" y="9" width="38" height="36" rx="9" />
-      <path
-        stroke="var(--card)"
-        strokeLinecap="round"
-        strokeWidth="3"
-        d="M17 22h20M17 32h20"
-      />
-      <path
-        stroke="var(--card)"
-        strokeLinecap="round"
-        strokeWidth="5"
-        d="M23 20v4M32 30v4"
-      />
-    </>
-  ),
-  loopOverItems: (
-    <>
-      <rect x="2" y="4" width="44" height="40" rx="14" />
-      <path
-        d="M11 22v-2a5 5 0 0 1 5-5h20l-5-5m5 5-5 5M37 26v2a5 5 0 0 1-5 5H12l5 5m-5-5 5-5"
-        stroke="var(--card)"
-        strokeWidth="3"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </>
-  ),
-  groupBy: (
-    <>
-      <rect x="3" y="4" width="42" height="40" rx="12" />
-      <path
-        d="M12 14h10m-10 6h10m-10 8h10m-10 6h10m6-21h6v8h-6m0 6h6v8h-6"
-        stroke="var(--card)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        fill="none"
-      />
-    </>
-  ),
-  flatten: (
-    <>
-      <path d="M24 2 46 14 24 26 2 14ZM2 23l22 12 22-12v6L24 41 2 29Z" />
-      <path
-        d="M16 14h16"
-        stroke="var(--card)"
-        strokeLinecap="round"
-        strokeWidth="3"
-      />
-    </>
-  ),
-  dateTime: (
-    <>
-      <rect x="4" y="6" height="37" width="40" rx="8" />
-      <path
-        d="M5 17h38M15 4v7m18-7v7M24 23v7l5 3"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <circle
-        cx="24"
-        cy="30"
-        r="10"
-        stroke="var(--card)"
-        strokeWidth="2"
-        fill="none"
-      />
-    </>
-  ),
-  text: (
-    <>
-      <path d="M4 4h40v31q0 6-7 6H18L7 47v-6H4Z" />
-      <path
-        d="M13 17v-4h22v4m-11-4v20m-5 0h10"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-    </>
-  ),
-  aggregate: (
-    <>
-      <path d="M12 3h24l9 9v24l-9 9H12l-9-9V12Z" />
-      <path
-        d="M34 16v-3H14l11 11-11 11h20v-3"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </>
-  ),
-  removeDuplicates: (
-    <>
-      <rect x="2" y="2" width="44" height="44" rx="13" />
-      <g
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+// Icon colors belong to the operation. Execution state and port colors stay
+// independent. Both theme variants use the same geometry and transparent gaps.
+const inks = {
+  coral: "light-dark(#dc492f, #ff8068)",
+  rose: "light-dark(#d32d60, #ff759e)",
+  violet: "light-dark(#7950ce, #b69aff)",
+  blue: "light-dark(#3465d9, #88acff)",
+  cyan: "light-dark(#007fac, #57ccf3)",
+  teal: "light-dark(#008378, #48d6bd)",
+  green: "light-dark(#238640, #67d98a)",
+  orange: "light-dark(#c35d0b, #ffa65c)",
+};
+
+// A 32-unit grid leaves room for the round stroke caps even in small menus.
+const icons = {
+  manual: {
+    ink: "coral",
+    art: (
+      <>
+        <path d="M10 3v3M3 10h3M5 5l2 2m9-1 2-2M6 16l-2 2" strokeWidth="2.6" />
         <path
-          d="M15 30H12Q9 30 9 27V12Q9 9 12 9H27Q30 9 30 12V15"
-          opacity=".6"
+          d="m10 10 5.5 17 3.2-6 7 7 2.3-2.3-7-7 6-3.2Z"
+          fill="currentColor"
+          strokeWidth="2.4"
         />
-        <rect x="17" y="17" width="22" height="22" rx="5" />
-        <path d="m22 28 4 4 8-8" />
-      </g>
-    </>
-  ),
-  limit: (
-    <>
-      <rect x="3" y="3" width="42" height="42" rx="12" />
+      </>
+    ),
+  },
+  schedule: {
+    ink: "green",
+    art: (
+      <>
+        <circle cx="16" cy="16" r="13" />
+        <path d="M16 8v8l5 3" />
+      </>
+    ),
+  },
+  errorTrigger: {
+    ink: "rose",
+    art: (
       <path
-        d="M13 35h22"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeDasharray="4 4"
-        opacity=".5"
+        stroke="none"
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M13.5 4.5a2.9 2.9 0 0 1 5 0l12 21a2.8 2.8 0 0 1-2.5 4H4a2.8 2.8 0 0 1-2.5-4Zm4 5.5-7 10H15l-1 6 7.5-10.5H17Z"
       />
+    ),
+  },
+  webhook: {
+    ink: "rose",
+    art: (
+      <>
+        <path
+          d="M21 11a6 6 0 1 0-8 2L8 23m-5-3a6 6 0 1 0 11 3h10m-2 5.7a6 6 0 1 0-1-11L16 8"
+          strokeWidth="3"
+        />
+        <g fill="currentColor" stroke="none">
+          <circle cx="16" cy="8" r="2.4" />
+          <circle cx="8" cy="23" r="2.4" />
+          <circle cx="24" cy="23" r="2.4" />
+        </g>
+      </>
+    ),
+  },
+  httpRequest: {
+    ink: "violet",
+    art: (
+      <>
+        <circle cx="16" cy="16" r="13.5" strokeWidth="2.8" />
+        <ellipse cx="16" cy="16" rx="6" ry="13.5" strokeWidth="2.4" />
+        <path d="M4 11h24M4 21h24" strokeWidth="2.4" />
+      </>
+    ),
+  },
+  set: {
+    ink: "blue",
+    art: (
       <path
-        d="M13 13h22M13 20h22M9 28h30"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
+        fill="currentColor"
+        stroke="none"
+        d="M3 22 19 6l7 7L10 29l-8 1Zm18-18 1.5-1.5a3 3 0 0 1 4.2 0l2.8 2.8a3 3 0 0 1 0 4.2L28 11Z"
       />
-    </>
-  ),
-  sort: (
-    <>
-      <path d="M3 13Q3 3 13 3H35Q45 3 45 13V35Q45 45 35 45H13Q3 45 3 35Z" />
+    ),
+  },
+  math: {
+    ink: "orange",
+    art: <path d="M4 9h10M9 4v10m10-5h9M5 20l8 8m0-8-8 8m14-8h9m-9 7h9" />,
+  },
+  splitOut: {
+    ink: "teal",
+    art: (
+      <path d="M3 16h9L25 4m-9 0h9v9M12 16l13 12m-9 0h9v-9" strokeWidth="3.5" />
+    ),
+  },
+  filter: {
+    ink: "cyan",
+    art: (
       <path
-        d="M15 35V13m-5 5 5-5 5 5M26 14h11M26 21h8M26 28h5M26 35h2"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M3 5h26L19 17v8l-6 3V17Z"
+        fill="currentColor"
+        strokeWidth="2.5"
       />
-    </>
-  ),
-  filter: (
-    <>
-      <path d="M3 8Q3 3 8 3H40Q45 3 45 8V34L34 45H8Q3 45 3 40Z" />
+    ),
+  },
+  sort: {
+    ink: "blue",
+    art: <path d="M8 4v24l-5-5m5 5 5-5M16 6h13M16 13h9m-9 7h5" />,
+  },
+  limit: {
+    ink: "orange",
+    art: <path d="M9 4H4v24h5M23 4h5v24h-5M11 11h10m-10 5h10m-10 5h6" />,
+  },
+  removeDuplicates: {
+    ink: "teal",
+    art: (
+      <>
+        <path d="M5 18V6a3 3 0 0 1 3-3h12" />
+        <rect x="10" y="9" width="19" height="20" rx="3.5" />
+        <path d="m15 19 3 3 6-6" strokeWidth="2.8" />
+      </>
+    ),
+  },
+  groupBy: {
+    ink: "violet",
+    art: (
+      <path d="M8 3H4v10h4M8 19H4v10h4M13 5h15m-15 6h10m-10 10h15m-15 6h10" />
+    ),
+  },
+  flatten: {
+    ink: "cyan",
+    art: (
+      <>
+        <path d="m3 10 13-7 13 7-13 7Z" fill="currentColor" strokeWidth="2" />
+        <path d="m3 16 13 7 13-7M3 22l13 7 13-7" />
+      </>
+    ),
+  },
+  dateTime: {
+    ink: "orange",
+    art: (
+      <>
+        <path d="M11 26H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h17a2 2 0 0 1 2 2v2M10 3v6m9-6v6M4 13h10" />
+        <circle cx="22" cy="22" r="8" strokeWidth="2.8" />
+        <path d="M22 18v4l3 1.5" strokeWidth="2.4" />
+      </>
+    ),
+  },
+  text: {
+    ink: "blue",
+    art: <path d="M4 10V5h24v5M16 5v22m-5 0h10" strokeWidth="4" />,
+  },
+  aggregate: {
+    ink: "violet",
+    art: <path d="M26 9V5H6l11 11L6 27h20v-4" strokeWidth="4" />,
+  },
+  loopOverItems: {
+    ink: "green",
+    art: (
+      <path d="M4 14v-3a3 3 0 0 1 3-3h20l-5-5m5 5-5 5m6 5v3a3 3 0 0 1-3 3H5l5 5m-5-5 5-5" />
+    ),
+  },
+  wait: {
+    ink: "violet",
+    art: (
+      <>
+        <circle cx="16" cy="16" r="13" />
+        <path d="M12.5 11v10m7-10v10" strokeWidth="4" />
+      </>
+    ),
+  },
+  condition: {
+    ink: "green",
+    art: (
+      <>
+        <path d="M3 16h8c6 0 3-10 10-10h6M11 16c6 0 3 10 10 10h6" />
+        <g fill="currentColor" stroke="none">
+          <rect x="1" y="12.5" width="7" height="7" rx="1.5" />
+          <rect x="23" y="2" width="8" height="8" rx="1.5" />
+          <rect x="23" y="22" width="8" height="8" rx="1.5" />
+        </g>
+      </>
+    ),
+  },
+  switch: {
+    ink: "cyan",
+    art: (
       <path
-        d="M11 13H37L27 25V33L21 36V25Z"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-    </>
-  ),
-  splitOut: (
-    <>
-      <rect x="2" y="3" width="44" height="42" rx="10" />
-      <path
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M10 24h18M18 24V12h10M18 24v12h10"
-      />
-      <g fill="var(--card)">
-        <circle cx="34" cy="12" r="3" />
-        <circle cx="34" cy="24" r="3" />
-        <circle cx="34" cy="36" r="3" />
-      </g>
-    </>
-  ),
-  math: (
-    <>
-      <path d="M20 2q4-2 8 0l13 8q4 2 4 7v14q0 5-4 7l-13 8q-4 2-8 0L7 38q-4-2-4-7V17q0-5 4-7Z" />
-      <path
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        d="M12 18h11m-5.5-5.5v11M13 35 35 13M26 31h10"
-      />
-    </>
-  ),
-  switch: (
-    <>
-      <path d="M3 13Q3 4 12 4H33L46 24 33 44H12Q3 44 3 35Z" />
-      <g
-        fill="none"
-        stroke="var(--card)"
+        d="M3 16h25m-4-4 4 4-4 4M7 16c6 0 6-11 12-11h4m-3-3 3 3-3 3M7 16c6 0 6 11 12 11h4m-3-3 3 3-3 3"
         strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M11 24h22M16 24q5 0 5-6t5-6h4M16 24q5 0 5 6t5 6h4" />
-        <path d="m28 9 3 3-3 3m3 6 3 3-3 3m-3 6 3 3-3 3" />
-      </g>
-    </>
-  ),
-  condition: (
-    <>
-      <path d="M19 3q5-4 10 0l16 16q4 5 0 10L29 45q-5 4-10 0L3 29q-4-5 0-10Z" />
-      <path
-        d="M11 24h7q5 0 5-5t5-5h1M18 24q5 0 5 5t5 5h1"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        fill="none"
       />
-      <circle cx="31" cy="14" r="3" fill="var(--card)" />
-      <circle cx="31" cy="34" r="3" fill="var(--card)" />
-    </>
-  ),
-  join: (
-    <>
-      <rect x="2" y="3" width="44" height="42" rx="13" />
-      <g fill="none" stroke="var(--card)" strokeWidth="2.5">
-        <circle cx="18" cy="24" r="10" />
-        <circle cx="30" cy="24" r="10" />
-      </g>
-      <path d="M24 16Q32 24 24 32Q16 24 24 16" fill="var(--card)" />
-    </>
-  ),
-  append: (
-    <>
-      <rect x="4" y="3" width="40" height="42" rx="11" />
+    ),
+  },
+  join: {
+    ink: "blue",
+    art: (
+      <>
+        <circle cx="11" cy="16" r="9" />
+        <circle cx="21" cy="16" r="9" />
+        <path
+          d="M16 8.5a9 9 0 0 1 0 15 9 9 0 0 1 0-15"
+          stroke="none"
+          fill="currentColor"
+        />
+      </>
+    ),
+  },
+  append: {
+    ink: "teal",
+    art: <path d="M4 6h23M4 13h23M4 20h10M4 27h10m10-9v10m-5-5h10" />,
+  },
+  merge: {
+    ink: "green",
+    art: (
       <path
-        d="M13 14h22M13 21h22M13 30h10m7 0h8m-4-4v8M13 37h10"
-        fill="none"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
+        d="M3 6h3c7 0 6 10 13 10h9m-6-6 6 6-6 6M3 26h3c7 0 6-10 13-10"
+        strokeWidth="3.8"
       />
-    </>
-  ),
-  merge: (
-    <>
-      <rect x="2" y="5" width="29" height="38" rx="14.5" opacity=".6" />
-      <rect x="17" y="5" width="29" height="38" rx="14.5" />
+    ),
+  },
+  stopAndError: {
+    ink: "coral",
+    art: (
       <path
-        d="M11 15h3c8 0 5 9 13 9h9m-25 9h3c8 0 5-9 13-9m4-5 5 5-5 5"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
+        d="M11 2h10l9 9v10l-9 9H11l-9-9V11Zm3 6 0.5 11h3L18 8Zm2 13a2 2 0 1 0 0 4 2 2 0 1 0 0-4"
+        fillRule="evenodd"
+        fill="currentColor"
+        stroke="none"
       />
-    </>
-  ),
-  output: (
-    <>
-      <path d="M3 12q0-9 9-9h12a21 21 0 0 1 0 42H12q-9 0-9-9Z" />
+    ),
+  },
+  respondToWebhook: {
+    ink: "rose",
+    art: (
       <path
-        d="M12 24h17m-7-7 7 7-7 7m13-15v16"
-        stroke="var(--card)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
+        d="M3 14 14 4v6c10 0 15 6 15 17-3-6-8-9-15-9v6Z"
+        fill="currentColor"
+        strokeWidth="2.3"
       />
-    </>
-  ),
-} satisfies Record<PlaygroundKind, React.ReactNode>;
+    ),
+  },
+  output: {
+    ink: "teal",
+    art: (
+      <path d="M16 3v16m-6-6 6 6 6-6M4 18v7a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3v-7" />
+    ),
+  },
+} satisfies Record<
+  PlaygroundKind,
+  { ink: keyof typeof inks; art: ReactElement }
+>;
 
 export function Glyph({ kind }: { kind: PlaygroundKind }) {
+  const { ink, art } = icons[kind];
   return (
     <svg
       aria-hidden="true"
       className={s.mark}
-      viewBox="0 0 48 48"
-      fill="var(--foreground)"
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ color: inks[ink] }}
       data-kind={kind}
     >
-      {marks[kind]}
+      {art}
     </svg>
   );
 }
