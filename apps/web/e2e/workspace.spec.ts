@@ -1,4 +1,30 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+async function editTile(page: Page, id: string, name: string) {
+  const tile = page.locator(`.react-flow__node[data-id="${id}"]`);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+  // The initial ResizeObserver fit can move a tile after its edges appear.
+  // Check its screen position across the resize debounce before double-clicking.
+  let previous = "";
+  await expect
+    .poll(
+      async () => {
+        const box = await tile.boundingBox();
+        const position = JSON.stringify(box);
+        const settled = !!box && position === previous;
+        previous = position;
+        return settled;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
+  await tile.getByText(name, { exact: true }).dblclick();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Node editor" })
+      .getByLabel("Node name", { exact: true }),
+  ).toHaveValue(name);
+}
 
 test.beforeEach(async ({ page }) => {
   if (!process.env.WORKFLOW_E2E)
@@ -108,7 +134,7 @@ test("lazy expression editor maps sample fields and commits only on Apply", asyn
   page,
 }) => {
   await page.getByRole("button", { name: "Use template" }).first().click();
-  await page.getByText("Copy hours", { exact: true }).first().dblclick();
+  await editTile(page, "cost", "Copy hours");
   const node = page.getByRole("dialog", { name: "Node editor" });
   const open = node.getByRole("button", { name: "Expand editor" });
   await open.click();
@@ -456,7 +482,7 @@ test("map sample fields with nested destinations and reopen the saved plan", asy
   page,
 }) => {
   await page.getByRole("button", { name: "Use template" }).first().click();
-  await page.getByText("Copy hours", { exact: true }).first().dblclick();
+  await editTile(page, "cost", "Copy hours");
   const editor = page.getByRole("dialog", { name: "Node editor" });
   await editor.getByRole("button", { name: "Build mapping" }).click();
   const mapper = page.getByRole("dialog", { name: "Map fields" });
@@ -478,4 +504,65 @@ test("map sample fields with nested destinations and reopen the saved plan", asy
   await mapper.getByRole("button", { name: "Cancel" }).click();
   await editor.getByRole("button", { name: "Edit mapping" }).click();
   await expect(mapper.getByLabel("Destination 2")).toHaveCount(0);
+});
+
+test("format, debug and compare expression defaults before applying with the keyboard", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await editTile(page, "cost", "Copy hours");
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  await editor.getByRole("button", { name: "Expand editor" }).click();
+  const studio = page.getByRole("dialog", { name: "Edit expression" });
+  const code = studio.locator(".cm-content");
+  await code.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.insertText("{{ bad }}");
+  await expect(
+    studio.getByRole("button", { name: "Apply expression" }),
+  ).toBeDisabled();
+  await studio.getByRole("button", { name: /Go to error/ }).click();
+  await page.keyboard.insertText("{{$json.hours ?? 3}}");
+  await studio.getByRole("button", { name: "Format", exact: true }).click();
+  await expect(code).toHaveText("{{ $json.hours ?? 3 }}");
+  await studio.getByText("Compare sample inputs", { exact: true }).click();
+  await studio.getByLabel("Sample inputs").fill('[{},{"hours":0}]');
+  await expect(studio.getByText("number · 3", { exact: true })).toBeVisible();
+  await expect(studio.getByText("number · 0", { exact: true })).toBeVisible();
+  await studio.getByLabel("Search snippets").fill("uppercase");
+  await studio.getByRole("button", { name: "Favorite upper" }).click();
+  await expect(
+    studio.getByRole("button", { name: "Favorite upper" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await code.click();
+  await page.keyboard.press("Control+Enter");
+  await expect(editor.locator("#setting-value")).toHaveValue(
+    "{{ $json.hours ?? 3 }}",
+  );
+});
+test("publish and execute a mapped value on the worker", async ({ page }) => {
+  await page.goto("/builder");
+  await editTile(page, "priority", "Priority order");
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  await editor.getByRole("button", { name: "Build mapping" }).click();
+  const mapper = page.getByRole("dialog", { name: "Map fields" });
+  await mapper
+    .getByRole("button", { name: "Map $json.total", exact: true })
+    .click();
+  await mapper.getByLabel("Destination 1").fill("summary.amount");
+  await mapper.getByRole("button", { name: "Apply mapping" }).click();
+  await expect(mapper).toHaveCount(0);
+  await editor.getByRole("button", { name: "Done", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save workflow", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Publish workflow", exact: true }),
+  ).toBeEnabled();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Publish workflow").click();
+  await button("Publish version 1").click();
+  await button("Run workflow").click();
+  await expect(page.getByText(/"amount": 240/).first()).toBeVisible();
 });

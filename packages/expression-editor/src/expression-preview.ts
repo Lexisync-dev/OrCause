@@ -2,6 +2,7 @@ import {
   type ExpressionContext,
   ExpressionError,
   evaluateExpression,
+  MissingValueError,
   validateExpression,
 } from "@workflow/expressions";
 import {
@@ -59,7 +60,7 @@ export function previewContext(
           "Use Test or select a run in History to preview node outputs.",
         );
       if (!source.outputs.has(id))
-        throw new ExpressionError(
+        throw new MissingValueError(
           "No single output was recorded for this upstream node. Check for a skipped branch.",
         );
       return source.outputs.get(id);

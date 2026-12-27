@@ -11,8 +11,10 @@ import {
 } from "@codemirror/view";
 import {
   completeFields,
-  functions,
-  validateExpression,
+  editingReference,
+  formatExpression,
+  inspectExpression,
+  signatures,
 } from "@workflow/expressions";
 import {
   Button,
@@ -31,6 +33,8 @@ import {
 } from "./expression-preview";
 import { FieldMapper } from "./FieldMapper";
 import { createFieldDrag } from "./field-mapping";
+import { CompareSamples, ReferenceValues, Snippets } from "./StudioTools";
+import { expandSnippet, signatureAt } from "./studio-tools";
 
 const tokens = new MatchDecorator({
   regexp:
@@ -74,6 +78,9 @@ export default function ExpressionStudio({
   close,
 }: Props) {
   const [text, set] = useState(initial);
+  const [caret, setCaret] = useState(0);
+  const submit = useRef<HTMLButtonElement>(null);
+  const format = useRef<HTMLButtonElement>(null);
   const editor = useRef<EditorView | null>(null);
   const [host, mount] = useState<HTMLDivElement | null>(null);
   const [dragged] = useState(createFieldDrag);
@@ -113,6 +120,21 @@ export default function ExpressionStudio({
           },
         }),
         highlight,
+        EditorView.decorations.compute(["doc"], (state) => {
+          const { issue } = inspectExpression(
+            state.doc.toString(),
+            context.ancestors,
+          );
+          return issue && issue.to > issue.from
+            ? Decoration.set([
+                Decoration.mark({ class: "cm-invalid-reference" }).range(
+                  issue.from,
+                  issue.to,
+                ),
+              ])
+            : Decoration.none;
+        }),
+
         EditorView.contentAttributes.of({ "aria-label": "Expression code" }),
         EditorView.theme({
           "&": {
@@ -125,6 +147,10 @@ export default function ExpressionStudio({
             color: "var(--foreground)",
           },
           ".cm-scroller": { fontFamily: "var(--font-data)" },
+          ".cm-invalid-reference": {
+            textDecoration: "underline wavy var(--destructive)",
+            textUnderlineOffset: "4px",
+          },
           ".cm-content": { caretColor: "var(--foreground)" },
         }),
         autocompletion({
@@ -157,12 +183,11 @@ export default function ExpressionStudio({
               const word = ctx.matchBefore(/[a-zA-Z$]+/);
               if (!word && !ctx.explicit) return null;
               const from = word?.from ?? ctx.pos;
-              const inside =
-                source.lastIndexOf("{{", from) > source.lastIndexOf("}}", from);
+              const inside = !!editingReference(source, from);
               return {
                 from,
                 options: [
-                  ...Object.entries(functions).map(([label, detail]) => ({
+                  ...Object.entries(signatures).map(([label, detail]) => ({
                     label,
                     detail,
                     apply: inside ? `${label}($json)` : `{{ ${label}($json) }}`,
@@ -177,8 +202,28 @@ export default function ExpressionStudio({
             },
           ],
         }),
-        keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap]),
+        keymap.of([
+          {
+            key: "Mod-Enter",
+            run: () => {
+              submit.current?.click();
+              return true;
+            },
+          },
+          {
+            key: "Alt-Shift-f",
+            run: () => {
+              format.current?.click();
+              return true;
+            },
+          },
+          ...completionKeymap,
+          ...defaultKeymap,
+          ...historyKeymap,
+        ]),
         EditorView.updateListener.of((u) => {
+          if (u.selectionSet || u.docChanged)
+            setCaret(u.state.selection.main.head);
           if (u.docChanged) set(u.state.doc.toString());
         }),
       ],
@@ -194,11 +239,42 @@ export default function ExpressionStudio({
       view.focus();
     }
   }
-  let invalid = "";
+  const { ranges, issue } = inspectExpression(text, ancestors);
+  const signature = signatureAt(text, caret);
+  function select({ from, to }: { from: number; to: number }) {
+    const view = editor.current;
+    view?.dispatch({
+      selection: { anchor: from, head: to },
+      scrollIntoView: true,
+    });
+    view?.focus();
+  }
+  let formatted = text;
   try {
-    validateExpression(text, ancestors);
-  } catch (e) {
-    invalid = e instanceof Error ? e.message : "Invalid expression";
+    if (!issue) formatted = formatExpression(text);
+  } catch {
+    /* Extra spacing would exceed the limit. */
+  }
+  function tidy() {
+    const view = editor.current;
+    if (!view || formatted === text) return;
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: formatted },
+    });
+    view.focus();
+  }
+  function snippet(key: string) {
+    const view = editor.current;
+    if (!view) return;
+    const selection = view.state.selection.main;
+    const value = expandSnippet(
+      key,
+      view.state.sliceDoc(selection.from, selection.to),
+    );
+    const active = editingReference(view.state.doc.toString(), selection.from);
+    insert(
+      active && selection.to <= active.end - 2 ? value.slice(3, -3) : value,
+    );
   }
   const result = previewExpression(
     text,
@@ -214,14 +290,30 @@ export default function ExpressionStudio({
         if (!open) close();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-4xl">
+      <DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-5xl">
         <DialogTitle>Edit expression</DialogTitle>
         <DialogDescription>
-          Ctrl + Space for suggestions. Apply updates the node. Escape discards
-          these edits.
+          Ctrl + Space for suggestions. Ctrl or ⌘ + Enter to apply. Escape
+          discards edits.
         </DialogDescription>
         <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
           <section className="min-w-0 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <code className="text-xs text-muted-foreground">
+                {signature ?? "Expression"}
+              </code>
+              <Button
+                ref={format}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={formatted === text}
+                onClick={tidy}
+                title="Alt + Shift + F"
+              >
+                Format
+              </Button>
+            </div>
             <div
               ref={mount}
               className="max-h-72 overflow-auto rounded-lg border font-mono text-sm"
@@ -229,27 +321,37 @@ export default function ExpressionStudio({
             <span className="text-xs text-muted-foreground">
               {text.length} / 4096
             </span>
-            <h3 className="text-sm font-medium">Preview</h3>
+            {issue && (
+              <button
+                type="button"
+                className="block text-left text-xs text-destructive underline"
+                onClick={() => select(issue)}
+              >
+                Go to error · {issue.message}
+              </button>
+            )}
+            <h3 className="text-sm font-medium">
+              Preview{result.type ? ` · ${result.type}` : ""}
+            </h3>
             <pre
               aria-live="polite"
               className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-sm"
             >
-              {invalid || result.error || result.text}
+              {issue?.message || result.error || result.text}
             </pre>
+            {!issue && (
+              <ReferenceValues
+                {...{ ranges, text, nodeId, data, ancestors, select }}
+              />
+            )}
+            <CompareSamples
+              source={text}
+              nodeId={nodeId}
+              ancestors={ancestors}
+            />
           </section>
-          <aside className="min-w-0 space-y-2 text-sm">
-            <h3>Functions · one reference</h3>
-            {Object.entries(functions).map(([name, detail]) => (
-              <button
-                type="button"
-                className="block w-full rounded p-1 text-left hover:bg-muted"
-                key={name}
-                onClick={() => insert(`{{ ${name}($json) }}`)}
-              >
-                <code>{name}()</code>
-                <small className="block text-muted-foreground">{detail}</small>
-              </button>
-            ))}
+          <aside className="min-w-0 space-y-4 text-sm">
+            <Snippets insert={snippet} />
             <FieldMapper
               snapshot={mapped}
               upstream={upstream}
@@ -263,7 +365,8 @@ export default function ExpressionStudio({
           </aside>
         </div>
         <Button
-          disabled={!!invalid}
+          ref={submit}
+          disabled={!!issue}
           onClick={() => {
             apply(text);
             close();
