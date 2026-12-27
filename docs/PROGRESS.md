@@ -1,12 +1,18 @@
 # Implementation progress
 
-Last reviewed 2026-12-27 for Phase 45 based on `df4e270`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-27 through Phase 47 at `3726876`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Data mapping and expression tools · Phases 46–47 · 2026-12-27
+
+- 46 (`bbe15fa`, `f223479`, `ea8f13a`) adds [typed data mapping](../packages/data-mapping/README.md) to Set field, HTTP Request bodies and Respond to Webhook. Click or drag sample and upstream fields, auto-match existing destinations, project each array item and preview changes. Applying updates one value. The worker evaluates the stored plan with live inputs.
+- 47 (`e98f355`, `0b693a5`) adds [expression defaults and authoring tools](../packages/expressions/README.md#defaults-and-authoring-tools). The shared parser supplies ranges for diagnostics, reference inspection, formatting and safe upstream ID remapping. The expanded editor supports searchable built-in snippets, favorites, function completions and independent sample comparisons.
+- Limits include first-item field discovery in array mode, no general-purpose code, and no output snapshots in the independent comparison inputs. Preview samples are illustrative. Actual data can differ and downstream nodes still enforce their own constraints.
 
 ## Builder interactions · Phases 43–45 · 2026-12-27
 
 - 43 (`1b5963a`) remembers node panel widths. Within the expanded editor, use Find parameter to jump across tabs and open collapsed sections. Use the book icon for port and operation documentation and Alt+Left or Alt+Right to switch nodes in draft order. Changed schema fields show a dot against the last acknowledged configuration and offer a default reset where defined.
 - 44 (`df4e270`) adds keyboard and pointer connection search, compatible target highlighting, magnetic drops, simple forward detours and source output inspection. Select a wire for endpoint actions or Ctrl/Cmd-select several to disconnect them together.
-- 45 adds quick-add on open outputs, replacement with a removal count, cursor zoom, Space panning, edge auto-pan, equal spacing guides, persistent compact canvas preferences and resizable nested frames.
+- 45 (`bed3aeb`) adds quick-add on open outputs, replacement with a removal count, cursor zoom, Space panning, edge auto-pan, equal spacing guides, persistent compact canvas preferences and resizable nested frames.
 
 ## Workflow authoring · Phases 38–42 · 2026-12-26 to 2026-12-27
 

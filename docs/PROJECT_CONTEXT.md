@@ -39,6 +39,8 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- In the builder, open Set field and choose [Build mapping](../packages/data-mapping/README.md) to project nested data or map each item in an array. Select Expression and Expand editor for [snippets, defaults and sample comparisons](../packages/expressions/README.md#defaults-and-authoring-tools). Use matching web, API and worker revisions.
+
 - [Group By, Flatten, Date & Time and Text](TRANSFORMATIONS.md) run locally on the worker and in previews.
 - [Join](JOIN.md) matches two collections by key. See [named input ports](../packages/node-definitions/readme.md#input-ports) before extending multi-input workflows.
 - [Append Collections](../packages/items/README.md#try-append-collections) stacks active collections with fresh indexes. Merge continues to combine object fields.
