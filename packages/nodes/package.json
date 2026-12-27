@@ -15,6 +15,7 @@
     "@workflow/node-definitions": "workspace:*",
     "@workflow/types": "workspace:*",
     "@workflow/items": "workspace:*",
+    "@workflow/data-mapping": "workspace:*",
     "@workflow/expressions": "workspace:*"
   }
 }

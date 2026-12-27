@@ -1,0 +1,97 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 2fr) minmax(0, 1fr);
+  border-block: 1px solid var(--border);
+  height: clamp(340px, 60dvh, 700px);
+  font-size: 13px;
+}
+.workspace section {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow: auto;
+  background: var(--muted);
+}
+.workspace section:nth-child(2) {
+  border-inline: 1px solid var(--border);
+  background: var(--background);
+}
+.workspace h3 {
+  font-weight: 600;
+}
+.workspace p,
+.fields small {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.workspace p[role="status"] {
+  color: var(--destructive);
+  overflow-wrap: anywhere;
+}
+.fields,
+.rows {
+  overflow: auto;
+  min-height: 100px;
+  flex: 1;
+}
+.fields button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px;
+  width: 100%;
+  border-radius: var(--radius);
+  cursor: grab;
+}
+.fields button:hover,
+.fields button:focus-visible {
+  background: var(--background);
+}
+.fields span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fields span,
+.workspace pre,
+.pair input {
+  font: 12px / 1.6 var(--font-data);
+}
+.workspace pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.row {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .workspace section {
+    max-height: 55dvh;
+  }
+  .workspace section:nth-child(2) {
+    border: 0;
+    border-block: 1px solid var(--border);
+  }
+  .fields,
+  .rows {
+    flex: auto;
+  }
+}

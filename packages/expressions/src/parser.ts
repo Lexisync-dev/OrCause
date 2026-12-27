@@ -8,7 +8,14 @@ export const functions = {
   trim: "Trim surrounding whitespace",
   length: "Count characters or array items",
 } as const;
+export const signatures = {
+  upper: "upper(text) → text",
+  lower: "lower(text) → text",
+  trim: "trim(text) → text",
+  length: "length(text | array) → number",
+} satisfies Record<keyof typeof functions, string>;
 type Reference = {
+  fallback?: string | number | boolean | null;
   transform?: keyof typeof functions;
   root: "json" | "execution" | "node";
   nodeId?: string;
@@ -18,6 +25,41 @@ export type Segment = string | Reference;
 const forbidden = new Set(["constructor", "__proto__", "prototype"]);
 
 function parseReference(source: string): Reference {
+  let quote = "";
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (quote) {
+      if (char === quote) quote = "";
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      continue;
+    }
+    if (!source.startsWith("??", i)) continue;
+    const ref = parseTerm(source.slice(0, i));
+    const literal = source.slice(i + 2).trim();
+    if (literal.length <= 512) {
+      try {
+        const fallback: unknown = JSON.parse(literal);
+        if (
+          fallback === null ||
+          typeof fallback === "boolean" ||
+          (typeof fallback === "number" && Number.isFinite(fallback)) ||
+          (typeof fallback === "string" && !/[\0\uD800-\uDFFF]/u.test(fallback))
+        )
+          return { ...ref, fallback };
+      } catch {
+        /* Report a grammar error without including the user's value. */
+      }
+    }
+    throw new ExpressionError(
+      "After ?? use a JSON string, finite number, boolean or null (up to 512 characters).",
+    );
+  }
+  return parseTerm(source);
+}
+function parseTerm(source: string): Reference {
   const call = /^(upper|lower|trim|length)\(([\s\S]*)\)$/.exec(source.trim());
   if (call)
     return {
@@ -69,14 +111,19 @@ function closingDelimiter(source: string, from: number) {
   for (let i = from; i < source.length; i++) {
     const char = source[i];
     if (quote) {
-      if (char === quote) quote = "";
+      if (char === "\\") i++;
+      else if (char === quote) quote = "";
     } else if (char === "'" || char === '"') quote = char;
     else if (source.startsWith("}}", i)) return i;
   }
   return -1;
 }
 
-export function parseExpression(source: string): Segment[] {
+type Range = { from: number; to: number };
+export function parseExpression(
+  source: string,
+  visit?: (range: Range) => void,
+): Segment[] {
   if (source.length > 4096)
     throw new ExpressionError("Use at most 4096 characters.");
   const segments: Segment[] = [];
@@ -85,13 +132,16 @@ export function parseExpression(source: string): Segment[] {
   while (cursor < source.length) {
     const start = source.indexOf("{{", cursor);
     const stray = source.indexOf("}}", cursor);
-    if (stray !== -1 && (start === -1 || stray < start))
+    if (stray !== -1 && (start === -1 || stray < start)) {
+      visit?.({ from: stray, to: stray + 2 });
       throw new ExpressionError("Unexpected closing braces.");
+    }
     if (start === -1) {
       segments.push(source.slice(cursor));
       break;
     }
     const end = closingDelimiter(source, start + 2);
+    visit?.({ from: start, to: end < 0 ? source.length : end + 2 });
     if (end < 0) throw new ExpressionError("Close the expression with }}.");
     if (++count > 32) throw new ExpressionError("Use at most 32 references.");
     if (start > cursor) segments.push(source.slice(cursor, start));
@@ -106,15 +156,8 @@ export function validateExpression(
   source: string,
   ancestors?: readonly string[],
 ) {
-  for (const segment of parseExpression(source)) {
-    if (
-      typeof segment !== "string" &&
-      segment.nodeId &&
-      ancestors &&
-      !ancestors.includes(segment.nodeId)
-    )
-      throw new ExpressionError("Reference a connected upstream node.");
-  }
+  const { issue } = inspectExpression(source, ancestors);
+  if (issue) throw new ExpressionError(issue.message);
 }
 
 // Find the reference containing the caret, respecting delimiters inside quoted keys.
@@ -134,4 +177,40 @@ export function editingReference(source: string, caret: number) {
       };
     cursor = end + 2;
   }
+}
+
+// Keep source offsets in UTF-16 units for CodeMirror. Literal whitespace is data.
+export function inspectExpression(
+  source: string,
+  ancestors?: readonly string[],
+) {
+  const ranges: Range[] = [];
+  let active = { from: 0, to: source.length };
+  try {
+    const parts = parseExpression(source, (range) => {
+      ranges.push(range);
+      active = range;
+    });
+    let index = 0;
+    for (const part of parts) {
+      if (typeof part === "string") continue;
+      active = ranges[index++];
+      if (part.nodeId && ancestors && !ancestors.includes(part.nodeId))
+        throw new ExpressionError("Reference a connected upstream node.");
+    }
+    return { ranges };
+  } catch (error) {
+    if (!(error instanceof ExpressionError)) throw error;
+    return { ranges: [], issue: { ...active, message: error.message } };
+  }
+}
+export function formatExpression(source: string) {
+  const { ranges, issue } = inspectExpression(source);
+  if (issue) throw new ExpressionError(issue.message);
+  let formatted = source;
+  for (const { from, to } of ranges.reverse()) {
+    formatted = `${formatted.slice(0, from)}{{ ${source.slice(from + 2, to - 2).trim()} }}${formatted.slice(to)}`;
+  }
+  validateExpression(formatted);
+  return formatted;
 }

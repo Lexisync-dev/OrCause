@@ -1,3 +1,4 @@
+import { evaluateMapping } from "@workflow/data-mapping";
 import type { NodeContext } from "@workflow/engine";
 import { evaluateExpression } from "@workflow/expressions";
 import { object, parse } from "@workflow/node-definitions";
@@ -9,8 +10,10 @@ export function data({ inputs }: NodeContext) {
 
 export function resolveValue(ctx: NodeContext) {
   const source = String(ctx.config.value);
-  if (ctx.config.valueMode !== "expression") return parse(source);
-  return evaluateExpression(source, {
+  const mode = ctx.config.valueMode;
+  if (mode !== "expression" && mode !== "mapping") return parse(source);
+  const resolve = mode === "mapping" ? evaluateMapping : evaluateExpression;
+  return resolve(source, {
     json: data(ctx),
     execution: { id: ctx.runId },
     node(id) {

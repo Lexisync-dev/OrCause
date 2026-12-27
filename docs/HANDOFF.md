@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-27.** Branch `frontend-builder-interactions` started from main `b7161bf`, which includes Phases 38–42. Phase 45 was developed on top of `df4e270`. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-27.** Branch `frontend-data-mapping` starts from local `frontend-builder-interactions` at `bed3aeb`. The last verified revision is `3726876`. Both branches remain local by request. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-Phases 43–45 add node parameter search and saved-state tracking, keyboard and pointer connection tools, replacement, zoom, spacing and nested groups. The branch is local. No push or deployment change. The annotation contract changed without a database migration. See [progress](PROGRESS.md) and [API details](../apps/api/README.md#workflow-operations).
+Phases 46–47 add [typed data mapping](../packages/data-mapping/README.md) and [expression defaults and authoring tools](../packages/expressions/README.md#defaults-and-authoring-tools). The branch includes the three Phase 43–45 commits. No merge, push, deployment switch, stack rebuild or database migration. Use matching API, worker and web revisions to publish these modes.
 
 ## Earlier milestones
 
@@ -94,6 +94,10 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+On 2026-12-27 the Phase 46–47 production web build passed. The final Chrome run on `3726876` passed all 20 tests against disposable PostgreSQL, Redis, API, scheduler and worker services. It saved and published an Order routing workflow and checked the nested mapped amount returned by the worker. Earlier runs exposed timing issues during initial canvas fitting and a missing Save step in the worker test. The tests now wait for stable node positions, check the selected name and save before publishing.
+
+The affected suites passed 227 web, 34 node, 16 expression, 4 expression editor, 4 data mapping, 4 node form and 10 API tests. All 28 workspace typechecks passed (13 cached), as did a fresh web typecheck after the test helper change, boundary checks, tracked-file Biome and Git whitespace checks. The broader `bun run lint` includes local untracked skill markdown and an ignored webhook demo script with pre-existing formatting errors. No full database integration suite or deployment rebuild in this pass.
+
 On 2026-12-27, the Phase 45 working tree on `df4e270` passed 27 workspace typechecks (8 cached), 27-workspace boundary checks, Biome on changed files, 225 web tests, 4 shared form tests, 10 API tests and a production Next.js build. All 17 isolated Chrome scenarios passed, including a worker run, parameter search and panel persistence, keyboard wiring and disconnection, replacement and undo, and nested group resizing with server save and reload. No physical touchscreen or screen reader verification yet.
 
 On 2026-12-27 the Phase 42 changes on `801fc15` passed the frozen offline install, a production Next.js build and all 27 Turbo typechecks (25 cached on the final run). Boundary checks covered 27 workspaces. Tests passed for web (217), UI (13), node forms (4), the expression editor (2) and the API (10). All 13 isolated Chromium scenarios passed against disposable local services. They cover worker runs, conflicting autosaves, focus restoration, loose connections, rerouting, undo, retained edits across tabs and a bypass followed by a full preview. The contracts and node definitions packages have typecheck scripts only.
@@ -127,7 +131,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the three local interaction commits. Test the new API and web together before saving nested group annotations. Check compact mode and touch controls on a narrow viewport. The existing local Podman stack remains on the previous main build. See [frontend ownership](FRONTEND_ARCHITECTURE.md).
+Review the local commits from `b7161bf` through `3726876`. Next, check field selection with mixed-shape arrays and large upstream outputs on a small screen. The source browser infers array fields from the first item and limits discovery. Check keyboard and touch navigation. Keep all work local until instructed otherwise.
 
 ## Refresh this file at the next stopping point
 

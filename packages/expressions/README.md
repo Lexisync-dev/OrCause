@@ -56,7 +56,7 @@ The sample is shared across this workflow’s inspector fields until reset or re
 
 Use a single reference with no surrounding text to preserve the original JSON type. Math requires a finite number. Condition requires a number for range tests and a scalar for equality. Set Field accepts JSON. Text interpolation does not recursively evaluate data.
 
-Fixed mode is the default, including on older workflows with no `valueMode`. To opt in through the API, set `config.valueMode` to `expression` and supply the template in `config.value`. Incomplete drafts can be saved. Publication and preview validate syntax and graph references. Missing fields, skipped ancestors and incompatible runtime values fail the node.
+Fixed mode is the default, including on older workflows with no `valueMode`. To opt in through the API, set `config.valueMode` to `expression` and supply the template in `config.value`. Incomplete drafts can be saved. Publication and preview validate syntax and graph references. Missing fields and skipped ancestors fail the node unless a default is provided. Incompatible runtime types still fail.
 
 ## Package API
 
@@ -73,8 +73,14 @@ const price = evaluateExpression(source, {
 
 `validateExpression` accepts an optional list of allowed ancestor IDs. The runtime supplies a scoped `node(id)` resolver. `expressionSuggestions` builds references from IDs and labels. Invalid syntax and missing values throw `ExpressionError`.
 
-The grammar permits path reads only. It rejects function calls, operators, arbitrary globals, inherited properties, accessors and prototype-related keys. Limits are 4,096 source characters, 32 references, 32 path steps per reference and 65,536 characters of interpolated text. Set Field limits expression results to 12 nesting levels and 262,144 serialized characters for the outgoing object.
+The grammar permits path reads, one supported function and an optional scalar default. It rejects arbitrary calls, other operators, globals, inherited properties, accessors and prototype-related keys. Limits are 4,096 source characters, 32 references, 32 path steps per reference and 65,536 characters of interpolated text. Set Field limits expression results to 12 nesting levels and 262,144 serialized characters for the outgoing object.
 
 Run `bun run --cwd packages/expressions test` to test the parser and evaluator.
 
 Expand editor opens CodeMirror. Use Ctrl+Space for field and function suggestions. Drag a recorded field or click to insert. The shared parser accepts one function around a single reference, for example `{{ upper($json.name) }}`. Use lower, upper or trim on strings and length on arrays or strings (Unicode code points). Arbitrary calls and nested functions are invalid. Deploy matching worker, API and web versions together.
+
+## Defaults and authoring tools
+
+Use `{{ $json.discount ?? 0 }}` or `{{ trim($json.customer) ?? "Guest" }}` to replace a missing or null value with a JSON scalar. A default is limited to 512 characters. It bypasses the function and preserves its own type. Zero, false and empty strings pass through. The operator cannot be chained or used within a collection predicate or [mapping path](../data-mapping/README.md).
+
+In the expanded editor, select a single reference and click a function snippet to wrap it. Search by name or description and star frequently used snippets. Only built-in snippet IDs are saved in local storage. Format (Alt+Shift+F) adjusts spacing inside delimiters. Go to error selects the invalid reference. Reference values shows each term before interpolation. Compare sample inputs evaluates up to ten JSON objects (32,768 characters total) without running nodes. Comparison inputs disappear when the dialog closes. Ctrl/Cmd+Enter applies the edit from the code area.

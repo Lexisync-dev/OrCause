@@ -90,6 +90,11 @@ export const ports = (kind: PlaygroundKind, config?: Record<string, string>) =>
 export function portPosition(index: number, count: number) {
   return (index + 0.5) / count;
 }
+export function supportsMapping(kind: PlaygroundKind) {
+  return (
+    kind === "set" || kind === "respondToWebhook" || kind === "httpRequest"
+  );
+}
 export function validateNode(
   { id, kind, config }: PlaygroundNode,
   draft: boolean,
@@ -124,6 +129,8 @@ export function validateNode(
     invalid(
       "Choose a valid error policy, 0–5 local retries and a 0–3600 second delay.",
     );
+  if (config.valueMode === "mapping" && !supportsMapping(kind))
+    invalid("This node does not support data mapping.");
   checkJson(config);
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);

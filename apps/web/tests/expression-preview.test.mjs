@@ -98,6 +98,7 @@ function recorded() {
 }
 test("history uses captured input, retry outputs and run ID without guessing skipped or multi-port output", () => {
   const shot = recorded();
+  expect(read("{{ $node['route'].json.total ?? 0 }}", shot).text).toBe("0");
   expect(
     read(
       "{{ $node['order'].json.value }} {{ $json.value }} {{ $execution.id }}",

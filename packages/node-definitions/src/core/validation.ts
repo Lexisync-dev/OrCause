@@ -1,3 +1,4 @@
+import { readMapping } from "@workflow/data-mapping";
 import { ExpressionError, validateExpression } from "@workflow/expressions";
 import type { Json } from "@workflow/types";
 export class ValidationError extends Error {}
@@ -47,9 +48,11 @@ export function isExpression(
 ) {
   if (config.valueMode === undefined || config.valueMode === "fixed")
     return false;
-  if (config.valueMode !== "expression") invalid("Choose Fixed or Expression.");
+  if (config.valueMode !== "expression" && config.valueMode !== "mapping")
+    invalid("Choose Fixed or Expression.");
   try {
-    validateExpression(config.value, ancestors);
+    if (config.valueMode === "mapping") readMapping(config.value, ancestors);
+    else validateExpression(config.value, ancestors);
   } catch (error) {
     if (error instanceof ExpressionError) invalid(error.message);
     throw error;

@@ -1,22 +1,23 @@
 # Frontend ownership and refactoring checks
 
-## Current structure after Phase 45
+## Current structure after Phase 47
 
 All eleven URLs and their query parameters remain stable. Start in [web](../apps/web) and follow the ownership table when making changes.
 
-| Location                                                       | Responsibility                                                                                                                                                   |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [app](../apps/web/app)                                         | Next.js route entry points, metadata, root layout and global CSS                                                                                                 |
-| [features](../apps/web/features)                               | Screen composition, domain interactions and local styles                                                                                                         |
-| [workflow-builder](../apps/web/features/workflow-builder)      | Builder initialization and editor layout, canvas, node forms, inspector, debugger, validation and execution panel                                                |
-| [builder stores](../apps/web/features/workflow-builder/stores) | Zustand editor state, history, preview actions and palette preferences. Keep shared preferences in lib/stores.                                                   |
-| [lib/query](../apps/web/lib/query)                             | React Query keys, resources, hooks, result handling and cache configuration. Keep remote records out of editor history.                                          |
-| [lib/api](../apps/web/lib/api)                                 | Server actions grouped by resource. Import actions or credentials from screens. Only client.ts owns Axios and request authorization.                             |
-| [components](../apps/web/components)                           | Workspace layout, providers and shared web components                                                                                                            |
-| [UI](../packages/ui/src)                                       | Shared primitives including PageHeader and theme tokens                                                                                                          |
-| [node forms](../packages/node-forms/src)                       | Conditional property rendering, mode switches, typed controls and editor slots. The builder supplies credential, expression, header and collection integrations. |
-| [data viewer](../packages/data-viewer/src)                     | DataViewer, JsonBlock and field inspection for caller-supplied data                                                                                              |
-| [expression editor](../packages/expression-editor/src)         | Controlled editing, lazy CodeMirror studio, field mapping, suggestions and previews. The web adapter supplies graph references, fixtures and run snapshots.      |
+| Location                                                       | Responsibility                                                                                                                                                                                |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [app](../apps/web/app)                                         | Next.js route entry points, metadata, root layout and global CSS                                                                                                                              |
+| [features](../apps/web/features)                               | Screen composition, domain interactions and local styles                                                                                                                                      |
+| [workflow-builder](../apps/web/features/workflow-builder)      | Builder initialization and editor layout, canvas, node forms, inspector, debugger, validation and execution panel                                                                             |
+| [builder stores](../apps/web/features/workflow-builder/stores) | Zustand editor state, history, preview actions and palette preferences. Keep shared preferences in lib/stores.                                                                                |
+| [lib/query](../apps/web/lib/query)                             | React Query keys, resources, hooks, result handling and cache configuration. Keep remote records out of editor history.                                                                       |
+| [lib/api](../apps/web/lib/api)                                 | Server actions grouped by resource. Import actions or credentials from screens. Only client.ts owns Axios and request authorization.                                                          |
+| [components](../apps/web/components)                           | Workspace layout, providers and shared web components                                                                                                                                         |
+| [UI](../packages/ui/src)                                       | Shared primitives including PageHeader and theme tokens                                                                                                                                       |
+| [node forms](../packages/node-forms/src)                       | Conditional property rendering, mode switches, typed controls and editor slots. The builder supplies credential, expression, header and collection integrations.                              |
+| [data viewer](../packages/data-viewer/src)                     | DataViewer, JsonBlock and field inspection for caller-supplied data                                                                                                                           |
+| [data mapping](../packages/data-mapping/README.md)             | Typed mappings, inference and transformations. [MappingField](../apps/web/features/workflow-builder/inspector/MappingField.tsx) owns source selection and updates one configuration on Apply. |
+| [expression editor](../packages/expression-editor/src)         | Controlled editing, lazy CodeMirror studio, field insertion, diagnostics, snippets, sample comparison and previews. The web adapter supplies graph references, fixtures and run snapshots.    |
 
 Keep reusable packages browser-safe and independent of the app. Register new package sources for Tailwind scanning and Next.js transpilation where needed. Web libraries cannot import components. Neither libraries nor shared components may depend on features. Only the route layer may import route modules. Run `bun run check:boundaries` to exercise [the import rules](../scripts/web-boundaries.mjs) and workspace checks.
 

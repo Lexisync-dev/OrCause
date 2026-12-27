@@ -215,3 +215,9 @@ Use the public GraphQL client as the visual reference for both themes. Deliver F
 - Validate both ends of connections with the shared contract. Use actual recorded output shapes on the canvas. Avoid inferring a schema when there is no output for a port.
 - Model group hierarchy through strict membership containment. This preserves flat drafts without introducing parent IDs or cycle repair. Persist extra frame space in the existing annotations JSONB. Group collapse and density stay outside workflow execution.
 - Replacing an operation starts with its catalog defaults. Keep only compatible edges, preserve their order, and present the loss count before committing one undoable edit.
+
+## 2026-12-27 · Data mapping and expression authoring
+
+- Keep typed projections as a versioned JSON plan in a separate value mode. The string-valued configuration remains compatible with older fixed values and expression templates. Only nodes accepting objects or JSON bodies opt in. Use the same browser-safe package for preview, validation and execution.
+- Use single restricted source paths and bounded transforms. An optional default handles absence and null. Invalid types, disallowed ancestors and malformed references still fail. Collection predicate syntax remains separate.
+- Store only built-in snippet identifiers as favorites. Keep comparison samples in the expanded dialog. Neither sampled values nor run outputs become literal graph fields through auto-mapping.
