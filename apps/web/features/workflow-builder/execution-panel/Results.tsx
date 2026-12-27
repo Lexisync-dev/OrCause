@@ -31,8 +31,10 @@ import { ContinueRun } from "../debugger/Breakpoints";
 import { DebugWatch } from "../debugger/DebugWatch";
 import { Glyph } from "../nodes/NodeGlyph";
 import { useBuilderStore } from "../stores/useBuilderStore";
+import { ExecutionTimeline } from "./ExecutionTimeline";
 import x from "./execution.module.css";
 import { type HistoryDispatch, RunHistory } from "./RunHistory";
+import type { Replay } from "./replay";
 
 const executionViews = [
   { value: "results", label: "Execution results", Icon: SquareTerminal },
@@ -43,6 +45,8 @@ const executionViews = [
 ] as const;
 
 export function Results({
+  onFrame,
+  connected,
   onHistoryDispatch,
   workflowId,
   panelOpen,
@@ -55,6 +59,8 @@ export function Results({
   busy,
   close,
 }: {
+  onFrame: (frame?: Replay) => void;
+  connected: boolean;
   onHistoryDispatch: HistoryDispatch;
   result?: PlaygroundResult;
   workflowId?: string;
@@ -176,6 +182,7 @@ export function Results({
                 <TabsTrigger value="steps">
                   Steps ({result.attempts.length})
                 </TabsTrigger>
+                <TabsTrigger value="timeline">Timeline</TabsTrigger>
               </TabsList>
               <div className={x.summary}>
                 <span title={runId ?? "Temporary preview"}>
@@ -249,15 +256,28 @@ export function Results({
                 />
               )}
             </TabsContent>
+            <TabsContent value="timeline">
+              {panelOpen && view === "results" && (
+                <ExecutionTimeline
+                  key={runId ?? "preview"}
+                  result={result}
+                  connected={connected}
+                  onFrame={onFrame}
+                />
+              )}
+            </TabsContent>
             <TabsContent value="steps">
               {!result.attempts.length && (
                 <p className={x.muted}>No steps recorded yet.</p>
               )}
-              {result.attempts.map((attempt) => {
+              {result.attempts.map((attempt, index) => {
                 const node = nodes.find((n) => n.id === attempt.nodeKey);
                 const label = node?.data.label || attempt.nodeKey;
                 return (
-                  <details className={x.step} key={attempt.nodeKey}>
+                  <details
+                    className={x.step}
+                    key={JSON.stringify([attempt.nodeKey, index])}
+                  >
                     <summary>
                       <ChevronRight size={14} />
                       {node && <Glyph kind={node.data.kind} />}

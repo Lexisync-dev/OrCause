@@ -57,6 +57,7 @@ import type { MenuSubject, MenuTarget } from "./canvas/CanvasMenu";
 import { availablePosition, palettePlacement } from "./canvas/palette-drop";
 import { Breakpoints, DebugContext } from "./debugger/Breakpoints";
 import { Results } from "./execution-panel/Results";
+import { type Replay, replayFrame } from "./execution-panel/replay";
 import { testSnapshot } from "./expressions/expression-preview";
 import { useDraftRecovery } from "./hooks/useDraftRecovery";
 import { useEditorMutations } from "./hooks/useEditorMutations";
@@ -156,14 +157,17 @@ export function Editor({
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
   const recovery = useDraftRecovery(starter ?? "local", version);
   const run = useRun(saved?.runId);
+  const [replay, setReplay] = useState<Replay>();
   const canvasResult =
     matchesCanvas && !run.error && pending !== "run" && pending !== "test"
-      ? run.result
+      ? replayFrame(run.result, replay)
       : undefined;
   const [bypassed, setBypassed] = useState<{
     id: string;
     result: typeof canvasResult;
   }>();
+  const replaying =
+    replay && canvasResult && replay.result === run.result ? replay : undefined;
   const states = nodeStatuses(nodes, edges, canvasResult);
   const [historyRevision, refreshHistory] = useState(0);
   const palette = usePanel("left"),
@@ -697,6 +701,7 @@ export function Editor({
               }}
               details={{
                 facts: nodeFacts(canvasResult),
+                replay: replaying?.result.attempts[replaying.index]?.nodeKey,
                 bypass:
                   busy || writing || run.active ? new Set<string>() : bypasses,
                 skipped:
@@ -706,7 +711,10 @@ export function Editor({
               }}
               routes={edgeStatuses(edges, states, canvasResult)}
               restored={
-                !!saved?.runId && run.runId === saved.runId && !run.active
+                !replaying &&
+                !!saved?.runId &&
+                run.runId === saved.runId &&
+                !run.active
               }
               onAction={(id, action) => {
                 const node = nodes.find((n) => n.id === id);
@@ -735,9 +743,11 @@ export function Editor({
                 }
               }}
               executionLabel={
-                canvasResult
-                  ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`
-                  : undefined
+                replaying
+                  ? `Replay · step ${replaying.index + 1}`
+                  : canvasResult
+                    ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`
+                    : undefined
               }
               nodes={nodes}
               multiSelectionKeyCode={multiSelectionKeys}
@@ -809,7 +819,9 @@ export function Editor({
           <Results
             key={historyRevision}
             workflowId={version?.id}
-            panelOpen={results.open}
+            panelOpen={results.open && !focusMode}
+            onFrame={setReplay}
+            connected={!!canvasResult}
             onHistoryDispatch={(id, versionNo, uncertain) => {
               if (
                 !savedCurrent ||

@@ -1145,3 +1145,25 @@ test("expanded editor tests a path and exposes searchable output formats", async
     output.getByRole("tab", { name: "Fields", selected: true }),
   ).toBeVisible();
 });
+
+test("timeline scrubs a preview and restores the canvas on exit", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  await page
+    .getByRole("button", { name: "Test workflow", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Timeline", exact: true }).click();
+  const slider = page.getByRole("slider", { name: "Replay step" });
+  await slider.press("Home");
+  await expect(page.locator('[data-replay="true"]')).toHaveCount(1);
+  await expect(
+    page.locator('.react-flow__node [data-status="succeeded"]'),
+  ).toHaveCount(1);
+  await page.getByRole("tab", { name: "Output", exact: true }).click();
+  await expect(page.locator('[data-replay="true"]')).toHaveCount(0);
+  await expect(
+    page.locator('.react-flow__node [data-status="succeeded"]'),
+  ).toHaveCount(3);
+});

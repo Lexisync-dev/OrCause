@@ -74,3 +74,69 @@
 :where(.step) [data-json-block] {
   margin-bottom: 8px;
 }
+.timeline {
+  container-type: inline-size;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.timeline .bar {
+  justify-content: flex-start;
+  padding-bottom: 10px;
+}
+.timeline input {
+  min-width: 50px;
+  flex: 1;
+  accent-color: var(--primary);
+}
+.segment {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(40px, 2fr) 78px 102px 56px;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 6px;
+}
+.segmentLabel {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.segment:is(:hover, [aria-current="step"]) {
+  background: var(--muted);
+}
+.segment[data-future="true"] {
+  color: var(--muted-foreground);
+}
+.track {
+  height: 5px;
+  border-radius: 4px;
+  background: var(--border);
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left;
+  background: var(--muted-foreground);
+}
+.segment[aria-current="step"] .fill {
+  background: var(--execution-active);
+}
+.segment[data-slowest="true"] .fill {
+  background: var(--warning);
+}
+@container (max-width: 510px) {
+  .segment {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 8px;
+  }
+  .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .segment small {
+    grid-row: 3;
+  }
+}

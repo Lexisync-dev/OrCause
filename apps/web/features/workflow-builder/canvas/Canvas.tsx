@@ -163,6 +163,7 @@ const DetailsContext = createContext<{
   facts: ReturnType<typeof nodeFacts>;
   bypass: ReadonlySet<string>;
   skipped?: string;
+  replay?: string;
 }>({ facts: new Map(), bypass: new Set() });
 const StatusContext = createContext<{
   states: ReadonlyMap<string, NodeStatus>;
@@ -205,7 +206,7 @@ function TileView({ id, data, selected, dragging }: NodeProps<Tile>) {
   const issues = useContext(IssueContext).get(id);
   const { states, live, reduced } = useContext(StatusContext);
   const status = states.get(id);
-  const { facts, bypass, skipped } = useContext(DetailsContext);
+  const { facts, bypass, skipped, replay } = useContext(DetailsContext);
   const fact = facts.get(id);
   const count =
     fact?.counts.size === 1 ? [...fact.counts.values()][0] : undefined;
@@ -265,6 +266,7 @@ function TileView({ id, data, selected, dragging }: NodeProps<Tile>) {
         data-dim={!!allowed && !allowed.length && id !== origin?.nodeId}
         data-invalid={!!issues}
         data-status={status}
+        data-replay={replay === id}
         data-paused={debug?.paused === id}
         data-kind={kind}
         data-active={selected}
