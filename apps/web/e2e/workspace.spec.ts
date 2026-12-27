@@ -1188,3 +1188,12 @@ test("library grid renders the saved topology and remembers the layout", async (
   await page.reload();
   await expect(page.getByRole("button", { name: "List view" })).toBeVisible();
 });
+
+test("motion gallery honors reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/design-system");
+  const tokens = page.getByRole("region", { name: "Design tokens" });
+  await tokens.getByRole("button", { name: "Motion", exact: true }).click();
+  await tokens.getByRole("button", { name: "Preview motion" }).click();
+  await expect(tokens.getByText("Reduced motion enabled")).toBeVisible();
+});

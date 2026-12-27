@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  motionTiming,
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
@@ -317,7 +318,7 @@ export function NodeEditor({
               <motion.div
                 initial={false}
                 animate={{ opacity: tab === p.title ? 1 : 0 }}
-                transition={{ duration: reduced ? 0 : 0.14 }}
+                transition={{ duration: reduced ? 0 : motionTiming.fast }}
                 hidden={tab !== p.title}
                 key={p.title}
                 className={p.title === "Node" ? s.parameters : s.data}

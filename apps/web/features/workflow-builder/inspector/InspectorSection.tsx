@@ -1,3 +1,4 @@
+import { motionTiming } from "@workflow/ui";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
@@ -35,7 +36,7 @@ export function InspectorSection({
       <motion.div
         initial={false}
         animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : -4 }}
-        transition={{ duration: reduced ? 0 : 0.14 }}
+        transition={{ duration: reduced ? 0 : motionTiming.fast }}
         className={styles.fields}
       >
         {children}

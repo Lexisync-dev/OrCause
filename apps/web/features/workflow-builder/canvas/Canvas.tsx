@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  motionPresets,
   TooltipProvider,
   toast,
 } from "@workflow/ui";
@@ -320,10 +321,7 @@ function TileView({ id, data, selected, dragging }: NodeProps<Tile>) {
           </span>
         )}
         {status && <NodeStatusBadge key={status} status={status} live={live} />}
-        <motion.span
-          variants={glyphStates}
-          transition={{ type: "spring", visualDuration: 0.16, bounce: 0.1 }}
-        >
+        <motion.span variants={glyphStates} transition={motionPresets.feedback}>
           <Glyph kind={kind} />
         </motion.span>
         {debug?.pins?.has(id) && (

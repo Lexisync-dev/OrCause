@@ -75,6 +75,7 @@
   --icon-size: 16px;
   --space-control: 8px;
   --space-section: 24px;
+  --motion-exit: 120ms;
   --motion-fast: 140ms;
   --motion-enter: 180ms;
   --ease-interface: cubic-bezier(0.2, 0, 0, 1);
@@ -224,5 +225,51 @@
     animation-duration: 0.01ms;
     animation-iteration-count: 1;
     transition-duration: 0.01ms;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="dialog-overlay"],
+    [data-slot="alert-dialog-overlay"],
+    [data-slot="sheet-overlay"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="select-content"],
+    [data-slot="context-menu-content"]
+  )[data-state] {
+    animation-duration: var(--motion-enter);
+    animation-timing-function: var(--ease-interface);
+  }
+  :is(
+    [data-slot="popover-content"],
+    [data-slot="select-content"],
+    [data-slot^="dropdown-menu-"],
+    [data-slot="context-menu-content"]
+  )[data-state="open"] {
+    animation-duration: var(--motion-fast);
+  }
+  :is(
+    [data-slot$="-overlay"],
+    [data-slot$="-content"]
+  )[data-state="closed"]:where(
+    [data-slot^="alert-dialog-"],
+    [data-slot^="dialog-"],
+    [data-slot^="sheet-"],
+    [data-slot^="popover-"],
+    [data-slot^="select-"],
+    [data-slot^="dropdown-menu-"],
+    [data-slot^="context-menu-"]
+  ) {
+    animation-duration: var(--motion-exit);
+    animation-timing-function: ease-in;
+  }
+  [data-sonner-toaster] [data-sonner-toast]:not([data-swiping="true"]) {
+    transition-duration: var(--motion-enter);
+    transition-timing-function: var(--ease-interface);
   }
 }

@@ -1,3 +1,4 @@
+import { motionTiming } from "@workflow/ui";
 import {
   type ConnectionLineComponentProps,
   getBezierPath,
@@ -54,7 +55,7 @@ export function ConnectionPreview({
         cy={toY}
         initial={false}
         animate={{ r: connectionStatus === "valid" ? 8 : 5 }}
-        transition={{ duration: reduced ? 0 : 0.14 }}
+        transition={{ duration: reduced ? 0 : motionTiming.fast }}
         stroke="currentColor"
         strokeWidth={2}
         fill="var(--card)"

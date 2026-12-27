@@ -1,3 +1,4 @@
+import { motionTiming } from "@workflow/ui";
 import { ViewportPortal } from "@xyflow/react";
 import { animate, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -49,7 +50,7 @@ export function useLayoutTransition(
       finish?.();
     };
     const transition = animate(0, 1, {
-      duration: 0.26,
+      duration: motionTiming.arrange,
       ease: [0.22, 1, 0.36, 1],
       onUpdate: (progress) => setFrame({ from, progress }),
       onComplete: done,

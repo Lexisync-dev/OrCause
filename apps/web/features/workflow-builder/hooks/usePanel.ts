@@ -1,4 +1,4 @@
-import { usePanelRef } from "@workflow/ui";
+import { motionPresets, usePanelRef } from "@workflow/ui";
 import { type HTMLMotionProps, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
@@ -43,10 +43,11 @@ export function usePanel(side: keyof typeof offsets) {
         shown: { x: 0, y: 0, opacity: 1 },
         hidden: { ...offsets[side], opacity: 0 },
       },
-      transition: {
-        duration: reduced ? 0 : phase === "closing" ? 0.12 : 0.18,
-        ease: phase === "closing" ? "easeIn" : "easeOut",
-      },
+      transition: reduced
+        ? motionPresets.instant
+        : phase === "closing"
+          ? motionPresets.exit
+          : motionPresets.enter,
       onAnimationComplete: (state) => {
         if (phase === "closing" && state === "hidden") ref.current?.collapse();
       },

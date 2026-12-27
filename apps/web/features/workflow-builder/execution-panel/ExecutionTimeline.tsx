@@ -1,5 +1,5 @@
 import type { PlaygroundResult } from "@workflow/contracts";
-import { Button, StatusBadge } from "@workflow/ui";
+import { Button, motionTiming, StatusBadge } from "@workflow/ui";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -122,7 +122,7 @@ export function ExecutionTimeline({
                       ? 0
                       : Math.max(0.012, duration / max),
                 }}
-                transition={{ duration: reduced ? 0 : 0.18 }}
+                transition={{ duration: reduced ? 0 : motionTiming.enter }}
               />
             </span>
             <span>{duration === undefined ? "—" : `${duration} ms`}</span>

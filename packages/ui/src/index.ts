@@ -65,4 +65,5 @@ export * from "./components/ui/tooltip";
 export * from "./components/ui/workflow-mark";
 export * from "./hooks/use-mobile";
 export { cn } from "./lib/utils";
+export { motionPresets, motionTiming } from "./motion";
 export { StatusBadge } from "./StatusBadge";

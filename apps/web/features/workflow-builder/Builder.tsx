@@ -1,7 +1,6 @@
 "use client";
 import type { SavedPlayground } from "@workflow/contracts";
 import { ReactFlowProvider } from "@xyflow/react";
-import { MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 import { Editor } from "./Editor";
 import { draftKey, example, fromDraft, restore, tile } from "./model/graph";
@@ -29,20 +28,13 @@ export function Builder(source: Source) {
       </main>
     );
   return (
-    <MotionConfig
-      reducedMotion="user"
-      transition={{
-        layout: { type: "spring", visualDuration: 0.18, bounce: 0 },
-      }}
-    >
-      <ReactFlowProvider>
-        <Workspace
-          key={source.saved?.id ?? source.starter ?? "local"}
-          compact={compact}
-          {...source}
-        />
-      </ReactFlowProvider>
-    </MotionConfig>
+    <ReactFlowProvider>
+      <Workspace
+        key={source.saved?.id ?? source.starter ?? "local"}
+        compact={compact}
+        {...source}
+      />
+    </ReactFlowProvider>
   );
 }
 function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
