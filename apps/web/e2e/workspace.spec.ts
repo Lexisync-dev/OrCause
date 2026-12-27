@@ -1611,3 +1611,53 @@ test("workspace navigation persists across pages and fits narrow screens", async
     ).toBeLessThanOrEqual(360);
   }
 });
+
+test("analytics charts a worker run and keeps the selected view across UTC ranges", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+  await button("Use template").first().click();
+  await button("Publish workflow").click();
+  await button("Publish version 1").click();
+  await button("Run workflow").click();
+  await tab("History").click();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Workflow runs" })
+      .getByRole("button", { name: /succeeded/i })
+      .first(),
+  ).toBeVisible();
+  await page.goto("/analytics");
+  const activity = page.getByRole("region", { name: "Run activity" });
+  await expect(activity.locator("svg.recharts-surface").first()).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Run outcomes" }),
+  ).toContainText("Succeeded");
+  await expect(
+    page.getByRole("table", { name: "Slowest node types" }),
+  ).toContainText("Manual trigger");
+  await tab("Duration").click();
+  await expect(activity.getByText("Peak daily average")).toBeVisible();
+  await button("Choose date range").click();
+  await button("Last 30 days").click();
+  await expect(tab("Duration")).toHaveAttribute("aria-selected", "true");
+  await tab("Table").click();
+  const table = page.getByRole("table", { name: "Daily run data in UTC" });
+  await expect(table.locator("tbody tr")).toHaveCount(30);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await expect(table).toBeVisible();
+  expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await button("Choose date range").click();
+  await page.getByLabel("From", { exact: true }).fill("2001-01-01");
+  await expect(button("Apply range")).toBeDisabled();
+  await page.getByLabel("Through", { exact: true }).fill("2001-01-01");
+  await button("Apply range").click();
+  await expect(page.getByText("No runs in this date range")).toBeVisible();
+  await button("Choose date range").click();
+  await button("Last 7 days").click();
+  await expect(table.locator("tbody tr")).toHaveCount(7);
+});

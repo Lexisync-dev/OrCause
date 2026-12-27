@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-28.** The [workspace redesign](PROGRESS.md#workspace-and-home--2026-12-28) builds on `main` at `5f050da`, which includes the inspector and debugger from PR #39. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-28.** The [workspace redesign](PROGRESS.md#workspace-and-home--2026-12-28) is committed locally on `main` at `103b2a5`. The [Analytics changes](PROGRESS.md#analytics--2026-12-28) build on that revision. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+The [Analytics page](../apps/web/features/analytics/Analytics.tsx) loads [Recharts views](../apps/web/features/analytics/RunCharts.tsx) on demand from the existing analytics response. Install dependencies with the updated Bun lockfile. No server or migration change is required. See [report helpers](../apps/web/features/analytics/report.ts) for UTC date handling and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
 
 [Home](../apps/web/features/workflows/WorkflowLibrary.tsx) now defaults to a grid of workflow previews. The user's saved list preference still wins. [WorkflowEntry](../apps/web/features/workflows/WorkflowEntry.tsx) renders a single result in either view. [WorkspaceShell](../apps/web/components/layout/WorkspaceShell.tsx) owns grouped navigation, mobile drawer, theme switch and command search across workspace routes including Design system. The full-screen builder keeps its own toolbar. Shared header and filter styles live in `@workflow/ui`.
 
@@ -96,6 +98,10 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+Analytics on top of `103b2a5` passed the production build, 235 web tests, Biome on the changed web files, the workspace boundary checks and two targeted Chrome tests. The isolated worker test published and ran a template, inspected Analytics and switched UTC ranges, including a no-data day. Synthetic previews covered both themes, 90-day and sparse data, unfinished runs and widths down to 320px.
+
+### Earlier workspace verification
+
 The workspace pass on top of `5f050da` passed the production web build, web and UI typechecks, 232 web tests, 13 shared UI tests and Biome on changed source files. Six targeted Chrome tests passed with isolated PostgreSQL, Redis, API and worker services. They covered stepping and comparing worker runs, mobile settings, shared controls and theme, the workflow library, reduced motion and cross-page navigation. The reviewed mobile Settings baseline reflects full-width selectors. Additional manual Chrome checks used synthetic workflow diagrams in both themes. These tests ran separately from the development stack.
 
 ### Earlier inspector verification
@@ -145,7 +151,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the workflow grid and list at desktop and phone widths, including long names and large collections. Check keyboard navigation when switching between favorites and recent workflows. Only the web service needs a new build to preview these changes in the local stack.
+Review the Analytics charts at desktop and phone widths, including a sparse date range. Only the web service requires a rebuild for these charts. The existing API supports them.
 
 Review `git log --oneline dc36236..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
 

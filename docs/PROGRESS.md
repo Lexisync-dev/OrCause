@@ -1,6 +1,12 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 with the workspace changes on `main` after `5f050da`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 with the Analytics changes on `main` after `103b2a5`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Analytics · 2026-12-28
+
+- [Run activity](../apps/web/features/analytics/RunCharts.tsx) shows daily stacked outcomes, average queue-to-finish times and an exact daily table. The outcome ring uses all queued runs in the selected range as its denominator. Active includes queued, running and waiting runs.
+- Presets cover 7, 30 and 90 UTC days including today. Custom dates include both endpoints, up to 93 days. Idle days have zero runs and no duration sample. Workflow rankings link back to the builder. Node rankings use mean finished attempt duration.
+- Recharts and its React peer dependency are scoped to the web workspace. Analytics uses existing aggregates without requesting node payloads.
 
 ## Workspace and Home · 2026-12-28
 
