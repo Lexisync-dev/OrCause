@@ -888,7 +888,6 @@ export function Editor({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="mt-auto"
             title="Reset panel layout"
             aria-label="Reset panel layout"
             onClick={resetLayout}
@@ -1133,7 +1132,7 @@ export function Editor({
                       : "Local draft"}
           </span>
         </div>
-        {compact && panelControls}
+        {panelControls}
         <ThemeToggle />
         <div className={s.actions}>
           <Button
@@ -1206,7 +1205,6 @@ export function Editor({
           )}
         </div>
       </header>
-      {!compact && panelControls}
       <div className={s.workspace}>
         {compact ? (
           <>

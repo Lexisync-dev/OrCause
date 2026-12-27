@@ -215,8 +215,15 @@ test("shared controls, theme persistence and the token explorer", async ({
 test("focus hides side panels without losing layout or the selected node", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1018, height: 716 });
   await page.goto("/builder");
-  const focus = page.getByRole("button", { name: "Canvas focus mode" });
+  const panels = page
+    .locator("header")
+    .getByRole("group", { name: "Builder panels" });
+  await expect(
+    panels.getByRole("button", { name: "Fullscreen" }),
+  ).toBeVisible();
+  const focus = panels.getByRole("button", { name: "Canvas focus mode" });
   const inspector = page.getByRole("region", {
     name: "Inspector",
     exact: true,
