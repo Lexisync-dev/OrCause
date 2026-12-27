@@ -2,19 +2,34 @@ import { DataViewer } from "@workflow/data-viewer";
 import { MappingTarget } from "@workflow/expression-editor";
 import {
   Button,
+  Choice,
+  ChoiceOption,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
+  motionTiming,
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
+  Switch,
   Tabs,
+  TabsContent,
   TabsList,
   TabsTrigger,
   useDefaultLayout,
 } from "@workflow/ui";
-import { ArrowLeft, ArrowRight, Pin, PinOff } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowRightFromLine,
+  ArrowRightToLine,
+  FlaskConical,
+  Pin,
+  PinOff,
+  SlidersHorizontal,
+} from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import { PreviewSourceSelect } from "../expressions/ExpressionPreview";
 import { togglePin } from "../expressions/expression-preview";
@@ -76,28 +91,39 @@ export function NodeEditor({
   const output = snapshot?.ports?.get(node.id);
   const setPreview = useBuilderStore((s) => s.actions.setPreview);
   const pinned = preview.pinned?.ports?.has(node.id);
+  const reduced = useReducedMotion();
+  const [port, setPort] = useState("");
+  const ports = Object.keys(output ?? {});
+  const activePort = ports.includes(port) ? port : ports[0];
   const panes = [
     {
       title: "Input",
+      icon: ArrowRightToLine,
       content: (
         <>
           {!compact && <div ref={setTarget} />}
           {canRunPath && (
-            <label className="mb-3 flex items-center gap-2">
-              <input
-                type="checkbox"
+            <div className={s.mode}>
+              <Switch
+                id="isolated-test"
+                size="sm"
                 checked={isolated}
                 disabled={test.pending}
-                onChange={(e) => setIsolated(e.target.checked)}
+                onCheckedChange={setIsolated}
               />
-              Test only this node with the displayed input
-            </label>
+              <label
+                htmlFor="isolated-test"
+                title="Skip upstream steps and test with the displayed input"
+              >
+                Test only this node
+              </label>
+            </div>
           )}
           {through && (
-            <p className="mb-2">
+            <p className={s.hint}>
               {pin
-                ? "Test from the pinned output through this node. Earlier steps are skipped."
-                : "Test through node runs previous steps from the manual trigger sample."}
+                ? "Starting from pinned data"
+                : "Starting from the manual trigger"}
             </p>
           )}
           <NodeInput input={input} />
@@ -106,6 +132,7 @@ export function NodeEditor({
     },
     {
       title: "Node",
+      icon: SlidersHorizontal,
       content: (
         <MappingTarget.Provider value={compact ? null : target}>
           {children}
@@ -114,9 +141,10 @@ export function NodeEditor({
     },
     {
       title: "Output",
+      icon: ArrowRightFromLine,
       content: (
         <>
-          {(!compact || test.reason) && <NodeTest test={test} />}
+          {test.reason && <NodeTest test={test} />}
           {test.pending ? (
             <p role="status">Testing…</p>
           ) : test.error ? (
@@ -124,7 +152,11 @@ export function NodeEditor({
           ) : (
             <>
               {test.data && (
-                <p role="status">
+                <p
+                  role="status"
+                  className={s.result}
+                  data-success={test.data.status === "succeeded"}
+                >
                   {test.through ? "Path test" : "Isolated test"} ·{" "}
                   {test.data.status} · {test.data.durationMs} ms
                 </p>
@@ -157,21 +189,50 @@ export function NodeEditor({
                     <p>This node was skipped. Check the upstream branch.</p>
                   ) : null
                 ) : (
-                  <p>
-                    Test the workflow or choose Use for previews in History.
-                  </p>
+                  <div className={s.empty}>
+                    <FlaskConical size={23} />
+                    <strong>No output yet</strong>
+                    <p>
+                      {test.reason
+                        ? "Choose a recorded run in History to inspect its output."
+                        : "Test this node or select a recorded run in History."}
+                    </p>
+                  </div>
                 )
               ) : (
                 <>
-                  {!test.data && <p>{snapshot?.label} · Recorded output</p>}
-                  {Object.entries(output).map(([port, value]) => (
-                    <DataViewer
-                      compare={input.value}
-                      key={port}
-                      value={value}
-                      label={port}
-                    />
-                  ))}
+                  {!test.data && (
+                    <p className={s.hint}>
+                      {snapshot?.label} · Recorded output
+                    </p>
+                  )}
+                  {ports.length > 1 && (
+                    <Choice
+                      aria-label="Output port"
+                      value={activePort}
+                      onValueChange={setPort}
+                    >
+                      {ports.map((name) => (
+                        <ChoiceOption key={name} value={name}>
+                          {name}
+                        </ChoiceOption>
+                      ))}
+                    </Choice>
+                  )}
+                  {activePort && (
+                    <motion.div
+                      key={activePort}
+                      initial={reduced ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.16 }}
+                    >
+                      <DataViewer
+                        compare={input.value}
+                        value={output[activePort]}
+                        label={activePort}
+                      />
+                    </motion.div>
+                  )}
                   {!Object.keys(output).length && <p>No ports emitted data.</p>}
                 </>
               )}
@@ -235,17 +296,13 @@ export function NodeEditor({
             </Button>
           </nav>
           <PreviewSourceSelect />
-          <Button size="sm" onClick={close}>
+          {!test.reason && <NodeTest test={test} />}
+          <Button variant="outline" size="sm" onClick={close}>
             Done
           </Button>
         </div>
         {compact ? (
           <Tabs value={tab} onValueChange={setTab} className={s.mobile}>
-            {!test.reason && (
-              <div className="self-center">
-                <NodeTest test={test} />
-              </div>
-            )}
             <TabsList aria-label="Node editor views">
               {panes.map((p) => (
                 <TabsTrigger value={p.title} key={p.title}>
@@ -254,13 +311,22 @@ export function NodeEditor({
               ))}
             </TabsList>
             {panes.map((p) => (
-              <div
-                hidden={tab !== p.title}
+              <TabsContent
+                value={p.title}
+                forceMount
+                asChild
                 key={p.title}
-                className={p.title === "Node" ? s.parameters : s.data}
+                hidden={tab !== p.title}
               >
-                {p.content}
-              </div>
+                <motion.div
+                  initial={false}
+                  animate={{ opacity: tab === p.title ? 1 : 0 }}
+                  transition={{ duration: reduced ? 0 : motionTiming.fast }}
+                  className={p.title === "Node" ? s.parameters : s.data}
+                >
+                  {p.content}
+                </motion.div>
+              </TabsContent>
             ))}
           </Tabs>
         ) : (
@@ -270,7 +336,7 @@ export function NodeEditor({
             defaultLayout={layout.defaultLayout}
             onLayoutChanged={layout.onLayoutChanged}
           >
-            {panes.flatMap(({ title, content }, i) => [
+            {panes.flatMap(({ title, content, icon: Icon }, i) => [
               i > 0 ? (
                 <ResizableHandle
                   key={`${title}-handle`}
@@ -284,7 +350,15 @@ export function NodeEditor({
                 minSize={i === 1 ? 285 : 195}
               >
                 <section aria-label={title} className={s.pane}>
-                  <h3>{title}</h3>
+                  <h3>
+                    <Icon size={15} aria-hidden="true" />
+                    {title}
+                    {i === 2 && ports.length > 0 && (
+                      <small>
+                        {ports.length} {ports.length === 1 ? "port" : "ports"}
+                      </small>
+                    )}
+                  </h3>
                   <div className={i === 1 ? s.parameters : s.data}>
                     {content}
                   </div>

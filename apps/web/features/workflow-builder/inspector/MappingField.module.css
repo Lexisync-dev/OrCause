@@ -95,3 +95,35 @@
     flex: auto;
   }
 }
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.fields small {
+  text-align: right;
+  max-width: 56%;
+}
+.workspace[data-dragging="true"]
+  :is([data-drop="add"], .pair input:first-child) {
+  outline: 1px dashed var(--primary);
+  outline-offset: 2px;
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+.fields button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.fields button:focus-visible {
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .fields button,
+  .pager button {
+    min-height: 44px;
+  }
+}

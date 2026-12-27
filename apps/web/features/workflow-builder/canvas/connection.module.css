@@ -1,7 +1,7 @@
 .preview {
   color: var(--primary);
 }
-.preview[data-validity="pending"] path {
+.preview[data-validity="pending"] path:first-child {
   stroke-dasharray: 6 5;
 }
 .preview[data-validity="valid"] {
@@ -10,7 +10,7 @@
 .preview[data-validity="invalid"] {
   color: var(--destructive);
 }
-.preview[data-validity="invalid"] path {
+.preview[data-validity="invalid"] path:first-child {
   stroke-dasharray: 2 5;
 }
 

@@ -3,6 +3,7 @@ import {
   Button,
   Input,
   Kbd,
+  motionTiming,
   PageHeader,
   ResourceState,
   TooltipProvider,
@@ -22,6 +23,7 @@ import {
   TextCursorInput,
   X,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "../../components/layout/ThemeToggle";
@@ -187,6 +189,37 @@ const tones = [
   "warning",
   "destructive",
 ] as const;
+function MotionSamples() {
+  const reduced = useReducedMotion();
+  const [end, move] = useState(false);
+  return (
+    <div className="grid gap-3 text-xs">
+      {Object.entries(motionTiming).map(([key, seconds]) => (
+        <div
+          key={key}
+          className="grid items-center grid-cols-[5rem_1fr_4rem] gap-4"
+        >
+          <span>{key}</span>
+          <div className="h-1 rounded-full bg-muted">
+            <motion.div
+              initial={false}
+              className="h-full origin-left rounded-full bg-primary"
+              animate={{ scaleX: end ? 1 : 0.12 }}
+              transition={{ duration: reduced ? 0 : seconds, ease: "easeOut" }}
+            />
+          </div>
+          <span>{Math.round(seconds * 1000)} ms</span>
+        </div>
+      ))}
+      <div className="flex items-center gap-3">
+        <Button size="sm" variant="outline" onClick={() => move(!end)}>
+          Preview motion
+        </Button>
+        {reduced && <span>Reduced motion enabled</span>}
+      </div>
+    </div>
+  );
+}
 function Foundations() {
   const [view, show] = useState("Colors");
   return (
@@ -205,7 +238,7 @@ function Foundations() {
           </span>
         </h2>
         <div className="flex flex-wrap gap-1">
-          {["Colors", "Type", "Spacing", "Elevation"].map((key) => (
+          {["Colors", "Type", "Spacing", "Elevation", "Motion"].map((key) => (
             <Button
               type="button"
               key={key}
@@ -219,6 +252,7 @@ function Foundations() {
           ))}
         </div>
       </div>
+      {view === "Motion" && <MotionSamples />}
       {view === "Colors" && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 xl:grid-cols-10">
           {tones.map((tone) => (

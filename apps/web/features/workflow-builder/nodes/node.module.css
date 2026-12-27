@@ -465,3 +465,7 @@
 [data-compact="true"] .tile .caption small {
   display: none;
 }
+.tile[data-replay="true"] {
+  outline: 3px solid var(--execution-active);
+  outline-offset: 7px;
+}

@@ -21,6 +21,7 @@ import {
 import { useKeyPress, useReactFlow } from "@xyflow/react";
 import {
   ArrowLeft,
+  Bug,
   ChevronRight,
   CloudUpload,
   FlaskConical,
@@ -37,6 +38,7 @@ import {
 import { motion } from "motion/react";
 import Link from "next/link";
 import {
+  useCallback,
   useContext,
   useEffect,
   useEffectEvent,
@@ -57,6 +59,7 @@ import type { MenuSubject, MenuTarget } from "./canvas/CanvasMenu";
 import { availablePosition, palettePlacement } from "./canvas/palette-drop";
 import { Breakpoints, DebugContext } from "./debugger/Breakpoints";
 import { Results } from "./execution-panel/Results";
+import { type Replay, replayFrame } from "./execution-panel/replay";
 import { testSnapshot } from "./expressions/expression-preview";
 import { useDraftRecovery } from "./hooks/useDraftRecovery";
 import { useEditorMutations } from "./hooks/useEditorMutations";
@@ -143,6 +146,12 @@ export function Editor({
   } = useBuilderStore((s) => s.actions);
   const group = selectedGroup({ nodes, edges });
   const current = nodes.find((n) => n.id === selected);
+  const [inspectorView, setInspectorView] = useState<{
+    nodeId: string;
+    tab: string;
+  }>();
+  if (inspectorView && inspectorView.nodeId !== selected)
+    setInspectorView(undefined);
   const [pending, setPending] = useState<
     "save" | "publish" | "run" | "test" | "dispatch" | "cancel" | null
   >(null);
@@ -156,14 +165,17 @@ export function Editor({
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
   const recovery = useDraftRecovery(starter ?? "local", version);
   const run = useRun(saved?.runId);
+  const [replay, setReplay] = useState<Replay>();
   const canvasResult =
     matchesCanvas && !run.error && pending !== "run" && pending !== "test"
-      ? run.result
+      ? replayFrame(run.result, replay)
       : undefined;
   const [bypassed, setBypassed] = useState<{
     id: string;
     result: typeof canvasResult;
   }>();
+  const replaying =
+    replay && canvasResult && replay.result === run.result ? replay : undefined;
   const states = nodeStatuses(nodes, edges, canvasResult);
   const [historyRevision, refreshHistory] = useState(0);
   const palette = usePanel("left"),
@@ -225,6 +237,17 @@ export function Editor({
   const rows = useDefaultLayout({ id: "builder-rows-v1" });
   const flow = useReactFlow<Tile>();
   const fitCanvas = useFitCanvas();
+  const [layoutFrom, setLayoutFrom] = useState<Tile[]>();
+  const finishLayout = useCallback(() => {
+    setLayoutFrom(undefined);
+  }, []);
+  const layoutPending = useRef(false);
+  useEffect(() => {
+    if (layoutFrom || !layoutPending.current) return;
+    layoutPending.current = false;
+    const frame = requestAnimationFrame(() => refit());
+    return () => cancelAnimationFrame(frame);
+  }, [layoutFrom]);
   function clearInactiveRun() {
     if (!run.active && (run.runId || run.result || run.error)) run.track(null);
   }
@@ -316,6 +339,7 @@ export function Editor({
   const webhook = nodes.find((n) => n.data.kind === "webhook");
   const failure = nodes.find((n) => n.data.kind === "errorTrigger");
   const settingsTrigger = failure ?? webhook;
+  const canOpenDebugger = !settingsTrigger && !run.active && !busy && !writing;
   const canRun =
     !webhook &&
     !failure &&
@@ -599,10 +623,29 @@ export function Editor({
     setSheet(null);
     setExpanded(true);
   }
+  function toggleBreakpoint(id: string) {
+    mark((old) =>
+      old.includes(id) ? old.filter((key) => key !== id) : [...old, id],
+    );
+  }
   const right = (
     <Inspector
       baseline={savedNodes.find((n) => n.id === selected)?.data}
-      expanded={expanded}
+      tab={
+        expanded && inspectorView?.tab === "links"
+          ? "parameters"
+          : inspectorView?.tab
+      }
+      setTab={(tab) => setInspectorView({ nodeId: selected, tab })}
+      navigate={expanded ? undefined : select}
+      breakpoint={
+        current && current.data.kind !== "wait" && !settingsTrigger
+          ? {
+              checked: marks.includes(current.id),
+              toggle: () => toggleBreakpoint(current.id),
+            }
+          : undefined
+      }
       graph={{ nodes, edges }}
       version={version}
       savedCurrent={savedCurrent}
@@ -660,9 +703,12 @@ export function Editor({
             disabled={busy || !!sheet || dragging || expanded}
             canSave={canSave}
             save={() => void perform("save")}
-            afterEdit={(fit) => {
+            afterEdit={(fit, previous) => {
               if (!store?.getState().matchesCanvas) clearInactiveRun();
-              if (fit) requestAnimationFrame(fitCanvas);
+              if (previous) {
+                layoutPending.current = true;
+                setLayoutFrom(previous);
+              } else if (fit) requestAnimationFrame(fitCanvas);
             }}
           />
           <GraphValidation
@@ -681,14 +727,13 @@ export function Editor({
               paused: canvasResult?.wait?.breakpoint
                 ? canvasResult.wait.nodeKey
                 : undefined,
-              toggle: (id) =>
-                mark((old) =>
-                  old.includes(id) ? old.filter((k) => k !== id) : [...old, id],
-                ),
+              toggle: toggleBreakpoint,
             }}
           >
             <Canvas
               validation={validation}
+              layoutFrom={layoutFrom}
+              finishLayout={finishLayout}
               states={states}
               result={canvasResult}
               onDisconnect={() => {
@@ -697,6 +742,7 @@ export function Editor({
               }}
               details={{
                 facts: nodeFacts(canvasResult),
+                replay: replaying?.result.attempts[replaying.index]?.nodeKey,
                 bypass:
                   busy || writing || run.active ? new Set<string>() : bypasses,
                 skipped:
@@ -706,7 +752,10 @@ export function Editor({
               }}
               routes={edgeStatuses(edges, states, canvasResult)}
               restored={
-                !!saved?.runId && run.runId === saved.runId && !run.active
+                !replaying &&
+                !!saved?.runId &&
+                run.runId === saved.runId &&
+                !run.active
               }
               onAction={(id, action) => {
                 const node = nodes.find((n) => n.id === id);
@@ -735,9 +784,11 @@ export function Editor({
                 }
               }}
               executionLabel={
-                canvasResult
-                  ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`
-                  : undefined
+                replaying
+                  ? `Replay · step ${replaying.index + 1}`
+                  : canvasResult
+                    ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`
+                    : undefined
               }
               nodes={nodes}
               multiSelectionKeyCode={multiSelectionKeys}
@@ -809,7 +860,9 @@ export function Editor({
           <Results
             key={historyRevision}
             workflowId={version?.id}
-            panelOpen={results.open}
+            panelOpen={results.open && !focusMode}
+            onFrame={setReplay}
+            connected={!!canvasResult}
             onHistoryDispatch={(id, versionNo, uncertain) => {
               if (
                 !savedCurrent ||
@@ -932,10 +985,15 @@ export function Editor({
             <ArrowLeft className="size-5" />
           </Link>
         </Button>
-        {debugging && canRun && (
+        {debugging && (
           <Breakpoints
             initial={marks}
             close={() => debug(false)}
+            canRun={canRun && canOpenDebugger}
+            apply={(ids) => {
+              mark(ids);
+              debug(false);
+            }}
             start={(ids, policy) => {
               debug(false);
               mark(ids);
@@ -981,11 +1039,11 @@ export function Editor({
                             },
                           ]
                         : []),
-                      ...(canRun
+                      ...(canOpenDebugger
                         ? [
                             {
                               id: "debug",
-                              label: "Run with breakpoints",
+                              label: "Debug workflow with breakpoints",
                               run: () => debug(true),
                             },
                           ]
@@ -1069,7 +1127,7 @@ export function Editor({
                 }
               : undefined
           }
-          debug={canRun ? () => debug(true) : undefined}
+          debug={canOpenDebugger ? () => debug(true) : undefined}
           disabled={busy || writing}
           recovery={recovery}
           localSave={localSave}
@@ -1195,11 +1253,33 @@ export function Editor({
               }
               onClick={() => setReview(true)}
             />
+            <WorkflowAction
+              icon={Bug}
+              variant="outline"
+              label="Debug workflow"
+              hint={
+                settingsTrigger
+                  ? "Debugging is unavailable for webhook and error triggers."
+                  : run.active
+                    ? "Wait for the current run to finish before debugging."
+                    : canRun
+                      ? "Debug workflow with breakpoints"
+                      : "Set breakpoints now. Save and publish to debug."
+              }
+              disabled={!canOpenDebugger}
+              onClick={() => debug(true)}
+            />
             {settingsTrigger && !run.activeRunId ? (
               <WorkflowAction
                 icon={Settings2}
                 label={failure ? "Error trigger settings" : "Webhook settings"}
-                onClick={() => choose(settingsTrigger.id)}
+                onClick={() => {
+                  choose(settingsTrigger.id);
+                  setInspectorView({
+                    nodeId: settingsTrigger.id,
+                    tab: "settings",
+                  });
+                }}
               />
             ) : (
               <RunButton

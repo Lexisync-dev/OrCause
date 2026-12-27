@@ -18,10 +18,14 @@ export const DebugContext = createContext<{
 } | null>(null);
 export function Breakpoints({
   close,
+  canRun,
+  apply,
   start,
   initial = [],
 }: {
   close: () => void;
+  canRun: boolean;
+  apply: (ids: string[]) => void;
   start: (
     ids: string[],
     policy: { field?: string; equals?: string; onFailure?: boolean },
@@ -45,11 +49,11 @@ export function Breakpoints({
       }}
     >
       <DialogContent>
-        <DialogTitle>Run with breakpoints</DialogTitle>
+        <DialogTitle>Workflow debugger</DialogTitle>
         <DialogDescription>
-          This starts a real worker run. It pauses before each selected node on
-          the active path until continued or cancelled. Wait nodes keep their
-          own timers.
+          {canRun
+            ? "This starts a real worker run. It pauses before each selected node on the active path. Wait nodes keep their own timers."
+            : "Choose where to pause. Breakpoints stay in this editor session. Save and publish the workflow, then reopen the debugger to run it."}
         </DialogDescription>
         <div className="max-h-[48dvh] divide-y overflow-auto">
           {nodes
@@ -77,7 +81,12 @@ export function Breakpoints({
               </label>
             ))}
         </div>
-        {ids.length > 0 && (
+        {ids.length > 40 && (
+          <p role="alert" className="text-sm text-destructive">
+            Select up to 40 breakpoints.
+          </p>
+        )}
+        {canRun && ids.length > 0 && (
           <fieldset className="space-y-2 text-sm">
             <legend>Pause only when an incoming field matches</legend>
             <div className="flex gap-2">
@@ -105,25 +114,35 @@ export function Breakpoints({
             </small>
           </fieldset>
         )}
-        <label className="flex gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={onFailure}
-            onChange={(e) => setFailure(e.target.checked)}
-          />
-          Break on terminal failure before notifying error handlers
-        </label>
-        <Button
-          disabled={(!ids.length && !onFailure) || ids.length > 40}
-          onClick={() =>
-            start(ids, {
-              onFailure,
-              ...(ids.length && field ? { field, equals } : {}),
-            })
-          }
-        >
-          {ids.length ? `Run with ${ids.length} selected` : "Run until failure"}
-        </Button>
+        {canRun ? (
+          <>
+            <label className="flex gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={onFailure}
+                onChange={(e) => setFailure(e.target.checked)}
+              />
+              Break on terminal failure before notifying error handlers
+            </label>
+            <Button
+              disabled={(!ids.length && !onFailure) || ids.length > 40}
+              onClick={() =>
+                start(ids, {
+                  onFailure,
+                  ...(ids.length && field ? { field, equals } : {}),
+                })
+              }
+            >
+              {ids.length
+                ? `Run with ${ids.length} selected`
+                : "Run until failure"}
+            </Button>
+          </>
+        ) : (
+          <Button disabled={ids.length > 40} onClick={() => apply(ids)}>
+            Apply breakpoints
+          </Button>
+        )}
       </DialogContent>
     </Dialog>
   );

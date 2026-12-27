@@ -5,6 +5,8 @@ export type Field = {
   path: string;
   key: string;
   type: DataType;
+  types?: DataType[];
+  missing?: number;
   depth: number;
 };
 export function dataType(value: unknown): DataType {
@@ -77,4 +79,32 @@ export function compatible(type: DataType, transform: Transform) {
   if (transform === "number" || transform === "boolean")
     return type === transform || type === "string";
   return type === "string";
+}
+
+export function inferItemFields(values: readonly unknown[], offset = 0) {
+  const sample = values.slice(offset, offset + 25);
+  const index = new Map<string, Field>();
+  for (const value of sample) {
+    const root: Field = {
+      path: "$json",
+      key: "item",
+      depth: 0,
+      type: dataType(value),
+    };
+    for (const field of [root, ...inferFields(value)]) {
+      const previous = index.get(field.path);
+      if (previous) {
+        if (!previous.types?.includes(field.type))
+          previous.types?.push(field.type);
+        previous.missing = (previous.missing ?? 1) - 1;
+      } else if (index.size < 300) {
+        index.set(field.path, {
+          ...field,
+          types: [field.type],
+          missing: sample.length - 1,
+        });
+      }
+    }
+  }
+  return [...index.values()];
 }

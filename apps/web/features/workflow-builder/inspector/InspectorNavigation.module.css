@@ -1,0 +1,87 @@
+.navigation {
+  flex: none;
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.navigation button {
+  font-size: 12px;
+}
+
+.navigation svg {
+  width: 15px;
+  height: 15px;
+}
+.links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.links button svg {
+  flex: none;
+}
+.links h3,
+.links button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.links h3 {
+  font-size: 12px;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+.links h3 span {
+  margin-left: auto;
+}
+.links h3 span,
+.links p,
+.links button :where(svg:last-child),
+.links small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.links button {
+  text-align: left;
+  width: 100%;
+  padding: 10px 6px;
+  border-radius: 6px;
+}
+
+.links button svg[data-kind] {
+  width: 18px;
+  height: 18px;
+}
+.destination {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 10px;
+  justify-content: space-between;
+}
+.destination small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.destination i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.navigation button:hover {
+  color: var(--foreground);
+}
+.links button:hover,
+.links button:focus-visible {
+  background: var(--muted);
+}

@@ -73,3 +73,10 @@ export interface Dependency {
   source: string | null;
   broken: boolean;
 }
+
+export interface WorkflowThumbnail {
+  id: string;
+  revision: number;
+  nodes: Pick<PlaygroundDraft["nodes"][number], "id" | "x" | "y" | "kind">[];
+  edges: PlaygroundDraft["edges"];
+}

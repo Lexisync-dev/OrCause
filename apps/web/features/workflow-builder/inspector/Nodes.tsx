@@ -10,6 +10,8 @@ import {
   Choice,
   ChoiceOption,
   Label,
+  motionPresets,
+  Switch,
   Tabs,
   TabsContent,
   TabsList,
@@ -22,11 +24,11 @@ import {
   Maximize2,
   MousePointer2,
   Pencil,
-  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useId, useRef } from "react";
 import s from "../builder.module.css";
 import { ErrorSettings } from "../integrations/ErrorSettings";
 import {
@@ -41,7 +43,7 @@ import { Glyph } from "../nodes/NodeGlyph";
 import { descriptions } from "../nodes/node-descriptions";
 import v from "../validation/validation.module.css";
 import { AppendPreview } from "./AppendPreview";
-import { InspectorSection } from "./InspectorSection";
+import { InspectorLinks, InspectorNavigation } from "./InspectorNavigation";
 import styles from "./inspector.module.css";
 import { JoinSettings } from "./JoinSettings";
 import { LimitPreview } from "./LimitPreview";
@@ -51,7 +53,10 @@ import { SplitOutPreview } from "./SplitOutPreview";
 import { TransformSettings } from "./TransformSettings";
 export function Inspector({
   baseline,
-  expanded = false,
+  tab = "parameters",
+  setTab,
+  navigate,
+  breakpoint,
   graph = { nodes: [], edges: [] },
   node,
   version,
@@ -65,7 +70,10 @@ export function Inspector({
   close,
 }: {
   baseline?: Tile["data"];
-  expanded?: boolean;
+  tab?: string;
+  setTab: (tab: string) => void;
+  navigate?: (id: string) => void;
+  breakpoint?: { checked: boolean; toggle: () => void };
   graph?: Pick<Draft, "nodes" | "edges">;
   node?: Tile;
   version?: PlaygroundVersion;
@@ -78,11 +86,12 @@ export function Inspector({
   expand?: () => void;
   close: () => void;
 }) {
+  const heading = useRef<HTMLDivElement>(null);
   const data = node?.data;
   const definition: NodeDefinition | undefined = data && definitions[data.kind];
   return (
     <section aria-label="Inspector" className={styles.inspector}>
-      <div className={styles.header}>
+      <div ref={heading} tabIndex={-1} className={styles.header}>
         {data && definition ? (
           <>
             <Glyph kind={data.kind} />
@@ -128,8 +137,8 @@ export function Inspector({
           <X />
         </Button>
       </div>
-      {data && definition ? (
-        <div className={styles.body} key={node?.id}>
+      {node && data && definition ? (
+        <div className={styles.body} key={node.id}>
           {!!issues?.length && (
             <div className={v.errors} role="status">
               {issues.map((issue) => (
@@ -142,14 +151,23 @@ export function Inspector({
           )}
           <InspectorPanels
             node={node}
+            tab={tab}
+            setTab={setTab}
             baseline={baseline}
-            expanded={expanded}
+            links={
+              navigate && (
+                <InspectorLinks
+                  node={node}
+                  graph={graph}
+                  navigate={(id) => {
+                    navigate(id);
+                    heading.current?.focus({ preventScroll: true });
+                  }}
+                />
+              )
+            }
             parameters={
-              <InspectorSection
-                icon={SlidersHorizontal}
-                title="Configuration"
-                expanded
-              >
+              <div className={styles.fields}>
                 {isTrigger(data.kind) && (
                   <div className={s.field}>
                     <Label htmlFor="trigger-kind">Trigger type</Label>
@@ -216,7 +234,7 @@ export function Inspector({
                     change={(config) => update({ ...data, config })}
                   />
                 )}
-                {node && isTransform(data.kind) && (
+                {isTransform(data.kind) && (
                   <TransformSettings
                     key={node.id}
                     kind={data.kind}
@@ -225,15 +243,14 @@ export function Inspector({
                     change={(config) => update({ ...data, config })}
                   />
                 )}
-                {node && data.kind === "join" && (
+                {data.kind === "join" && (
                   <JoinSettings
                     node={node}
                     graph={graph}
                     change={(config) => update({ ...data, config })}
                   />
                 )}
-                {node &&
-                  !isTransform(data.kind) &&
+                {!isTransform(data.kind) &&
                   data.kind !== "join" &&
                   data.kind !== "schedule" &&
                   data.kind !== "errorTrigger" && (
@@ -246,35 +263,48 @@ export function Inspector({
                       change={(config) => update({ ...data, config })}
                     />
                   )}
-                {data.kind === "append" && node && (
+                {data.kind === "append" && (
                   <AppendPreview node={node} graph={graph} />
                 )}
-                {data.kind === "limit" && node && (
+                {data.kind === "limit" && (
                   <LimitPreview node={node} graph={graph} />
                 )}
-                {data.kind === "splitOut" && node && (
+                {data.kind === "splitOut" && (
                   <SplitOutPreview node={node} graph={graph} />
                 )}
                 <p className={styles.help}>
                   <Info size={14} />
                   {definition.hint}
                 </p>
-              </InspectorSection>
+              </div>
             }
             settings={
-              <>
-                {expanded && node && (
-                  <dl className="grid gap-1 text-xs py-3 border-b">
-                    <dt className="text-muted-foreground">Operation</dt>
-                    <dd>
-                      {definition.name} · v{definition.version}
-                    </dd>
-                    <dt className="text-muted-foreground mt-1">Node ID</dt>
-                    <dd className="font-mono select-all">{node.id}</dd>
-                  </dl>
+              <div className={styles.settings}>
+                <dl className={styles.metadata}>
+                  <dt>Operation</dt>
+                  <dd>
+                    {definition.name} · v{definition.version}
+                  </dd>
+                  <dt>Node ID</dt>
+                  <dd className="font-mono select-all">{node.id}</dd>
+                </dl>
+                {breakpoint && (
+                  <div className="flex items-center justify-between gap-2 border-b py-3">
+                    <div>
+                      <Label htmlFor="node-breakpoint">Breakpoint</Label>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Pause here during debug runs.
+                      </p>
+                    </div>
+                    <Switch
+                      id="node-breakpoint"
+                      checked={breakpoint.checked}
+                      onCheckedChange={breakpoint.toggle}
+                    />
+                  </div>
                 )}
                 <ErrorSettings
-                  expanded={expanded}
+                  expanded
                   kind={data.kind}
                   config={data.config}
                   change={(config) => update({ ...data, config })}
@@ -314,7 +344,7 @@ export function Inspector({
                   <Trash2 />
                   Delete node
                 </Button>
-              </>
+              </div>
             }
           />
         </div>
@@ -338,60 +368,81 @@ export function Inspector({
           <p>Select a node on the canvas to edit its settings.</p>
         </div>
       )}
+      {navigate && graph.nodes.length > 0 && (
+        <InspectorNavigation node={node} graph={graph} navigate={navigate} />
+      )}
     </section>
   );
 }
 
 function InspectorPanels({
   node,
+  tab,
+  setTab,
   baseline,
-  expanded,
+  links,
   parameters,
   settings,
 }: {
-  expanded: boolean;
-  node?: Tile;
+  node: Tile;
+  tab: string;
+  setTab: (tab: string) => void;
   baseline?: Tile["data"];
+  links?: React.ReactNode;
   parameters: React.ReactNode;
   settings: React.ReactNode;
 }) {
-  const [tab, setTab] = useState("parameters");
-  if (!expanded)
-    return (
-      <>
-        {parameters}
-        {settings}
-      </>
-    );
+  const indicator = useId();
+  const reduced = useReducedMotion();
+  const pages = [
+    { id: "parameters", title: "Parameters", content: parameters },
+    { id: "settings", title: "Settings", content: settings },
+    ...(links ? [{ id: "links", title: "Links", content: links }] : []),
+  ];
   return (
-    <Tabs value={tab} onValueChange={setTab} className="gap-0">
-      <div className="@container sticky top-0 z-10 flex items-center gap-1 bg-card pt-2">
+    <Tabs value={tab} onValueChange={setTab} className={styles.panels}>
+      <div className={styles.bar}>
         <TabsList
           aria-label="Node configuration"
           variant="line"
-          className="flex-1 min-w-0"
+          className={styles.tabs}
         >
-          <TabsTrigger value="parameters">Parameters</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+          {pages.map(({ id, title }) => (
+            <TabsTrigger key={id} value={id}>
+              {title}
+              {tab === id && (
+                <motion.span
+                  aria-hidden
+                  className={styles.indicator}
+                  layoutId={reduced ? undefined : indicator}
+                  transition={motionPresets.layout}
+                />
+              )}
+            </TabsTrigger>
+          ))}
         </TabsList>
-        {node && (
-          <ParameterTools node={node} baseline={baseline} switchTab={setTab} />
-        )}
+        <ParameterTools
+          node={node}
+          baseline={baseline}
+          switchTab={setTab}
+          compact={!!links}
+        />
       </div>
-      <TabsContent
-        value="parameters"
-        forceMount
-        className="data-[state=inactive]:hidden"
-      >
-        {parameters}
-      </TabsContent>
-      <TabsContent
-        value="settings"
-        forceMount
-        className="data-[state=inactive]:hidden"
-      >
-        {settings}
-      </TabsContent>
+      {pages.map(({ id, content }) => (
+        <TabsContent key={id} value={id} forceMount className={styles.panel}>
+          <motion.div
+            initial={reduced ? false : { opacity: 0, x: 6 }}
+            animate={
+              tab === id
+                ? { opacity: 1, x: 0 }
+                : { opacity: 0, x: reduced ? 0 : 6 }
+            }
+            transition={reduced ? motionPresets.instant : motionPresets.enter}
+          >
+            {id === "links" && tab !== id ? null : content}
+          </motion.div>
+        </TabsContent>
+      ))}
     </Tabs>
   );
 }

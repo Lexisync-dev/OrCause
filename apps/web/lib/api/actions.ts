@@ -42,4 +42,5 @@ export {
   saveWorkflow,
   versionHistory,
   versionSnapshot,
+  workflowThumbnails,
 } from "./workflows";

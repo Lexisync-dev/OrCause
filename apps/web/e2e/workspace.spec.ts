@@ -58,12 +58,19 @@ test("step on a worker and compare two runs", async ({ page }) => {
   const find = page.getByRole("combobox", { name: "Find node" });
   await find.fill("Copy hours");
   await page.getByRole("option", { name: /Copy hours/ }).click();
+  await button("Debug workflow").click();
+  const debuggerDialog = page.getByRole("dialog", {
+    name: "Workflow debugger",
+  });
+  const cost = debuggerDialog.getByRole("checkbox", { name: /Copy hours/ });
+  await cost.check();
+  await expect(button("Run with 1 selected")).toHaveCount(0);
+  await button("Apply breakpoints").click();
   await button("Publish workflow").click();
   await button("Publish version 1").click();
   await expect(button("Run workflow")).toBeEnabled();
-  await button("Open workflows").click();
-  await page.getByText("Run with breakpoints", { exact: true }).click();
-  await page.getByRole("checkbox", { name: /Copy hours/ }).check();
+  await button("Debug workflow").click();
+  await expect(cost).toBeChecked();
   await button("Run with 1 selected").click();
   await expect(
     page.getByText("Paused before cost", { exact: true }),
@@ -305,6 +312,7 @@ test("workflow action icons explain disabled states and the canvas navigator sta
     ["Test workflow", "Test workflow without a worker"],
     ["Save workflow", "Save workflow"],
     ["Publish workflow", "Save changes before publishing"],
+    ["Debug workflow", "Set breakpoints now. Save and publish to debug."],
     ["Run workflow", "Save and publish before running"],
   ] as const) {
     const action = header.getByRole("button", { name, exact: true });
@@ -851,6 +859,215 @@ test("reconnect a selected edge from Yes to No and undo", async ({ page }) => {
   await expect(old).toBeAttached();
 });
 
+test("inspector follows branch links and finds fields without losing edits", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const panel = page.getByRole("region", { name: "Inspector", exact: true });
+  const name = panel.getByLabel("Node name", { exact: true });
+  const field = panel.locator("#setting-field");
+  const tab = (name: string) => panel.getByRole("tab", { name, exact: true });
+  await field.fill("amount");
+  await tab("Settings").click();
+  await panel.getByRole("switch", { name: "Breakpoint" }).click();
+  await expect(
+    page.getByRole("button", { name: "Breakpoint on Check total" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await tab("Links").click();
+  await expect(
+    panel.getByRole("button", { name: /Standard order No/ }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: /Priority order Yes/ }).click();
+  await expect(name).toHaveValue("Priority order");
+  await expect(tab("Parameters")).toHaveAttribute("aria-selected", "true");
+  await tab("Links").click();
+  await panel.getByRole("button", { name: /Check total Yes/ }).click();
+  await tab("Settings").click();
+  await panel.getByRole("button", { name: "Find parameter" }).click();
+  await page.getByPlaceholder("Find parameter…").fill("Field");
+  await page.keyboard.press("Enter");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("amount");
+  await page
+    .getByRole("button", { name: "Debug workflow", exact: true })
+    .click();
+  await expect(
+    page.getByRole("checkbox", { name: /Check total/ }),
+  ).toBeChecked();
+});
+
+test("inspector drawer switches nodes without closing on a small screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 815, height: 573 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Inspector", exact: true });
+  const button = (name: string) =>
+    panel.getByRole("button", { name, exact: true });
+  const name = panel.getByLabel("Node name", { exact: true });
+  await button("Previous node").click();
+  await expect(name).toHaveValue("Manual trigger");
+  await expect(button("Previous node")).toBeDisabled();
+  await button("Next node").click();
+  await expect(name).toHaveValue("Check total");
+  await button("Switch node").click();
+  await page.getByRole("combobox", { name: "Find node" }).fill("standard");
+  await page.keyboard.press("Enter");
+  await expect(name).toHaveValue("Standard order");
+  await expect(button("Next node")).toBeDisabled();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await panel.getByRole("tab", { name: "Settings" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    panel.getByRole("tab", { name: "Links", selected: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: /Check total No/ }),
+  ).toBeVisible();
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await expect(button("Switch node")).toBeInViewport();
+});
+
+test("webhook toolbar opens the trigger inspector on Settings", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const panel = page.getByRole("region", { name: "Inspector", exact: true });
+  await panel.getByRole("button", { name: "Previous node" }).click();
+  await panel.getByRole("combobox", { name: "Trigger type" }).click();
+  await page.getByRole("option", { name: "Webhook Trigger" }).click();
+  const shortcut = page.getByRole("button", { name: "Webhook settings" });
+  await shortcut.click();
+  await expect(
+    panel.getByRole("tab", { name: "Settings", selected: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByText("Save this draft to listen for a test event."),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "Next node" }).click();
+  await expect(
+    panel.getByRole("tab", { name: "Parameters", selected: true }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 815, height: 573 });
+  await shortcut.click();
+  await expect(
+    panel.getByRole("tab", { name: "Settings", selected: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByText("Save this draft to listen for a test event."),
+  ).toBeVisible();
+});
+
+test("inspector shows long Switch routes and named Join inputs in both directions", async ({
+  page,
+}) => {
+  const route = "InternationalPriorityFulfillment";
+  const destination = "InternationalFulfillmentReconciliation".repeat(2);
+  await page.evaluate(
+    ({ route, destination }) => {
+      function node(
+        id: string,
+        kind: string,
+        label: string,
+        x: number,
+        config: Record<string, string>,
+      ) {
+        return {
+          id,
+          type: "workflow",
+          position: { x, y: 0 },
+          data: { kind, label, config },
+        };
+      }
+      const nodes = [
+        node("start", "manual", "Start", 0, { json: "{}" }),
+        node("route", "switch", "Route orders", 240, {
+          mode: "first",
+          valueMode: "fixed",
+          value: "country",
+          rules: JSON.stringify([
+            {
+              id: "case_export",
+              label: route,
+              color: "#ffffff",
+              operator: "equals",
+              value: "export",
+            },
+          ]),
+        }),
+        node("join", "join", destination, 480, {
+          mode: "inner",
+          leftKey: "id",
+          rightKey: "id",
+          collision: "error",
+          limit: "1000",
+        }),
+      ];
+      const edges = [
+        {
+          id: "start-route",
+          source: "start",
+          sourceHandle: "out",
+          target: "route",
+          targetHandle: "in",
+        },
+        {
+          id: "export",
+          source: "route",
+          sourceHandle: "case_export",
+          target: "join",
+          targetHandle: "left",
+        },
+        {
+          id: "other",
+          source: "route",
+          sourceHandle: "fallback",
+          target: "join",
+          targetHandle: "right",
+        },
+      ];
+      localStorage.setItem(
+        "workflow-builder:draft:v1",
+        JSON.stringify({ name: "Routes", nodes, edges }),
+      );
+    },
+    { route, destination },
+  );
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Inspector", exact: true });
+  await panel.getByRole("button", { name: "Next node" }).click();
+  const links = panel.getByRole("tab", { name: "Links" });
+  await links.click();
+  const list = panel.getByRole("tabpanel", { name: "Links" });
+  const branch = list.getByRole("button", {
+    name: new RegExp(`${route} → Left`),
+  });
+  await expect(branch).toBeVisible();
+  await expect(list.getByText("Fallback → Right")).toBeVisible();
+  expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await branch.click();
+  await expect(panel.getByLabel("Node name", { exact: true })).toHaveValue(
+    destination,
+  );
+  await links.click();
+  await expect(
+    list.getByRole("button", { name: /Route orders Fallback → Right/ }),
+  ).toBeVisible();
+  await branch.click();
+  await expect(panel.getByLabel("Node name", { exact: true })).toHaveValue(
+    "Route orders",
+  );
+});
+
 test("expanded node settings retain parameter edits across tabs", async ({
   page,
 }) => {
@@ -1126,4 +1343,201 @@ test("publish and execute a mapped value on the worker", async ({ page }) => {
   await button("Publish version 1").click();
   await button("Run workflow").click();
   await expect(page.getByText(/"amount": 240/).first()).toBeVisible();
+});
+
+test("expanded editor tests a path and exposes searchable output formats", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await editTile(page, "check", "Check total");
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  await editor.getByRole("button", { name: "Test through node" }).click();
+  const output = editor.getByRole("region", { name: "Output", exact: true });
+  await expect(output.getByText(/Path test · succeeded/)).toBeVisible();
+  await output.getByRole("tab", { name: "Table", exact: true }).click();
+  await expect(output.getByRole("table")).toBeVisible();
+  await output.getByRole("tab", { name: "JSON", exact: true }).click();
+  await output.getByRole("searchbox").fill("total");
+  await expect(
+    output.getByRole("tab", { name: "Fields", selected: true }),
+  ).toBeVisible();
+});
+
+test("timeline scrubs a preview and restores the canvas on exit", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  await page
+    .getByRole("button", { name: "Test workflow", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Timeline", exact: true }).click();
+  const slider = page.getByRole("slider", { name: "Replay step" });
+  await slider.press("Home");
+  await expect(page.locator('[data-replay="true"]')).toHaveCount(1);
+  await expect(
+    page.locator('.react-flow__node [data-status="succeeded"]'),
+  ).toHaveCount(1);
+  await page.getByRole("tab", { name: "Output", exact: true }).click();
+  await expect(page.locator('[data-replay="true"]')).toHaveCount(0);
+  await expect(
+    page.locator('.react-flow__node [data-status="succeeded"]'),
+  ).toHaveCount(3);
+});
+
+test("library grid renders the saved topology and remembers the layout", async ({
+  page,
+}) => {
+  await page.goto("/builder?workflow=order-starter");
+  await page
+    .getByRole("button", { name: "Save workflow", exact: true })
+    .click();
+  await page.waitForURL(/workflow=[0-9a-f-]{36}/);
+  const id = new URL(page.url()).searchParams.get("workflow");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Grid view" }).click();
+  const card = page
+    .locator("li")
+    .filter({ has: page.locator(`a[href="/builder?workflow=${id}"]`) })
+    .last();
+  await expect(card.locator("svg[data-kind]")).toHaveCount(18);
+  await expect(card.getByText("17 nodes · 21 connections")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "List view" })).toBeVisible();
+});
+
+test("motion gallery honors reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/design-system");
+  const tokens = page.getByRole("region", { name: "Design tokens" });
+  await tokens.getByRole("button", { name: "Motion", exact: true }).click();
+  await tokens.getByRole("button", { name: "Preview motion" }).click();
+  await expect(tokens.getByText("Reduced motion enabled")).toBeVisible();
+});
+
+test.describe("touch authoring", () => {
+  test.use({ hasTouch: true, viewport: { width: 815, height: 573 } });
+  test("draft debugger stays reachable on a narrow screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/builder");
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await button("Debug workflow").tap();
+    await page.getByRole("checkbox", { name: /Check total/ }).check();
+    await button("Apply breakpoints").tap();
+    await button("Open workflows").tap();
+    await page
+      .getByRole("menuitem", { name: "Debug workflow with breakpoints" })
+      .tap();
+    await expect(
+      page.getByRole("checkbox", { name: /Check total/ }),
+    ).toBeChecked();
+  });
+  test("compact editor links tab panels and preserves parameter edits", async ({
+    page,
+  }) => {
+    await page.goto("/builder");
+    const tile = await settledTile(page, "check");
+    await tile.locator("svg[data-kind]").tap();
+    const editor = page.getByRole("dialog", { name: "Node editor" });
+    const tabs = editor.getByRole("tablist", { name: "Node editor views" });
+    await editor.locator("#setting-field").fill("amount");
+    await tabs.getByRole("tab", { name: "Input" }).tap();
+    await expect(
+      editor.getByRole("tabpanel", { name: "Input", exact: true }),
+    ).toBeVisible();
+    await tabs.getByRole("tab", { name: "Input" }).press("ArrowRight");
+    await expect(
+      editor.getByRole("tabpanel", { name: "Node", exact: true }),
+    ).toBeVisible();
+    await expect(editor.locator("#setting-field")).toHaveValue("amount");
+    await page.setViewportSize({ width: 390, height: 720 });
+    await expect(editor.getByRole("button", { name: "Done" })).toBeInViewport();
+    expect(
+      await editor.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  });
+  test("40-node draft stays navigable by touch and keyboard after auto-layout", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const nodes = Array.from({ length: 40 }, (_, i) => ({
+        id: `n${i}`,
+        type: "workflow",
+        position: { x: (i % 8) * 260, y: Math.floor(i / 8) * 180 },
+        data: {
+          kind: i ? "set" : "manual",
+          label: `Stage ${i + 1}`,
+          config: i
+            ? { field: "value", value: "example", valueMode: "fixed" }
+            : { json: "{}" },
+        },
+      }));
+      const edges = nodes.slice(1).map(({ id }, i) => ({
+        id: `n${i}:out:${id}`,
+        source: `n${i}`,
+        target: id,
+        sourceHandle: "out",
+        targetHandle: "in",
+      }));
+      localStorage.setItem(
+        "workflow-builder:draft:v1",
+        JSON.stringify({ name: "Long workflow", nodes, edges }),
+      );
+    });
+    await page.goto("/builder");
+    const nav = page.getByRole("button", { name: "Navigate canvas" });
+    await expect(nav).toContainText("40 nodes");
+    await page.getByRole("button", { name: "Auto-layout", exact: true }).tap();
+    await expect(
+      page.getByRole("button", { name: "Undo", exact: true }),
+    ).toBeEnabled();
+    await nav.tap();
+    const find = page.getByRole("combobox", { name: "Find node" });
+    await find.fill("Stage 40");
+    await find.press("Enter");
+    const last = page.locator('.react-flow__node[data-id="n39"]');
+    await expect(last).toBeInViewport();
+    await expect
+      .poll(() => page.locator(".react-flow__node").count())
+      .toBeLessThan(40);
+    await last.locator("svg[data-kind]").tap();
+    await expect(page.getByLabel("Node name", { exact: true })).toHaveValue(
+      "Stage 40",
+    );
+  });
+});
+
+test("mapping navigates array samples and supports keyboard and drag placement", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await editTile(page, "priority", "Priority order");
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  await editor.getByText("Edit sample JSON", { exact: true }).first().click();
+  const orders = Array.from({ length: 26 }, (_, i) =>
+    i === 25 ? { last: 1 } : { price: i === 0 ? "free" : i, sku: "Item" },
+  );
+  await editor
+    .getByLabel("Sample input JSON")
+    .first()
+    .fill(JSON.stringify({ orders }));
+  await editor.getByRole("button", { name: "Build mapping" }).click();
+  const mapping = page.getByRole("dialog", { name: "Map fields" });
+  await mapping.getByLabel("Mapping mode").click();
+  await page.getByRole("option", { name: "Map each item" }).click();
+  await expect(
+    mapping.getByRole("button", { name: "Map $json.price", exact: true }),
+  ).toContainText("string / number");
+  await mapping
+    .getByRole("button", { name: "Map $json.sku", exact: true })
+    .press("Enter");
+  await expect(mapping.getByLabel("Source 1")).toHaveValue("$json.sku");
+  await mapping.getByRole("button", { name: "Next items" }).click();
+  await mapping
+    .getByRole("button", { name: "Map $json.last", exact: true })
+    .dragTo(mapping.getByRole("button", { name: "Add row" }));
+  await expect(mapping.getByLabel("Source 2")).toHaveValue("$json.last");
 });

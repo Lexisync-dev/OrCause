@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  motionPresets,
   TooltipProvider,
   toast,
 } from "@workflow/ui";
@@ -48,6 +49,7 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -69,6 +71,7 @@ import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
 import { CanvasButton } from "./CanvasButton";
 import { useNavigation } from "./CanvasNavigator";
+import { NodeChanges, useLayoutTransition } from "./CanvasTransitions";
 import { ConnectionPreview } from "./ConnectionPreview";
 import { compatibleEndpoints, type OpenEnd } from "./connections";
 import { EdgeTools } from "./EdgeTools";
@@ -163,6 +166,7 @@ const DetailsContext = createContext<{
   facts: ReturnType<typeof nodeFacts>;
   bypass: ReadonlySet<string>;
   skipped?: string;
+  replay?: string;
 }>({ facts: new Map(), bypass: new Set() });
 const StatusContext = createContext<{
   states: ReadonlyMap<string, NodeStatus>;
@@ -205,7 +209,7 @@ function TileView({ id, data, selected, dragging }: NodeProps<Tile>) {
   const issues = useContext(IssueContext).get(id);
   const { states, live, reduced } = useContext(StatusContext);
   const status = states.get(id);
-  const { facts, bypass, skipped } = useContext(DetailsContext);
+  const { facts, bypass, skipped, replay } = useContext(DetailsContext);
   const fact = facts.get(id);
   const count =
     fact?.counts.size === 1 ? [...fact.counts.values()][0] : undefined;
@@ -265,6 +269,7 @@ function TileView({ id, data, selected, dragging }: NodeProps<Tile>) {
         data-dim={!!allowed && !allowed.length && id !== origin?.nodeId}
         data-invalid={!!issues}
         data-status={status}
+        data-replay={replay === id}
         data-paused={debug?.paused === id}
         data-kind={kind}
         data-active={selected}
@@ -317,10 +322,7 @@ function TileView({ id, data, selected, dragging }: NodeProps<Tile>) {
           </span>
         )}
         {status && <NodeStatusBadge key={status} status={status} live={live} />}
-        <motion.span
-          variants={glyphStates}
-          transition={{ type: "spring", visualDuration: 0.16, bounce: 0.1 }}
-        >
+        <motion.span variants={glyphStates} transition={motionPresets.feedback}>
           <Glyph kind={kind} />
         </motion.span>
         {debug?.pins?.has(id) && (
@@ -464,6 +466,8 @@ function Zoom({ hasSelection }: { hasSelection: boolean }) {
   );
 }
 export function Canvas({
+  layoutFrom,
+  finishLayout,
   validation,
   states,
   details,
@@ -479,6 +483,8 @@ export function Canvas({
   edges = [],
   ...props
 }: ReactFlowProps<Tile> & {
+  layoutFrom?: Tile[];
+  finishLayout?: () => void;
   validation: CanvasValidation;
   details: React.ContextType<typeof DetailsContext>;
   states: ReadonlyMap<string, NodeStatus>;
@@ -494,11 +500,17 @@ export function Canvas({
   const reduced = !!useReducedMotion();
   const live = !restored && !reduced;
   const fitCanvas = useFitCanvas();
-  const portInfo = new Map(
-    nodes.map((n) => [
-      n.id,
-      new Map(outputPorts(n.data.kind, n.data.config).map((p) => [p.id, p])),
-    ]),
+  const portInfo = useMemo(
+    () =>
+      new Map(
+        nodes.map((n) => [
+          n.id,
+          new Map(
+            outputPorts(n.data.kind, n.data.config).map((p) => [p.id, p]),
+          ),
+        ]),
+      ),
+    [nodes],
   );
   const nav = useNavigation(nodes, edges, executionLabel);
   const selectedCount = nodes.filter((n) => n.selected).length;
@@ -506,8 +518,23 @@ export function Canvas({
     origin: OpenEnd;
     targets: ReturnType<typeof compatibleEndpoints>;
   }>();
-  const boxes = routingBoxes(nav.visible.filter((n) => !n.hidden));
-  const samples = new Map(result?.attempts.map((a) => [a.nodeKey, a.output]));
+  const presented = useLayoutTransition(nav.visible, layoutFrom, finishLayout);
+  const boxes = useMemo(
+    () => routingBoxes(presented.filter((n) => !n.hidden)),
+    [presented],
+  );
+  const samples = useMemo(
+    () => new Map(result?.attempts.map((a) => [a.nodeKey, a.output])),
+    [result],
+  );
+  const portContext = useMemo(
+    () => ({ pick: onLoose, ...link }),
+    [onLoose, link],
+  );
+  const statusContext = useMemo(
+    () => ({ states, live, reduced }),
+    [states, live, reduced],
+  );
   const startPort = link?.origin.side === "source" ? link.origin : undefined;
   const fromOutput = startPort && samples.get(startPort.nodeId);
   const shape =
@@ -517,8 +544,7 @@ export function Canvas({
   const selectedEdges = edges.filter((e) => e.selected);
   const first = selectedEdges[0];
   const edgePort = first?.sourceHandle ?? "out";
-  const output =
-    first && result?.attempts.find((a) => a.nodeKey === first.source)?.output;
+  const output = first && samples.get(first.source);
   const route = first
     ? `${nodes.find((n) => n.id === first.source)?.data.label} · ${portInfo.get(first.source)?.get(edgePort)?.label ?? edgePort} → ${nodes.find((n) => n.id === first.target)?.data.label}`
     : "";
@@ -592,11 +618,11 @@ export function Canvas({
         disconnect={onDisconnect}
         pick={onLoose}
       />
-      <PortContext.Provider value={{ pick: onLoose, ...link }}>
+      <PortContext.Provider value={portContext}>
         <ActionContext.Provider value={onAction}>
           <IssueContext.Provider value={validation.byNode}>
             <DetailsContext.Provider value={details}>
-              <StatusContext.Provider value={{ states, live, reduced }}>
+              <StatusContext.Provider value={statusContext}>
                 <ReactFlow<Tile>
                   onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
                   {...props}
@@ -695,7 +721,7 @@ export function Canvas({
                     if (message) toast.error(message);
                   }}
                   selectionMode={SelectionMode.Partial}
-                  nodes={nav.visible}
+                  nodes={presented}
                   edges={edges.map((edge) => {
                     const branch = edge.sourceHandle ?? "out";
                     const source = portInfo.get(edge.source);
@@ -767,6 +793,7 @@ export function Canvas({
                   fitViewOptions={fitOptions}
                   deleteKeyCode={null}
                 >
+                  <NodeChanges nodes={nav.visible} />
                   <AnnotationsLayer hidden={nav.hidden} />
                   {nav.mini && (
                     <MiniMap

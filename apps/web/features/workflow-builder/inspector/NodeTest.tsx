@@ -71,7 +71,12 @@ export function useNodeTest(
 export function NodeTest({ test }: { test: ReturnType<typeof useNodeTest> }) {
   if (test.reason) return <p className="my-2 text-xs">{test.reason}</p>;
   return (
-    <Button size="sm" disabled={test.pending} onClick={test.run}>
+    <Button
+      data-test-node=""
+      size="sm"
+      disabled={test.pending}
+      onClick={test.run}
+    >
       <FlaskConical />
       {test.pending
         ? "Testing…"

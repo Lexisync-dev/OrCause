@@ -1,6 +1,7 @@
 import { DataViewer } from "@workflow/data-viewer";
 import { Button, Input } from "@workflow/ui";
 import { useReactFlow } from "@xyflow/react";
+import { useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { inspectRun } from "../../../lib/api/actions";
 import { workflowKeys } from "../../../lib/query/keys";
@@ -20,6 +21,7 @@ export function DebugWatch({
   id: string;
   nodeKey: string;
 }) {
+  const reduced = useReducedMotion();
   const flow = useReactFlow();
   const [watches, edit] = useState([{ id: 0, expr: "{{ $json }}" }]);
   const [index, select] = useState(-1);
@@ -57,7 +59,7 @@ export function DebugWatch({
                 void flow.fitView({
                   nodes: [{ id: node.id }],
                   maxZoom: 1,
-                  duration: 200,
+                  duration: reduced ? 0 : 200,
                 });
             }}
           >

@@ -1,12 +1,22 @@
 # Implementation progress
 
-Last reviewed 2026-12-27 through Phase 47 at `3726876`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 through the node inspector redesign on `frontend-node-editor-refinement`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Editor refinement · Phases 48–54 · 2026-12-27
+
+- 48 (`6029143`) keeps test controls in the [expanded editor](../apps/web/features/workflow-builder/inspector/NodeEditor.tsx) header. Switch emitted ports without rendering every output viewer at once. Inspect recorded input or edit the sample separately.
+- 49 (`1f9cf53`) samples array windows, indicates optional and mixed fields, remembers independent searches and pages, and accepts field drops on Add row. See [mapping limits](../packages/data-mapping/README.md).
+- 50 (`d133cff`) adds a Timeline tab to execution results. Scrubbing and playback project a prefix of the recorded attempts on the matching canvas. Longest highlights the largest positive attempt duration. No worker request is made to replay.
+- 51 (`f08b64d`) adds visual feedback during connection, insertion, duplication and removal. Auto-layout projects intermediate positions without adding them to editor history.
+- 52 (`b22ee79`) adds a remembered grid view with batched topology previews, copy link, trigger filtering and folder/tag search.
+- 53 (`a3ea096`) moves Motion configuration to the web root. Shared timings drive workspace transitions and the Motion preview in the design system.
+- 54 improves compact tab accessibility, touch targets, field announcements, mapping lookup and graph rendering. Browser coverage includes a 40-node draft, keyboard navigation and emulated touch. Physical devices and assistive technology still need manual verification.
 
 ## Data mapping and expression tools · Phases 46–47 · 2026-12-27
 
 - 46 (`bbe15fa`, `f223479`, `ea8f13a`) adds [typed data mapping](../packages/data-mapping/README.md) to Set field, HTTP Request bodies and Respond to Webhook. Click or drag sample and upstream fields, auto-match existing destinations, project each array item and preview changes. Applying updates one value. The worker evaluates the stored plan with live inputs.
 - 47 (`e98f355`, `0b693a5`) adds [expression defaults and authoring tools](../packages/expressions/README.md#defaults-and-authoring-tools). The shared parser supplies ranges for diagnostics, reference inspection, formatting and safe upstream ID remapping. The expanded editor supports searchable built-in snippets, favorites, function completions and independent sample comparisons.
-- Limits include first-item field discovery in array mode, no general-purpose code, and no output snapshots in the independent comparison inputs. Preview samples are illustrative. Actual data can differ and downstream nodes still enforce their own constraints.
+- Limits include bounded discovery in array mode, no general-purpose code, and no output snapshots in the independent comparison inputs. Preview samples are illustrative. Actual data can differ and downstream nodes still enforce their own constraints.
 
 ## Builder interactions · Phases 43–45 · 2026-12-27
 
@@ -94,9 +104,11 @@ Canvas controls group editing actions and offer 25–200% zoom presets, selectio
 
 Results (`66ce9c3`) and History (`702100b`) share compact status indicators and explicit JSON copy controls. Logs (`9722366`) filter the loaded entries by severity and text, including fallback history events. Traces (`f12d7cf`) align span start and end offsets and highlight failures. Metrics shows the queue and execution portions of elapsed time separately from per-node durations. Sorting by label or attempt count preserves the scale relative to the longest node.
 
-## Node inspector · 2026-12-22
+## Node inspector · 2026-12-28
 
-The editable node header stays visible while fields scroll. Configuration opens by default when switching nodes. Supported nodes show their failure policy and configured retry count even with error handling collapsed. Validation remains visible above the collapsible sections. Empty and multi-selection views explain the available actions.
+The docked inspector and drawer keep the editable name, validation, tabs and node navigation visible while fields scroll. Selecting a different node opens Parameters. Webhook and Error Trigger toolbar shortcuts open Settings directly. Search jumps to controls across Parameters and Settings. Settings contains node details, eligible debug breakpoints, error handling, trigger controls and deletion. Breakpoints share the canvas and debugger's session state. They do not change a saved workflow.
+
+Use Links to follow incoming and outgoing connections. Each route displays the named output and input where available, including dynamic Switch branches and Join sides. Previous and next follow editor order, like the expanded editor. The footer picker shares the canvas search by name, type and ID. Motion animates the selected tab, content and node position indicator and respects reduced motion.
 
 ## Builder toolbar and node palette · 2026-12-22
 

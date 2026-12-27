@@ -1,7 +1,7 @@
 import "@xyflow/react/dist/style.css";
 import type { RunDetail, WorkspaceRun } from "@workflow/contracts";
 import { JsonBlock } from "@workflow/data-viewer";
-import { Button } from "@workflow/ui";
+import { Button, Choice, ChoiceOption } from "@workflow/ui";
 import {
   Background,
   Position,
@@ -153,18 +153,18 @@ export function Playback({
                 >
                   {playing ? "Pause" : "Play"}
                 </Button>
-                <select
+                <Choice
                   aria-label="Playback speed"
                   className="bg-background text-xs"
-                  value={delay}
-                  onChange={(e) => speed(Number(e.target.value))}
+                  value={String(delay)}
+                  onValueChange={(v) => speed(Number(v))}
                 >
                   {[0.5, 1, 2, 4].map((v) => (
-                    <option key={v} value={1000 / v}>
+                    <ChoiceOption key={v} value={String(1000 / v)}>
                       {v}×
-                    </option>
+                    </ChoiceOption>
                   ))}
-                </select>
+                </Choice>
                 <Focus id={current.node.id} playing={playing} />
                 {failure >= 0 && (
                   <Button

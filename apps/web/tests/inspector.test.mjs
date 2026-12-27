@@ -6,16 +6,28 @@ import { tile } from "../features/workflow-builder/model/graph";
 
 const render = (props) => renderToStaticMarkup(createElement(Inspector, props));
 
-test("inspector keeps the editable name and validation above collapsible fields", () => {
+test("inspector keeps validation and the editable name above searchable tabs", () => {
   const node = tile("condition", "check", 0, 0, "Check total");
-  const html = render({ node, issues: ["Connect this node"] });
+  const html = render({
+    node,
+    graph: { nodes: [node], edges: [] },
+    navigate: () => {},
+    issues: ["Connect this node"],
+  });
   expect(html).toContain('value="Check total"');
   expect(html).toContain(">Condition</h2>");
   expect(html).toContain("Node name");
+  expect(html).toContain("Connect this node");
   expect(html.indexOf("Connect this node")).toBeLessThan(
-    html.indexOf("<details"),
+    html.indexOf('role="tablist"'),
   );
-  expect(html).toMatch(/<details[^>]* open=""/);
+  expect(html).toContain('aria-label="Find parameter"');
+  expect(html).toContain('aria-label="Switch node"');
+  expect(html).toMatch(/<button[^>]*aria-selected="true"[^>]*>Parameters/);
+  expect(html).toContain(">Links</button>");
+  expect(html.indexOf('id="setting-field"')).toBeLessThan(
+    html.indexOf("Delete node"),
+  );
   expect(html).not.toContain("Error handling");
 });
 
@@ -26,7 +38,10 @@ test("inspector summarizes configured failure routing and retry count", () => {
   expect(html).toContain("Calculate a value");
   expect(html).toContain("Use separate Error output · 2 retries");
   expect(html).toContain('id="backoff"');
-  expect(html.match(/<details/g)).toHaveLength(2);
+  expect(html).toContain(">Settings</button>");
+  expect(html.indexOf("Error handling")).toBeLessThan(
+    html.indexOf('id="backoff"'),
+  );
   expect(html.match(/<details[^>]* open=""/g)).toHaveLength(1);
 });
 

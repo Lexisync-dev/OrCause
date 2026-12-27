@@ -1,8 +1,8 @@
 import {
-  dataType,
   evaluateMapping,
   type Field,
   inferFields,
+  inferItemFields,
   type MappingRow,
   matchField,
   readMapping,
@@ -27,6 +27,7 @@ export function targetFields(config: Record<string, string>) {
 }
 
 export function suggestRows(fields: Field[], targets: Field[]): MappingRow[] {
+  fields = fields.filter((f) => !f.missing && (f.types?.length ?? 1) === 1);
   const result: MappingRow[] = [];
   if (!targets.length)
     return fields
@@ -59,11 +60,13 @@ export function discover(
   data: PreviewData,
   each: string,
   upstream: string[],
+  offset = 0,
 ) {
+  let count = 0;
   const fields: Field[] = [];
   const arrays: string[] = [];
   const add = (value: unknown, path: string) => {
-    const nested = inferFields(value, path, Math.max(0, 300 - fields.length));
+    const nested = inferFields(value, path);
     if (Array.isArray(value)) arrays.push(path);
     for (const f of nested) if (f.type === "array") arrays.push(f.path);
     if (!each || path !== "$json") fields.push(...nested);
@@ -82,16 +85,14 @@ export function discover(
     if (each) {
       const values = evaluateExpression(`{{ ${each} }}`, ctx);
       if (Array.isArray(values) && values.length) {
-        fields.unshift(
-          { path: "$json", key: "item", depth: 0, type: dataType(values[0]) },
-          ...inferFields(values[0]),
-        );
+        count = values.length;
+        fields.unshift(...inferItemFields(values, offset));
       }
     }
   } catch {
     /* Manual paths remain available when samples are incomplete. */
   }
-  return { fields, arrays };
+  return { fields, arrays, count };
 }
 
 export function previewMapping(

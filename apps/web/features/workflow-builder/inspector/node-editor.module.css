@@ -38,6 +38,10 @@
   min-height: 0;
 }
 .pane h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card);
   padding: 11px 16px;
   font-weight: 500;
   font-size: 13px;
@@ -70,25 +74,102 @@
     height: 100dvh;
     border-radius: 0;
   }
-  .bar {
-    gap: 6px;
-    padding: 8px;
-    flex-wrap: wrap;
-  }
-  .bar h2 {
-    flex-basis: 100%;
-  }
-  .bar [data-slot="select-trigger"] {
-    max-width: 34vw;
-  }
+}
+.pane h3 svg,
+.pane h3 small {
+  color: var(--muted-foreground);
+}
+.pane h3 small {
+  margin-left: auto;
+}
+.data {
+  background: color-mix(in srgb, var(--muted) 26%, var(--card));
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+}
+.data > details {
+  margin-block: 10px;
+}
+.data summary {
+  cursor: pointer;
+}
+.data pre {
+  overflow: auto;
+  max-height: 18rem;
+}
+.data [role="alert"] {
+  color: var(--destructive);
+}
+.mode,
+.result {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--foreground);
+  font-size: 12px;
+}
+.hint {
+  font-size: 11px;
+  line-height: 1.65;
+  margin: 6px 0 14px;
+}
+.result::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--destructive);
+}
+.result[data-success="true"]::before {
+  background: var(--success);
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: clamp(22px, 8vh, 80px) 6px;
+  text-align: center;
+  font-size: 12px;
+}
+.empty strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+.empty p {
+  max-width: 32ch;
 }
 
-@media (max-width: 540px) {
+@media (max-width: 660px) {
+  .bar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+  }
   .bar nav {
-    margin-right: auto;
+    margin-left: auto;
+    margin-right: 0;
   }
   .bar [data-slot="select-trigger"] {
+    order: 3;
+    max-width: 100%;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 35%;
+  }
+  .bar [data-test-node] {
+    order: 4;
+  }
+  .bar h2 {
+    flex: 1 0 calc(100% - 194px);
+  }
+}
+@media (pointer: coarse) {
+  .bar button,
+  .bar [data-slot="select-trigger"],
+  .mobile > [role="tablist"] {
+    min-height: 40px;
+  }
+  .mobile [role="tab"] {
+    min-width: 72px;
   }
 }

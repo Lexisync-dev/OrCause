@@ -1,4 +1,4 @@
-import { Button, Input, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input } from "@workflow/ui";
 import { ArrowLeft, ChevronRight, GripVertical } from "lucide-react";
 import { useState } from "react";
 import type { PreviewSnapshot } from "./expression-preview";
@@ -22,9 +22,9 @@ export function FieldMapper({
   drag: (path: string | null, transfer?: DataTransfer) => void;
 }) {
   const [id, select] = useState("");
-  const [steps, setSteps] = useState<string[]>([]);
-  const [search, filter] = useState("");
-  const [page, setPage] = useState(0);
+  const [locations, save] = useState<
+    Record<string, { steps: string[]; search: string; page: number }>
+  >({});
   const sources = snapshot ? mappingSources(upstream, snapshot) : [];
   if (snapshot?.inputs.has(""))
     sources.push({ id: "", label: "Current input · $json" });
@@ -39,6 +39,13 @@ export function FieldMapper({
             : "Run Test or choose Use for previews in History to map previous outputs."}
       </p>
     );
+  const key = source.id;
+  const { steps, search, page } = Object.hasOwn(locations, key)
+    ? locations[key]
+    : { steps: [], search: "", page: 0 };
+  function visit(next: { steps?: string[]; search?: string; page?: number }) {
+    save({ ...locations, [key]: { steps, search, page, ...next } });
+  }
   const root = !source.id ? "$json" : `$node['${source.id}'].json`;
   const parent = root + steps.join("");
   const { fields, more } = outputFields(
@@ -49,9 +56,7 @@ export function FieldMapper({
     page,
   );
   function browse(next: string[]) {
-    setSteps(next);
-    filter("");
-    setPage(0);
+    visit({ steps: next, search: "", page: 0 });
   }
   function row(path: string, key: string, type: string) {
     return (
@@ -76,28 +81,26 @@ export function FieldMapper({
       <div className={s.heading}>
         Map a field <small>{snapshot.label}</small>
       </div>
-      <NativeSelect
+      <Choice
         aria-label="Output node"
         value={source.id}
-        onChange={(e) => {
-          select(e.target.value);
-          browse([]);
-        }}
+        className="w-full"
+        onValueChange={select}
       >
         {sources.map((n) => (
-          <NativeSelectOption key={n.id} value={n.id}>
+          <ChoiceOption key={n.id} value={n.id}>
             {n.label || n.id}
             {n.id && n.label && n.label !== n.id ? ` · ${n.id}` : ""}
-          </NativeSelectOption>
+          </ChoiceOption>
         ))}
         {upstream
           .filter((n) => !snapshot.outputs.has(n.id))
           .map((n) => (
-            <NativeSelectOption key={n.id} value={n.id} disabled>
+            <ChoiceOption key={n.id} value={n.id} disabled>
               {n.label || n.id} · no output
-            </NativeSelectOption>
+            </ChoiceOption>
           ))}
-      </NativeSelect>
+      </Choice>
       {row(root, source.id ? "Entire output" : "Entire input", "object")}
       {steps.length > 0 && (
         <button
@@ -115,10 +118,13 @@ export function FieldMapper({
         placeholder="Filter fields"
         value={search}
         onChange={(e) => {
-          filter(e.target.value);
-          setPage(0);
+          visit({ search: e.target.value, page: 0 });
         }}
       />
+      <span className="sr-only" role="status">
+        {source.label || "Current input"} · {parent} · Page {page + 1} ·{" "}
+        {fields.length} fields
+      </span>
       <div className={s.rows} key={`${parent}:${page}:${search}`}>
         {fields.map(({ key, type, path, insert }) => (
           <div key={key} className={s.row}>
@@ -149,7 +155,7 @@ export function FieldMapper({
             size="sm"
             variant="ghost"
             disabled={!page}
-            onClick={() => setPage(page - 1)}
+            onClick={() => visit({ page: page - 1 })}
           >
             Previous
           </Button>
@@ -160,7 +166,7 @@ export function FieldMapper({
             size="sm"
             variant="ghost"
             disabled={!more}
-            onClick={() => setPage(page + 1)}
+            onClick={() => visit({ page: page + 1 })}
           >
             Next
           </Button>

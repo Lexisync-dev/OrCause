@@ -12,6 +12,7 @@ import type {
   SavedPlayground,
   WorkflowHistory,
   WorkflowOrganization,
+  WorkflowThumbnail,
 } from "@workflow/contracts";
 import { portable, type TemplateEntry } from "@workflow/contracts";
 import {
@@ -123,6 +124,30 @@ ORDER BY w.name,w.id,v.version_no DESC,n.node_key`,
       await manager.update(WorkflowEntity, { id }, { organization });
       return organization;
     });
+  }
+  thumbnails(ids: string[]): Promise<WorkflowThumbnail[]> {
+    return this.dataSource.manager
+      .createQueryBuilder(WorkflowEntity, "w")
+      .innerJoin(
+        WorkflowVersionEntity,
+        "v",
+        "v.workflow_id=w.id AND v.version_no=(SELECT max(latest.version_no) FROM workflow_versions latest WHERE latest.workflow_id=w.id)",
+      )
+      .where(localPlayground)
+      .andWhere("w.id IN (:...ids)", { ids })
+      .select("w.id", "id")
+      .addSelect("w.revision", "revision")
+      .addSelect(
+        `COALESCE((SELECT json_agg(json_build_object('id', n.node_key, 'kind', n.kind, 'x', n.x, 'y', n.y) ORDER BY n.node_key)
+      FROM workflow_nodes n WHERE n.version_id=v.id),'[]')`,
+        "nodes",
+      )
+      .addSelect(
+        `COALESCE((SELECT json_agg(json_build_object('source', e.source_key, 'target', e.target_key, 'sourcePort', e.source_port, 'targetPort', e.target_port) ORDER BY e.source_key,e.source_port,e.target_key,e.target_port)
+      FROM workflow_edges e WHERE e.version_id=v.id),'[]')`,
+        "edges",
+      )
+      .getRawMany<WorkflowThumbnail>();
   }
   async list(): Promise<PlaygroundEntry[]> {
     const rows = await this.dataSource.manager

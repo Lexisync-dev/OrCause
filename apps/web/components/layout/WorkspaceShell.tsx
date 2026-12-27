@@ -2,6 +2,7 @@
 
 import {
   Button,
+  motionPresets,
   Sheet,
   SheetContent,
   SheetTitle,
@@ -22,8 +23,9 @@ import {
   Settings,
   Workflow,
 } from "lucide-react";
+import { useAnimate, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Commands } from "./Commands";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -89,6 +91,17 @@ export function WorkspaceShell({
   page: string;
   children: ReactNode;
 }) {
+  const [scope, animate] = useAnimate<HTMLElement>();
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced || !scope.current) return;
+    const transition = animate(
+      scope.current,
+      { opacity: [0.7, 1], y: [5, 0] },
+      motionPresets.enter,
+    );
+    return () => transition.stop();
+  }, [animate, reduced, scope]);
   const [collapsed, setCollapsed] = useState(false);
   return (
     <div className="flex min-h-dvh">
@@ -146,6 +159,7 @@ export function WorkspaceShell({
           <ThemeToggle />
         </header>
         <main
+          ref={scope}
           id="workspace-main"
           tabIndex={-1}
           className="mx-auto max-w-7xl px-4 py-section sm:p-8"

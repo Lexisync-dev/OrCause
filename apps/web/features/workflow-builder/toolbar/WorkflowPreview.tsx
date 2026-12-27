@@ -1,4 +1,4 @@
-import type { PlaygroundDraft } from "@workflow/contracts";
+import type { WorkflowThumbnail } from "@workflow/contracts";
 import { motion, useReducedMotion } from "motion/react";
 import { Glyph } from "../nodes/NodeGlyph";
 
@@ -6,7 +6,7 @@ import { Glyph } from "../nodes/NodeGlyph";
 export function WorkflowPreview({
   nodes,
   edges,
-}: Pick<PlaygroundDraft, "nodes" | "edges">) {
+}: Pick<WorkflowThumbnail, "nodes" | "edges">) {
   const reduceMotion = useReducedMotion();
   if (!nodes.length) return null;
   const xs = nodes.map((n) => n.x);
