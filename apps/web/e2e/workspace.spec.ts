@@ -58,12 +58,19 @@ test("step on a worker and compare two runs", async ({ page }) => {
   const find = page.getByRole("combobox", { name: "Find node" });
   await find.fill("Copy hours");
   await page.getByRole("option", { name: /Copy hours/ }).click();
+  await button("Debug workflow").click();
+  const debuggerDialog = page.getByRole("dialog", {
+    name: "Workflow debugger",
+  });
+  const cost = debuggerDialog.getByRole("checkbox", { name: /Copy hours/ });
+  await cost.check();
+  await expect(button("Run with 1 selected")).toHaveCount(0);
+  await button("Apply breakpoints").click();
   await button("Publish workflow").click();
   await button("Publish version 1").click();
   await expect(button("Run workflow")).toBeEnabled();
-  await button("Open workflows").click();
-  await page.getByText("Run with breakpoints", { exact: true }).click();
-  await page.getByRole("checkbox", { name: /Copy hours/ }).check();
+  await button("Debug workflow").click();
+  await expect(cost).toBeChecked();
   await button("Run with 1 selected").click();
   await expect(
     page.getByText("Paused before cost", { exact: true }),
@@ -305,6 +312,7 @@ test("workflow action icons explain disabled states and the canvas navigator sta
     ["Test workflow", "Test workflow without a worker"],
     ["Save workflow", "Save workflow"],
     ["Publish workflow", "Save changes before publishing"],
+    ["Debug workflow", "Set breakpoints now. Save and publish to debug."],
     ["Run workflow", "Save and publish before running"],
   ] as const) {
     const action = header.getByRole("button", { name, exact: true });
@@ -1200,6 +1208,24 @@ test("motion gallery honors reduced motion", async ({ page }) => {
 
 test.describe("touch authoring", () => {
   test.use({ hasTouch: true, viewport: { width: 815, height: 573 } });
+  test("draft debugger stays reachable on a narrow screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/builder");
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await button("Debug workflow").tap();
+    await page.getByRole("checkbox", { name: /Check total/ }).check();
+    await button("Apply breakpoints").tap();
+    await button("Open workflows").tap();
+    await page
+      .getByRole("menuitem", { name: "Debug workflow with breakpoints" })
+      .tap();
+    await expect(
+      page.getByRole("checkbox", { name: /Check total/ }),
+    ).toBeChecked();
+  });
   test("compact editor links tab panels and preserves parameter edits", async ({
     page,
   }) => {

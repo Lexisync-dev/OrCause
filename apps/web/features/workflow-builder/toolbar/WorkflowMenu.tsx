@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@workflow/ui";
 import {
+  Bug,
   Cloud,
   FilePlus,
   FolderOpen,
@@ -110,7 +111,8 @@ export function WorkflowMenu({
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={!debug} onSelect={debug}>
-          Run with breakpoints
+          <Bug />
+          Debug workflow with breakpoints
         </DropdownMenuItem>
         <DropdownMenuLabel>Starter templates</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => open("order-starter")}>

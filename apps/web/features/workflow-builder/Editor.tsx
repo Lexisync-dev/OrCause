@@ -21,6 +21,7 @@ import {
 import { useKeyPress, useReactFlow } from "@xyflow/react";
 import {
   ArrowLeft,
+  Bug,
   ChevronRight,
   CloudUpload,
   FlaskConical,
@@ -332,6 +333,7 @@ export function Editor({
   const webhook = nodes.find((n) => n.data.kind === "webhook");
   const failure = nodes.find((n) => n.data.kind === "errorTrigger");
   const settingsTrigger = failure ?? webhook;
+  const canOpenDebugger = !settingsTrigger && !run.active && !busy && !writing;
   const canRun =
     !webhook &&
     !failure &&
@@ -961,10 +963,15 @@ export function Editor({
             <ArrowLeft className="size-5" />
           </Link>
         </Button>
-        {debugging && canRun && (
+        {debugging && (
           <Breakpoints
             initial={marks}
             close={() => debug(false)}
+            canRun={canRun && canOpenDebugger}
+            apply={(ids) => {
+              mark(ids);
+              debug(false);
+            }}
             start={(ids, policy) => {
               debug(false);
               mark(ids);
@@ -1010,11 +1017,11 @@ export function Editor({
                             },
                           ]
                         : []),
-                      ...(canRun
+                      ...(canOpenDebugger
                         ? [
                             {
                               id: "debug",
-                              label: "Run with breakpoints",
+                              label: "Debug workflow with breakpoints",
                               run: () => debug(true),
                             },
                           ]
@@ -1098,7 +1105,7 @@ export function Editor({
                 }
               : undefined
           }
-          debug={canRun ? () => debug(true) : undefined}
+          debug={canOpenDebugger ? () => debug(true) : undefined}
           disabled={busy || writing}
           recovery={recovery}
           localSave={localSave}
@@ -1223,6 +1230,22 @@ export function Editor({
                 busy || !validation.valid || !savedCurrent || version.published
               }
               onClick={() => setReview(true)}
+            />
+            <WorkflowAction
+              icon={Bug}
+              variant="outline"
+              label="Debug workflow"
+              hint={
+                settingsTrigger
+                  ? "Debugging is unavailable for webhook and error triggers."
+                  : run.active
+                    ? "Wait for the current run to finish before debugging."
+                    : canRun
+                      ? "Debug workflow with breakpoints"
+                      : "Set breakpoints now. Save and publish to debug."
+              }
+              disabled={!canOpenDebugger}
+              onClick={() => debug(true)}
             />
             {settingsTrigger && !run.activeRunId ? (
               <WorkflowAction
