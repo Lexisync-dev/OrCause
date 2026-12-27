@@ -1,46 +1,15 @@
-.top {
-  background: var(--card);
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-  position: sticky;
-  top: 0;
-  z-index: 30;
-}
-.bar,
-.main {
-  width: min(1312px, 92%);
-  margin: auto;
-}
-.bar,
-.home,
-.crumb,
 .search,
 .caption,
 .filters {
   display: flex;
   align-items: center;
 }
-.bar {
-  min-height: 60px;
-  gap: 16px;
-}
-.home {
-  font-size: 20px;
-  letter-spacing: -0.6px;
-  font-weight: 550;
-  gap: 10px;
-  white-space: nowrap;
-}
-.crumb {
-  gap: 18px;
-  font-size: 15px;
-  color: var(--muted-foreground);
-}
 .search {
   margin-left: auto;
   background: var(--background);
   color: var(--muted-foreground);
   border: 1px solid var(--border);
-  width: min(32vw, 368px);
+  width: min(320px, 100%);
   border-radius: calc(var(--radius) - 4px);
   height: var(--control-height);
   padding: 0 13px 0 17px;
@@ -63,19 +32,13 @@
   border: 1px solid var(--border);
   background: var(--card);
 }
-.main {
-  padding: 32px 0 68px;
-}
 .filters {
   gap: 9px;
   padding: var(--space-section) 2px;
-  overflow-x: auto;
-  @supports not selector(::-webkit-scrollbar) {
-    scrollbar-width: thin;
-  }
+  flex-wrap: wrap;
 }
 .filters button {
-  padding: 0 18px;
+  padding: 0 12px;
   border-color: var(--border);
   background-color: var(--card);
 }
@@ -87,7 +50,7 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(305px, 100%), 1fr));
   gap: 16px;
 }
 .tile {
@@ -133,56 +96,14 @@
   font-size: 13px;
   margin-top: 2px;
 }
-@media (max-width: 1120px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .filters button {
-    padding: 0 13px;
-  }
-}
-@media (max-width: 900px) {
-  .crumb {
-    display: none;
+@media (max-width: 639px) {
+  .stage {
+    padding-inline: 12px;
   }
   .filters {
-    gap: 7px;
-    flex-wrap: wrap;
-  }
-  .filters button {
-    height: 36px;
-  }
-}
-@media (max-width: 730px) {
-  .grid {
-    grid-template-columns: 100%;
-  }
-  .main {
-    padding-top: 18px;
-  }
-  .bar {
-    flex-wrap: wrap;
-    padding: 12px 0;
-    gap: 8px;
-  }
-  .home {
-    margin-right: auto;
+    padding: 16px 2px;
   }
   .search {
     width: 100%;
-    order: 3;
-  }
-  .filters {
-    padding: 18px 2px;
-    flex-wrap: nowrap;
-    scrollbar-width: none;
-  }
-  .tile {
-    scroll-margin-top: 140px;
-  }
-}
-@media (max-width: 515px) {
-  .stage {
-    padding-inline: 12px;
   }
 }

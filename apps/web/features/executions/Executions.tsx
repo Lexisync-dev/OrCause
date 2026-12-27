@@ -69,7 +69,6 @@ export default function Executions() {
       <PageHeader title="Executions">
         <Button
           variant="outline"
-          size="sm"
           aria-pressed={live}
           onClick={() => setLive(!live)}
         >
@@ -85,7 +84,7 @@ export default function Executions() {
           <RefreshCw />
         </Button>
       </PageHeader>
-      <ActionToolbar aria-label="Execution filters">
+      <ActionToolbar variant="filters" aria-label="Execution filters">
         <FieldPicker
           label="Workflow"
           value={workflowId}

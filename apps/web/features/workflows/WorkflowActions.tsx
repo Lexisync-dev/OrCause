@@ -12,7 +12,16 @@ import {
   Input,
   toast,
 } from "@workflow/ui";
-import { Copy, Ellipsis, Pencil } from "lucide-react";
+import {
+  BookPlus,
+  Copy,
+  Download,
+  Ellipsis,
+  History,
+  Link2,
+  Pencil,
+} from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import {
   createTemplate,
@@ -44,13 +53,37 @@ export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {
           <Button
             size="icon-sm"
             variant="ghost"
+            title="More actions"
             aria-label={`Manage ${entry.name}`}
           >
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <Link href={`/versions?workflow=${entry.id}`}>
+              <History />
+              Version history
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={async () => {
+              try {
+                await navigator.clipboard.writeText(
+                  new URL(`/builder?workflow=${entry.id}`, location.origin)
+                    .href,
+                );
+                toast.success("Workflow link copied");
+              } catch {
+                toast.error("Clipboard access unavailable");
+              }
+            }}
+          >
+            <Link2 />
+            Copy workflow link
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => show(true)}>
+            <BookPlus />
             Save as template
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -78,6 +111,7 @@ export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {
               });
             }}
           >
+            <Download />
             Export JSON
           </DropdownMenuItem>
           {(["Rename", "Duplicate"] as const).map((action) => (

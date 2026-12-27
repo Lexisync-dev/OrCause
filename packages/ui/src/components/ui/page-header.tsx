@@ -22,19 +22,22 @@ export function PageHeader({
   return (
     <header
       data-slot="page-header"
-      className={cn("mb-section flex flex-wrap items-center gap-4", className)}
+      className={cn(
+        "mb-section flex flex-wrap items-center gap-x-5 gap-y-3",
+        className,
+      )}
     >
-      <div className="mr-auto min-w-0 max-w-full">
+      <div className="mr-auto min-w-0 max-w-full flex-auto">
         <Heading
           className={cn(
-            "text-page font-semibold tracking-tight wrap-anywhere",
+            "text-page font-semibold tracking-[-0.045em] wrap-anywhere",
             headingClassName,
           )}
         >
           {title}
         </Heading>
         {description && (
-          <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
+          <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-muted-foreground">
             {description}
           </p>
         )}

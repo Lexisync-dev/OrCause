@@ -1403,7 +1403,36 @@ test("library grid renders the saved topology and remembers the layout", async (
   await expect(card.locator("svg[data-kind]")).toHaveCount(18);
   await expect(card.getByText("17 nodes · 21 connections")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "List view" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grid view" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await card.getByRole("button", { name: /^Favorite / }).click();
+  await expect(
+    card.getByRole("button", { name: /^Favorite / }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Favorites", exact: true }).click();
+  await expect(card).toBeVisible();
+  await page.getByRole("button", { name: "List view" }).click();
+  await expect(card.getByText("17 nodes · 21 connections")).toHaveCount(0);
+  await card.getByRole("button", { name: /^Manage Order fulfillment/ }).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Version history" }),
+  ).toHaveAttribute("href", `/versions?workflow=${id}`);
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Toggle filters" }).click();
+  await page.getByLabel("Workflow status").click();
+  await page.getByRole("option", { name: "Published" }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByLabel("Workflow status").click();
+  await page.getByRole("option", { name: "Draft" }).click();
+  await expect(card).toBeVisible();
 });
 
 test("motion gallery honors reduced motion", async ({ page }) => {
@@ -1540,4 +1569,45 @@ test("mapping navigates array samples and supports keyboard and drag placement",
     .getByRole("button", { name: "Map $json.last", exact: true })
     .dragTo(mapping.getByRole("button", { name: "Add row" }));
   await expect(mapping.getByLabel("Source 2")).toHaveValue("$json.last");
+});
+
+test("workspace navigation persists across pages and fits narrow screens", async ({
+  page,
+}) => {
+  const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+  await toggle.click();
+  const nav = page.getByRole("navigation", { name: "Workspace", exact: true });
+  await nav.getByRole("link", { name: "Workflows", exact: true }).click();
+  await expect(page).toHaveTitle("Workflows · Workflow Engine");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Design system" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Design system", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  for (const title of [
+    "Templates",
+    "Dependencies",
+    "Analytics",
+    "Credentials",
+    "Notifications",
+    "Executions",
+    "Settings",
+  ]) {
+    await page.goto(`/${title.toLowerCase()}`);
+    await page.waitForLoadState("networkidle");
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 1 }),
+    ).toHaveText(new RegExp(title, "i"));
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      title,
+    ).toBeLessThanOrEqual(360);
+  }
 });

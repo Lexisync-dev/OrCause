@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-28.** Branch `frontend-node-editor-refinement` started at `dc36236` on main. Phases 48–54 are committed locally through `bef2e05`. The [inspector redesign](PROGRESS.md#node-inspector--2026-12-28) builds on the debugger toolbar button in `4c7874c`. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`. The branch has not been pushed or merged.
+**Snapshot taken 2026-12-28.** The [workspace redesign](PROGRESS.md#workspace-and-home--2026-12-28) builds on `main` at `5f050da`, which includes the inspector and debugger from PR #39. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Home](../apps/web/features/workflows/WorkflowLibrary.tsx) now defaults to a grid of workflow previews. The user's saved list preference still wins. [WorkflowEntry](../apps/web/features/workflows/WorkflowEntry.tsx) renders a single result in either view. [WorkspaceShell](../apps/web/components/layout/WorkspaceShell.tsx) owns grouped navigation, mobile drawer, theme switch and command search across workspace routes including Design system. The full-screen builder keeps its own toolbar. Shared header and filter styles live in `@workflow/ui`.
 
 The [phase summary](PROGRESS.md) covers editor and mapping improvements, execution replay, canvas transitions, workflow previews, global Motion and accessibility. Grid previews require the new [thumbnail endpoint](../apps/api/README.md#workflow-operations) on the API and a matching web build. No migration or configuration change is required. See [frontend ownership](FRONTEND_ARCHITECTURE.md) before modifying replay or animations.
 
@@ -94,6 +96,10 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+The workspace pass on top of `5f050da` passed the production web build, web and UI typechecks, 232 web tests, 13 shared UI tests and Biome on changed source files. Six targeted Chrome tests passed with isolated PostgreSQL, Redis, API and worker services. They covered stepping and comparing worker runs, mobile settings, shared controls and theme, the workflow library, reduced motion and cross-page navigation. The reviewed mobile Settings baseline reflects full-width selectors. Additional manual Chrome checks used synthetic workflow diagrams in both themes. These tests ran separately from the development stack.
+
+### Earlier inspector verification
+
 The inspector changes passed the web production build, 232 web tests and 13 targeted Chrome tests in two batches using isolated services. Chrome covered long Switch routes, named Join inputs, the Webhook settings shortcut, parameter search, breakpoint sync and keyboard switching. The drawer was checked at 815 × 573 and 320 × 568 in a desktop browser. Physical touch and screen reader verification remain open.
 
 After the rebuild, all 12 local services started. The API health and workflow thumbnail routes returned HTTP 200. A fresh Chrome session verified the sample node path and table output, timeline replay and exit, library grid thumbnails and reduced motion without page errors. This smoke test used preview execution and did not queue a worker run.
@@ -139,7 +145,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the inspector changes against `4c7874c`. Check keyboard focus with a screen reader when following Links and navigating the node picker. Only the web service needs rebuilding for these frontend changes.
+Review the workflow grid and list at desktop and phone widths, including long names and large collections. Check keyboard navigation when switching between favorites and recent workflows. Only the web service needs a new build to preview these changes in the local stack.
 
 Review `git log --oneline dc36236..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
 

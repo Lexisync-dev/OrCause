@@ -89,6 +89,7 @@ export function Organize({ entry }: { entry: PlaygroundEntry }) {
   return (
     <>
       <Button
+        title={item?.favorite ? "Remove from favorites" : "Add to favorites"}
         aria-label={`Favorite ${name}`}
         aria-pressed={!!item?.favorite}
         variant="ghost"

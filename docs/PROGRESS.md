@@ -1,6 +1,12 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 through the node inspector redesign on `frontend-node-editor-refinement`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 with the workspace changes on `main` after `5f050da`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Workspace and Home · 2026-12-28
+
+- The [workspace shell](../apps/web/components/layout/WorkspaceShell.tsx) groups navigation, remembers the compact sidebar in this browser and includes the component gallery. Page titles, headers and filter spacing share the same conventions.
+- [Workflows](../apps/web/features/workflows/WorkflowLibrary.tsx) exposes All, Favorites and Recent separately from folder and tag filters. Favorites follow workspace organization. Recent uses the last 12 matching workflows opened from the library in this browser. Grid and list share actions, with version history and copy link under More actions.
+- The first workflow screen and built-in templates show diagrams from the actual examples. Saved previews still use the batched topology endpoint. Analytics groups run outcomes, while notifications and dependencies use bordered rows.
 
 ## Editor refinement · Phases 48–54 · 2026-12-27
 

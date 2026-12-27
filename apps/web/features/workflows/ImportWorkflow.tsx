@@ -10,6 +10,7 @@ import {
   Input,
   toast,
 } from "@workflow/ui";
+import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveWorkflow } from "../../lib/api/actions";
@@ -23,7 +24,10 @@ export function ImportWorkflow() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">Import JSON</Button>
+        <Button variant="outline" title="Import JSON" aria-label="Import JSON">
+          <Upload />
+          <span className="max-sm:hidden">Import JSON</span>
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-auto">
         <DialogTitle>Import workflow</DialogTitle>

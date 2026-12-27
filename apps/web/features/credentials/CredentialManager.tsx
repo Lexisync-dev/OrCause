@@ -1,6 +1,7 @@
 "use client";
 import type { CredentialMetadata } from "@workflow/contracts";
 import {
+  ActionToolbar,
   Button,
   Choice,
   ChoiceOption,
@@ -118,13 +119,14 @@ export function CredentialManager() {
           Add credential
         </Button>
       </PageHeader>
-      <SearchField
-        className="mb-4"
-        label="Search credentials"
-        placeholder="Name, type, status or ID"
-        value={search}
-        onChange={(e) => filter(e.target.value)}
-      />
+      <ActionToolbar variant="filters" aria-label="Credential filters">
+        <SearchField
+          label="Search credentials"
+          placeholder="Name, type, status or ID"
+          value={search}
+          onChange={(e) => filter(e.target.value)}
+        />
+      </ActionToolbar>
       {usage.error && (
         <Button onClick={() => void usage.refetch()}>
           Retry dependency lookup

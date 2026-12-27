@@ -6,7 +6,8 @@ import { Glyph } from "../nodes/NodeGlyph";
 export function WorkflowPreview({
   nodes,
   edges,
-}: Pick<WorkflowThumbnail, "nodes" | "edges">) {
+  symbolSize = 28,
+}: Pick<WorkflowThumbnail, "nodes" | "edges"> & { symbolSize?: number }) {
   const reduceMotion = useReducedMotion();
   if (!nodes.length) return null;
   const xs = nodes.map((n) => n.x);
@@ -15,7 +16,7 @@ export function WorkflowPreview({
   const y0 = Math.min(...ys);
   const width = Math.max(...xs) - x0;
   const height = Math.max(...ys) - y0;
-  const maxSize = nodes.length > 12 ? 16 : 28;
+  const maxSize = nodes.length > 12 ? 16 : symbolSize;
   const scaleX = Math.min(0.38, 354 / (width || 1));
   const scaleY = Math.min(0.38, (106 - maxSize) / (height || 1));
   const points = new Map(

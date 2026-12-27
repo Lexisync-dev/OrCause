@@ -8,12 +8,10 @@ import {
   ResourceState,
   TooltipProvider,
   toast,
-  WorkflowMark,
 } from "@workflow/ui";
 import {
   AppWindow,
   Blocks,
-  ChevronRight,
   Copy,
   LayoutGrid,
   MousePointer2,
@@ -24,9 +22,8 @@ import {
   X,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ThemeToggle } from "../../components/layout/ThemeToggle";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { type Category, examples, filterExamples } from "./examples";
 import s from "./gallery.module.css";
 
@@ -74,15 +71,12 @@ export function Gallery() {
   const visible = filterExamples(category, query);
   return (
     <TooltipProvider>
-      <header className={s.top}>
-        <div className={s.bar}>
-          <Link href="/" className={s.home}>
-            <WorkflowMark /> Workflow Engine
-          </Link>
-          <span className={s.crumb}>
-            <ChevronRight size={16} />
-            Design system
-          </span>
+      <WorkspaceShell page="Design system">
+        <PageHeader
+          title="Design system"
+          description={`${examples.length} interactive components from @workflow/ui`}
+          actionsClassName="max-sm:w-full"
+        >
           <div className={s.search}>
             <Search size={19} />
             <Input
@@ -112,14 +106,7 @@ export function Gallery() {
               <Kbd>/</Kbd>
             )}
           </div>
-          <ThemeToggle />
-        </div>
-      </header>
-      <main className={s.main}>
-        <PageHeader
-          title="Design system"
-          description={`${examples.length} interactive components from @workflow/ui`}
-        />
+        </PageHeader>
         {!query && category === "All" && <Foundations />}
         <nav className={s.filters} aria-label="Component categories">
           {(Object.keys(categories) as Category[]).map((key) => {
@@ -172,7 +159,7 @@ export function Gallery() {
             </Button>
           </ResourceState>
         )}
-      </main>
+      </WorkspaceShell>
     </TooltipProvider>
   );
 }

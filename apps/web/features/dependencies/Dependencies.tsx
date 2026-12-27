@@ -35,7 +35,10 @@ export default function Dependencies() {
   }
   return (
     <WorkspaceShell page="Dependencies">
-      <PageHeader title="Dependencies">
+      <PageHeader
+        title="Dependencies"
+        description="Select a workflow or credential to see which latest and active versions a change could affect."
+      >
         <Button
           variant="outline"
           disabled={q.isFetching}
@@ -44,11 +47,7 @@ export default function Dependencies() {
           Refresh
         </Button>
       </PageHeader>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Latest and active versions. Select a workflow or credential to see what
-        a change could affect.
-      </p>
-      <ActionToolbar aria-label="Dependency filters" className="border-b pb-4">
+      <ActionToolbar variant="filters" aria-label="Dependency filters">
         <SearchField
           label="Search dependencies"
           placeholder="Workflow, node, credential…"
@@ -85,49 +84,51 @@ export default function Dependencies() {
           {!visible.length && (
             <ResourceState state="empty" title="No matching dependencies" />
           )}
-          {visible.map((r) => (
-            <article
-              key={JSON.stringify([r.workflowId, r.version, r.node])}
-              className="grid items-center gap-2 border-b py-4 text-sm sm:grid-cols-[1fr_auto_1fr_auto]"
-            >
-              <div className="min-w-0">
-                <button
-                  type="button"
-                  className="max-w-full truncate font-medium hover:underline"
-                  onClick={() => trace(r.workflowId)}
-                >
-                  {r.workflow}
-                </button>
-                <p className="text-xs text-muted-foreground">
-                  v{r.version} {r.active ? "· Active" : ""} · {r.node}
-                </p>
-              </div>
-              <span className="text-xs text-muted-foreground">uses →</span>
-              <div>
-                {r.sourceId || r.credentialId ? (
+          <div className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">
+            {visible.map((r) => (
+              <article
+                key={JSON.stringify([r.workflowId, r.version, r.node])}
+                className="grid items-center gap-3 p-4 text-sm wrap-anywhere hover:bg-muted/50 lg:grid-cols-[1fr_auto_1fr_auto]"
+              >
+                <div className="min-w-0">
                   <button
                     type="button"
-                    className="text-left underline underline-offset-4"
-                    onClick={() => trace(r.sourceId ?? r.credentialId ?? "")}
+                    className="max-w-full truncate font-medium hover:underline"
+                    onClick={() => trace(r.workflowId)}
                   >
-                    {r.source ?? r.credential}
+                    {r.workflow}
                   </button>
-                ) : null}
-                <p className="text-xs text-muted-foreground">{r.kind}</p>
-                {r.broken && (
-                  <strong className="text-destructive">
-                    Missing or unavailable reference
-                  </strong>
-                )}
-              </div>
-              <Link
-                className="underline"
-                href={`/builder?workflow=${r.workflowId}`}
-              >
-                Open workflow
-              </Link>
-            </article>
-          ))}
+                  <p className="text-xs text-muted-foreground">
+                    v{r.version} {r.active ? "· Active" : ""} · {r.node}
+                  </p>
+                </div>
+                <span className="text-xs text-muted-foreground">uses →</span>
+                <div>
+                  {r.sourceId || r.credentialId ? (
+                    <button
+                      type="button"
+                      className="text-left underline underline-offset-4"
+                      onClick={() => trace(r.sourceId ?? r.credentialId ?? "")}
+                    >
+                      {r.source ?? r.credential}
+                    </button>
+                  ) : null}
+                  <p className="text-xs text-muted-foreground">{r.kind}</p>
+                  {r.broken && (
+                    <strong className="text-destructive">
+                      Missing or unavailable reference
+                    </strong>
+                  )}
+                </div>
+                <Link
+                  className="underline"
+                  href={`/builder?workflow=${r.workflowId}`}
+                >
+                  Open workflow
+                </Link>
+              </article>
+            ))}
+          </div>
         </>
       )}
     </WorkspaceShell>

@@ -71,7 +71,10 @@ export default function Notifications() {
   const loading = feed.isPending || refs.isPending || credentials.isPending;
   return (
     <WorkspaceShell page="Notifications">
-      <PageHeader title="Notifications" className="mb-0 border-b pb-5">
+      <PageHeader
+        title="Notifications"
+        description="Run history and reminders. Read status is saved in this browser."
+      >
         <label className="text-sm">
           <input
             type="checkbox"
@@ -81,7 +84,6 @@ export default function Notifications() {
           Unread ({unread.length})
         </label>
         <Button
-          size="sm"
           variant="outline"
           disabled={!unread.length}
           onClick={() => store([...read, ...unread.map((n) => n.id)])}
@@ -89,9 +91,6 @@ export default function Notifications() {
           Mark loaded as read
         </Button>
       </PageHeader>
-      <p className="py-3 text-xs text-muted-foreground">
-        Run history and current reminders · read status saved in this browser
-      </p>
       {[feed, credentials, refs].some((q) => q.error) ? (
         <ResourceState state="error" title="Some notifications could not load.">
           <Button
@@ -117,68 +116,72 @@ export default function Notifications() {
           />
         )
       )}
-      {visible.map((n) => {
-        const done = seen.has(n.id);
-        const visit = () => {
-          store([...read, n.id]);
-          if (n.run) select(n.run);
-        };
-        const content = (
-          <>
-            <span className={done ? "font-normal" : "font-semibold"}>
-              {n.title}
-            </span>
-            <span
-              className={
-                n.attention
-                  ? "block text-destructive"
-                  : "block text-muted-foreground"
-              }
-            >
-              {n.detail}
-            </span>
-            {n.run && (
-              <small>
-                {displayTime(n.run.finishedAt ?? n.run.queuedAt, zone)} · v
-                {n.run.versionNo}
-              </small>
-            )}
-          </>
-        );
-        return (
-          <article
-            className="flex items-center gap-3 border-b py-4 text-sm"
-            key={n.id}
-          >
-            <span
-              aria-hidden
-              className={`size-2 rounded-full ${done ? "bg-transparent" : "bg-primary"}`}
-            />
-            {n.href ? (
-              <Link className="flex-1" href={n.href} onClick={visit}>
-                {content}
-              </Link>
-            ) : (
-              <button
-                type="button"
-                className="flex-1 text-left"
-                onClick={visit}
+      <div className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">
+        {visible.map((n) => {
+          const done = seen.has(n.id);
+          const visit = () => {
+            store([...read, n.id]);
+            if (n.run) select(n.run);
+          };
+          const content = (
+            <>
+              <span className={done ? "font-normal" : "font-semibold"}>
+                {n.title}
+              </span>
+              <span
+                className={
+                  n.attention
+                    ? "block text-destructive"
+                    : "block text-muted-foreground"
+                }
               >
-                {content}
-              </button>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() =>
-                store(done ? read.filter((id) => id !== n.id) : [...read, n.id])
-              }
+                {n.detail}
+              </span>
+              {n.run && (
+                <small>
+                  {displayTime(n.run.finishedAt ?? n.run.queuedAt, zone)} · v
+                  {n.run.versionNo}
+                </small>
+              )}
+            </>
+          );
+          return (
+            <article
+              className="flex items-center gap-3 px-4 py-4 text-sm hover:bg-muted/50 wrap-anywhere"
+              key={n.id}
             >
-              {done ? "Mark unread" : "Mark read"}
-            </Button>
-          </article>
-        );
-      })}
+              <span
+                aria-hidden
+                className={`size-2 shrink-0 rounded-full ${done ? "bg-transparent" : "bg-execution-active"}`}
+              />
+              {n.href ? (
+                <Link className="flex-1" href={n.href} onClick={visit}>
+                  {content}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="flex-1 text-left"
+                  onClick={visit}
+                >
+                  {content}
+                </button>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  store(
+                    done ? read.filter((id) => id !== n.id) : [...read, n.id],
+                  )
+                }
+              >
+                {done ? "Mark unread" : "Mark read"}
+              </Button>
+            </article>
+          );
+        })}
+      </div>
       {feed.hasNextPage && (
         <PageControls
           label="Notification history"

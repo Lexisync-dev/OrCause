@@ -30,7 +30,7 @@ function Preference({
       </div>
       <Choice
         aria-label={title}
-        className="max-w-60"
+        className="w-full sm:w-60"
         value={value}
         onValueChange={(chosenValue) => change(chosenValue)}
       >

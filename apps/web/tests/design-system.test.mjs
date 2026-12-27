@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import * as UI from "@workflow/ui";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryProvider } from "../components/providers/QueryProvider";
 import { examples, filterExamples } from "../features/design-system/examples";
 import { Gallery } from "../features/design-system/Gallery";
 
@@ -15,7 +16,10 @@ test("all shared components have a unique live example and public import", () =>
     .filter((file) => file.endsWith(".tsx"))
     .map((file) => file.slice(0, -4).replaceAll("-", ""));
   const modules = { ResizablePanelGroup: "resizable", Toaster: "sonner" };
-  const html = renderToStaticMarkup(createElement(Gallery));
+  const html = renderToStaticMarkup(
+    createElement(QueryProvider, null, createElement(Gallery)),
+  );
+  expect(html).toContain('aria-label="Workspace"');
   expect(
     examples.map(({ name }) => modules[name] ?? name.toLowerCase()).sort(),
   ).toEqual([...names, "statusbadge"].sort());

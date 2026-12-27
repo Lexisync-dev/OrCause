@@ -28,59 +28,76 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { Commands } from "./Commands";
 import { ThemeToggle } from "./ThemeToggle";
+import s from "./workspace.module.css";
 
 const navigation = [
-  { href: "/", label: "Workflows", icon: Workflow },
-  { href: "/templates", label: "Templates", icon: BookOpen },
-  { href: "/executions", label: "Executions", icon: Activity },
-  { href: "/analytics", label: "Analytics", icon: ChartColumn },
-  { href: "/dependencies", label: "Dependencies", icon: Network },
-  { href: "/credentials", label: "Credentials", icon: KeyRound },
-  { href: "/notifications", label: "Notifications", icon: Bell },
-  { href: "/settings", label: "Settings", icon: Settings },
+  [
+    { href: "/", label: "Workflows", icon: Workflow },
+    { href: "/templates", label: "Templates", icon: BookOpen },
+  ],
+  [
+    { href: "/executions", label: "Executions", icon: Activity },
+    { href: "/analytics", label: "Analytics", icon: ChartColumn },
+    { href: "/dependencies", label: "Dependencies", icon: Network },
+    { href: "/credentials", label: "Credentials", icon: KeyRound },
+    { href: "/notifications", label: "Notifications", icon: Bell },
+  ],
+  [
+    { href: "/design-system", label: "Design system", icon: LayoutDashboard },
+    { href: "/settings", label: "Settings", icon: Settings },
+  ],
 ];
 function Navigation({
   page,
   collapsed = false,
+  close,
 }: {
   page: string;
   collapsed?: boolean;
+  close?: () => void;
 }) {
   return (
-    <nav
-      aria-label="Workspace"
-      className="flex h-full flex-col gap-1 overflow-y-auto p-3"
-    >
+    <nav aria-label="Workspace" className={s.navigation}>
       <Link
         href="/"
-        className="mb-4 flex h-10 shrink-0 items-center gap-3 whitespace-nowrap px-2 font-semibold tracking-tight"
+        className={s.brand}
+        onClick={close}
         aria-label="Workflow Engine"
       >
         <WorkflowMark />
         {!collapsed && "Workflow Engine"}
       </Link>
-      {navigation.map(({ href, label, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          title={label}
-          aria-label={label}
-          aria-current={page === label ? "page" : undefined}
-          className="flex h-10 shrink-0 items-center gap-3 rounded-md transition-colors px-2.5 text-sm text-muted-foreground hover:bg-muted aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground"
+      {navigation.map((group, index) => (
+        <div
+          key={group[0].href}
+          className={
+            index === navigation.length - 1
+              ? `${s.group} ${s.utilities}`
+              : s.group
+          }
         >
-          <Icon size={18} />
-          {!collapsed && label}
-        </Link>
+          {group.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              title={label}
+              aria-label={label}
+              aria-current={
+                page === label
+                  ? "page"
+                  : page === "Version history" && href === "/"
+                    ? "location"
+                    : undefined
+              }
+              className={s.item}
+              onClick={close}
+            >
+              <Icon size={17} strokeWidth={1.8} />
+              {!collapsed && label}
+            </Link>
+          ))}
+        </div>
       ))}
-      <Link
-        href="/design-system"
-        title="Design system"
-        aria-label="Design system"
-        className="mt-auto flex items-center gap-3 rounded-lg p-2.5 text-sm text-muted-foreground hover:bg-muted"
-      >
-        <LayoutDashboard size={18} />
-        {!collapsed && "Design system"}
-      </Link>
     </nav>
   );
 }
@@ -103,32 +120,42 @@ export function WorkspaceShell({
     return () => transition.stop();
   }, [animate, reduced, scope]);
   const [collapsed, setCollapsed] = useState(false);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem("workflow:sidebar") === "compact");
+    } catch {}
+  }, []);
+  function toggleSidebar() {
+    setCollapsed(!collapsed);
+    try {
+      localStorage.setItem("workflow:sidebar", collapsed ? "open" : "compact");
+    } catch {}
+  }
   return (
-    <div className="flex min-h-dvh">
+    <div className={s.shell}>
       <a
         href="#workspace-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-card focus:p-3"
       >
         Skip to content
       </a>
-      <aside
-        className={`sticky top-0 hidden h-dvh shrink-0 border-r bg-sidebar md:block ${collapsed ? "w-16" : "w-56"}`}
-      >
+      <aside className={s.sidebar} data-compact={collapsed}>
         <Navigation page={page} collapsed={collapsed} />
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex h-15 items-center gap-2 border-b bg-card sm:gap-3 px-4 text-sm sm:px-7">
+        <header className={s.top}>
           <Button
             size="icon-sm"
             variant="ghost"
             className="hidden md:inline-flex"
             aria-label="Toggle sidebar"
             aria-expanded={!collapsed}
-            onClick={() => setCollapsed(!collapsed)}
+            onClick={toggleSidebar}
           >
             <PanelLeft />
           </Button>
-          <Sheet>
+          <Sheet open={menu} onOpenChange={setMenu}>
             <SheetTrigger asChild>
               <Button
                 variant="ghost"
@@ -141,7 +168,7 @@ export function WorkspaceShell({
             </SheetTrigger>
             <SheetContent side="left" className="w-64">
               <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
-              <Navigation page={page} />
+              <Navigation page={page} close={() => setMenu(false)} />
             </SheetContent>
           </Sheet>
           <Link href="/" className="text-muted-foreground hover:underline">
@@ -158,12 +185,7 @@ export function WorkspaceShell({
           <Commands />
           <ThemeToggle />
         </header>
-        <main
-          ref={scope}
-          id="workspace-main"
-          tabIndex={-1}
-          className="mx-auto max-w-7xl px-4 py-section sm:p-8"
-        >
+        <main ref={scope} id="workspace-main" tabIndex={-1} className={s.main}>
           {children}
         </main>
       </div>

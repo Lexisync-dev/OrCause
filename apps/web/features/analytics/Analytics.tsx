@@ -35,7 +35,7 @@ export default function Analytics() {
       <PageHeader
         title="Analytics"
         className="items-end"
-        actionsClassName="items-end"
+        actionsClassName="items-end [&>label]:grid [&>label]:gap-1.5 [&>label]:text-xs [&>label]:text-muted-foreground [&_input]:text-foreground"
       >
         <label htmlFor="from">
           From · UTC
@@ -76,21 +76,40 @@ export default function Analytics() {
         <ResourceState state="empty" title="No runs queued in this range." />
       ) : (
         <div className="space-y-6 text-sm tabular-nums">
-          <h2 className="text-lg">
-            {stats.total} runs · {stats.active} active · {stats.cancelled}{" "}
-            cancelled
-          </h2>
-          <p>
-            {stats.succeeded} succeeded (
-            {((stats.succeeded / stats.total) * 100).toFixed(1)}%) ·{" "}
-            {stats.failed} failed (
-            {((stats.failed / stats.total) * 100).toFixed(1)}%)
-          </p>
-          <section className="overflow-auto rounded-xl border bg-card p-4">
+          <dl
+            className="grid grid-cols-2 gap-y-4 rounded-lg border bg-card py-4 lg:grid-cols-5"
+            aria-label="Run outcomes"
+          >
+            {(
+              ["total", "succeeded", "failed", "active", "cancelled"] as const
+            ).map((key) => (
+              <div key={key} className="px-4 lg:border-l lg:first:border-0">
+                <dt className="text-xs capitalize text-muted-foreground">
+                  {key === "total" ? "Total runs" : key}
+                </dt>
+                <dd className="mt-1 flex flex-wrap items-baseline gap-2 text-xl font-medium">
+                  {stats[key].toLocaleString()}
+                  {stats.total > 0 &&
+                    (key === "succeeded" || key === "failed") && (
+                      <span
+                        className={
+                          key === "succeeded"
+                            ? "text-xs text-success"
+                            : "text-xs text-destructive"
+                        }
+                      >
+                        {((stats[key] / stats.total) * 100).toFixed(1)}%
+                      </span>
+                    )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <section>
             <h2 className="font-medium">Activity by queue date</h2>
             <p className="mb-4 text-xs text-muted-foreground">
               Days with activity · Total runs in gray, failures in red · Mean
-              time to finish in blue
+              time to finish in purple
             </p>
             <Table className="w-full min-w-[470px] text-left">
               <TableHeader>
@@ -143,7 +162,7 @@ export default function Analytics() {
             </Table>
           </section>
           <div className="grid gap-6 lg:grid-cols-2">
-            <section className="min-w-0">
+            <section className="min-w-0 rounded-lg border bg-card p-4">
               <h2 className="mb-3 font-medium">Most executed workflows</h2>
               {q.data.workflows.map((w) => (
                 <div
@@ -162,7 +181,7 @@ export default function Analytics() {
                 </div>
               ))}
             </section>
-            <section>
+            <section className="min-w-0 rounded-lg border bg-card p-4">
               <h2 className="mb-3 font-medium">
                 Slowest node types · mean attempt time
               </h2>

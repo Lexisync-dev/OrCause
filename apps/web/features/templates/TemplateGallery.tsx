@@ -14,6 +14,7 @@ import {
   toDraft,
 } from "../workflow-builder/model/graph";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
+import { WorkflowPreview } from "../workflow-builder/toolbar/WorkflowPreview";
 import { templates } from "./catalog";
 import { Shared } from "./Shared";
 
@@ -28,9 +29,9 @@ export default function Gallery() {
   });
   return (
     <WorkspaceShell page="Templates">
-      <PageHeader title="Templates" className="mb-0 gap-4 border-b pb-5">
+      <PageHeader title="Templates" actionsClassName="max-sm:w-full">
         <SearchField
-          className="max-w-xs"
+          className="sm:w-72 max-sm:max-w-none"
           placeholder="Search by task or node"
           label="Search templates"
           value={search}
@@ -66,9 +67,12 @@ function Template({
   const preview = useApiMutation(testWorkflow);
   const router = useRouter();
   return (
-    <article className="space-y-3 border-b py-6 text-sm [--line:var(--border)]">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="mr-auto">
+    <article className="mt-4 space-y-3 rounded-lg border bg-card p-5 text-sm [--line:var(--border)] @container">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full items-center justify-center rounded-md bg-muted p-2 @2xl:w-60 [&>svg]:max-h-24">
+          <WorkflowPreview symbolSize={36} {...toDraft(draft)} />
+        </div>
+        <div className="mr-auto min-w-0 basis-full @2xl:basis-56 grow">
           <h2 className="text-lg font-medium">{draft.name}</h2>
           <p className="text-muted-foreground">{description}</p>
         </div>
@@ -94,7 +98,7 @@ function Template({
         <summary className="cursor-pointer">
           {draft.nodes.length} nodes · {draft.edges.length} connections
         </summary>
-        <ol className="my-3 grid gap-2 sm:grid-cols-2">
+        <ol className="my-3 grid gap-2 wrap-anywhere @2xl:grid-cols-2">
           {draft.nodes.map((n) => (
             <li key={n.id} className="flex items-center gap-2">
               <Glyph kind={n.data.kind} />
