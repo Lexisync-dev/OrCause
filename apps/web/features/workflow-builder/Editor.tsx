@@ -115,6 +115,7 @@ export function Editor({
   const snapping = useBuilderStore((s) => s.snapping);
   const selected = useBuilderStore((s) => s.selected);
   const sheet = useBuilderStore((s) => s.sheet);
+  const savedNodes = useBuilderStore((s) => s.savedNodes);
   const dirty = useBuilderStore((s) => s.dirty);
   const matchesCanvas = useBuilderStore((s) => s.matchesCanvas);
   const {
@@ -598,6 +599,7 @@ export function Editor({
   }
   const right = (
     <Inspector
+      baseline={savedNodes.find((n) => n.id === selected)?.data}
       expanded={expanded}
       graph={{ nodes, edges }}
       version={version}
@@ -686,6 +688,11 @@ export function Editor({
             <Canvas
               validation={validation}
               states={states}
+              result={canvasResult}
+              onDisconnect={() => {
+                store?.getState().actions.disconnectSelected();
+                clearInactiveRun();
+              }}
               details={{
                 facts: nodeFacts(canvasResult),
                 bypass:
@@ -702,7 +709,9 @@ export function Editor({
               onAction={(id, action) => {
                 const node = nodes.find((n) => n.id === id);
                 if (!node) return;
-                if (action === "bypass")
+                if (action === "replace")
+                  setMenu({ type: "replace", x: 0, y: 0, id });
+                else if (action === "bypass")
                   void perform("test", undefined, false, undefined, id);
                 else if (action === "edit") expandNode(id);
                 else if (action === "duplicate") {
@@ -765,7 +774,9 @@ export function Editor({
               onEdgeClick={(event) => {
                 if (!event.metaKey && !event.ctrlKey) select("");
               }}
-              onLoose={(end, x, y) => setMenu({ type: "extend", end, x, y })}
+              onLoose={(end, x, y, replaceId) =>
+                setMenu({ type: "extend", end, x, y, replaceId })
+              }
               onReconnect={(edge, connection) => {
                 if (reconnect(edge.id, connection)) clearInactiveRun();
               }}
@@ -1302,6 +1313,7 @@ export function Editor({
       )}
       {expanded && current && (
         <NodeEditor
+          key={current.id}
           node={current}
           compact={compact}
           close={() => setExpanded(false)}

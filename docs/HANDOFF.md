@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-27.** Branch `frontend-authoring-experience` started at `de8cf3e`. Phase 42 was verified on top of `801fc15`. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-27.** Branch `frontend-builder-interactions` started from main `b7161bf`, which includes Phases 38–42. Phase 45 was developed on top of `df4e270`. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-Phases 38–42 add shared controls, editor layout tools, distinct monochrome nodes, connection editing and schema-driven forms. No database migration or deployment change. The branch has not been pushed. See [progress](PROGRESS.md).
+Phases 43–45 add node parameter search and saved-state tracking, keyboard and pointer connection tools, replacement, zoom, spacing and nested groups. The branch is local. No push or deployment change. The annotation contract changed without a database migration. See [progress](PROGRESS.md) and [API details](../apps/api/README.md#workflow-operations).
 
 ## Earlier milestones
 
@@ -94,6 +94,8 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+On 2026-12-27, the Phase 45 working tree on `df4e270` passed 27 workspace typechecks (8 cached), 27-workspace boundary checks, Biome on changed files, 225 web tests, 4 shared form tests, 10 API tests and a production Next.js build. All 17 isolated Chrome scenarios passed, including a worker run, parameter search and panel persistence, keyboard wiring and disconnection, replacement and undo, and nested group resizing with server save and reload. No physical touchscreen or screen reader verification yet.
+
 On 2026-12-27 the Phase 42 changes on `801fc15` passed the frozen offline install, a production Next.js build and all 27 Turbo typechecks (25 cached on the final run). Boundary checks covered 27 workspaces. Tests passed for web (217), UI (13), node forms (4), the expression editor (2) and the API (10). All 13 isolated Chromium scenarios passed against disposable local services. They cover worker runs, conflicting autosaves, focus restoration, loose connections, rerouting, undo, retained edits across tabs and a bypass followed by a full preview. The contracts and node definitions packages have typecheck scripts only.
 
 The Lexisync follow-up on `17cdbe3` passed the frozen offline install, production build, 26 typechecks (22 cached), boundary checks, 210 web tests, 10 UI tests, two expression editor tests and eight isolated Chromium scenarios. The mobile settings baseline was regenerated for the font change. A separate local screenshot review covered the showcase, editor, settings, library and executions.
@@ -125,7 +127,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the five local authoring commits. Test a saved workflow with large Switch branches in both themes. Drag from a port into empty space, select and reroute a wire, undo, then open a node and switch between Parameters and Settings. See [frontend ownership](FRONTEND_ARCHITECTURE.md). The existing local Podman stack was not rebuilt.
+Review the three local interaction commits. Test the new API and web together before saving nested group annotations. Check compact mode and touch controls on a narrow viewport. The existing local Podman stack remains on the previous main build. See [frontend ownership](FRONTEND_ARCHITECTURE.md).
 
 ## Refresh this file at the next stopping point
 

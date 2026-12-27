@@ -12,8 +12,9 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  useDefaultLayout,
 } from "@workflow/ui";
-import { Pin, PinOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pin, PinOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { PreviewSourceSelect } from "../expressions/ExpressionPreview";
 import { togglePin } from "../expressions/expression-preview";
@@ -35,6 +36,14 @@ export function NodeEditor({
   compact: boolean;
   close: () => void;
 }) {
+  const layout = useDefaultLayout({ id: "builder-node-columns-v1" });
+  const nodes = useBuilderStore((s) => s.nodes);
+  const select = useBuilderStore((s) => s.actions.select);
+  const index = nodes.findIndex((n) => n.id === node.id);
+  function navigate(delta: number) {
+    const next = nodes[index + delta];
+    if (next && !test.pending) select(next.id);
+  }
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
   const [tab, setTab] = useState("Node");
   const preview = useBuilderStore((s) => s.preview);
@@ -179,13 +188,52 @@ export function NodeEditor({
         if (!open) close();
       }}
     >
-      <DialogContent showCloseButton={false} className={s.editor}>
+      <DialogContent
+        showCloseButton={false}
+        className={s.editor}
+        onKeyDown={(event) => {
+          if (
+            event.altKey &&
+            ["ArrowLeft", "ArrowRight"].includes(event.key) &&
+            !event.defaultPrevented
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            navigate(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
+      >
         <div className={s.bar}>
           <DialogTitle className="truncate text-sm">Node editor</DialogTitle>
           <DialogDescription className="sr-only">
             Changes apply directly to the workflow draft.
           </DialogDescription>
 
+          <nav className="flex items-center gap-1" aria-label="Node navigation">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              disabled={!index || !!test.pending}
+              title="Previous node (Alt + Left)"
+              aria-label="Previous node"
+              onClick={() => navigate(-1)}
+            >
+              <ArrowLeft />
+            </Button>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {index + 1} / {nodes.length}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              disabled={index >= nodes.length - 1 || !!test.pending}
+              title="Next node (Alt + Right)"
+              aria-label="Next node"
+              onClick={() => navigate(1)}
+            >
+              <ArrowRight />
+            </Button>
+          </nav>
           <PreviewSourceSelect />
           <Button size="sm" onClick={close}>
             Done
@@ -216,7 +264,12 @@ export function NodeEditor({
             ))}
           </Tabs>
         ) : (
-          <ResizablePanelGroup orientation="horizontal" id="node-editor">
+          <ResizablePanelGroup
+            orientation="horizontal"
+            id="node-editor"
+            defaultLayout={layout.defaultLayout}
+            onLayoutChanged={layout.onLayoutChanged}
+          >
             {panes.flatMap(({ title, content }, i) => [
               i > 0 ? (
                 <ResizableHandle

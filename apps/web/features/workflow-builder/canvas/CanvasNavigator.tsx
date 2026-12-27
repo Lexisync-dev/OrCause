@@ -9,6 +9,7 @@ import {
 import { useReactFlow, type Viewport } from "@xyflow/react";
 import { Compass } from "lucide-react";
 import { useState } from "react";
+import { usePreferences } from "../../../lib/stores/preferences";
 import type { Tile } from "../model/graph";
 import { useBuilderStore } from "../stores/useBuilderStore";
 
@@ -20,6 +21,8 @@ export function useNavigation(
     (a) => a.type === "group",
   );
   const [collapsed, fold] = useState<string[]>([]);
+  const compact = usePreferences((s) => s.compactCanvas);
+  const update = usePreferences((s) => s.update);
   const [mini, map] = useState(false);
   const [square, route] = useState(false);
   const [focus, isolate] = useState(false);
@@ -97,6 +100,21 @@ export function useNavigation(
               </button>
             ))}
         </div>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={compact}
+            onChange={() => {
+              if (!update({ compactCanvas: !compact }))
+                toast.error("Density changed for this session only.");
+            }}
+          />
+          Compact canvas
+        </label>
+        <p className="text-muted-foreground">
+          Compact hides secondary details and tightens auto-layout. Hold Space
+          to pan.
+        </p>
         {groups.map((g) => (
           <button
             key={g.id}
@@ -199,6 +217,7 @@ export function useNavigation(
     panel,
     hidden,
     mini,
+    compact,
     square,
     collapsed,
     visible:

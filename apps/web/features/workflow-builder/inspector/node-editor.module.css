@@ -82,3 +82,13 @@
     max-width: 34vw;
   }
 }
+
+@media (max-width: 540px) {
+  .bar nav {
+    margin-right: auto;
+  }
+  .bar [data-slot="select-trigger"] {
+    min-width: 0;
+    flex: 1;
+  }
+}

@@ -14,7 +14,7 @@ The API accepts JSON request bodies up to 256 KiB. Unknown DTO fields are reject
 
 ## Workflow operations
 
-Create and save accept optional [canvas annotations](../../packages/contracts/src/workflows/annotations.ts). Opening a workflow returns the array. Omitting it on save preserves annotations and prunes references to removed nodes. Send `[]` to clear them. A version can hold up to 40 notes and groups combined. Notes hold up to 2,000 characters of plain text. Groups have titles up to 80 characters and reference at least two existing nodes. Each node belongs to at most one group. Keep annotations out of preview and execution requests.
+Create and save accept optional [canvas annotations](../../packages/contracts/src/workflows/annotations.ts). Opening a workflow returns the array. Omitting it on save preserves annotations and prunes references to removed nodes. Send `[]` to clear them. A version can hold up to 40 notes and groups combined. Notes hold up to 2,000 characters of plain text. Groups have titles up to 80 characters and reference at least two existing nodes. Groups can be disjoint or nested by strict containment of member IDs. Identical membership and partial overlap are invalid. Optional `extraWidth` and `extraHeight` each accept 0–2,000 canvas units of space beyond the fitted frame. When pruning makes two frames identical, the more specific original group survives. Keep annotations out of preview and execution requests.
 
 - List, create, open and save with `/playground/workflows` and `/playground/workflows/:id`. Supply the latest revision when saving or publishing.
 - Publish with `POST /playground/workflows/:id/publish`. Start a manual or one-off schedule run with `POST /playground/versions/:id/runs`.

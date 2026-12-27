@@ -2,6 +2,7 @@ import { Button } from "@workflow/ui";
 import { useViewportStore } from "@xyflow/react";
 import {
   Copy,
+  Repeat2,
   Scan,
   SkipForward,
   SlidersHorizontal,
@@ -11,13 +12,15 @@ import { type CSSProperties, createContext, useContext } from "react";
 
 import s from "./node.module.css";
 
-export type NodeAction = "edit" | "bypass" | "duplicate" | "focus" | "delete";
+export type NodeAction =
+  "edit" | "replace" | "bypass" | "duplicate" | "focus" | "delete";
 export const ActionContext = createContext<
   ((id: string, action: NodeAction) => void) | null
 >(null);
 
 const actions = [
   ["edit", "Edit", SlidersHorizontal],
+  ["replace", "Replace", Repeat2],
   ["duplicate", "Duplicate", Copy],
   ["bypass", "Test without", SkipForward],
   ["focus", "Focus", Scan],

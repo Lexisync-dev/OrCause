@@ -1,19 +1,54 @@
-import type { CanvasAnnotation } from "@workflow/contracts";
+import {
+  type CanvasAnnotation,
+  validGroupMembership,
+} from "@workflow/contracts";
 import type { Tile } from "../model/graph";
 import { tileHeight, tileWidth } from "./alignment";
 
+type Rect = { x: number; y: number; width: number; height: number };
+export function annotationRects(items: CanvasAnnotation[], nodes: Tile[]) {
+  const rects = new Map<string, Rect>();
+  const groups = items
+    .filter((a) => a.type === "group")
+    .sort((a, b) => a.nodeIds.length - b.nodeIds.length);
+  for (const item of items)
+    if (item.type === "note")
+      rects.set(item.id, {
+        x: item.x,
+        y: item.y,
+        width: item.width,
+        height: item.height,
+      });
+  for (const group of groups) {
+    const boxes: Rect[] = nodes
+      .filter((n) => group.nodeIds.includes(n.id))
+      .map((n) => ({
+        ...n.position,
+        width: tileWidth(n),
+        height: tileHeight(n),
+      }));
+    for (const child of groups) {
+      if (child.nodeIds.length >= group.nodeIds.length) break;
+      const box = rects.get(child.id);
+      if (box && child.nodeIds.every((id) => group.nodeIds.includes(id)))
+        boxes.push(box);
+    }
+    if (!boxes.length) continue;
+    const x = Math.min(...boxes.map((r) => r.x)) - 24;
+    const y = Math.min(...boxes.map((r) => r.y)) - 62;
+    const right = Math.max(...boxes.map((r) => r.x + r.width)) + 24;
+    const bottom = Math.max(...boxes.map((r) => r.y + r.height)) + 24;
+    rects.set(group.id, {
+      x,
+      y,
+      width: Math.max(254, right - x) + (group.extraWidth ?? 0),
+      height: bottom - y + (group.extraHeight ?? 0),
+    });
+  }
+  return rects;
+}
 export function annotationRect(item: CanvasAnnotation, nodes: Tile[]) {
-  if (item.type === "note")
-    return { x: item.x, y: item.y, width: item.width, height: item.height };
-  const members = nodes.filter((n) => item.nodeIds.includes(n.id));
-  if (!members.length) return;
-  const x = Math.min(...members.map((n) => n.position.x)) - 24;
-  const y = Math.min(...members.map((n) => n.position.y)) - 62;
-  const right =
-    Math.max(...members.map((n) => n.position.x + tileWidth(n))) + 24;
-  const bottom =
-    Math.max(...members.map((n) => n.position.y + tileHeight(n))) + 24;
-  return { x, y, width: Math.max(254, right - x), height: bottom - y };
+  return annotationRects([item], nodes).get(item.id);
 }
 
 function canvasBoxes(nodes: Tile[], annotations: CanvasAnnotation[]) {
@@ -22,10 +57,7 @@ function canvasBoxes(nodes: Tile[], annotations: CanvasAnnotation[]) {
     width: tileWidth(n),
     height: tileHeight(n),
   }));
-  for (const a of annotations) {
-    const rect = annotationRect(a, nodes);
-    if (rect) boxes.push(rect);
-  }
+  boxes.push(...annotationRects(annotations, nodes).values());
   return boxes;
 }
 
@@ -65,12 +97,13 @@ export function canvasBounds(nodes: Tile[], annotations: CanvasAnnotation[]) {
 }
 
 export function canGroup(nodes: Tile[], items: CanvasAnnotation[]) {
-  const ids = new Set(nodes.filter((n) => n.selected).map((n) => n.id));
+  const ids = nodes.filter((n) => n.selected).map((n) => n.id);
   return (
-    ids.size >= 2 &&
+    ids.length >= 2 &&
     items.length < 40 &&
-    !items.some(
-      (item) => item.type === "group" && item.nodeIds.some((id) => ids.has(id)),
-    )
+    validGroupMembership([
+      ...items.flatMap((a) => (a.type === "group" ? [a.nodeIds] : [])),
+      ids,
+    ])
   );
 }

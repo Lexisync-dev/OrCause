@@ -11,5 +11,11 @@ export type CanvasAnnotation = {
       width: number;
       height: number;
     }
-  | { type: "group"; title: string; nodeIds: string[] }
+  | {
+      type: "group";
+      title: string;
+      nodeIds: string[];
+      extraWidth?: number;
+      extraHeight?: number;
+    }
 );

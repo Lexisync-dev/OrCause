@@ -1,6 +1,7 @@
 "use client";
 import type { NodeProperty } from "@workflow/node-definitions";
 import {
+  Button,
   Choice,
   ChoiceOption,
   DateTimeField,
@@ -37,6 +38,9 @@ type Slots = {
   >;
 };
 export type NodeFormProps = {
+  defaults?: Config;
+  baseline?: Config;
+  onReset?: (key: string) => void;
   idPrefix?: string;
   properties: readonly NodeProperty[];
   config: Config;
@@ -45,6 +49,9 @@ export type NodeFormProps = {
 };
 
 export function NodeForm({
+  defaults,
+  baseline,
+  onReset,
   idPrefix,
   properties,
   config,
@@ -55,6 +62,22 @@ export function NodeForm({
     <>
       {properties.map((property) => (
         <PropertyField
+          changed={
+            !!baseline && baseline[property.key] !== config[property.key]
+          }
+          reset={
+            defaults &&
+            Object.hasOwn(defaults, property.key) &&
+            defaults[property.key] !== config[property.key]
+              ? () =>
+                  onReset
+                    ? onReset(property.key)
+                    : onChange({
+                        ...config,
+                        [property.key]: defaults[property.key],
+                      })
+              : undefined
+          }
           idPrefix={idPrefix}
           key={property.key}
           property={property}
@@ -68,6 +91,8 @@ export function NodeForm({
 }
 
 export function PropertyField({
+  changed,
+  reset,
   idPrefix,
   property,
   config,
@@ -75,6 +100,8 @@ export function PropertyField({
   change,
 }: {
   idPrefix?: string;
+  changed?: boolean;
+  reset?: () => void;
   property: NodeProperty;
   config: Config;
   slots?: Slots;
@@ -95,6 +122,30 @@ export function PropertyField({
   const id = `${idPrefix ?? uid}-${key}`;
   const value = config[key] ?? "";
   const args = { value, change, property, id };
+  const tools = (changed || reset) && (
+    <span className="ml-auto flex shrink-0 items-center gap-2">
+      {changed && (
+        <span
+          title="Unsaved change"
+          aria-label="Unsaved change"
+          role="img"
+          className="size-1.5 rounded-full bg-foreground"
+        />
+      )}
+      {reset && (
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          className="h-5 px-1 text-xs text-muted-foreground"
+          aria-label={`Reset ${label}`}
+          onClick={reset}
+        >
+          Reset
+        </Button>
+      )}
+    </span>
+  );
   if (collection || control === "webhookCredential" || control === "headers") {
     const render = collection
       ? slots?.collections?.[collection]
@@ -102,7 +153,10 @@ export function PropertyField({
         ? slots?.headers
         : slots?.webhookCredential;
     return render ? (
-      render(args)
+      <>
+        {tools && <div className="flex justify-end">{tools}</div>}
+        {render(args)}
+      </>
     ) : (
       <p role="status">{label} needs a specialized editor.</p>
     );
@@ -112,7 +166,9 @@ export function PropertyField({
   const error =
     numeric && !/^\d+$/.test(value)
       ? "Enter a non-negative whole number."
-      : undefined;
+      : control === "timestamp" && !utcPickerValue(value)
+        ? "Include a time zone, for example 2030-01-01T12:00:00Z."
+        : undefined;
   const props = {
     id,
     value,
@@ -124,7 +180,10 @@ export function PropertyField({
   };
   return (
     <div className="grid min-w-0 gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <div className="flex items-center gap-2 min-h-5">
+        <Label htmlFor={id}>{label}</Label>
+        {tools}
+      </div>
       {control === "segmented" && options ? (
         <ToggleGroup
           className="w-full max-w-sm"
@@ -155,7 +214,12 @@ export function PropertyField({
         slots.expression(args)
       ) : control === "timestamp" ? (
         <>
-          <Input {...props} placeholder="2030-01-01T12:00:00Z" />
+          <Input
+            {...props}
+            aria-invalid={!!error}
+            aria-describedby={error ? `${id}-error` : undefined}
+            placeholder="2030-01-01T12:00:00Z"
+          />
           <DateTimeField
             aria-label="Pick UTC date and time"
             step={1}

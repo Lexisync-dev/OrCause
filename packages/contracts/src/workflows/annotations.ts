@@ -28,6 +28,8 @@ export const CanvasAnnotationsSchema = z
         id,
         color,
         title: text.max(80),
+        extraWidth: z.number().min(0).max(2000).optional(),
+        extraHeight: z.number().min(0).max(2000).optional(),
         nodeIds: z.array(id).min(2).max(40),
       }),
     ]),
@@ -35,25 +37,56 @@ export const CanvasAnnotationsSchema = z
   .max(40)
   .refine((items) => {
     const ids = items.map((item) => item.id);
-    const members = items.flatMap((item) =>
-      item.type === "group" ? item.nodeIds : [],
-    );
     return (
       new Set(ids).size === ids.length &&
-      new Set(members).size === members.length
+      validGroupMembership(
+        items.flatMap((item) => (item.type === "group" ? [item.nodeIds] : [])),
+      )
     );
-  }, "Use unique annotation IDs and only one group per node.");
+  }, "Use unique IDs. Groups may be nested, but cannot overlap partially or have identical members.");
+
+// Group hierarchy follows strict containment. Existing flat groups keep their shape.
+export function validGroupMembership(groups: string[][]) {
+  return groups.every((ids, index) => {
+    const members = new Set(ids);
+    if (members.size !== ids.length) return false;
+    return groups.slice(0, index).every((other) => {
+      const shared = other.filter((id) => members.has(id)).length;
+      return (
+        !shared ||
+        (ids.length !== other.length &&
+          shared === Math.min(ids.length, other.length))
+      );
+    });
+  });
+}
 
 export function pruneGroups(
   items: CanvasAnnotation[],
   nodes: { id: string }[],
 ): CanvasAnnotation[] {
   const ids = new Set(nodes.map((n) => n.id));
-  return items
-    .map((item) =>
-      item.type === "group"
-        ? { ...item, nodeIds: item.nodeIds.filter((id) => ids.has(id)) }
-        : item,
-    )
-    .filter((item) => item.type === "note" || item.nodeIds.length >= 2);
+  // Removing a node can make a parent and child identical. Keep the more specific frame.
+  const seen = new Map<string, number>();
+  for (const item of items)
+    if (item.type === "group") {
+      const key = item.nodeIds
+        .filter((id) => ids.has(id))
+        .sort()
+        .join(",");
+      seen.set(key, Math.min(seen.get(key) ?? Infinity, item.nodeIds.length));
+    }
+  const result: CanvasAnnotation[] = [];
+  for (const item of items) {
+    if (item.type === "note") {
+      result.push(item);
+      continue;
+    }
+    const nodeIds = item.nodeIds.filter((id) => ids.has(id));
+    const key = [...nodeIds].sort().join(",");
+    if (nodeIds.length < 2 || seen.get(key) !== item.nodeIds.length) continue;
+    seen.delete(key);
+    result.push({ ...item, nodeIds });
+  }
+  return result;
 }

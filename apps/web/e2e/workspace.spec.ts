@@ -222,7 +222,8 @@ test("extend a branch on empty canvas and undo the entire gesture", async ({
     steps: 12,
   });
   await page.mouse.up();
-  const item = page.getByRole("menuitem", { name: "Math", exact: true });
+  await page.getByPlaceholder("Search nodes and ports…").fill("Math");
+  const item = page.getByRole("option", { name: "Math", exact: true });
   await expect(item).toBeVisible();
   await item.click();
   await expect(page.locator(".react-flow__node")).toHaveCount(5);
@@ -311,4 +312,142 @@ test("test without one transform leaves the authoring graph intact", async ({
   await expect(rate.getByText("Bypassed in test", { exact: true })).toHaveCount(
     0,
   );
+});
+
+test("find and reset a parameter, navigate nodes and remember widths", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await page.getByRole("button", { name: "Expand node editor" }).click();
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  const input = editor.locator("#setting-field");
+  await input.fill("invoice");
+  await editor.getByRole("tab", { name: "Settings", exact: true }).click();
+  await editor.getByRole("button", { name: "Find parameter" }).click();
+  await page.getByPlaceholder("Find parameter…").fill("Field");
+  await page.keyboard.press("Enter");
+  await expect(input).toBeFocused();
+  await editor
+    .getByRole("button", { name: "Reset Field", exact: true })
+    .click();
+  await expect(input).not.toHaveValue("invoice");
+  await editor.getByRole("button", { name: "Next node", exact: true }).click();
+  await expect(editor.getByLabel("Node name", { exact: true })).toHaveValue(
+    "Priority order",
+  );
+  await editor
+    .getByRole("button", { name: "Previous node", exact: true })
+    .click();
+  const handle = editor.getByRole("separator").first();
+  const measure = () => handle.evaluate((el) => el.getBoundingClientRect().x);
+  const start = await measure();
+  await handle.hover();
+  await page.mouse.down();
+  await page.mouse.move(start + 70, 300, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(measure).toBeGreaterThan(start + 40);
+  const width = await measure();
+  await editor.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Expand node editor" }).click();
+  await expect
+    .poll(async () => Math.abs((await measure()) - width))
+    .toBeLessThan(5);
+});
+
+test("keyboard connection picker creates a node, inspects and disconnects its edge", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const port = page.locator(
+    '.react-flow__node[data-id="priority"] .react-flow__handle-right',
+  );
+  await port.focus();
+  await page.keyboard.press("Enter");
+  await page.getByPlaceholder("Search nodes and ports…").fill("Math");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  const edge = page.locator(
+    '.react-flow__edge:has([data-drop-edge^="priority:"])',
+  );
+  await edge.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Inspect connection" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Connection data" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Disconnect selection" }).click();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+});
+
+test("quick add, replacement and undo preserve a connected branch", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const priority = page.locator('.react-flow__node[data-id="priority"]');
+  await priority.hover();
+  await priority
+    .getByRole("button", { name: /Add after Priority order/ })
+    .click();
+  await page.getByPlaceholder("Search nodes and ports…").fill("Output");
+  await page.getByRole("option", { name: "Output", exact: true }).click();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await priority.hover();
+  await priority
+    .getByRole("button", { name: "Replace Priority order" })
+    .click();
+  const replace = page.getByRole("dialog", { name: "Replace Priority order" });
+  await replace.getByPlaceholder("Find a replacement…").fill("Math");
+  await replace.getByRole("option", { name: "Math", exact: true }).click();
+  await expect(
+    replace.getByText("All connections will be kept."),
+  ).toBeVisible();
+  await replace
+    .getByRole("button", { name: "Replace node", exact: true })
+    .click();
+  await expect(priority.locator("svg[data-kind=math]")).toBeVisible();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await page.keyboard.press("Control+z");
+  await expect(priority.locator("svg[data-kind=set]")).toBeVisible();
+});
+test("nested groups resize, save and reload with a persistent compact canvas", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  const node = (id: string) =>
+    page.locator(`.react-flow__node[data-id="${id}"]`);
+  await node("priority").click();
+  await node("standard").click({ modifiers: ["Control"] });
+  const group = page.getByRole("button", {
+    name: "Group selected nodes",
+    exact: true,
+  });
+  await group.click();
+  await page.keyboard.press("Control+a");
+  await group.click();
+  const groups = page.locator('[aria-label="Node group"]');
+  await expect(groups).toHaveCount(2);
+  const width = () => groups.first().evaluate((el) => el.clientWidth);
+  const initial = await width();
+  await groups
+    .first()
+    .getByRole("button", { name: "Resize group" })
+    .press("ArrowRight");
+  await expect.poll(width).toBe(initial + 16);
+  await page.getByRole("button", { name: "Navigate canvas" }).click();
+  await page.getByLabel("Compact canvas", { exact: true }).check();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Save workflow", exact: true })
+    .click();
+  await expect(page).toHaveURL(/workflow=/);
+  await page.reload();
+  await expect(groups).toHaveCount(2);
+  await expect.poll(width).toBe(initial + 16);
+  await page.getByRole("button", { name: "Navigate canvas" }).click();
+  await expect(
+    page.getByLabel("Compact canvas", { exact: true }),
+  ).toBeChecked();
 });

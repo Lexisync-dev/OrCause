@@ -7,6 +7,7 @@ import {
 import { ports } from "@workflow/node-definitions";
 import type { Connection, OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import { createStore } from "zustand/vanilla";
+import { usePreferences } from "../../../lib/stores/preferences";
 import {
   type Arrangement,
   arrangeSelection,
@@ -22,6 +23,7 @@ import {
   reconnect,
 } from "../canvas/connections";
 import { splitEdge } from "../canvas/edge-insertion";
+import { planReplacement } from "../canvas/replace-node";
 import type { Diagnostic } from "../execution-panel/RunDiagnostics";
 import type { PreviewState } from "../expressions/expression-preview";
 import {
@@ -47,6 +49,7 @@ export type BuilderState = Draft & {
   sheet: Sheet;
   view: ExecutionView;
   dirty: boolean;
+  savedNodes: Tile[];
   matchesCanvas: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -108,6 +111,12 @@ export type BuilderState = Draft & {
       kind: PlaygroundKind,
       port: string,
     ) => boolean;
+    replaceNode: (
+      id: string,
+      kind: PlaygroundKind,
+      allowedRemovals: number,
+    ) => boolean;
+    disconnectSelected: () => void;
     deleteEdge: (edgeId: string) => void;
     duplicate: (id?: string) => boolean;
   };
@@ -194,6 +203,7 @@ export function createBuilderStore(
       sheet: null,
       view,
       dirty: false,
+      savedNodes: initial.nodes,
       matchesCanvas: true,
       canUndo: false,
       canRedo: false,
@@ -336,6 +346,19 @@ export function createBuilderStore(
           onNodeAdded?.(kind);
           return true;
         },
+        replaceNode: (id, kind, allowedRemovals) => {
+          const plan = planReplacement(get(), id, kind);
+          if (!plan || plan.removed !== allowedRemovals) return false;
+          edit({ ...selectOne(plan.nodes, id), edges: clearEdges(plan.edges) });
+          get().actions.clearPreview();
+          onNodeAdded?.(kind);
+          return true;
+        },
+        disconnectSelected: () => {
+          const { edges } = get();
+          if (edges.some((e) => e.selected))
+            edit({ edges: edges.filter((e) => !e.selected) });
+        },
         deleteEdge: (edgeId) => {
           const { edges } = get();
           const remaining = edges.filter((e) => e.id !== edgeId);
@@ -389,14 +412,15 @@ export function createBuilderStore(
         },
         beginAutosave: () => {
           const acknowledge = history.checkpoint();
+          const savedNodes = get().nodes;
           return (name) => {
             const dirty = acknowledge();
-            set(dirty ? { dirty } : { name, dirty });
+            set(dirty ? { dirty, savedNodes } : { name, dirty, savedNodes });
           };
         },
         markSaved: (name) => {
           history.save();
-          set({ name, dirty: false });
+          set({ name, dirty: false, savedNodes: get().nodes });
         },
         showExecution: () => {
           history.finish();
@@ -478,7 +502,10 @@ export function createBuilderStore(
         setGuides: (guides) => set({ guides }),
         autoLayout: () => {
           const state = get();
-          const nodes = layoutWorkflow(state);
+          const nodes = layoutWorkflow(
+            state,
+            usePreferences.getState().compactCanvas,
+          );
           if (!nodes) return false;
           if (nodes !== state.nodes)
             edit({ nodes, guides: [] }, undefined, true);

@@ -1,6 +1,6 @@
 # Frontend ownership and refactoring checks
 
-## Current structure after Phase 42
+## Current structure after Phase 45
 
 All eleven URLs and their query parameters remain stable. Start in [web](../apps/web) and follow the ownership table when making changes.
 
@@ -26,6 +26,10 @@ Keep reusable packages browser-safe and independent of the app. Register new pac
 - Register artwork and geometry together in [nodes](../apps/web/features/workflow-builder/nodes). A node gets its own neutral glyph, dimensions and corner treatment. Status and port colors communicate execution or routing. Check dynamic port height and overview scale before changing geometry.
 - Keep connection operations atomic in the [builder store](../apps/web/features/workflow-builder/stores/builder-store.ts). Validate replacement wires against a graph excluding the old edge. Preserve its index for ordered merges. A loose connection can create a node at either end and one undo removes both changes.
 - A test bypass runs a temporary, validated graph. Never send it to save, publish, debug, replay or worker execution. Its output does not replace the expression editor's full-graph sample.
+
+- [Parameter tools](../apps/web/features/workflow-builder/inspector/ParameterTools.tsx) index rendered control labels. Keep labels associated with their inputs. The saved node baseline follows acknowledged snapshots, including when autosave completes after newer edits.
+- [Connection choices](../apps/web/features/workflow-builder/canvas/connections.ts) use contract validation for existing ports. [Routing](../apps/web/features/workflow-builder/canvas/edge-routing.ts) checks for a clear horizontal lane on forward wires and falls back to the selected spline or right-angle style. Edge labels show counts and types. Open the inspector on a selected wire for the actual source output.
+- [Replacement](../apps/web/features/workflow-builder/canvas/replace-node.ts) keeps node IDs, positions, custom labels and ports matching by ID. A narrower input retains the first matching edge. Always disclose the removal count before applying. Resetting the transient preview prevents old pins from being used for the new operation.
 
 ## Baseline at efce6b1
 

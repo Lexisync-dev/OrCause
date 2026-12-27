@@ -30,13 +30,16 @@ import type { EditorCommand } from "../toolbar/shortcuts";
 import { ArrangeItems } from "./AlignmentControls";
 import { AddNote, GroupAction, useFitCanvas } from "./AnnotationsLayer";
 import { fitOptions } from "./Canvas";
+import { ConnectionPicker } from "./ConnectionPicker";
 import style from "./canvas-menu.module.css";
-import { compatibleNodes, type OpenEnd } from "./connections";
+import type { OpenEnd } from "./connections";
 import { insertChoices } from "./edge-insertion";
 import { centeredPosition } from "./palette-drop";
+import { ReplaceNode } from "./ReplaceNode";
 
 export type MenuSubject =
-  | { type: "extend"; end: OpenEnd }
+  | { type: "replace"; id: string }
+  | { type: "extend"; end: OpenEnd; replaceId?: string }
   | { type: "canvas" | "nodes" }
   | { type: "edge"; id: string; kind?: PlaygroundKind };
 
@@ -64,8 +67,30 @@ export function CanvasMenu({
   const selection = selectedGroup(state).nodes;
   const position = flow.screenToFlowPosition({ x: target.x, y: target.y });
   const at = centeredPosition(position);
-  const choices =
-    target.type === "extend" ? compatibleNodes(state, target.end) : [];
+  if (target.type === "replace")
+    return (
+      <ReplaceNode
+        id={target.id}
+        close={close}
+        complete={() => {
+          afterEdit(false);
+          inspect();
+        }}
+      />
+    );
+  if (target.type === "extend")
+    return (
+      <ConnectionPicker
+        end={target.end}
+        position={position}
+        replaceId={target.replaceId}
+        close={close}
+        complete={(created) => {
+          afterEdit(false);
+          if (created) inspect();
+        }}
+      />
+    );
   const full = nodes.length >= 40;
   const edgeFull = full || edges.length >= 80;
   const hasTrigger = nodes.some((n) => isTrigger(n.data.kind));
@@ -131,40 +156,7 @@ export function CanvasMenu({
         className={style.menu}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
-        {target.type === "extend" ? (
-          <>
-            <DropdownMenuLabel>
-              {target.end.side === "source" ? "Connect from" : "Connect to"}{" "}
-              {nodeName(target.end.nodeId)}
-            </DropdownMenuLabel>
-            {!choices.length && (
-              <DropdownMenuItem disabled>
-                {edgeFull
-                  ? "Workflow limit reached"
-                  : "No available connections"}
-              </DropdownMenuItem>
-            )}
-            {choices.map((choice) => (
-              <DropdownMenuItem
-                key={choice.kind + choice.port}
-                textValue={choice.label}
-                onSelect={() => {
-                  if (!actions.extend(target.end, choice, position)) {
-                    toast.error(
-                      "Connection unavailable. Check the ports and try again.",
-                    );
-                    return;
-                  }
-                  afterEdit(false);
-                  inspect();
-                }}
-              >
-                <Glyph kind={choice.kind} />
-                {choice.label}
-              </DropdownMenuItem>
-            ))}
-          </>
-        ) : target.type === "canvas" ? (
+        {target.type === "canvas" ? (
           <>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger disabled={full}>

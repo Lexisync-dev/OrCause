@@ -1,4 +1,4 @@
-import { connectionIssue } from "@workflow/contracts";
+import { connectionIssue, type PlaygroundResult } from "@workflow/contracts";
 import {
   definitions,
   inputPorts,
@@ -67,8 +67,11 @@ import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
 import { useNavigation } from "./CanvasNavigator";
 import { ConnectionPreview } from "./ConnectionPreview";
-import type { OpenEnd } from "./connections";
+import { compatibleEndpoints, type OpenEnd } from "./connections";
+import { EdgeTools } from "./EdgeTools";
 import { ExecutionEdge } from "./ExecutionEdge";
+import { outputSummary, routingBoxes } from "./edge-routing";
+import { useCanvasZoom } from "./useCanvasZoom";
 
 function InputCount() {
   const inputs = useNodeConnections({ handleType: "target" });
@@ -128,6 +131,17 @@ function placeTools(element: EventTarget, canvas: HTMLDivElement) {
   node.toggleAttribute("data-tools-below", rect.top - bounds.top < 70);
 }
 
+type PickPort = (
+  end: OpenEnd,
+  x: number,
+  y: number,
+  replaceId?: string,
+) => void;
+const PortContext = createContext<{
+  pick?: PickPort;
+  origin?: OpenEnd;
+  targets?: ReturnType<typeof compatibleEndpoints>;
+}>({});
 const IssueContext = createContext<ReadonlyMap<string, string[]>>(new Map());
 const DetailsContext = createContext<{
   facts: ReturnType<typeof nodeFacts>;
@@ -137,6 +151,30 @@ const DetailsContext = createContext<{
 const StatusContext = createContext<ReadonlyMap<string, NodeStatus>>(new Map());
 
 function TileView({ id, data, selected }: NodeProps<Tile>) {
+  const { origin, pick, targets } = useContext(PortContext);
+  const connected = useNodeConnections({ handleType: "source" });
+  const allowed = targets?.filter((o) => o.id === id);
+  function portProps(side: OpenEnd["side"], port: string) {
+    return {
+      role: "button",
+      tabIndex: 0,
+      "data-compatible":
+        allowed && origin?.side !== side
+          ? allowed.some((o) => o.port === port)
+          : undefined,
+      onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.stopPropagation();
+        event.preventDefault();
+        const rect = event.currentTarget.getBoundingClientRect();
+        pick?.(
+          { nodeId: id, port, side },
+          rect.x + (side === "source" ? 160 : -160),
+          rect.y,
+        );
+      },
+    };
+  }
   const issues = useContext(IssueContext).get(id);
   const status = useContext(StatusContext).get(id);
   const { facts, bypass, skipped } = useContext(DetailsContext);
@@ -172,6 +210,7 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       ]
         .filter(Boolean)
         .join(" · ")}
+      data-dim={!!allowed && !allowed.length && id !== origin?.nodeId}
       data-invalid={!!issues}
       data-status={status}
       data-paused={debug?.paused === id}
@@ -208,6 +247,7 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       {inputs.map(({ id: port, label: portLabel }, i) => (
         <Handle
           key={`input-${port}`}
+          {...portProps("target", port)}
           type="target"
           position={Position.Left}
           id={port}
@@ -235,9 +275,36 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
         </span>
       )}
       <NodeCaption data={data} />
+      {!overview &&
+        !origin &&
+        outputs.map(({ id: port, label: portLabel }, index) =>
+          connected.some((conn) => conn.sourceHandle === port) ? null : (
+            <button
+              key={`add-${port}`}
+              type="button"
+              className={`${n.quickAdd} nodrag nopan`}
+              style={{ top: `${portPosition(index, outputs.length) * 100}%` }}
+              aria-label={`Add after ${label} · ${portLabel}`}
+              title={`Connect ${portLabel}`}
+              onKeyDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                pick?.(
+                  { nodeId: id, side: "source", port },
+                  rect.right + (130 * rect.width) / 24,
+                  rect.y + rect.height / 2,
+                );
+              }}
+            >
+              <Plus size={14} />
+            </button>
+          ),
+        )}
       {outputs.map(({ id: port, label: portLabel, color }, index) => (
         <Handle
           key={port}
+          {...portProps("source", port)}
           type="source"
           id={port}
           aria-label={`${label} ${portLabel}`}
@@ -358,6 +425,8 @@ export function Canvas({
   onAction,
   onInsert,
   onLoose,
+  onDisconnect,
+  result,
   executionLabel,
   nodes = [],
   edges = [],
@@ -369,7 +438,9 @@ export function Canvas({
   executionLabel?: string;
   restored: boolean;
   routes: ReadonlyMap<string, NodeStatus>;
-  onLoose: (end: OpenEnd, x: number, y: number) => void;
+  onLoose: PickPort;
+  onDisconnect: () => void;
+  result?: PlaygroundResult;
   onInsert: (id: string, x: number, y: number) => void;
   onAction: (id: string, action: NodeAction) => void;
 }) {
@@ -382,6 +453,26 @@ export function Canvas({
   );
   const nav = useNavigation(nodes, edges);
   const selectedCount = nodes.filter((n) => n.selected).length;
+  const [link, setLink] = useState<{
+    origin: OpenEnd;
+    targets: ReturnType<typeof compatibleEndpoints>;
+  }>();
+  const boxes = routingBoxes(nav.visible.filter((n) => !n.hidden));
+  const samples = new Map(result?.attempts.map((a) => [a.nodeKey, a.output]));
+  const startPort = link?.origin.side === "source" ? link.origin : undefined;
+  const fromOutput = startPort && samples.get(startPort.nodeId);
+  const shape =
+    startPort && fromOutput && Object.hasOwn(fromOutput, startPort.port)
+      ? outputSummary(fromOutput[startPort.port])
+      : undefined;
+  const selectedEdges = edges.filter((e) => e.selected);
+  const first = selectedEdges[0];
+  const edgePort = first?.sourceHandle ?? "out";
+  const output =
+    first && result?.attempts.find((a) => a.nodeKey === first.source)?.output;
+  const route = first
+    ? `${nodes.find((n) => n.id === first.source)?.data.label} · ${portInfo.get(first.source)?.get(edgePort)?.label ?? edgePort} → ${nodes.find((n) => n.id === first.target)?.data.label}`
+    : "";
   const movingEdge = useRef<string | null>(null);
   function connectionGraph() {
     if (!movingEdge.current) return validation.graph;
@@ -408,6 +499,7 @@ export function Canvas({
   }, [active, follow, camera]);
   const fitOnResize = useEffectEvent(fitCanvas);
   const container = useRef<HTMLDivElement>(null);
+  useCanvasZoom(container, minZoom, maxZoom);
   useEffect(() => {
     const el = container.current;
     if (!el) return;
@@ -426,160 +518,222 @@ export function Canvas({
     <div
       className={s.canvas}
       ref={container}
+      data-compact={nav.compact}
       data-restored={restored}
       onFocusCapture={(event) => placeTools(event.target, event.currentTarget)}
       onPointerOver={(event) => placeTools(event.target, event.currentTarget)}
     >
-      <ActionContext.Provider value={onAction}>
-        <IssueContext.Provider value={validation.byNode}>
-          <DetailsContext.Provider value={details}>
-            <StatusContext.Provider value={states}>
-              <ReactFlow<Tile>
-                onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
-                {...props}
-                connectionLineComponent={ConnectionPreview}
-                reconnectRadius={14}
-                onReconnectStart={(_, edge) => {
-                  movingEdge.current = edge.id;
-                }}
-                onReconnectEnd={() => {
-                  movingEdge.current = null;
-                }}
-                isValidConnection={({
-                  source,
-                  target,
-                  sourceHandle,
-                  targetHandle,
-                }) => {
-                  const message = connectionIssue(connectionGraph(), {
+      {link && (
+        <div
+          role="status"
+          className="absolute top-14 left-1/2 -translate-x-1/2 pointer-events-none rounded-md border bg-card text-xs px-2 py-1 z-10"
+        >
+          {shape ? `Last output · ${shape} · ` : ""}
+          {link.targets.length} compatible{" "}
+          {link.targets.length === 1 ? "port" : "ports"}
+        </div>
+      )}
+      <EdgeTools
+        selected={selectedEdges}
+        route={route}
+        output={
+          output && Object.hasOwn(output, edgePort)
+            ? output[edgePort]
+            : undefined
+        }
+        disconnect={onDisconnect}
+        pick={onLoose}
+      />
+      <PortContext.Provider value={{ pick: onLoose, ...link }}>
+        <ActionContext.Provider value={onAction}>
+          <IssueContext.Provider value={validation.byNode}>
+            <DetailsContext.Provider value={details}>
+              <StatusContext.Provider value={states}>
+                <ReactFlow<Tile>
+                  onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
+                  {...props}
+                  connectionLineComponent={ConnectionPreview}
+                  autoPanOnNodeDrag
+                  autoPanOnConnect
+                  autoPanOnSelection
+                  autoPanSpeed={14}
+                  panActivationKeyCode="Space"
+                  panOnDrag
+                  connectionRadius={28}
+                  onConnectStart={(_, params) => {
+                    if (!params.nodeId || !params.handleType) return;
+                    const origin = {
+                      nodeId: params.nodeId,
+                      side: params.handleType,
+                      port:
+                        params.handleId ??
+                        (params.handleType === "source" ? "out" : "in"),
+                    };
+                    setLink({
+                      origin,
+                      targets: compatibleEndpoints(
+                        { name: "", nodes, edges },
+                        origin,
+                        movingEdge.current ?? undefined,
+                      ),
+                    });
+                  }}
+                  reconnectRadius={14}
+                  onReconnectStart={(_, edge) => {
+                    movingEdge.current = edge.id;
+                  }}
+                  onReconnectEnd={() => {
+                    movingEdge.current = null;
+                  }}
+                  isValidConnection={({
                     source,
                     target,
-                    sourcePort: sourceHandle ?? "out",
-                    ...(targetHandle && targetHandle !== "in"
-                      ? { targetPort: targetHandle }
-                      : {}),
-                  });
-                  clickProblem.current = message;
-                  return !message;
-                }}
-                onClickConnectStart={() => {
-                  clickProblem.current = undefined;
-                }}
-                onClickConnectEnd={() => {
-                  if (clickProblem.current) toast.error(clickProblem.current);
-                }}
-                onConnectEnd={(event, connection) => {
-                  const { fromHandle, toHandle } = connection;
-                  if (!fromHandle || connection.isValid) return;
-                  if (!toHandle) {
-                    if (movingEdge.current) return;
-                    const point =
-                      "changedTouches" in event
-                        ? event.changedTouches[0]
-                        : event;
-                    if (
-                      !point ||
-                      !document
-                        .elementFromPoint(point.clientX, point.clientY)
-                        ?.closest(".react-flow__pane")
-                    )
+                    sourceHandle,
+                    targetHandle,
+                  }) => {
+                    const message = connectionIssue(connectionGraph(), {
+                      source,
+                      target,
+                      sourcePort: sourceHandle ?? "out",
+                      ...(targetHandle && targetHandle !== "in"
+                        ? { targetPort: targetHandle }
+                        : {}),
+                    });
+                    clickProblem.current = message;
+                    return !message;
+                  }}
+                  onClickConnectStart={() => {
+                    clickProblem.current = undefined;
+                  }}
+                  onClickConnectEnd={() => {
+                    if (clickProblem.current) toast.error(clickProblem.current);
+                  }}
+                  onConnectEnd={(event, connection) => {
+                    setLink(undefined);
+                    const { fromHandle, toHandle } = connection;
+                    if (!fromHandle || connection.isValid) return;
+                    if (!toHandle) {
+                      if (movingEdge.current) return;
+                      const point =
+                        "changedTouches" in event
+                          ? event.changedTouches[0]
+                          : event;
+                      if (
+                        !point ||
+                        !document
+                          .elementFromPoint(point.clientX, point.clientY)
+                          ?.closest(".react-flow__pane")
+                      )
+                        return;
+                      onLoose(
+                        {
+                          nodeId: fromHandle.nodeId,
+                          side: fromHandle.type,
+                          port:
+                            fromHandle.id ??
+                            (fromHandle.type === "source" ? "out" : "in"),
+                        },
+                        point.clientX,
+                        point.clientY,
+                      );
                       return;
-                    onLoose(
-                      {
-                        nodeId: fromHandle.nodeId,
-                        side: fromHandle.type,
-                        port:
-                          fromHandle.id ??
-                          (fromHandle.type === "source" ? "out" : "in"),
-                      },
-                      point.clientX,
-                      point.clientY,
+                    }
+                    const message = handleIssue(
+                      connectionGraph(),
+                      fromHandle,
+                      toHandle,
                     );
-                    return;
-                  }
-                  const message = handleIssue(
-                    connectionGraph(),
-                    fromHandle,
-                    toHandle,
-                  );
-                  if (message) toast.error(message);
-                }}
-                selectionMode={SelectionMode.Partial}
-                nodes={nav.visible}
-                edges={edges.map((edge) => {
-                  const branch = edge.sourceHandle ?? "out";
-                  const source = portInfo.get(edge.source);
-                  const port = source?.get(branch);
-                  const count = details.facts
-                    .get(edge.source)
-                    ?.counts.get(branch);
-                  const caption = [
-                    source && source.size > 1 ? port?.label : undefined,
-                    count !== undefined
-                      ? `${count} item${count === 1 ? "" : "s"}`
-                      : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ");
-                  const status = routes.get(edge.id);
-                  const muted = status === "skipped" || status === "cancelled";
-                  const routeColor =
-                    status === "failed"
+                    if (message) toast.error(message);
+                  }}
+                  selectionMode={SelectionMode.Partial}
+                  nodes={nav.visible}
+                  edges={edges.map((edge) => {
+                    const branch = edge.sourceHandle ?? "out";
+                    const source = portInfo.get(edge.source);
+                    const port = source?.get(branch);
+                    const count = details.facts
+                      .get(edge.source)
+                      ?.counts.get(branch);
+                    const sample = samples.get(edge.source);
+                    const summary =
+                      sample && Object.hasOwn(sample, branch)
+                        ? outputSummary(sample[branch])
+                        : undefined;
+                    const caption = [
+                      source && source.size > 1 ? port?.label : undefined,
+                      count !== undefined
+                        ? `${count} item${count === 1 ? "" : "s"}`
+                        : summary,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+                    const status = routes.get(edge.id);
+                    const muted =
+                      status === "skipped" || status === "cancelled";
+                    const routeColor =
+                      status === "failed"
+                        ? "var(--destructive)"
+                        : status === "succeeded"
+                          ? "var(--success)"
+                          : status === "running" || status === "pending"
+                            ? "var(--execution-active)"
+                            : undefined;
+                    const color = validation.invalidEdges.has(edge.id)
                       ? "var(--destructive)"
-                      : status === "succeeded"
-                        ? "var(--success)"
-                        : status === "running" || status === "pending"
-                          ? "var(--execution-active)"
-                          : undefined;
-                  const color = validation.invalidEdges.has(edge.id)
-                    ? "var(--destructive)"
-                    : edge.selected
-                      ? "var(--primary)"
-                      : (routeColor ??
-                        (muted
-                          ? "var(--edge)"
-                          : (port?.color ?? "var(--edge)")));
-                  return {
-                    ...edge,
-                    type: "execution",
-                    hidden:
-                      nav.hidden.has(edge.source) ||
-                      nav.hidden.has(edge.target),
-                    reconnectable: !!edge.selected,
-                    data: { status, caption, onInsert, square: nav.square },
-                    style: {
-                      stroke: color,
-                      strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,
-                      strokeDasharray: muted ? "5 6" : undefined,
-                      opacity: muted && !edge.selected ? 0.45 : 1,
-                    },
-                    markerEnd: { type: MarkerType.ArrowClosed, color },
-                  };
-                })}
-                edgeTypes={edgeTypes}
-                nodeTypes={nodeTypes}
-                minZoom={minZoom}
-                maxZoom={maxZoom}
-                fitView
-                fitViewOptions={fitOptions}
-                deleteKeyCode={null}
-              >
-                <AnnotationsLayer hidden={nav.hidden} />
-                {nav.mini && (
-                  <MiniMap
-                    position="bottom-right"
-                    pannable
-                    zoomable
-                    ariaLabel="Canvas minimap"
-                    style={{ width: 162, height: 96, bottom: 48 }}
-                  />
-                )}
-                <Background gap={20} size={1.35} color="var(--border)" />
-              </ReactFlow>
-            </StatusContext.Provider>
-          </DetailsContext.Provider>
-        </IssueContext.Provider>
-      </ActionContext.Provider>
+                      : edge.selected
+                        ? "var(--primary)"
+                        : (routeColor ??
+                          (muted
+                            ? "var(--edge)"
+                            : (port?.color ?? "var(--edge)")));
+                    return {
+                      ...edge,
+                      type: "execution",
+                      hidden:
+                        nav.hidden.has(edge.source) ||
+                        nav.hidden.has(edge.target),
+                      reconnectable: !!edge.selected,
+                      data: {
+                        boxes,
+                        status,
+                        caption,
+                        onInsert,
+                        square: nav.square,
+                      },
+                      style: {
+                        stroke: color,
+                        strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,
+                        strokeDasharray: muted ? "5 6" : undefined,
+                        opacity: muted && !edge.selected ? 0.45 : 1,
+                      },
+                      markerEnd: { type: MarkerType.ArrowClosed, color },
+                    };
+                  })}
+                  edgeTypes={edgeTypes}
+                  nodeTypes={nodeTypes}
+                  minZoom={minZoom}
+                  maxZoom={maxZoom}
+                  fitView
+                  fitViewOptions={fitOptions}
+                  deleteKeyCode={null}
+                >
+                  <AnnotationsLayer hidden={nav.hidden} />
+                  {nav.mini && (
+                    <MiniMap
+                      position="bottom-right"
+                      pannable
+                      zoomable
+                      ariaLabel="Canvas minimap"
+                      style={{ width: 162, height: 96, bottom: 48 }}
+                    />
+                  )}
+                  <Background gap={20} size={1.35} color="var(--border)" />
+                </ReactFlow>
+              </StatusContext.Provider>
+            </DetailsContext.Provider>
+          </IssueContext.Provider>
+        </ActionContext.Provider>
+      </PortContext.Provider>
       <AlignmentGuides />
       <div className={s.count} role="status">
         {nav.panel}

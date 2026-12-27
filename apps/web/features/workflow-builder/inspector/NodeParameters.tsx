@@ -1,4 +1,8 @@
-import { definitions, type NodeProperty } from "@workflow/node-definitions";
+import {
+  definitions,
+  type NodeProperty,
+  ports,
+} from "@workflow/node-definitions";
 import { NodeForm } from "@workflow/node-forms";
 import { ExpressionField } from "../expressions/ExpressionField";
 import { WebhookCredential } from "../integrations/WebhookPanel";
@@ -13,9 +17,11 @@ import { SwitchRules } from "./SwitchRules";
 
 export function NodeParameters({
   node,
+  baseline,
   graph,
   change,
 }: {
+  baseline?: Record<string, string>;
   node: Tile;
   graph: Pick<Draft, "nodes" | "edges">;
   change: (config: Record<string, string>) => void;
@@ -33,6 +39,27 @@ export function NodeParameters({
   return (
     <NodeForm
       properties={properties}
+      defaults={definitions[kind].defaults}
+      baseline={baseline}
+      onReset={(key) => {
+        const next = {
+          ...config,
+          [key]: (definitions[kind].defaults as Record<string, string>)[key],
+        };
+        const after = ports(kind, next);
+        if (
+          graph.edges.some(
+            (edge) =>
+              edge.source === node.id &&
+              !after.includes(edge.sourceHandle ?? "out"),
+          ) &&
+          !window.confirm(
+            "Resetting this parameter removes connected outputs. Continue?",
+          )
+        )
+          return;
+        change(next);
+      }}
       idPrefix="setting"
       config={config}
       onChange={change}

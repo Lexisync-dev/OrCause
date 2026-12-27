@@ -538,3 +538,59 @@
   transform-origin: center;
   transform: scale(0.52);
 }
+
+.tile[data-dim="true"] {
+  opacity: 0.42;
+}
+.tile :global(.react-flow__handle)[data-compatible="true"],
+.tile :global(.react-flow__handle):focus-visible {
+  outline: 2px solid var(--success);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--success) 15%, transparent);
+}
+.tile :global(.react-flow__handle)[data-compatible="false"] {
+  opacity: 0.4;
+}
+
+.quickAdd {
+  position: absolute;
+  right: -42px;
+  transform: translateY(-50%);
+  height: 24px;
+  width: 24px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+.quickAdd::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  width: 18px;
+  height: 24px;
+}
+.tile:hover .quickAdd,
+.tile:focus-within .quickAdd,
+.tile[data-active="true"] .quickAdd {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tile .quickAdd:hover,
+.tile .quickAdd:focus-visible {
+  border-color: var(--foreground);
+  background: var(--muted);
+}
+
+[data-compact="true"] .tile .caption small,
+[data-compact="true"] .tile .caption span {
+  display: none;
+}
+[data-compact="true"] .tile .mark {
+  width: 30px;
+  height: 30px;
+}

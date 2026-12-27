@@ -7,11 +7,15 @@ import {
 } from "@xyflow/react";
 import { Plus } from "lucide-react";
 import s from "../nodes/node.module.css";
+import { detour } from "./edge-routing";
 
 export function ExecutionEdge(props: EdgeProps) {
-  const [path, x, y] = props.data?.square
-    ? getSmoothStepPath(props)
-    : getBezierPath(props);
+  const pathOverride = Array.isArray(props.data?.boxes)
+    ? detour(props, props.data.boxes, props.source, props.target)
+    : undefined;
+  const [path, x, y] =
+    pathOverride ??
+    (props.data?.square ? getSmoothStepPath(props) : getBezierPath(props));
   const zoom = useViewportStore((s) => s.transform[2]);
   const insert = props.data?.onInsert;
   const status = props.data?.status;

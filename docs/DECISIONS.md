@@ -208,3 +208,10 @@ Use the public GraphQL client as the visual reference for both themes. Deliver F
 - Separate neutral node identity from semantic run and port color. Keep one geometry catalog for rendering and layout so first render, paste and undo agree on sizes.
 - Restrict bypass to a single validated preview of a transformation. Worker execution always uses the published graph. This avoids silently changing a published automation or its external effects.
 - Keep serializable presentation metadata in node definitions, shared controls in UI and rendering in node forms. Web supplies graph-aware and credential controls via slots. Hidden field values survive changes in visibility. The existing server validators remain authoritative.
+
+## 2026-12-27 · Builder interactions
+
+- Store an acknowledged baseline separately from undo history so a slow autosave does not mark newer parameters as saved.
+- Validate both ends of connections with the shared contract. Use actual recorded output shapes on the canvas. Avoid inferring a schema when there is no output for a port.
+- Model group hierarchy through strict membership containment. This preserves flat drafts without introducing parent IDs or cycle repair. Persist extra frame space in the existing annotations JSONB. Group collapse and density stay outside workflow execution.
+- Replacing an operation starts with its catalog defaults. Keep only compatible edges, preserve their order, and present the loss count before committing one undoable edit.

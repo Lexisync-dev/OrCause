@@ -87,7 +87,10 @@ function components(graph: DirectedGraph) {
   return groups;
 }
 
-export function layoutWorkflow({ nodes, edges }: NodeGroup): Tile[] | null {
+export function layoutWorkflow(
+  { nodes, edges }: NodeGroup,
+  compact = false,
+): Tile[] | null {
   if (nodes.length < 2) return nodes;
   const orderByNode = new Map(
     nodes.map((n) => [n.id, ports(n.data.kind, n.data.config)]),
@@ -112,8 +115,10 @@ export function layoutWorkflow({ nodes, edges }: NodeGroup): Tile[] | null {
     if (error instanceof GraphError) return null;
     throw error;
   }
-  const dx = Math.max(tileSize.x, ...nodes.map(tileWidth)) + 76;
-  const dy = Math.max(tileSize.y, ...nodes.map(tileHeight)) + 56;
+  const dx =
+    Math.max(tileSize.x, ...nodes.map(tileWidth)) + (compact ? 52 : 76);
+  const dy =
+    Math.max(tileSize.y, ...nodes.map(tileHeight)) + (compact ? 32 : 56);
   const positions = new Map<string, Tile["position"]>();
   let top = 0;
   const isolated: string[] = [];

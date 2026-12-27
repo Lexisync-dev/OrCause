@@ -117,3 +117,46 @@ export function reconnect(draft: Draft, id: string, connection: Connection) {
   edges[index] = { ...next, selected: draft.edges[index].selected };
   return edges;
 }
+
+export function compatibleEndpoints(
+  draft: Draft,
+  end: OpenEnd,
+  replaceId?: string,
+) {
+  const graph = serialize(draft);
+  if (replaceId) {
+    const index = draft.edges.findIndex((e) => e.id === replaceId);
+    if (index < 0) return [];
+    graph.edges.splice(index, 1);
+  }
+  const forward = end.side === "source";
+  return draft.nodes.flatMap(({ id, data }) => {
+    if (id === end.nodeId) return [];
+    const ports = forward
+      ? inputPorts(data.kind)
+      : outputPorts(data.kind, data.config);
+    return ports.flatMap(({ id: port, label }) => {
+      const edge = forward
+        ? wire(end.nodeId, id, end.port, port)
+        : wire(id, end.nodeId, port, end.port);
+      if (
+        connectionIssue(graph, {
+          source: edge.source,
+          target: edge.target,
+          sourcePort: edge.sourceHandle ?? "out",
+          targetPort: edge.targetHandle ?? "in",
+        })
+      )
+        return [];
+      return [
+        {
+          id,
+          kind: data.kind,
+          port,
+          label: `${data.label || definitions[data.kind].name} · ${label}`,
+          edge,
+        },
+      ];
+    });
+  });
+}

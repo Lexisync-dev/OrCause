@@ -31,3 +31,24 @@ test("header rows preserve spelling and reject duplicates before serialization",
   ).toBeUndefined();
   expect(serializeHeaders([{ key: "Other", value: "a" }])).toBeUndefined();
 });
+
+test("autosave updates the parameter baseline from the submitted revision only", async () => {
+  const { createBuilderStore } = await import(
+    "../features/workflow-builder/stores/builder-store"
+  );
+  const { example } = await import("../features/workflow-builder/model/graph");
+  const { getState } = createBuilderStore(example());
+  const { actions } = getState();
+  const data = getState().nodes[1].data;
+  const write = (field) =>
+    actions.updateSelected({ ...data, config: { ...data.config, field } });
+  write("submitted");
+  const complete = actions.beginAutosave();
+  write("later");
+  complete("Order");
+  expect(getState().savedNodes[1].data.config.field).toBe("submitted");
+  expect(getState().nodes[1].data.config.field).toBe("later");
+  actions.markSaved("Order");
+  actions.undo();
+  expect(getState().savedNodes[1].data.config.field).toBe("later");
+});

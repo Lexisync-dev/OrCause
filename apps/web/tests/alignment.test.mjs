@@ -216,3 +216,24 @@ test("guides render transiently and clear when snapping is switched off", () => 
   actions.toggleSnapping();
   expect(render()).not.toContain("dashed");
 });
+
+test("equal spacing uses the real width of each neighbor and respects Alt bypass", () => {
+  const left = node("left", 0, 0),
+    right = node("right", 500, 0);
+  const middle = node("moving", 253, 0);
+  const { guides, offset } = snapNodes([middle], [left, right], 1);
+  expect(offset.x).toBe(-3);
+  expect(guides.filter((g) => g.distance).map((g) => g.distance)).toEqual([
+    46, 46,
+  ]);
+  expect(snapNodes([middle], [left, right], 0).offset.x).toBe(0);
+});
+test("pointer zoom preserves the world position under the cursor", async () => {
+  const { zoomAt } = await import(
+    "../features/workflow-builder/canvas/useCanvasZoom"
+  );
+  const v = { x: -133, y: 74, zoom: 0.8 };
+  const next = zoomAt(v, 450, 80, 1.51);
+  expect((450 - next.x) / next.zoom).toBeCloseTo((450 - v.x) / v.zoom);
+  expect((80 - next.y) / next.zoom).toBeCloseTo((80 - v.y) / v.zoom);
+});

@@ -13,3 +13,24 @@
 .preview[data-validity="invalid"] path {
   stroke-dasharray: 2 5;
 }
+
+.edgeTools {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  z-index: 6;
+  padding: 3px;
+  max-width: calc(100% - 16px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  border-radius: 10px;
+}
+@media (max-width: 1080px) {
+  .edgeTools {
+    bottom: 66px;
+  }
+}
