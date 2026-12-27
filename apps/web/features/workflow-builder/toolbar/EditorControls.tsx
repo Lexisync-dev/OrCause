@@ -66,7 +66,7 @@ export function EditorControls({
   add: (kind: PlaygroundKind, at: Tile["position"]) => void;
   inspect: () => void;
   save: () => void;
-  afterEdit: (fit: boolean) => void;
+  afterEdit: (fit: boolean, previous?: Tile[]) => void;
   disabled: boolean;
   canSave: boolean;
 }) {
@@ -108,7 +108,7 @@ export function EditorControls({
           );
           return;
         }
-        return afterEdit(true);
+        return afterEdit(true, nodes);
       case "clearSelection":
         return actions.clearSelection();
       case "selectAll":

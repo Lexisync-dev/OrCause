@@ -69,6 +69,7 @@ import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
 import { CanvasButton } from "./CanvasButton";
 import { useNavigation } from "./CanvasNavigator";
+import { NodeChanges, useLayoutTransition } from "./CanvasTransitions";
 import { ConnectionPreview } from "./ConnectionPreview";
 import { compatibleEndpoints, type OpenEnd } from "./connections";
 import { EdgeTools } from "./EdgeTools";
@@ -466,6 +467,8 @@ function Zoom({ hasSelection }: { hasSelection: boolean }) {
   );
 }
 export function Canvas({
+  layoutFrom,
+  finishLayout,
   validation,
   states,
   details,
@@ -481,6 +484,8 @@ export function Canvas({
   edges = [],
   ...props
 }: ReactFlowProps<Tile> & {
+  layoutFrom?: Tile[];
+  finishLayout?: () => void;
   validation: CanvasValidation;
   details: React.ContextType<typeof DetailsContext>;
   states: ReadonlyMap<string, NodeStatus>;
@@ -508,7 +513,8 @@ export function Canvas({
     origin: OpenEnd;
     targets: ReturnType<typeof compatibleEndpoints>;
   }>();
-  const boxes = routingBoxes(nav.visible.filter((n) => !n.hidden));
+  const presented = useLayoutTransition(nav.visible, layoutFrom, finishLayout);
+  const boxes = routingBoxes(presented.filter((n) => !n.hidden));
   const samples = new Map(result?.attempts.map((a) => [a.nodeKey, a.output]));
   const startPort = link?.origin.side === "source" ? link.origin : undefined;
   const fromOutput = startPort && samples.get(startPort.nodeId);
@@ -697,7 +703,7 @@ export function Canvas({
                     if (message) toast.error(message);
                   }}
                   selectionMode={SelectionMode.Partial}
-                  nodes={nav.visible}
+                  nodes={presented}
                   edges={edges.map((edge) => {
                     const branch = edge.sourceHandle ?? "out";
                     const source = portInfo.get(edge.source);
@@ -769,6 +775,7 @@ export function Canvas({
                   fitViewOptions={fitOptions}
                   deleteKeyCode={null}
                 >
+                  <NodeChanges nodes={nav.visible} />
                   <AnnotationsLayer hidden={nav.hidden} />
                   {nav.mini && (
                     <MiniMap

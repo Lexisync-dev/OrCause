@@ -2,6 +2,7 @@ import {
   type ConnectionLineComponentProps,
   getBezierPath,
 } from "@xyflow/react";
+import { motion, useReducedMotion } from "motion/react";
 import styles from "./connection.module.css";
 
 export function ConnectionPreview({
@@ -13,6 +14,7 @@ export function ConnectionPreview({
   toPosition,
   connectionStatus,
 }: ConnectionLineComponentProps) {
+  const reduced = useReducedMotion();
   const [path] = getBezierPath({
     sourceX: fromX,
     sourceY: fromY,
@@ -35,10 +37,24 @@ export function ConnectionPreview({
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
       />
-      <circle
+      {!reduced && connectionStatus !== "invalid" && (
+        <motion.path
+          d={path}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={4}
+          strokeLinecap="round"
+          initial={{ pathLength: 0.08, pathSpacing: 1, pathOffset: -0.08 }}
+          animate={{ pathOffset: 1 }}
+          transition={{ duration: 0.72, repeat: Infinity, ease: "linear" }}
+        />
+      )}
+      <motion.circle
         cx={toX}
         cy={toY}
-        r={5}
+        initial={false}
+        animate={{ r: connectionStatus === "valid" ? 8 : 5 }}
+        transition={{ duration: reduced ? 0 : 0.14 }}
         stroke="currentColor"
         strokeWidth={2}
         fill="var(--card)"

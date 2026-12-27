@@ -37,6 +37,7 @@ import {
 import { motion } from "motion/react";
 import Link from "next/link";
 import {
+  useCallback,
   useContext,
   useEffect,
   useEffectEvent,
@@ -229,6 +230,17 @@ export function Editor({
   const rows = useDefaultLayout({ id: "builder-rows-v1" });
   const flow = useReactFlow<Tile>();
   const fitCanvas = useFitCanvas();
+  const [layoutFrom, setLayoutFrom] = useState<Tile[]>();
+  const finishLayout = useCallback(() => {
+    setLayoutFrom(undefined);
+  }, []);
+  const layoutPending = useRef(false);
+  useEffect(() => {
+    if (layoutFrom || !layoutPending.current) return;
+    layoutPending.current = false;
+    const frame = requestAnimationFrame(() => refit());
+    return () => cancelAnimationFrame(frame);
+  }, [layoutFrom]);
   function clearInactiveRun() {
     if (!run.active && (run.runId || run.result || run.error)) run.track(null);
   }
@@ -664,9 +676,12 @@ export function Editor({
             disabled={busy || !!sheet || dragging || expanded}
             canSave={canSave}
             save={() => void perform("save")}
-            afterEdit={(fit) => {
+            afterEdit={(fit, previous) => {
               if (!store?.getState().matchesCanvas) clearInactiveRun();
-              if (fit) requestAnimationFrame(fitCanvas);
+              if (previous) {
+                layoutPending.current = true;
+                setLayoutFrom(previous);
+              } else if (fit) requestAnimationFrame(fitCanvas);
             }}
           />
           <GraphValidation
@@ -693,6 +708,8 @@ export function Editor({
           >
             <Canvas
               validation={validation}
+              layoutFrom={layoutFrom}
+              finishLayout={finishLayout}
               states={states}
               result={canvasResult}
               onDisconnect={() => {
