@@ -579,6 +579,7 @@ export function Canvas({
                 <ReactFlow<Tile>
                   onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
                   {...props}
+                  proOptions={{ hideAttribution: true }}
                   connectionLineComponent={ConnectionPreview}
                   autoPanOnNodeDrag
                   autoPanOnConnect
@@ -754,7 +755,7 @@ export function Canvas({
                       style={{ width: 162, height: 96, bottom: 48 }}
                     />
                   )}
-                  <Background gap={20} size={1.35} color="var(--border)" />
+                  <Background gap={20} size={1.35} color="var(--canvas-dot)" />
                 </ReactFlow>
               </StatusContext.Provider>
             </DetailsContext.Provider>

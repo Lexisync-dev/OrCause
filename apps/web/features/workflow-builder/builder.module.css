@@ -186,6 +186,7 @@
 }
 .canvas {
   --xy-background-color: var(--background);
+  --canvas-dot: var(--border);
   --edge: color-mix(in srgb, var(--input) 84%, var(--border));
   --xy-connectionline-stroke: var(--primary);
   --xy-selection-border: 1px solid var(--primary);
@@ -197,9 +198,20 @@
   position: relative;
   height: 100%;
   width: 100%;
+  background: var(--xy-background-color);
 }
-.canvas :global(.react-flow) {
-  background: var(--background);
+:global(.dark) .canvas {
+  --xy-background-color: color-mix(
+    in srgb,
+    var(--border) 72%,
+    var(--background)
+  );
+  --canvas-dot: color-mix(
+    in srgb,
+    var(--input) 46%,
+    var(--xy-background-color)
+  );
+  --edge: color-mix(in srgb, var(--input) 60%, var(--muted-foreground));
 }
 .count,
 .zoom {
@@ -641,9 +653,6 @@
 .editTools .magnet[aria-pressed="true"] {
   color: var(--primary);
   background: color-mix(in srgb, var(--primary) 13%, transparent);
-}
-.canvas:fullscreen {
-  background: var(--background);
 }
 
 .crumb {

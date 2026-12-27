@@ -294,6 +294,26 @@ test("focus hides side panels without losing layout or the selected node", async
   );
 });
 
+test("dark canvas stays distinct from the palette without a corner attribution", async ({
+  page,
+}) => {
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  await expect(page.locator(".react-flow__attribution")).toHaveCount(0);
+  const surface = page.locator(".react-flow__background");
+  const palette = page.getByRole("region", { name: "Node palette" });
+  const light = await surface.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await page.getByRole("button", { name: "Toggle color theme" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  const panel = await palette.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await expect(surface).not.toHaveCSS("background-color", light);
+  await expect(surface).not.toHaveCSS("background-color", panel);
+});
+
 test("canvas names sit below centered icons and handles align with the icon face", async ({
   page,
 }) => {
