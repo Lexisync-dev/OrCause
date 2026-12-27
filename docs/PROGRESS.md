@@ -1,6 +1,11 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 with the Analytics changes on `main` after `103b2a5`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 on `frontend-execution-center` from `cd074e2`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Phase 55 · Execution Center · 2026-12-28
+
+- [Execution table](../apps/web/features/executions/RunTable.tsx) has server-side sorting and filters, an optional five-second refresh, mobile rows, linked workflows and same-workflow comparison. Summary counts and average cover the loaded pages.
+- The resizable details drawer keeps playback, retry, rerun and cancellation. The [timeline](../apps/web/features/executions/RunTimeline.tsx) positions attempts relative to queue time and identifies skipped, pending and reused work. Live detail updates are independent of feed polling.
 
 ## Analytics · 2026-12-28
 

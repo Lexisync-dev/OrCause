@@ -1612,9 +1612,7 @@ test("workspace navigation persists across pages and fits narrow screens", async
   }
 });
 
-test("analytics charts a worker run and keeps the selected view across UTC ranges", async ({
-  page,
-}) => {
+async function runTemplate(page: Page) {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
@@ -1629,6 +1627,64 @@ test("analytics charts a worker run and keeps the selected view across UTC range
       .getByRole("button", { name: /succeeded/i })
       .first(),
   ).toBeVisible();
+}
+
+test("execution center filters, sorts and inspects a worker timeline", async ({
+  page,
+}) => {
+  await runTemplate(page);
+  await page.goto("/executions");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const table = page.getByRole("table", { name: "Workflow executions" });
+  await expect(table).toContainText(/succeeded/i);
+  await button("Pause updates").click();
+  await expect(button("Resume updates")).toBeVisible();
+  await page.getByRole("combobox", { name: "Trigger type" }).click();
+  await page.getByRole("option", { name: "Webhook" }).click();
+  await expect(page.getByText("No matching executions")).toBeVisible();
+  await button("Clear filters").first().click();
+  await table.getByRole("button", { name: "Duration" }).click();
+  await expect(
+    table.getByRole("columnheader", { name: "Duration" }),
+  ).toHaveAttribute("aria-sort", "descending");
+  await table
+    .getByRole("button", { name: /Inspect run/ })
+    .first()
+    .click();
+  const drawer = page.getByRole("dialog");
+  await expect(
+    drawer.getByRole("button", { name: "Rerun", exact: true }),
+  ).toBeVisible();
+  const resize = drawer.getByRole("separator", {
+    name: "Resize execution details",
+  });
+  await resize.press("ArrowRight");
+  await expect(resize).toHaveAttribute("aria-valuenow", "688");
+  await drawer.getByRole("tab", { name: "Timeline" }).click();
+  await expect(
+    drawer.getByRole("region", { name: "Node timeline" }),
+  ).toContainText("attempts");
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await page.setViewportSize({ width: 360, height: 760 });
+  await expect(
+    page.getByRole("combobox", { name: "Sort executions by" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("analytics charts a worker run and keeps the selected view across UTC ranges", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+  await runTemplate(page);
   await page.goto("/analytics");
   const activity = page.getByRole("region", { name: "Run activity" });
   await expect(activity.locator("svg.recharts-surface").first()).toBeVisible();

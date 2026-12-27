@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-28.** The [workspace redesign](PROGRESS.md#workspace-and-home--2026-12-28) is committed locally on `main` at `103b2a5`. The [Analytics changes](PROGRESS.md#analytics--2026-12-28) build on that revision. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-28.** Both workspace and analytics changes are on origin/main at `cd074e2`. Phase 55 is local on `frontend-execution-center`. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [Analytics page](../apps/web/features/analytics/Analytics.tsx) loads [Recharts views](../apps/web/features/analytics/RunCharts.tsx) on demand from the existing analytics response. Install dependencies with the updated Bun lockfile. No server or migration change is required. See [report helpers](../apps/web/features/analytics/report.ts) for UTC date handling and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
+The [Execution Center](../apps/web/features/executions/Executions.tsx) requires updated API and web builds. No migration is required. Next, link Analytics to filtered executions, preserve UTC ranges and compare against the preceding period. See [report helpers](../apps/web/features/analytics/report.ts) and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
 
 [Home](../apps/web/features/workflows/WorkflowLibrary.tsx) now defaults to a grid of workflow previews. The user's saved list preference still wins. [WorkflowEntry](../apps/web/features/workflows/WorkflowEntry.tsx) renders a single result in either view. [WorkspaceShell](../apps/web/components/layout/WorkspaceShell.tsx) owns grouped navigation, mobile drawer, theme switch and command search across workspace routes including Design system. The full-screen builder keeps its own toolbar. Shared header and filter styles live in `@workflow/ui`.
 
@@ -97,6 +97,10 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use neutral foreground and surface tokens across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+Phase 55 on `cd074e2` passed the production web build, 235 web tests, 28 workspace typechecks (20 cached), boundary checks and the isolated annotation/feed integration test (68 assertions). Chrome checks covered worker comparison, workspace navigation and execution filters, resize, timeline and mobile layout. The first new check expected CSS capitalization in raw text and passed on rerun with a case-insensitive match. Local development services were left untouched.
+
+### Earlier analytics verification
 
 Analytics on top of `103b2a5` passed the production build, 235 web tests, Biome on the changed web files, the workspace boundary checks and two targeted Chrome tests. The isolated worker test published and ran a template, inspected Analytics and switched UTC ranges, including a no-data day. Synthetic previews covered both themes, 90-day and sparse data, unfinished runs and widths down to 320px.
 

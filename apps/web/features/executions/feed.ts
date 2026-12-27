@@ -1,4 +1,4 @@
-import type { RunSummary } from "@workflow/contracts";
+import type { ExecutionTrigger, RunSummary } from "@workflow/contracts";
 
 export function dateRange(day: string) {
   if (!day) return {};
@@ -22,3 +22,10 @@ export function statistics(rows: RunSummary[]) {
       : null,
   };
 }
+
+export const triggerNames: Record<ExecutionTrigger, string> = {
+  manual: "Manual",
+  webhook: "Webhook",
+  schedule: "Schedule",
+  errorTrigger: "Error",
+};

@@ -90,6 +90,9 @@ export async function runMetrics(workflowId: string, runId: string) {
 export async function workspaceRuns({
   workflowId,
   status,
+  trigger,
+  sort,
+  direction,
   before,
   from,
   until,
@@ -98,6 +101,9 @@ export async function workspaceRuns({
   if (workflowId) query.set("workflowId", id(workflowId));
   if (before) query.set("before", id(before));
   if (status) query.set("status", status);
+  if (trigger) query.set("trigger", trigger);
+  if (sort) query.set("sort", sort);
+  if (direction) query.set("direction", direction);
   if (from) query.set("from", from);
   if (until) query.set("until", until);
   return request<WorkspaceRunPage>(`runs?${query}`);

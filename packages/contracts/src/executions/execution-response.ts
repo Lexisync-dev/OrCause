@@ -88,14 +88,32 @@ export interface RunDetail extends RunSummary {
   nodes: NodeHistory[];
 }
 
+export const executionSorts = [
+  "queued",
+  "duration",
+  "workflow",
+  "status",
+] as const;
+export const executionTriggers = [
+  "manual",
+  "schedule",
+  "webhook",
+  "errorTrigger",
+] as const;
+export type ExecutionTrigger = (typeof executionTriggers)[number];
+export type ExecutionSort = (typeof executionSorts)[number];
 export interface ExecutionFilters {
   workflowId?: string;
-  status?: RunStatus;
+  status?: RunStatus | "active";
+  trigger?: ExecutionTrigger;
+  sort?: ExecutionSort;
+  direction?: "asc" | "desc";
   from?: string;
   until?: string;
   before?: string;
 }
 export interface WorkspaceRun extends RunSummary {
+  trigger: ExecutionTrigger | null;
   workflowId: string;
   workflowName: string;
   versionId: string;

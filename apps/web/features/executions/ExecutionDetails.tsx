@@ -1,12 +1,19 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { WorkspaceRun } from "@workflow/contracts";
 import {
+  Button,
   Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   toast,
 } from "@workflow/ui";
+import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import {
   cancelRun,
@@ -20,7 +27,9 @@ import { apiMessage } from "../../lib/query/client";
 import { workflowKeys } from "../../lib/query/keys";
 import { useApiMutation, useApiQuery } from "../../lib/query/useApi";
 import { RunInspector } from "../workflow-builder/execution-panel/RunHistory";
+import s from "./center.module.css";
 import { Playback } from "./Playback";
+import { RunTimeline } from "./RunTimeline";
 
 export function ExecutionDetails({
   run,
@@ -30,6 +39,10 @@ export function ExecutionDetails({
   close: () => void;
 }) {
   const [id, select] = useState(run.id);
+  const [width, resize] = useState(720);
+  const maxWidth = () => Math.min(1100, window.innerWidth);
+  const adjust = (value: number) =>
+    resize(Math.max(420, Math.min(maxWidth(), value)));
   const workflow = run.workflowId;
   const client = useQueryClient();
   const detail = useApiQuery(
@@ -79,6 +92,7 @@ export function ExecutionDetails({
       );
     } finally {
       void client.invalidateQueries({ queryKey: ["workspace-runs"] });
+      void client.invalidateQueries({ queryKey: ["analytics"] });
       void client.invalidateQueries({
         queryKey: workflowKeys.history(workflow),
       });
@@ -93,31 +107,88 @@ export function ExecutionDetails({
       }}
     >
       <SheetContent
-        className="w-full overflow-y-auto p-4 sm:max-w-3xl [--line:var(--border)]"
+        className="gap-0 sm:max-w-none [--line:var(--border)]"
+        style={{ width: `min(100vw, ${width}px)` }}
         showCloseButton={!pending}
       >
-        <SheetTitle className="truncate pr-10">{run.workflowName}</SheetTitle>
-        <SheetDescription>Execution details</SheetDescription>
-        {detail.isPending && <p role="status">Loading execution…</p>}
-        {detail.error && (
-          <p role="alert">
-            {apiMessage(detail.error, "Could not refresh this execution.")}
-          </p>
-        )}
-        {detail.data && (
-          <div>
-            {!isActiveStatus(detail.data.status) && (
-              <Playback key={`play-${id}`} run={run} detail={detail.data} />
+        <hr
+          tabIndex={0}
+          aria-label="Resize execution details"
+          aria-orientation="vertical"
+          aria-valuenow={width}
+          aria-valuemin={420}
+          aria-valuemax={1100}
+          className={s.resize}
+          onPointerDown={(event) =>
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }
+          onPointerMove={(event) => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId))
+              adjust(window.innerWidth - event.clientX);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+              event.preventDefault();
+              adjust(
+                Math.min(width, maxWidth()) +
+                  (event.key === "ArrowLeft" ? 32 : -32),
+              );
+            }
+          }}
+        />
+        <div className="px-5 pt-4 pb-3">
+          <SheetTitle className="truncate pr-10">{run.workflowName}</SheetTitle>
+          <SheetDescription className="mt-1 flex flex-wrap items-center gap-3 text-xs">
+            Run {id.slice(0, 8)} · v{detail.data?.versionNo ?? run.versionNo}
+            <Button asChild size="sm" variant="ghost">
+              <Link href={`/builder?workflow=${workflow}`}>
+                Open builder
+                <ExternalLink />
+              </Link>
+            </Button>
+          </SheetDescription>
+        </div>
+        <Tabs defaultValue="details" className="min-h-0 flex-1 gap-0">
+          <TabsList variant="line" className="ml-4 shrink-0">
+            <TabsTrigger value="details">Details</TabsTrigger>
+            <TabsTrigger value="timeline">Timeline</TabsTrigger>
+          </TabsList>
+          <div className="min-h-0 flex-1 overflow-auto border-t p-4">
+            {detail.isPending && <p role="status">Loading execution…</p>}
+            {detail.error && (
+              <p role="alert">
+                {apiMessage(detail.error, "Could not refresh this execution.")}
+              </p>
             )}
-            <RunInspector
-              key={id}
-              run={detail.data}
-              pending={pending}
-              onCancel={() => void submit("cancel")}
-              onDispatch={(_, action, text) => void submit(action, text)}
-            />
+            {detail.data && (
+              <>
+                <TabsContent value="timeline">
+                  <RunTimeline run={detail.data} now={detail.dataUpdatedAt} />
+                </TabsContent>
+                <TabsContent
+                  forceMount
+                  value="details"
+                  className="data-[state=inactive]:hidden"
+                >
+                  {!isActiveStatus(detail.data.status) && (
+                    <Playback
+                      key={`play-${id}`}
+                      run={run}
+                      detail={detail.data}
+                    />
+                  )}
+                  <RunInspector
+                    key={id}
+                    run={detail.data}
+                    pending={pending}
+                    onCancel={() => void submit("cancel")}
+                    onDispatch={(_, action, text) => void submit(action, text)}
+                  />
+                </TabsContent>
+              </>
+            )}
           </div>
-        )}
+        </Tabs>
       </SheetContent>
     </Sheet>
   );

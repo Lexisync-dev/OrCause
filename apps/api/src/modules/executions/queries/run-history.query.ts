@@ -1,12 +1,14 @@
 import { NotFoundException } from "@nestjs/common";
 import type {
   ExecutionFilters,
+  ExecutionTrigger,
   NodeHistory,
   RunDetail,
   RunPage,
   RunSummary,
   WorkspaceRunPage,
 } from "@workflow/contracts";
+import { executionTriggers } from "@workflow/contracts";
 import {
   LoopBatchEntity,
   localPlayground,
@@ -84,32 +86,57 @@ export async function listWorkspaceRuns(
   manager: EntityManager,
   filters: ExecutionFilters,
 ): Promise<WorkspaceRunPage> {
-  const { workflowId, status, from, until, before } = filters;
+  const { workflowId, status, from, until, before, trigger, sort } = filters;
+  const ascending = filters.direction === "asc";
+  const direction = ascending ? "ASC" : "DESC";
+  // Only fixed expressions reach ORDER BY. Keep unfinished runs last and use
+  // the same expression on both sides of the PostgreSQL keyset comparison.
+  function orderKey(run: string, workflow: string) {
+    switch (sort) {
+      case "workflow":
+        return `lower(${workflow}.name)`;
+      case "duration":
+        return `coalesce(extract(epoch from ${run}.finished_at - ${run}.queued_at), '${ascending ? "Infinity" : "-1"}'::numeric)`;
+      case "status":
+        return `CAST(${run}.status AS text)`;
+      default:
+        return `${run}.queued_at`;
+    }
+  }
+  const key = orderKey("r", "w");
+  // Use the immutable version that ran, even after a new draft changes trigger.
+  const origin =
+    "(SELECT n.kind FROM workflow_nodes n WHERE n.version_id=v.id AND n.kind IN (:...kinds) ORDER BY n.node_key LIMIT 1)";
   const query = runRows(manager)
     .innerJoin("v.workflow", "w")
     .addSelect(["w.id", "w.name"])
+    .addSelect(origin, "run_trigger")
+    .setParameter("kinds", executionTriggers)
     .where(
       "w.workspace_id=:workspace AND w.is_playground AND w.archived_at IS NULL",
       { workspace: localPlayground.workspaceId },
     );
   if (workflowId) query.andWhere("w.id=:workflowId", { workflowId });
-  if (status) query.andWhere("r.status=:status", { status });
+  if (trigger) query.andWhere(`${origin}=:trigger`, { trigger });
+  if (status === "active") query.andWhere("r.finished_at IS NULL");
+  else if (status) query.andWhere("r.status=:status", { status });
   if (from) query.andWhere("r.queued_at>=:from", { from });
   if (until) query.andWhere("r.queued_at<:until", { until });
   if (before)
     query.andWhere(
-      `(r.queued_at,r.id)<(SELECT older.queued_at,older.id FROM workflow_runs older
- JOIN workflow_versions ov ON ov.id=older.version_id JOIN workflows ow ON ow.id=ov.workflow_id
- WHERE older.id=:before AND ow.workspace_id=:workspace AND ow.is_playground AND ow.archived_at IS NULL)`,
+      `(${key},r.id)${ascending ? ">" : "<"}(SELECT ${orderKey("older", "ow")},older.id FROM workflow_runs older
+     JOIN workflow_versions ov ON ov.id=older.version_id JOIN workflows ow ON ow.id=ov.workflow_id
+     WHERE older.id=:before AND ow.workspace_id=:workspace AND ow.is_playground AND ow.archived_at IS NULL)`,
       { before },
     );
-  const page = await query
-    .orderBy("r.queued_at", "DESC")
-    .addOrderBy("r.id", "DESC")
+  const { entities: page, raw } = await query
+    .orderBy(key, direction)
+    .addOrderBy("r.id", direction)
     .limit(31)
-    .getMany();
+    .getRawAndEntities<{ run_trigger: ExecutionTrigger | null }>();
   return {
-    runs: page.slice(0, 30).map((run) => ({
+    runs: page.slice(0, 30).map((run, index) => ({
+      trigger: raw[index].run_trigger,
       ...mapRunSummary(run),
       workflowId: run.version.workflow.id,
       workflowName: run.version.workflow.name,
