@@ -45,8 +45,26 @@ test("notification receipts span connections and never expose payloads or other 
     await service.change("unread", id);
     expect((await service.feed(0, true)).total).toBe(2);
     await service.change("dismiss", id);
+    await db.query(
+      `INSERT INTO workflow_runs(version_id,status,started_at,finished_at)
+ SELECT v.id,'succeeded',now(),now() FROM workflow_versions v JOIN workflows w ON w.id=v.workflow_id CROSS JOIN generate_series(1,43)
+ WHERE w.workspace_id=$1`,
+      [LOCAL_WORKSPACE_ID],
+    );
+    const first = await service.feed(0, true);
+    const second = await service.feed(1, true);
+    expect(first.items.length).toBe(40);
+    expect(second.items.length).toBe(4);
+    expect(
+      new Set([...first.items, ...second.items].map((row) => row.id)).size,
+    ).toBe(44);
+    expect(first.important).toBe(1);
     await service.change("all");
-    expect(await service.feed(0, false)).toMatchObject({ total: 1, unread: 0 });
+    expect(await service.feed(0, false)).toMatchObject({
+      total: 44,
+      unread: 0,
+    });
+    expect((await service.feed(1, true)).items).toEqual([]);
   } finally {
     await db.destroy();
   }

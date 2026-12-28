@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 on `frontend-workspace-intelligence` from `2daa4b1`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-29 on `frontend-workspace-productivity` from `cd76895`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Phase 65 · Workspace settings · 2026-12-29
+
+Settings has eight linked categories with desktop navigation and a mobile selector. Browser preferences control editor density, server autosave, execution history and refresh, time zone, theme, command shortcuts, notifications and search history. Settings synchronize across open tabs. Data management exports and validates a preferences-only JSON file, supports selective cleanup and preserves recovery drafts. Access mode is read-only. Resource search uses GET so read-only production access works without granting writes.
 
 ## Phase 64 · Global command search · 2026-12-28
 

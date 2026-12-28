@@ -69,6 +69,7 @@ export function Commands({
   const toggle = builder?.toggle ?? set;
   const [text, input] = useState("");
   const [settled, settle] = useState("");
+  const remember = usePreferences((s) => s.rememberSearches);
   const recent = useSavedIds("workflow:command:recent", 6);
   const { scope, term, commands } = parseSearch(text);
   const local = scope === "all";
@@ -197,7 +198,7 @@ export function Commands({
                   ? "Searching…"
                   : "No matches"}
               </CommandEmpty>
-              {!text && recent.ids.length > 0 && (
+              {remember && !text && recent.ids.length > 0 && (
                 <CommandGroup heading="Recent searches">
                   {recent.ids.map((v) => (
                     <CommandItem
@@ -261,9 +262,10 @@ export function Commands({
                           value={key}
                           onSelect={() => {
                             // Store a reproducible metadata filter, never arbitrary pasted text.
-                            recent.remember(
-                              `${kind}: ${kind === "run" ? m.id.slice(0, 12) : m.label.slice(0, 64)}`,
-                            );
+                            if (remember)
+                              recent.remember(
+                                `${kind}: ${kind === "run" ? m.id.slice(0, 12) : m.label.slice(0, 64)}`,
+                              );
                             go(destination(m));
                           }}
                         >

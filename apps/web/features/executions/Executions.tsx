@@ -78,7 +78,9 @@ export default function Executions({ initial }: { initial: View }) {
   const workflows = useWorkflowList();
   const [filters, setFilters] = useState<ExecutionFilters>(initial.filters);
   const [day, setDay] = useState(initial.day ?? "");
-  const [live, setLive] = useState(true);
+  const defaultLive = usePreferences((s) => s.liveUpdates);
+  const [overrideLive, setLive] = useState<boolean>();
+  const live = overrideLive ?? defaultLive;
   const defaultDays = usePreferences((state) => state.days);
   const days = daysOverride ?? defaultDays;
   const view = { filters, day, period, days };

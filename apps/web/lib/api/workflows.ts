@@ -102,8 +102,6 @@ export async function searchWorkspace(
   body: import("@workflow/contracts").SearchRequest,
 ) {
   return request<import("@workflow/contracts").SearchMatch[]>(
-    "search",
-    "POST",
-    body,
+    `search?${new URLSearchParams({ scope: body.scope, term: body.term })}`,
   );
 }

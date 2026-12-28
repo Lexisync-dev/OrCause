@@ -44,7 +44,11 @@ export function NotificationBell() {
           className="relative"
           size="icon-sm"
           variant="ghost"
-          aria-label={`Open notifications, ${count} unread`}
+          aria-label={
+            prefs === "off"
+              ? "Open notifications"
+              : `Open notifications, ${count} unread${prefs === "important" ? " requiring attention" : ""}`
+          }
         >
           <Bell />
           {count > 0 && (
@@ -130,7 +134,7 @@ function Inbox({ close }: { close?: () => void }) {
           aria-label="Notification preferences"
           onClick={close}
           className="ml-auto p-2 hover:bg-muted rounded"
-          href="/settings#notifications"
+          href="/settings?section=notifications"
         >
           <Settings2 size={16} />
         </Link>

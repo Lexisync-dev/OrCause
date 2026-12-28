@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-28.** The local branch `frontend-workspace-intelligence` starts from `main` at `2daa4b1`. Phase 57 (`d25f0e6`), Phase 58 (`b3ce920`) and Phase 59 (`17188fe`) precede this Phase 60 revision. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-29.** Branch `frontend-workspace-productivity` starts at `cd76895` on main. Phases 61 (`cc169b8`), 62 (`22333f9`), 63 (`3eb85a5`) and 64 (`a6e9006`) precede this Phase 65 revision. Preserve unrelated edits to `future.md` and comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-Phases 57–60 are implemented locally. [Progress](PROGRESS.md) describes saved execution views, attempt analytics, credential management and the dependency graph. The [API reference](../apps/api/README.md) covers new filters and response fields. The API and web images both need rebuilding before testing on the normal local stack. No migrations, environment or worker changes are required. Verification used disposable services on separate ports.
+Phases 61–65 add the shared inbox, template collections and setup, library organization, command search and categorized settings. See [progress](PROGRESS.md), [API contracts](../apps/api/README.md#workspace-notifications) and [decisions](DECISIONS.md). Changes are local. No push or replacement of the regular stack was requested. Rebuild the API, web and worker together when requested. API startup applies migration 1797620000000. Keep existing volumes. Verification used disposable services.
 
 Analytics links to executions using UTC queue dates, optionally narrowed by outcome, finished status or workflow. Compare loads the preceding UTC period. See [report helpers](../apps/web/features/analytics/report.ts) and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
 
@@ -100,6 +100,10 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+Phase 65 was verified on `a6e9006` plus the changes in this commit. All 28 typecheck tasks passed (26 cached) and all 47 test pipeline tasks passed (26 cached dependencies). Test runs included 244 web tests, 10 API tests and 59 integration tests with disposable PostgreSQL and Redis. All 28 workspace boundaries passed. The API and production web builds passed. All 62 Chrome tests passed on the build before the final cross-tab and read-only search changes. A fresh production build and eight targeted Chrome checks passed after those changes, including preference transfer across tabs, search, mobile settings and a live worker run. The narrow Data management layout was corrected after a horizontal overflow failure. The settings mobile snapshot was regenerated and inspected. Tracked files passed Biome. Unfiltered local lint reported unrelated skill files, the local webhook demo and generated Playwright results.
+
+### Earlier Phase 60 verification
+
 The Phase 60 work on `17188fe` passed the web production build, 240 web tests, 10 API tests, workspace typechecks and boundary checks, plus four isolated PostgreSQL tests covering execution history, analytics, credential metadata and dependency records. Nine targeted browser checks passed across two Chrome runs, including bulk retry and cancellation, credential rotation and revocation, and graph navigation, with an isolated API, scheduler, worker, PostgreSQL and Redis. A first graph test found the canvas intercepted clicks. Explicit card pointer handling fixed it. The full browser and integration suites were not run.
 
 ### Earlier motion verification
@@ -173,9 +177,9 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Before publication review the four local commits from `2daa4b1`. Test large execution histories during refresh and batch interruption, then consider synchronized notifications as Phase 61. GitHub reported the move to `Lexisync-dev/OrCause`. The existing remote is unchanged.
+Review the five commits from `cd76895` and rerun [verification](PROJECT_CONTEXT.md#verification-matrix) on the target platform. After a requested rebuild, test the bell against a failed run, configure a template, move and restore inactive workflows, and open a node from scoped search. Profile notification and search queries against large synthetic histories before adding more polling.
 
-Review `git log --oneline dc36236..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
+Review `git log --oneline cd76895..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
 
 ## Refresh this file at the next stopping point
 

@@ -121,6 +121,7 @@ test("commands, responsive settings and persistent preferences", async ({
   const input = page.getByPlaceholder("Find actions or workflows…");
   await input.fill("Settings");
   await input.press("Enter");
+  await page.getByRole("link", { name: "Keyboard shortcuts" }).click();
   await page.getByRole("combobox", { name: "Command shortcut" }).click();
   await page.getByRole("option", { name: / J$/i }).click();
   await page.reload();
@@ -2172,4 +2173,59 @@ test("scoped search opens a node across workflows and remembers selected metadat
   await expect(
     page.getByRole("option", { name: "node: Copy hours" }),
   ).toBeVisible();
+});
+test("settings control execution refresh, local history and mobile categories", async ({
+  page,
+}) => {
+  await page.goto("/settings?section=executions");
+  await page.getByRole("combobox", { name: "Execution updates" }).click();
+  await page.getByRole("option", { name: "Paused" }).click();
+  await page.goto("/executions");
+  await expect(
+    page.getByRole("button", { name: "Resume updates" }),
+  ).toBeVisible();
+  await page.goto("/settings?section=security");
+  await expect(page.getByText(/Local mode/)).toBeVisible();
+  await page.evaluate(() =>
+    localStorage.setItem("workflow:command:recent", '["test"]'),
+  );
+  await page.getByRole("combobox", { name: "Recent searches" }).click();
+  await page.getByRole("option", { name: "Do not remember" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("workflow:command:recent")),
+    )
+    .toBeNull();
+  await page.setViewportSize({ width: 375, height: 790 });
+  await page.getByRole("combobox", { name: "Settings category" }).click();
+  await page.getByRole("option", { name: "Data management" }).click();
+  await expect(
+    page.getByRole("button", { name: "Export preferences" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+test("preference import is explicit and privacy choices follow other tabs", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/settings?section=security");
+  const second = await context.newPage();
+  await second.goto("/settings?section=data");
+  const download = second.waitForEvent("download");
+  await second.getByRole("button", { name: "Export preferences" }).click();
+  const file = await download;
+  await page.getByRole("combobox", { name: "Recent searches" }).click();
+  await page.getByRole("option", { name: "Do not remember" }).click();
+  second.once("dialog", (dialog) => dialog.accept());
+  await second
+    .getByLabel("Import preferences")
+    .setInputFiles(await file.path());
+  await expect(
+    page.getByRole("combobox", { name: "Recent searches" }),
+  ).toContainText("Remember selections");
+  await second.close();
 });

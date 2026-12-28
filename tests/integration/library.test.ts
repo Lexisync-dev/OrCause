@@ -18,13 +18,18 @@ test("workspace bulk changes roll back on conflicts and archive preserves versio
     },
   );
   try {
-    configureHttp(app, { production: false });
+    const write = crypto.randomUUID(),
+      read = crypto.randomUUID();
+    configureHttp(app, { production: true, read, write });
     await app.listen(0, "127.0.0.1");
     const url = await app.getUrl();
     const request = (path: string, method = "GET", body?: unknown) =>
       fetch(`${url}/playground/${path}`, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${write}`,
+        },
         body: JSON.stringify(body),
       });
     const draft = {
@@ -62,7 +67,20 @@ test("workspace bulk changes roll back on conflicts and archive preserves versio
     const update = (action: string, entries: unknown) =>
       request("workflows/library", "POST", { action, entries });
     const search = async (scope: string, term: string) =>
-      (await request("search", "POST", { scope, term })).json();
+      (
+        await fetch(
+          `${url}/playground/search?${new URLSearchParams({ scope, term })}`,
+          { headers: { Authorization: `Bearer ${read}` } },
+        )
+      ).json();
+    expect(
+      (
+        await fetch(`${url}/playground/workflows/library`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${read}` },
+        })
+      ).status,
+    ).toBe(403);
     const found = await search("node", "strt");
     expect(found).toHaveLength(2);
     expect(found[0]).toMatchObject({
@@ -73,9 +91,7 @@ test("workspace bulk changes roll back on conflicts and archive preserves versio
     expect(found[0]).not.toHaveProperty("config");
     expect(await search("all", "%")).toEqual([]);
     expect((await search("all", "")).length).toBe(6);
-    expect(
-      (await request("search", "POST", { scope: "invalid", term: "" })).status,
-    ).toBe(400);
+    expect((await request("search?scope=invalid&term=")).status).toBe(400);
     const org = entries.map((e) => ({
       ...e,
       organization: {
