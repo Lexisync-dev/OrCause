@@ -77,6 +77,7 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
       id: template.id,
       category: "Sales",
       credentials: 0,
+      kinds: ["manual", "output"],
       nodes: 2,
     });
     expect(

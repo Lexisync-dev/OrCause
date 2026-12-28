@@ -29,16 +29,22 @@ function estimate() {
 }
 export const templates = [
   {
+    id: "project-cost",
+    category: "Finance",
     create: estimate,
     description:
       "Multiply estimated hours by an hourly rate using expressions.",
   },
   {
+    id: "order-routing",
+    category: "Routing",
     create: example,
     description:
       "Route orders to standard or priority queues based on their total.",
   },
   {
+    id: "fulfillment",
+    category: "Commerce",
     create: orderStarter,
     description:
       "Calculate shipping and gift wrap, merge branches and generate a receipt.",

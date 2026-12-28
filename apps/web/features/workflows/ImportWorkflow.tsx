@@ -42,7 +42,9 @@ export function ImportWorkflow() {
 }
 export function Form({
   initial,
+  onCreated,
 }: {
+  onCreated?: () => void;
   initial?: ReturnType<typeof parseTransfer>;
 }) {
   const [file, set] = useState<ReturnType<typeof parseTransfer> | undefined>(
@@ -191,6 +193,7 @@ export function Form({
           )}
           <Button
             disabled={
+              !file.draft.name.trim() ||
               save.isPending ||
               slots.some(
                 ({ n, options }) =>
@@ -199,7 +202,10 @@ export function Form({
             }
             onClick={() =>
               save.mutate([remap(file, choices)], {
-                onSuccess: (w) => router.push(`/builder?workflow=${w.id}`),
+                onSuccess: (w) => {
+                  onCreated?.();
+                  router.push(`/builder?workflow=${w.id}`);
+                },
               })
             }
           >

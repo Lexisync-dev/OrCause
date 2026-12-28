@@ -2096,3 +2096,22 @@ test("bulk actions confirm selected runs and retain the original failed attempts
       .toBe(2);
   }
 });
+test("template collections persist and preview installs a named draft", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Favorite Project cost" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Favorites", exact: true }).click();
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.getByRole("link", { name: "Preview and use" }).click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await page.getByRole("button", { name: "Configure draft" }).click();
+  await page.getByLabel("Draft name").fill("Retainer estimate");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/builder\?workflow=/);
+  await page.goto("/templates");
+  await page.getByRole("button", { name: "Recently used" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Project cost" }),
+  ).toBeVisible();
+});

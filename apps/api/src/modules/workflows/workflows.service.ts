@@ -45,7 +45,9 @@ export class WorkflowsService {
   }
   templates(): Promise<TemplateEntry[]> {
     return this.dataSource.query(
-      `SELECT id,category,snapshot#>>'{draft,name}' AS name,jsonb_array_length(snapshot#>'{draft,nodes}') AS nodes,(SELECT count(*)::int FROM jsonb_array_elements(snapshot#>'{draft,nodes}') n WHERE n#>>'{config,credentialId}'='@choose') AS credentials FROM workflow_templates WHERE workspace_id=$1 ORDER BY created_at DESC,id`,
+      `SELECT id,category,snapshot#>>'{draft,name}' AS name,jsonb_array_length(snapshot#>'{draft,nodes}') AS nodes,(SELECT count(*)::int FROM jsonb_array_elements(snapshot#>'{draft,nodes}') n WHERE n#>>'{config,credentialId}'='@choose') AS credentials,
+ ARRAY(SELECT DISTINCT n->>'kind' FROM jsonb_array_elements(snapshot#>'{draft,nodes}') n ORDER BY 1) AS kinds
+ FROM workflow_templates WHERE workspace_id=$1 ORDER BY created_at DESC,id`,
       [localPlayground.workspaceId],
     );
   }

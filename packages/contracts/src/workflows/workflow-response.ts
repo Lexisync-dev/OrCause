@@ -42,6 +42,7 @@ export interface TemplateEntry {
   category: string;
   nodes: number;
   credentials: number;
+  kinds: string[];
 }
 export function portable({ name, nodes, edges, annotations }: PlaygroundDraft) {
   return {

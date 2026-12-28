@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-28 on `frontend-workspace-intelligence` from `2daa4b1`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Phase 62 · Template marketplace · 2026-12-28
+
+Built-ins and saved workspace templates share category and node search, favorites and recent installs. Template summaries include distinct node kinds. Linked previews use read-only React Flow, and setup reuses the validated import form and approved credential mapping to create an unpublished copy. Use Save as template from a workflow menu to share. The production build, 241 web tests, publication integration test and two isolated Chrome tests (including worker notifications) passed.
+
 ## Phase 61 · Notification center · 2026-12-28
 
 The header drawer and full inbox share paged, date and severity grouped notifications for completed runs, debugger holds, missing references and credential rotation reminders. Migration 1797620000000 stores workspace receipts. Previous browser-only read marks do not migrate. Badge preferences are browser-local. PostgreSQL receipt tests, API and web type checks and 240 web tests passed.

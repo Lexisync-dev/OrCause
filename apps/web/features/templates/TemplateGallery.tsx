@@ -1,14 +1,30 @@
 "use client";
 import { JsonBlock } from "@workflow/data-viewer";
-import { Button, PageHeader, ResourceState, SearchField } from "@workflow/ui";
+import {
+  Button,
+  Choice,
+  ChoiceOption,
+  PageHeader,
+  ResourceState,
+  SearchField,
+  toast,
+} from "@workflow/ui";
+import { Star, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useContentTransition } from "../../components/shared/useContentTransition";
 import { WorkspaceDetails } from "../../components/shared/WorkspaceDetails";
-import { saveWorkflow, testWorkflow } from "../../lib/api/actions";
+import {
+  listTemplates,
+  removeTemplate,
+  saveWorkflow,
+  testWorkflow,
+} from "../../lib/api/actions";
 import { apiMessage } from "../../lib/query/client";
 import { workflowKeys } from "../../lib/query/keys";
-import { useApiMutation } from "../../lib/query/useApi";
+import { useApiMutation, useApiQuery } from "../../lib/query/useApi";
+import { useSavedIds } from "../../lib/stores/useSavedIds";
 import {
   type Draft,
   serialize,
@@ -16,53 +32,183 @@ import {
 } from "../workflow-builder/model/graph";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
 import { WorkflowPreview } from "../workflow-builder/toolbar/WorkflowPreview";
-import { templates } from "./catalog";
-import { Shared } from "./Shared";
-
-export default function Gallery() {
+import { builtIns, findTemplates } from "./market";
+import { TemplateDetail } from "./Shared";
+export default function Gallery({ selected }: { selected?: string }) {
   const [search, set] = useState("");
-  const matches = templates.filter((t) => {
-    const draft = t.create();
-    return [draft.name, t.description, ...draft.nodes.map((n) => n.data.kind)]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.trim().toLowerCase());
+  const [scope, choose] = useState("All");
+  const [category, pick] = useState("");
+  const favorites = useSavedIds("workflow:templates:favorites");
+  const recent = useSavedIds("workflow:templates:recent", 12);
+  const shared = useApiQuery(["templates"], listTemplates, {
+    enabled: !selected,
   });
+  const remove = useApiMutation(removeTemplate, [["templates"]]);
+  const matches = findTemplates(
+    shared.data ?? [],
+    search,
+    scope,
+    category,
+    favorites.ids,
+    recent.ids,
+  );
+  const categories = [
+    ...new Set([...builtIns, ...(shared.data ?? [])].map((t) => t.category)),
+  ].sort();
+  if (selected)
+    return (
+      <TemplateDetail
+        key={selected}
+        id={selected}
+        installed={() => recent.remember(selected)}
+      />
+    );
   return (
     <>
-      <PageHeader title="Templates" actionsClassName="max-sm:w-full">
+      <PageHeader
+        title="Templates"
+        description="Explore a workflow, try a sample or configure your own draft."
+        actionsClassName="max-sm:w-full"
+      >
         <SearchField
           className="sm:w-72 max-sm:max-w-none"
-          placeholder="Search by task or node"
+          placeholder="Task, node or category"
           label="Search templates"
           value={search}
           onChange={(e) => set(e.target.value)}
         />
       </PageHeader>
-      <Shared search={search} />
+      <div className="flex flex-wrap items-center gap-1 border-b pb-3">
+        {["All", "Built-in", "Workspace", "Favorites", "Recently used"].map(
+          (label) => (
+            <Button
+              size="sm"
+              variant={scope === label ? "secondary" : "ghost"}
+              key={label}
+              aria-pressed={scope === label}
+              onClick={() => choose(label)}
+            >
+              {label}
+            </Button>
+          ),
+        )}
+        <Choice
+          className="sm:ml-auto sm:w-52"
+          aria-label="Template category"
+          value={category}
+          onValueChange={pick}
+        >
+          <ChoiceOption value="">All categories</ChoiceOption>
+          {categories.map((c) => (
+            <ChoiceOption key={c} value={c}>
+              {c}
+            </ChoiceOption>
+          ))}
+        </Choice>
+      </div>
+      {shared.error && (
+        <Button variant="outline" onClick={() => void shared.refetch()}>
+          Retry workspace templates
+        </Button>
+      )}
       {!matches.length && (
-        <ResourceState state="empty" title="No matching built-in templates.">
-          <Button variant="ghost" onClick={() => set("")}>
-            Clear search
+        <ResourceState
+          state={shared.isPending ? "loading" : "empty"}
+          title={
+            shared.isPending ? "Loading templates…" : "No matching templates"
+          }
+        >
+          <Button
+            variant="ghost"
+            onClick={() => {
+              set("");
+              pick("");
+              choose("All");
+            }}
+          >
+            Clear filters
           </Button>
         </ResourceState>
       )}
-      {matches.map((t) => (
-        <Template
-          key={t.create().name}
-          draft={t.create()}
-          description={t.description}
-        />
-      ))}
+      {matches.map((t) => {
+        const favorite = favorites.ids.includes(t.id);
+        const actions = (
+          <div
+            key={t.id}
+            className="flex items-center gap-2 text-xs text-muted-foreground"
+          >
+            <span className="mr-auto truncate">
+              {t.category} · {"create" in t ? "Built-in" : "Workspace"}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Favorite ${t.name}`}
+              aria-pressed={favorite}
+              onClick={() => favorites.remember(t.id, true)}
+            >
+              <Star fill={favorite ? "currentColor" : "none"} />
+            </Button>
+            {!("create" in t) && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Remove ${t.name}`}
+                disabled={remove.isPending}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Remove “${t.name}” from workspace templates? Existing copies stay intact.`,
+                    )
+                  )
+                    remove.mutate([t.id], {
+                      onError: () => toast.error("Could not remove template."),
+                    });
+                }}
+              >
+                <Trash2 />
+              </Button>
+            )}
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/templates?id=${t.id}`}>Preview and use</Link>
+            </Button>
+          </div>
+        );
+        return "create" in t ? (
+          <Template
+            key={t.id}
+            draft={t.create()}
+            description={t.description}
+            actions={actions}
+            installed={() => recent.remember(t.id)}
+          />
+        ) : (
+          <article
+            className="mt-4 space-y-3 rounded-lg border bg-card p-5 text-sm"
+            key={t.id}
+          >
+            {actions}
+            <h2 className="text-lg font-medium wrap-anywhere">{t.name}</h2>
+            <p className="text-muted-foreground">
+              {t.nodes} nodes · {t.credentials} credential bindings ·{" "}
+              {t.kinds.join(" · ")}
+            </p>
+          </article>
+        );
+      })}
     </>
   );
 }
 function Template({
   draft,
   description,
+  actions,
+  installed,
 }: {
   draft: Draft;
   description: string;
+  actions: React.ReactNode;
+  installed: () => void;
 }) {
   const save = useApiMutation(saveWorkflow, [workflowKeys.list]);
   const preview = useApiMutation(testWorkflow);
@@ -72,6 +218,7 @@ function Template({
   );
   return (
     <article className="mt-4 space-y-3 rounded-lg border bg-card p-5 text-sm [--line:var(--border)] @container">
+      {actions}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex w-full items-center justify-center rounded-md bg-muted p-2 @2xl:w-60 [&>svg]:max-h-24">
           <WorkflowPreview symbolSize={36} {...toDraft(draft)} />
@@ -91,7 +238,10 @@ function Template({
           disabled={save.isPending}
           onClick={() =>
             save.mutate([toDraft(draft)], {
-              onSuccess: (w) => router.push(`/builder?workflow=${w.id}`),
+              onSuccess: (w) => {
+                installed();
+                router.push(`/builder?workflow=${w.id}`);
+              },
             })
           }
         >
