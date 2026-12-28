@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 on `frontend-execution-center` from `d7d5be6`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 on `frontend-workspace-intelligence` from `2daa4b1`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Phase 57 · Execution views and bulk actions · 2026-12-28
+
+[Executions](../apps/web/features/executions/Executions.tsx) supports saved browser views, column selection, shareable filter and run URLs, literal server search and a virtualized table with scroll anchoring. Select loaded failed or active runs to review retries or cancellations. Each request uses the existing single-run endpoint and reports unconfirmed results separately. Keep the tab open until completion.
 
 ## Motion across pages · 2026-12-28
 

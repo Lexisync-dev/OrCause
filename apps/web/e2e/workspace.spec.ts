@@ -1914,3 +1914,38 @@ test("reduced motion keeps route and disclosure content stationary", async ({
     ]),
   ).toEqual(["", "", 0]);
 });
+
+test("execution views restore search, columns and direct run links", async ({
+  page,
+}) => {
+  await runTemplate(page);
+  await page.goto("/executions");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.getByLabel("Search executions").fill("Project cost");
+  await expect(page).toHaveURL(/search=Project\+cost/);
+  await button("Visible columns").click();
+  await page.getByRole("checkbox", { name: "Trigger", exact: true }).uncheck();
+  await page.keyboard.press("Escape");
+  await button("Views").click();
+  await page.getByLabel("View name").fill("Costs");
+  await button("Save").click();
+  await button("Clear filters").first().click();
+  await page.reload();
+  await button("Views").click();
+  await button("Costs").click();
+  await expect(page.getByLabel("Search executions")).toHaveValue(
+    "Project cost",
+  );
+  await expect(page.getByRole("columnheader", { name: "Trigger" })).toHaveCount(
+    0,
+  );
+  await page
+    .getByRole("button", { name: /Inspect run/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/run=/);
+  await page.reload();
+  await expect(button("Copy run link")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Timeline" })).toBeVisible();
+});

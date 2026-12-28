@@ -116,6 +116,11 @@ export async function listWorkspaceRuns(
       "w.workspace_id=:workspace AND w.is_playground AND w.archived_at IS NULL",
       { workspace: localPlayground.workspaceId },
     );
+  if (filters.search?.trim())
+    query.andWhere(
+      "(strpos(lower(w.name), lower(:search)) > 0 OR strpos(CAST(r.id AS text), lower(:search)) > 0)",
+      { search: filters.search.trim() },
+    );
   if (workflowId) query.andWhere("w.id=:workflowId", { workflowId });
   if (trigger) query.andWhere(`${origin}=:trigger`, { trigger });
   if (status === "active") query.andWhere("r.finished_at IS NULL");
@@ -337,6 +342,7 @@ export async function inspectRun(
   });
   return {
     ...mapRunSummary(run),
+    versionId: run.versionId,
     input,
     failedNode: await findRetryableNodeKey(manager, run),
     errorMessage: run.errorMessage,

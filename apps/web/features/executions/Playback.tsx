@@ -19,7 +19,7 @@ export function Playback({
   run,
   detail,
 }: {
-  run: WorkspaceRun;
+  run: Pick<WorkspaceRun, "workflowId" | "versionId">;
   detail: RunDetail;
 }) {
   const [open, setOpen] = useState(false);

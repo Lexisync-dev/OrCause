@@ -1,3 +1,4 @@
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   type ExecutionSort,
   executionSorts,
@@ -24,13 +25,14 @@ import {
   Columns2,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { isActiveStatus } from "../../lib/executions/run-state";
 import { displayTime, usePreferences } from "../../lib/stores/preferences";
 import { elapsed } from "../analytics/report";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
 import s from "./center.module.css";
 import { triggerNames } from "./feed";
+import type { Column } from "./views";
 
 const labels: Record<ExecutionSort, string> = {
   workflow: "Workflow",
@@ -40,6 +42,9 @@ const labels: Record<ExecutionSort, string> = {
 };
 type Props = {
   rows: WorkspaceRun[];
+  hidden: Column[];
+  checked: Set<string>;
+  choose: (ids: Set<string>) => void;
   baseline?: WorkspaceRun;
   compare: (run: WorkspaceRun) => void;
   inspect: (run: WorkspaceRun) => void;
@@ -50,6 +55,9 @@ type Props = {
 
 export function RunTable({
   rows,
+  hidden,
+  checked,
+  choose,
   baseline,
   compare,
   inspect,
@@ -71,6 +79,57 @@ export function RunTable({
       }),
     [zone],
   );
+
+  const host = useRef<HTMLDivElement>(null);
+  const keyFor = useMemo(() => (index: number) => rows[index].id, [rows]);
+  const virtual = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () =>
+      host.current?.querySelector<HTMLDivElement>(
+        '[data-slot="table-container"]',
+      ) ?? null,
+    estimateSize: () => 62,
+    getItemKey: keyFor,
+    overscan: 6,
+  });
+  const items = virtual.getVirtualItems();
+  const anchor = useRef<{ id: string; offset: number }>(undefined);
+  useLayoutEffect(() => {
+    const scroller = virtual.scrollElement;
+    if (!scroller) return;
+    const prev = anchor.current;
+    if (prev && scroller.scrollTop > 0) {
+      const index = rows.findIndex((r) => r.id === prev.id);
+      if (index >= 0) {
+        const pos = virtual.getOffsetForIndex(index, "start");
+        if (pos) scroller.scrollTop = pos[0] + prev.offset;
+      }
+    }
+    function remember() {
+      const item = virtual.getVirtualItemForOffset(scroller?.scrollTop ?? 0);
+      anchor.current =
+        item && scroller
+          ? {
+              id: rows[item.index]?.id,
+              offset: scroller.scrollTop - item.start,
+            }
+          : undefined;
+    }
+    remember();
+    scroller.addEventListener("scroll", remember);
+    return () => scroller.removeEventListener("scroll", remember);
+  }, [rows, virtual, virtual.scrollElement]);
+  const eligible = rows.filter(
+    (r) => r.status === "failed" || isActiveStatus(r.status),
+  );
+  const all = eligible.length > 0 && eligible.every((r) => checked.has(r.id));
+  function spacer(height: number) {
+    return height > 0 ? (
+      <tr aria-hidden className={s.spacer}>
+        <td style={{ height }} colSpan={6 - hidden.length} />
+      </tr>
+    ) : null;
+  }
   const Arrow = direction === "asc" ? ArrowUp : ArrowDown;
   function heading(key: ExecutionSort) {
     const Icon = key === sort ? Arrow : ArrowUpDown;
@@ -119,111 +178,167 @@ export function RunTable({
           <Arrow />
         </Button>
       </div>
-      <Table className={s.table} aria-label="Workflow executions">
-        <TableHeader>
-          <TableRow>
-            {heading("workflow")}
-            {heading("status")}
-            <TableHead>Trigger</TableHead>
-            {heading("queued")}
-            {heading("duration")}
-            <TableHead>
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((run) => {
-            const active = isActiveStatus(run.status);
-            const chosen = baseline?.id === run.id;
-            const short = run.id.slice(0, 8);
-            const ms = run.finishedAt
-              ? Date.parse(run.finishedAt) - Date.parse(run.queuedAt)
-              : null;
-            const same = !baseline || baseline.workflowId === run.workflowId;
-            const unavailable = active || chosen || !same;
-            return (
-              <TableRow key={run.id} data-selected={chosen}>
-                <TableCell className={s.identity}>
-                  <Link
-                    href={`/builder?workflow=${run.workflowId}`}
-                    title={`Open ${run.workflowName} in builder`}
-                  >
-                    {run.workflowName}
-                  </Link>
-                  <span title={run.id}>
-                    v{run.versionNo} ·{" "}
-                    {run.retryOf ? "Retry " : run.rerunOf ? "Rerun " : ""}
-                    {short}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={run.status} variant="inline" />
-                </TableCell>
-                <TableCell>
-                  {run.trigger ? (
-                    <span className={s.trigger}>
-                      <Glyph kind={run.trigger} />
-                      {triggerNames[run.trigger]}
-                    </span>
-                  ) : (
-                    "—"
-                  )}
-                </TableCell>
-                <TableCell>
-                  <time
-                    dateTime={run.queuedAt}
-                    title={displayTime(run.queuedAt, zone)}
-                  >
-                    {clock.format(Date.parse(run.queuedAt))}
-                  </time>
-                </TableCell>
-                <TableCell
-                  title={
-                    ms === null ? "In progress" : `${ms.toLocaleString()} ms`
-                  }
+      <div className={s.viewport} ref={host}>
+        <Table
+          className={s.table}
+          aria-rowcount={rows.length + 1}
+          aria-label="Workflow executions"
+        >
+          <TableHeader>
+            <TableRow>
+              <TableHead>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    aria-label="Select active and failed runs"
+                    disabled={!eligible.length}
+                    checked={all}
+                    onChange={() =>
+                      choose(new Set(all ? [] : eligible.map((r) => r.id)))
+                    }
+                  />
+                  <button type="button" onClick={() => sortBy("workflow")}>
+                    Workflow{" "}
+                    {sort === "workflow" ? (
+                      <Arrow size={13} />
+                    ) : (
+                      <ArrowUpDown size={13} />
+                    )}
+                  </button>
+                </div>
+              </TableHead>
+              {heading("status")}
+              {!hidden.includes("Trigger") && <TableHead>Trigger</TableHead>}
+              {!hidden.includes("Queued") && heading("queued")}
+              {!hidden.includes("Duration") && heading("duration")}
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {spacer(items[0]?.start ?? 0)}
+            {items.map((item) => {
+              const run = rows[item.index];
+              const active = isActiveStatus(run.status);
+              const chosen = baseline?.id === run.id;
+              const short = run.id.slice(0, 8);
+              const ms = run.finishedAt
+                ? Date.parse(run.finishedAt) - Date.parse(run.queuedAt)
+                : null;
+              const same = !baseline || baseline.workflowId === run.workflowId;
+              const unavailable = active || chosen || !same;
+              return (
+                <TableRow
+                  data-index={item.index}
+                  ref={virtual.measureElement}
+                  aria-rowindex={item.index + 2}
+                  key={run.id}
+                  data-selected={chosen || checked.has(run.id)}
                 >
-                  {elapsed(ms)}
-                </TableCell>
-                <TableCell>
-                  <div className={s.rowActions}>
-                    <span
+                  <TableCell className={s.identity}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select run ${short}`}
+                      disabled={!active && run.status !== "failed"}
+                      checked={checked.has(run.id)}
+                      onChange={(e) => {
+                        const ids = new Set(checked);
+                        if (e.target.checked) ids.add(run.id);
+                        else ids.delete(run.id);
+                        choose(ids);
+                      }}
+                    />
+                    <Link
+                      href={`/builder?workflow=${run.workflowId}`}
+                      title={`Open ${run.workflowName} in builder`}
+                    >
+                      {run.workflowName}
+                    </Link>
+                    <span title={run.id}>
+                      v{run.versionNo} ·{" "}
+                      {run.retryOf ? "Retry " : run.rerunOf ? "Rerun " : ""}
+                      {short}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={run.status} variant="inline" />
+                  </TableCell>
+                  {!hidden.includes("Trigger") && (
+                    <TableCell className={s.origin}>
+                      {run.trigger ? (
+                        <span className={s.trigger}>
+                          <Glyph kind={run.trigger} />
+                          {triggerNames[run.trigger]}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                  )}
+                  {!hidden.includes("Queued") && (
+                    <TableCell className={s.queued}>
+                      <time
+                        dateTime={run.queuedAt}
+                        title={displayTime(run.queuedAt, zone)}
+                      >
+                        {clock.format(Date.parse(run.queuedAt))}
+                      </time>
+                    </TableCell>
+                  )}
+                  {!hidden.includes("Duration") && (
+                    <TableCell
+                      className={s.duration}
                       title={
-                        active
-                          ? "Compare completed runs"
-                          : chosen
-                            ? "Selected baseline"
-                            : !same
-                              ? "Choose a run of the same workflow"
-                              : "Compare runs"
+                        ms === null
+                          ? "In progress"
+                          : `${ms.toLocaleString()} ms`
                       }
                     >
+                      {elapsed(ms)}
+                    </TableCell>
+                  )}
+                  <TableCell className={s.actions}>
+                    <div className={s.rowActions}>
+                      <span
+                        title={
+                          active
+                            ? "Compare completed runs"
+                            : chosen
+                              ? "Selected baseline"
+                              : !same
+                                ? "Choose a run of the same workflow"
+                                : "Compare runs"
+                        }
+                      >
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={chosen ? "Baseline" : "Compare"}
+                          disabled={unavailable}
+                          onClick={() => compare(run)}
+                        >
+                          {chosen ? <Check /> : <Columns2 />}
+                        </Button>
+                      </span>
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={chosen ? "Baseline" : "Compare"}
-                        disabled={unavailable}
-                        onClick={() => compare(run)}
+                        aria-label={`Inspect run ${short}`}
+                        title="Inspect run"
+                        onClick={() => inspect(run)}
                       >
-                        {chosen ? <Check /> : <Columns2 />}
+                        <ChevronRight />
                       </Button>
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Inspect run ${short}`}
-                      title="Inspect run"
-                      onClick={() => inspect(run)}
-                    >
-                      <ChevronRight />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            {spacer(virtual.getTotalSize() - (items.at(-1)?.end ?? 0))}
+          </TableBody>
+        </Table>
+      </div>
     </>
   );
 }

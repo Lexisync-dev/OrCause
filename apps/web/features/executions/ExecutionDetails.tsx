@@ -31,12 +31,16 @@ import { RunInspector } from "../workflow-builder/execution-panel/RunHistory";
 import s from "./center.module.css";
 import { Playback } from "./Playback";
 import { RunTimeline } from "./RunTimeline";
+import { CopyLink } from "./ViewTools";
+import { viewUrl } from "./views";
 
 export function ExecutionDetails({
   run,
   close,
 }: {
-  run: WorkspaceRun;
+  run: Pick<WorkspaceRun, "id" | "workflowId" | "workflowName"> & {
+    versionNo?: number;
+  };
   close: () => void;
 }) {
   const [id, select] = useState(run.id);
@@ -142,7 +146,12 @@ export function ExecutionDetails({
         <div className="px-5 pt-4 pb-3">
           <SheetTitle className="truncate pr-10">{run.workflowName}</SheetTitle>
           <SheetDescription className="mt-1 flex flex-wrap items-center gap-3 text-xs">
-            Run {id.slice(0, 8)} · v{detail.data?.versionNo ?? run.versionNo}
+            Run {id.slice(0, 8)} · v
+            {detail.data?.versionNo ?? run.versionNo ?? "…"}
+            <CopyLink
+              path={viewUrl({ filters: {}, run: { id, workflowId: workflow } })}
+              label="Copy run link"
+            />
             <Button asChild size="sm" variant="ghost">
               <Link href={`/builder?workflow=${workflow}`}>
                 Open builder
@@ -180,13 +189,17 @@ export function ExecutionDetails({
                   value="details"
                   className="data-[state=inactive]:hidden"
                 >
-                  {!isActiveStatus(detail.data.status) && (
-                    <Playback
-                      key={`play-${id}`}
-                      run={run}
-                      detail={detail.data}
-                    />
-                  )}
+                  {detail.data.versionId &&
+                    !isActiveStatus(detail.data.status) && (
+                      <Playback
+                        key={`play-${id}`}
+                        run={{
+                          workflowId: workflow,
+                          versionId: detail.data.versionId,
+                        }}
+                        detail={detail.data}
+                      />
+                    )}
                   <RunInspector
                     key={id}
                     run={detail.data}

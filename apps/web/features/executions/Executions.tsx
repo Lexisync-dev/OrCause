@@ -16,48 +16,99 @@ import {
   PageControls,
   PageHeader,
   ResourceState,
+  SearchField,
+  toast,
 } from "@workflow/ui";
 import { ChartColumn, Pause, Play, RefreshCw, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useContentTransition } from "../../components/shared/useContentTransition";
 import { workspaceRuns } from "../../lib/api/actions";
 import { apiMessage, unwrap } from "../../lib/query/client";
 import { useWorkflowList } from "../../lib/query/resources";
 import { usePreferences } from "../../lib/stores/preferences";
 import { DateFilter } from "../analytics/DateFilter";
-import {
-  elapsed,
-  executionLink,
-  interval,
-  type Period,
-} from "../analytics/report";
+import { elapsed, interval } from "../analytics/report";
+import { BulkActions } from "./BulkActions";
 import { Comparison } from "./Comparison";
 import s from "./center.module.css";
 import { ExecutionDetails } from "./ExecutionDetails";
 import { dateRange, statistics, statuses, triggerNames } from "./feed";
 import { RunTable } from "./RunTable";
+import { ViewTools } from "./ViewTools";
+import {
+  preferences,
+  type RunRef,
+  readView,
+  type View,
+  viewUrl,
+} from "./views";
 
-export default function Executions({
-  initialPeriod,
-  initialFilters,
-}: {
-  initialPeriod?: Period;
-  initialFilters: ExecutionFilters;
-}) {
-  const [period, setPeriod] = useState(initialPeriod);
+const storage = "workflow:execution-views:v1";
+export default function Executions({ initial }: { initial: View }) {
+  const [period, setPeriod] = useState(initial.period);
+  const [saved, save] = useState(() => preferences("{}"));
+  const [selection, setSelection] = useState({
+    key: "",
+    ids: new Set<string>(),
+  });
+  const [search, type] = useState(initial.filters.search ?? "");
+  const [daysOverride, setDays] = useState(initial.days);
+  useEffect(() => {
+    try {
+      save(preferences(localStorage.getItem(storage) ?? "{}"));
+    } catch {
+      toast.warning("Saved views are unavailable.");
+    }
+  }, []);
+  function persist(next: typeof saved) {
+    save(next);
+    try {
+      localStorage.setItem(storage, JSON.stringify(next));
+    } catch {
+      toast.warning(
+        "Changes apply until reload. Browser storage is unavailable.",
+      );
+    }
+  }
   const [baseline, pick] = useState<WorkspaceRun>();
   const comparison = useContentTransition<HTMLDivElement>(baseline?.id);
   const [other, compare] = useState<WorkspaceRun>();
-  const [selected, select] = useState<WorkspaceRun>();
+  const [selected, select] = useState<RunRef | undefined>(initial.run);
   const workflows = useWorkflowList();
-  const [filters, setFilters] = useState<ExecutionFilters>(initialFilters);
-  const [day, setDay] = useState("");
+  const [filters, setFilters] = useState<ExecutionFilters>(initial.filters);
+  const [day, setDay] = useState(initial.day ?? "");
   const [live, setLive] = useState(true);
-  const days = usePreferences((state) => state.days);
-  const [all, showAll] = useState(false);
+  const defaultDays = usePreferences((state) => state.days);
+  const days = daysOverride ?? defaultDays;
+  const view = { filters, day, period, days };
+  const url = viewUrl(view);
+  useEffect(() => {
+    const timeout = setTimeout(
+      () =>
+        setFilters((prev) =>
+          (prev.search ?? "") === search.trim()
+            ? prev
+            : { ...prev, search: search.trim() || undefined },
+        ),
+      260,
+    );
+    return () => clearTimeout(timeout);
+  }, [search]);
+  const checked = selection.key === url ? selection.ids : new Set<string>();
+  function choose(ids: Set<string>) {
+    setSelection({ key: url, ids });
+  }
+  const address = viewUrl({ ...view, run: selected });
+  useEffect(() => {
+    if (
+      location.pathname === "/executions" &&
+      location.pathname + location.search !== address
+    )
+      window.history.replaceState(null, "", address);
+  }, [address]);
   const [now] = useState(Date.now);
-  const windowDays = days && !all && !day && !period ? days : 0;
+  const windowDays = days && !day && !period ? days : 0;
   const query = {
     ...filters,
     ...(period
@@ -77,7 +128,10 @@ export default function Executions({
     refetchInterval: live ? 5000 : false,
     gcTime: 0,
   });
-  const rows = feed.data?.pages.flatMap((page) => page.runs) ?? [];
+  const rows = useMemo(
+    () => feed.data?.pages.flatMap((page) => page.runs) ?? [],
+    [feed.data],
+  );
   const stats = statistics(rows);
   const sort = filters.sort ?? "queued",
     direction = filters.direction ?? "desc";
@@ -91,21 +145,18 @@ export default function Executions({
   function updateFilters(next: ExecutionFilters, nextPeriod = period) {
     setFilters(next);
     setPeriod(nextPeriod);
-    if (nextPeriod)
-      window.history.replaceState(null, "", executionLink(nextPeriod, next));
+  }
+  function apply(next: View) {
+    setPeriod(next.period);
+    setFilters(next.filters);
+    setDay(next.day ?? "");
+    type(next.filters.search ?? "");
+    setDays(next.days);
+    pick(undefined);
+    compare(undefined);
   }
   function reset() {
-    if (
-      period ||
-      initialFilters.workflowId ||
-      initialFilters.status ||
-      initialFilters.trigger
-    )
-      window.history.replaceState(null, "", "/executions");
-    setPeriod(undefined);
-    setFilters({});
-    setDay("");
-    showAll(true);
+    apply({ filters: {}, days: 0 });
   }
   return (
     <>
@@ -149,6 +200,31 @@ export default function Executions({
         </Button>
       </PageHeader>
       <div className={s.center}>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <SearchField
+            label="Search executions"
+            placeholder="Workflow name or run ID"
+            className="min-w-40 flex-1"
+            maxLength={100}
+            value={search}
+            onChange={(event) => type(event.target.value)}
+          />
+          <ViewTools
+            url={url}
+            {...saved}
+            update={persist}
+            apply={(p) => {
+              apply(
+                readView(
+                  Object.fromEntries(
+                    new URL(p.url, location.origin).searchParams,
+                  ),
+                ),
+              );
+              persist({ ...saved, hidden: p.hidden });
+            }}
+          />
+        </div>
         <ActionToolbar
           variant="filters"
           aria-label="Execution filters"
@@ -230,6 +306,10 @@ export default function Executions({
             Reset
           </Button>
         </ActionToolbar>
+        <BulkActions
+          runs={rows.filter((r) => checked.has(r.id))}
+          clear={() => choose(new Set())}
+        />
         {workflows.isError && (
           <Button variant="outline" onClick={() => void workflows.refetch()}>
             Retry workflow lookup
@@ -291,6 +371,10 @@ export default function Executions({
               {!!windowDays && <span>Last {windowDays} days</span>}
             </div>
             <RunTable
+              key={url}
+              hidden={saved.hidden}
+              checked={checked}
+              choose={choose}
               rows={rows}
               baseline={baseline}
               compare={(run) => (baseline ? compare(run) : pick(run))}
@@ -312,7 +396,15 @@ export default function Executions({
         )}
       </div>
       {selected && (
-        <ExecutionDetails run={selected} close={() => select(undefined)} />
+        <ExecutionDetails
+          run={{
+            ...selected,
+            workflowName:
+              workflows.data?.find((w) => w.id === selected.workflowId)?.name ??
+              "Execution details",
+          }}
+          close={() => select(undefined)}
+        />
       )}
     </>
   );

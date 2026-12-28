@@ -82,6 +82,7 @@ export interface NodeHistory {
   }[];
 }
 export interface RunDetail extends RunSummary {
+  versionId?: string;
   input: JsonObject;
   failedNode: string | null;
   errorMessage: string | null;
@@ -103,6 +104,7 @@ export const executionTriggers = [
 export type ExecutionTrigger = (typeof executionTriggers)[number];
 export type ExecutionSort = (typeof executionSorts)[number];
 export interface ExecutionFilters {
+  search?: string;
   workflowId?: string;
   status?: RunStatus | "active" | "finished";
   trigger?: ExecutionTrigger;

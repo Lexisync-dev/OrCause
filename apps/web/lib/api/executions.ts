@@ -88,6 +88,7 @@ export async function runMetrics(workflowId: string, runId: string) {
 }
 
 export async function workspaceRuns({
+  search,
   workflowId,
   status,
   trigger,
@@ -98,6 +99,7 @@ export async function workspaceRuns({
   until,
 }: ExecutionFilters) {
   const query = new URLSearchParams();
+  if (search) query.set("search", search);
   if (workflowId) query.set("workflowId", id(workflowId));
   if (before) query.set("before", id(before));
   if (status) query.set("status", status);
