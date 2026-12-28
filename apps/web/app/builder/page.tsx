@@ -2,6 +2,7 @@ import "@xyflow/react/dist/style.css";
 import { Button } from "@workflow/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Builder } from "../../features/workflow-builder/Builder";
 import { loadWorkflow } from "../../lib/api/actions";
 
@@ -9,7 +10,7 @@ export const metadata: Metadata = { title: "Workflow builder" };
 export default async function BuilderPage({
   searchParams,
 }: PageProps<"/builder">) {
-  const { workflow } = await searchParams;
+  const { workflow, node, version } = await searchParams;
   if (!workflow) return <Builder />;
   if (workflow === "new" || workflow === "order-starter")
     return <Builder starter={workflow} />;
@@ -25,5 +26,20 @@ export default async function BuilderPage({
         </Button>
       </main>
     );
-  return <Builder saved={saved} />;
+  if (
+    typeof node === "string" &&
+    typeof version === "string" &&
+    /^\d+$/.test(version) &&
+    Number(version) !== saved.versionNo
+  ) {
+    redirect(
+      `/versions?${new URLSearchParams({ workflow: String(workflow), version, node })}`,
+    );
+  }
+  return (
+    <Builder
+      saved={saved}
+      targetNode={typeof node === "string" ? node : undefined}
+    />
+  );
 }

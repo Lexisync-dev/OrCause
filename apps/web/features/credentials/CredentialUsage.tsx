@@ -15,7 +15,7 @@ export function CredentialUsage({ items }: { items: CredentialUse[] }) {
       {items.map((u) => (
         <li key={u.workflowId + u.version} className="grid gap-2 p-3">
           <Link
-            href={`/versions?workflow=${u.workflowId}`}
+            href={`/versions?workflow=${u.workflowId}&version=${u.version}`}
             className="flex items-center gap-2 font-medium hover:underline"
           >
             <span className="truncate">{u.name}</span>
@@ -30,7 +30,12 @@ export function CredentialUsage({ items }: { items: CredentialUse[] }) {
               className="flex items-center gap-2 text-muted-foreground [&_svg]:size-4"
             >
               <Glyph kind={n.kind} />
-              <span className="break-all">{n.label || n.key}</span>
+              <Link
+                className="break-all hover:underline"
+                href={`/builder?${new URLSearchParams({ workflow: u.workflowId, version: String(u.version), node: n.key })}`}
+              >
+                {n.label || n.key}
+              </Link>
             </div>
           ))}
         </li>

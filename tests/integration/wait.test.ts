@@ -71,6 +71,8 @@ test("Wait suspends and restores one run across deliveries, lease loss and cance
       ),
     ).toMatchObject({
       node: "start",
+      latest: true,
+      label: "start",
       kind: "manual",
       broken: false,
       active: false,

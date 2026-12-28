@@ -31,6 +31,7 @@ import {
   Trash2,
   Webhook,
 } from "lucide-react";
+import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useContentTransition } from "../../components/shared/useContentTransition";
 import { WorkspaceDetails } from "../../components/shared/WorkspaceDetails";
@@ -304,7 +305,15 @@ export function CredentialManager() {
                       {row.id}
                     </code>
                     {uses ? (
-                      <CredentialUsage items={uses} />
+                      <>
+                        <CredentialUsage items={uses} />
+                        <Link
+                          href={`/dependencies?impact=${row.id}`}
+                          className="underline"
+                        >
+                          Trace current dependencies
+                        </Link>
+                      </>
                     ) : usage.error ? (
                       "Usage unavailable"
                     ) : (

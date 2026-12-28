@@ -1,0 +1,125 @@
+.canvas {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--foreground) 3%, var(--background));
+}
+.canvas :global(.react-flow) {
+  background: transparent;
+}
+.card {
+  pointer-events: auto;
+  width: 222px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 2px 4px #00000009;
+}
+.card[data-active="true"] {
+  border-color: var(--foreground);
+}
+.card[data-broken="true"] {
+  border-color: var(--destructive);
+}
+
+.card :global(.react-flow__handle) {
+  background: var(--muted-foreground);
+  border: 1px solid var(--card);
+}
+.card > :where(a, button, div:not([data-handlepos])) {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  padding: 12px;
+  gap: 10px;
+  border-radius: inherit;
+  text-align: left;
+  font-size: 13px;
+}
+.card :is(button, a):hover {
+  background: var(--muted);
+  cursor: pointer;
+}
+.card span {
+  min-width: 0;
+  flex: 1;
+}
+.card strong,
+.card small {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.card strong {
+  font-weight: 550;
+}
+.card small {
+  color: var(--muted-foreground);
+  margin-top: 3px;
+}
+.card svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+.card svg:last-child {
+  width: 14px;
+  height: 14px;
+}
+.controls {
+  display: flex;
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  gap: 2px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 3px;
+  border-radius: var(--radius);
+}
+.focus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  border-left: 2px solid var(--foreground);
+  background: var(--muted);
+  padding: 12px 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 14px 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.row button {
+  text-align: left;
+  cursor: pointer;
+}
+.row :is(a, button):hover {
+  text-decoration: underline;
+}
+.row small {
+  display: block;
+  color: var(--muted-foreground);
+  margin-top: 3px;
+}
+@media (max-width: 850px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .row a {
+    justify-self: end;
+  }
+}
+
+.card[data-broken="true"] small {
+  color: var(--destructive);
+}

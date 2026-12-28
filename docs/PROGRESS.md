@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-28 on `frontend-workspace-intelligence` from `2daa4b1`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Phase 60 · Dependency explorer · 2026-12-28
+
+[Dependencies](../apps/web/features/dependencies/Dependencies.tsx) offers a React Flow graph with six bindings per page and an accessible list. Impact follows credential and error workflow references across all pages with cycle protection. Broken and active bindings are marked. Links target the latest node in its editor or show a reference in the historical snapshot.
+
 ## Phase 59 · Credential management · 2026-12-28
 
 [Credentials](../apps/web/features/credentials/CredentialManager.tsx) filters metadata by name, ID, kind and status. Creation and replacement use drawers. Revocation lists affected versions and nodes and requires acknowledgement when references exist or lookup fails. A 90-day reminder is based on update age. The supported credential types have no provider expiration metadata. Approved GET checks still create a real published workflow and worker run.
