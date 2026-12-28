@@ -10,7 +10,6 @@ import {
 } from "@workflow/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { workspaceRuns } from "../../lib/api/actions";
 import { unwrap } from "../../lib/query/client";
 import { useCredentials, useDependencies } from "../../lib/query/resources";
@@ -70,7 +69,7 @@ export default function Notifications() {
   const visible = only ? unread : items;
   const loading = feed.isPending || refs.isPending || credentials.isPending;
   return (
-    <WorkspaceShell page="Notifications">
+    <>
       <PageHeader
         title="Notifications"
         description="Run history and reminders. Read status is saved in this browser."
@@ -194,6 +193,6 @@ export default function Notifications() {
       {selected && (
         <ExecutionDetails run={selected} close={() => select(undefined)} />
       )}
-    </WorkspaceShell>
+    </>
   );
 }

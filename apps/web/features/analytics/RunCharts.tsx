@@ -199,7 +199,8 @@ function Activity({
                     rows[index + 1]?.duration == null;
                   const dense = rows.length > 30;
                   return (
-                    <a
+                    <Link
+                      prefetch={false}
                       key={index}
                       href={dayLink(rows[index].day, "finished")}
                       aria-label={`Finished runs on ${rows[index].day}`}
@@ -221,7 +222,7 @@ function Activity({
                           strokeWidth={2}
                         />
                       )}
-                    </a>
+                    </Link>
                   );
                 }}
                 activeDot={{ r: 5, pointerEvents: "none" }}

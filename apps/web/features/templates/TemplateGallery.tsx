@@ -3,7 +3,6 @@ import { JsonBlock } from "@workflow/data-viewer";
 import { Button, PageHeader, ResourceState, SearchField } from "@workflow/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { saveWorkflow, testWorkflow } from "../../lib/api/actions";
 import { apiMessage } from "../../lib/query/client";
 import { workflowKeys } from "../../lib/query/keys";
@@ -28,7 +27,7 @@ export default function Gallery() {
       .includes(search.trim().toLowerCase());
   });
   return (
-    <WorkspaceShell page="Templates">
+    <>
       <PageHeader title="Templates" actionsClassName="max-sm:w-full">
         <SearchField
           className="sm:w-72 max-sm:max-w-none"
@@ -53,7 +52,7 @@ export default function Gallery() {
           description={t.description}
         />
       ))}
-    </WorkspaceShell>
+    </>
   );
 }
 function Template({

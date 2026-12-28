@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useAnimate, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { Commands } from "./Commands";
 import { ThemeToggle } from "./ThemeToggle";
@@ -47,6 +48,11 @@ const navigation = [
     { href: "/settings", label: "Settings", icon: Settings },
   ],
 ];
+const pages = new Map(
+  navigation.flat().map(({ href, label }) => [href, label]),
+);
+pages.set("/versions", "Version history");
+
 function Navigation({
   page,
   collapsed = false,
@@ -101,13 +107,9 @@ function Navigation({
     </nav>
   );
 }
-export function WorkspaceShell({
-  page,
-  children,
-}: {
-  page: string;
-  children: ReactNode;
-}) {
+export function WorkspaceShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const page = pages.get(pathname) ?? "Workspace";
   const [scope, animate] = useAnimate<HTMLElement>();
   const reduced = useReducedMotion();
   useEffect(() => {

@@ -1,5 +1,5 @@
-import Analytics from "../../features/analytics/Analytics";
-import { readPeriod } from "../../features/analytics/report";
+import Analytics from "../../../features/analytics/Analytics";
+import { readPeriod } from "../../../features/analytics/report";
 
 export const metadata = { title: "Analytics" };
 

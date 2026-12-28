@@ -1,6 +1,6 @@
-import { readPeriod } from "../../features/analytics/report";
-import Executions from "../../features/executions/Executions";
-import { linkedFilters } from "../../features/executions/feed";
+import { readPeriod } from "../../../features/analytics/report";
+import Executions from "../../../features/executions/Executions";
+import { linkedFilters } from "../../../features/executions/feed";
 
 export const metadata = { title: "Executions" };
 

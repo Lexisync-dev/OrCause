@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { workflowThumbnails } from "../../lib/api/actions";
 import { apiMessage } from "../../lib/query/client";
 import { useWorkflowList } from "../../lib/query/resources";
@@ -102,7 +101,7 @@ export default function Home() {
     } catch {}
   }, []);
   return (
-    <WorkspaceShell page="Workflows">
+    <>
       <PageHeader
         title="Workflows"
         actionsClassName="gap-2 max-sm:w-full max-sm:[&>a:last-child]:ml-auto"
@@ -378,7 +377,7 @@ export default function Home() {
           </footer>
         )}
       </div>
-    </WorkspaceShell>
+    </>
   );
 }
 

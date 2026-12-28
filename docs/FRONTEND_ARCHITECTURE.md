@@ -21,6 +21,12 @@ All eleven URLs and their query parameters remain stable. Start in [web](../apps
 
 Keep reusable packages browser-safe and independent of the app. Register new package sources for Tailwind scanning and Next.js transpilation where needed. Web libraries cannot import components. Neither libraries nor shared components may depend on features. Only the route layer may import route modules. Run `bun run check:boundaries` to exercise [the import rules](../scripts/web-boundaries.mjs) and workspace checks.
 
+## Workspace navigation
+
+The [workspace route group](../apps/web/app/%28workspace%29/layout.tsx) mounts one [WorkspaceShell](../apps/web/components/layout/WorkspaceShell.tsx) under the root providers. Its client-side pathname determines the breadcrumb and active navigation item. Keep new workspace routes in this group. Pages render their content without another shell. Use Next.js links or the router for workspace navigation so the sidebar, command palette and theme control stay mounted.
+
+The group's loading and error boundaries render inside the main content area. Place loading states for individual data requests in their own sections. The full-screen builder has a separate loading boundary and toolbar outside this group.
+
 ## Authoring components
 
 - [MotionProvider](../apps/web/components/providers/MotionProvider.tsx) configures Motion for React across the application. The [shared presets](../packages/ui/src/motion.ts) express durations in seconds. Shared CSS tokens set the matching timings for Radix surfaces and Sonner notifications. Keep focus, dismissal and removal under each primitive’s control. Use `motion/react` for interactive transitions. The execution tabs and run list each have a local selection indicator so scrolling and resizing stay independent. Respect the system setting through `MotionConfig` and use `useReducedMotion` for effects such as the [publish preview](../apps/web/features/workflow-builder/toolbar/WorkflowPreview.tsx) drawing its connections. React Flow owns canvas positioning and gestures.

@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { type Category, examples, filterExamples } from "./examples";
 import s from "./gallery.module.css";
 
@@ -71,95 +70,93 @@ export function Gallery() {
   const visible = filterExamples(category, query);
   return (
     <TooltipProvider>
-      <WorkspaceShell page="Design system">
-        <PageHeader
-          title="Design system"
-          description={`${examples.length} interactive components from @workflow/ui`}
-          actionsClassName="max-sm:w-full"
-        >
-          <div className={s.search}>
-            <Search size={19} />
-            <Input
-              ref={search}
-              aria-label="Search components"
-              type="search"
-              placeholder="Search components"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setQuery("");
-              }}
-            />
-            {query ? (
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Clear search"
-                onClick={() => {
-                  setQuery("");
-                  search.current?.focus();
-                }}
-              >
-                <X />
-              </Button>
-            ) : (
-              <Kbd>/</Kbd>
-            )}
-          </div>
-        </PageHeader>
-        {!query && category === "All" && <Foundations />}
-        <nav className={s.filters} aria-label="Component categories">
-          {(Object.keys(categories) as Category[]).map((key) => {
-            const Icon = categories[key];
-            return (
-              <Button
-                key={key}
-                variant={category === key ? "default" : "outline"}
-                aria-pressed={category === key}
-                onClick={() => setCategory(key)}
-              >
-                <Icon />
-                {key === "All" ? "All components" : key}
-              </Button>
-            );
-          })}
-        </nav>
-        <div className={s.grid}>
-          {visible.map(({ name, label, example, group }) => (
-            <article key={name} className={s.tile} aria-label={label} id={name}>
-              <div className={s.stage}>{example}</div>
-              <div className={s.caption}>
-                <div>
-                  <h2>{label}</h2>
-                  <p>{group}</p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title={`Copy ${name} import`}
-                  aria-label={`Copy ${name} import`}
-                  onClick={() => copyImport(name)}
-                >
-                  <Copy className="size-[17px]" />
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
-        {!visible.length && (
-          <ResourceState state="empty" title="No matching components">
+      <PageHeader
+        title="Design system"
+        description={`${examples.length} interactive components from @workflow/ui`}
+        actionsClassName="max-sm:w-full"
+      >
+        <div className={s.search}>
+          <Search size={19} />
+          <Input
+            ref={search}
+            aria-label="Search components"
+            type="search"
+            placeholder="Search components"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setQuery("");
+            }}
+          />
+          {query ? (
             <Button
-              variant="secondary"
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Clear search"
               onClick={() => {
                 setQuery("");
-                setCategory("All");
+                search.current?.focus();
               }}
             >
-              Reset filters
+              <X />
             </Button>
-          </ResourceState>
-        )}
-      </WorkspaceShell>
+          ) : (
+            <Kbd>/</Kbd>
+          )}
+        </div>
+      </PageHeader>
+      {!query && category === "All" && <Foundations />}
+      <nav className={s.filters} aria-label="Component categories">
+        {(Object.keys(categories) as Category[]).map((key) => {
+          const Icon = categories[key];
+          return (
+            <Button
+              key={key}
+              variant={category === key ? "default" : "outline"}
+              aria-pressed={category === key}
+              onClick={() => setCategory(key)}
+            >
+              <Icon />
+              {key === "All" ? "All components" : key}
+            </Button>
+          );
+        })}
+      </nav>
+      <div className={s.grid}>
+        {visible.map(({ name, label, example, group }) => (
+          <article key={name} className={s.tile} aria-label={label} id={name}>
+            <div className={s.stage}>{example}</div>
+            <div className={s.caption}>
+              <div>
+                <h2>{label}</h2>
+                <p>{group}</p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                title={`Copy ${name} import`}
+                aria-label={`Copy ${name} import`}
+                onClick={() => copyImport(name)}
+              >
+                <Copy className="size-[17px]" />
+              </Button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {!visible.length && (
+        <ResourceState state="empty" title="No matching components">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setQuery("");
+              setCategory("All");
+            }}
+          >
+            Reset filters
+          </Button>
+        </ResourceState>
+      )}
     </TooltipProvider>
   );
 }

@@ -1,6 +1,11 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 on `frontend-execution-center` from `cd074e2`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 on `frontend-execution-center` from `3a6f06b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Persistent workspace navigation · 2026-12-28
+
+- The [workspace layout](FRONTEND_ARCHITECTURE.md#workspace-navigation) keeps the sidebar and header mounted across all ten workspace routes. Loading and page errors stay within the content area. The builder stays full-screen.
+- Command navigation and duration point links use client-side workspace navigation. The sidebar remains interactive while a page waits for its data.
 
 ## Phase 56 · Analytics drill-down and comparison · 2026-12-28
 
@@ -211,7 +216,7 @@ The [HTTP Request node](../packages/nodes/readme.md#http-request) supports opera
 
 ## Workspace credentials · 2026-12-20
 
-The [credentials page](../apps/web/app/credentials/page.tsx) manages API keys and bearer tokens through [metadata-only responses](../apps/api/README.md#credentials). The [vault](../packages/credentials/README.md) provides encrypted storage, revision checks, irreversible revocation, key rotation and a worker resolver. [Integration tests](../tests/integration/credentials.test.ts) exercise the resolver with a synthetic leased node. HTTP Request is the first consumer.
+The [credentials page](../apps/web/app/%28workspace%29/credentials/page.tsx) manages API keys and bearer tokens through [metadata-only responses](../apps/api/README.md#credentials). The [vault](../packages/credentials/README.md) provides encrypted storage, revision checks, irreversible revocation, key rotation and a worker resolver. [Integration tests](../tests/integration/credentials.test.ts) exercise the resolver with a synthetic leased node. HTTP Request is the first consumer.
 
 ## Drag-and-drop field mapping · 2026-12-20
 

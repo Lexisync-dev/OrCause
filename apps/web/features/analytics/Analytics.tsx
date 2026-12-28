@@ -4,7 +4,6 @@ import { GitCompareArrows, RefreshCw } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { analytics } from "../../lib/api/actions";
 import { useApiQuery } from "../../lib/query/useApi";
 import s from "./analytics.module.css";
@@ -60,7 +59,7 @@ export default function Analytics({
     { enabled: !!range },
   );
   return (
-    <WorkspaceShell page="Analytics">
+    <>
       <PageHeader title="Analytics" actionsClassName="max-sm:w-full">
         <DateFilter
           value={period}
@@ -168,6 +167,6 @@ export default function Analytics({
           )}
         </div>
       )}
-    </WorkspaceShell>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import Dependencies from "../../features/dependencies/Dependencies";
+import Dependencies from "../../../features/dependencies/Dependencies";
 
 export const metadata = { title: "Dependencies" };
 

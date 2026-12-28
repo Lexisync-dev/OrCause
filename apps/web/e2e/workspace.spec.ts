@@ -1415,11 +1415,23 @@ test("library grid renders the saved topology and remembers the layout", async (
   await expect(card).toBeVisible();
   await page.getByRole("button", { name: "List view" }).click();
   await expect(card.getByText("17 nodes · 21 connections")).toHaveCount(0);
+  const sidebar = await page
+    .getByRole("navigation", { name: "Workspace", exact: true })
+    .elementHandle();
   await card.getByRole("button", { name: /^Manage Order fulfillment/ }).click();
   await expect(
     page.getByRole("menuitem", { name: "Version history" }),
   ).toHaveAttribute("href", `/versions?workflow=${id}`);
-  await page.keyboard.press("Escape");
+  await page.getByRole("menuitem", { name: "Version history" }).click();
+  await expect(page.getByRole("banner")).toContainText("Version history");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Workspace", exact: true })
+      .getByRole("link", { name: "Workflows", exact: true }),
+  ).toHaveAttribute("aria-current", "location");
+  expect(await sidebar.evaluate((node) => node.isConnected)).toBe(true);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
   await page.reload();
   await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute(
     "aria-pressed",
@@ -1571,6 +1583,51 @@ test("mapping navigates array samples and supports keyboard and drag placement",
   await expect(mapping.getByLabel("Source 2")).toHaveValue("$json.last");
 });
 
+test("the sidebar and header stay mounted while workspace data loads", async ({
+  page,
+}) => {
+  const nav = page.getByRole("navigation", { name: "Workspace", exact: true });
+  const sidebar = await nav.elementHandle();
+  const header = await page.getByRole("banner").elementHandle();
+  const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+  // Hold the data request so this also covers navigation on a slow connection.
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/analytics", async (route) => {
+    if (route.request().method() === "POST") await hold;
+    await route.continue();
+  });
+  try {
+    const link = nav.getByRole("link", { name: "Analytics" });
+    await link.click();
+    await expect(
+      page.getByRole("main").getByText("Loading analytics…"),
+    ).toBeVisible();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("banner")).toContainText("Analytics");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(await sidebar.evaluate((node) => node.isConnected)).toBe(true);
+    expect(await header.evaluate((node) => node.isConnected)).toBe(true);
+  } finally {
+    release();
+  }
+  await expect(page.getByText("Loading analytics…")).toBeHidden();
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Find actions or workflows…");
+  await input.fill("Settings");
+  await input.press("Enter");
+  await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(await sidebar.evaluate((node) => node.isConnected)).toBe(true);
+  expect(await header.evaluate((node) => node.isConnected)).toBe(true);
+});
+
 test("workspace navigation persists across pages and fits narrow screens", async ({
   page,
 }) => {
@@ -1579,6 +1636,12 @@ test("workspace navigation persists across pages and fits narrow screens", async
   const nav = page.getByRole("navigation", { name: "Workspace", exact: true });
   await nav.getByRole("link", { name: "Workflows", exact: true }).click();
   await expect(page).toHaveTitle("Workflows · Workflow Engine");
+  await expect(
+    nav.getByRole("link", { name: "Workflow Engine" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Toggle color theme" }),
+  ).toHaveCount(1);
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
   await page.setViewportSize({ width: 360, height: 780 });
@@ -1723,6 +1786,9 @@ test("analytics drill-downs preserve UTC days and show only matching executions"
 }) => {
   await runTemplate(page);
   await page.goto("/analytics");
+  const sidebar = await page
+    .getByRole("navigation", { name: "Workspace", exact: true })
+    .elementHandle();
   const compare = page.getByRole("button", { name: "Compare previous period" });
   const activity = page.getByRole("region", { name: "Run activity" });
   const runs = page.getByRole("table", { name: "Workflow executions" });
@@ -1749,6 +1815,7 @@ test("analytics drill-downs preserve UTC days and show only matching executions"
     .first()
     .click();
   await expect(status).toContainText("All finished");
+  expect(await sidebar.evaluate((node) => node.isConnected)).toBe(true);
   await expect(runs).toContainText(/succeeded/i);
   await page.goBack();
   await expect(

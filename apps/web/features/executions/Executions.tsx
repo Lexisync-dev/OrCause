@@ -20,7 +20,6 @@ import {
 import { ChartColumn, Pause, Play, RefreshCw, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { workspaceRuns } from "../../lib/api/actions";
 import { apiMessage, unwrap } from "../../lib/query/client";
 import { useWorkflowList } from "../../lib/query/resources";
@@ -107,7 +106,7 @@ export default function Executions({
     showAll(true);
   }
   return (
-    <WorkspaceShell page="Executions">
+    <>
       <PageHeader title="Executions">
         <Button variant="ghost" asChild>
           <Link
@@ -313,6 +312,6 @@ export default function Executions({
       {selected && (
         <ExecutionDetails run={selected} close={() => select(undefined)} />
       )}
-    </WorkspaceShell>
+    </>
   );
 }
