@@ -61,6 +61,8 @@ export function portable({ name, nodes, edges, annotations }: PlaygroundDraft) {
 }
 
 export interface Dependency {
+  label: string;
+  latest: boolean;
   workflowId: string;
   workflow: string;
   version: number;

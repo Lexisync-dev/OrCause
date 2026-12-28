@@ -42,7 +42,8 @@ export class WorkflowsService {
       `
 SELECT w.id AS "workflowId",w.name AS workflow,v.version_no AS version,
 COALESCE(v.id IN (t.active_version_id,s.active_version_id,h.active_version_id),false) AS active,
-n.node_key AS node,n.kind,c.id AS "credentialId",c.name AS credential,src.id AS "sourceId",src.name AS source,
+v.version_no=(SELECT max(version_no) FROM workflow_versions WHERE workflow_id=w.id) AS latest,
+n.node_key AS node,n.label,n.kind,c.id AS "credentialId",c.name AS credential,src.id AS "sourceId",src.name AS source,
 CASE WHEN n.kind='errorTrigger' THEN src.id IS NULL
 WHEN n.kind='webhook' OR (n.kind='httpRequest' AND COALESCE(n.config->>'credentialId','')<>'')
 THEN c.id IS NULL OR c.revoked_at IS NOT NULL OR ((n.kind='webhook')<>(c.kind='webhook')) ELSE false END AS broken

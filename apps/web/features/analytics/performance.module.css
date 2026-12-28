@@ -1,0 +1,60 @@
+.dailyBars {
+  display: flex;
+  align-items: stretch;
+  height: 96px;
+  gap: clamp(1px, 0.12cqi, 3px);
+  border-bottom: 1px solid var(--border);
+}
+.dailyBars > * {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: end;
+}
+.dailyBars a:hover {
+  background: var(--muted);
+}
+.dailyBars a span {
+  background: var(--volume);
+  display: block;
+  width: 100%;
+  max-width: 52px;
+  margin-inline: auto;
+  border-radius: 2px 2px 0 0;
+  overflow: hidden;
+}
+.dailyBars i {
+  display: block;
+  background: var(--failed);
+}
+.dailyBars > span::after {
+  content: "";
+  background: var(--border);
+  width: 100%;
+  height: 2px;
+}
+.latencies {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-block: 16px;
+  gap: 8px;
+}
+.latencies dt {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.latencies dd {
+  font-weight: 550;
+  margin: 4px 0;
+  font-size: 15px;
+}
+.nodeDrill {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  padding-block: 10px;
+}
+.nodeDrill:hover {
+  color: var(--volume);
+}

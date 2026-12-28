@@ -6,7 +6,14 @@ import {
   executionTriggers,
 } from "@workflow/contracts";
 import { type RunStatus, runStatuses } from "@workflow/fsm";
-import { IsIn, IsISO8601, IsUUID, ValidateIf } from "class-validator";
+import {
+  IsIn,
+  IsISO8601,
+  IsString,
+  IsUUID,
+  MaxLength,
+  ValidateIf,
+} from "class-validator";
 
 export class RunHistoryQueryDto {
   @ApiPropertyOptional({ type: String, format: "uuid" })
@@ -16,6 +23,22 @@ export class RunHistoryQueryDto {
 }
 
 export class WorkspaceRunsDto extends RunHistoryQueryDto {
+  @ApiPropertyOptional({ maxLength: 100 })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(100)
+  nodeKind?: string;
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(256)
+  nodeKey?: string;
+  @ValidateIf((_, v) => v !== undefined) @IsIn(["retry", "failed"]) attempt?:
+    | "retry"
+    | "failed";
   @ValidateIf((_, v) => v !== undefined) @IsUUID() workflowId?: string;
   @ApiPropertyOptional({ enum: [...runStatuses, "active", "finished"] })
   @ValidateIf((_, v) => v !== undefined)

@@ -19,6 +19,7 @@ import { isActiveStatus } from "../../lib/executions/run-state";
 import { workflowKeys } from "../../lib/query/keys";
 import { useHttpTargets } from "../../lib/query/resources";
 import { useApiMutation, useApiQuery } from "../../lib/query/useApi";
+import { viewUrl } from "../executions/views";
 import { probeDraft } from "./probe";
 
 async function check(row: CredentialMetadata, target: HttpTarget) {
@@ -26,7 +27,8 @@ async function check(row: CredentialMetadata, target: HttpTarget) {
   if ("error" in draft) return draft;
   const version = await publishWorkflow(draft.id, draft.revision);
   if ("error" in version) return version;
-  return executeWorkflow(version.versionId);
+  const job = await executeWorkflow(version.versionId);
+  return "error" in job ? job : { ...job, workflowId: draft.id };
 }
 export function ConnectionTest({ row }: { row: CredentialMetadata }) {
   const [open, set] = useState(false);
@@ -70,10 +72,24 @@ export function ConnectionTest({ row }: { row: CredentialMetadata }) {
         {id ? (
           <p role="status">
             Run {id.slice(0, 8)} ·{" "}
+            {probe.data &&
+              !probe.data.dispatched &&
+              result.data?.status === "queued" &&
+              "Delivery pending · "}
             {result.error
               ? "Status unavailable"
               : (result.data?.status ?? "Checking…")}{" "}
-            <Link className="underline" href="/executions">
+            <Link
+              className="underline"
+              href={
+                probe.data
+                  ? viewUrl({
+                      filters: {},
+                      run: { workflowId: probe.data.workflowId, id },
+                    })
+                  : "/executions"
+              }
+            >
               Inspect execution
             </Link>
           </p>

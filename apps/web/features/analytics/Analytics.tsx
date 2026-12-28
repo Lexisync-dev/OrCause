@@ -8,6 +8,7 @@ import { analytics } from "../../lib/api/actions";
 import { useApiQuery } from "../../lib/query/useApi";
 import s from "./analytics.module.css";
 import { DateFilter } from "./DateFilter";
+import { NodePerformance } from "./NodePerformance";
 import { PeriodComparison } from "./PeriodComparison";
 import { Rankings } from "./Rankings";
 import {
@@ -153,6 +154,7 @@ export default function Analytics({
                 }
                 rows={timeline(q.data.days, range)}
               />
+              <NodePerformance data={q.data} period={period} />
               <Rankings
                 workflows={q.data.workflows}
                 nodes={q.data.nodes}

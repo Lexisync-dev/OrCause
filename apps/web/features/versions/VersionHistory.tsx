@@ -22,13 +22,24 @@ import { useApiMutation, useApiQuery } from "../../lib/query/useApi";
 import { Changes } from "./Changes";
 import { restoreDraft } from "./restore";
 
-export function VersionHistory({ workflowId }: { workflowId: string }) {
+export function VersionHistory({
+  workflowId,
+  targetVersion,
+  targetNode,
+}: {
+  workflowId: string;
+  targetVersion?: number;
+  targetNode?: string;
+}) {
   const [selection, select] = useState("");
   const history = useApiQuery(["versions", workflowId], () =>
     versionHistory(workflowId),
   );
   const current = history.data?.current;
-  const selected = selection || current?.versionId || "";
+  const requested = history.data?.versions.find(
+    (v) => v.versionNo === targetVersion,
+  );
+  const selected = selection || requested?.id || current?.versionId || "";
   const snapshot = useApiQuery(
     ["version", workflowId, selected, current?.revision],
     () => versionSnapshot(workflowId, selected),
@@ -47,6 +58,7 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
   const indicator = useId();
   const reduced = useReducedMotion();
   const data = snapshot.data;
+  const linked = data?.nodes.find((n) => n.id === targetNode);
   const details = useContentTransition<HTMLElement>(
     data ? selected : undefined,
   );
@@ -101,6 +113,27 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
           ))}
         </motion.nav>
         <section ref={details} className="rounded-xl border bg-card p-5">
+          {targetVersion !== undefined && !requested && (
+            <p role="alert">
+              Linked version unavailable. Showing the current selection.
+            </p>
+          )}
+          {data && targetNode && requested?.id === selected && (
+            <div className="mb-3 rounded-md border bg-muted p-3 text-sm">
+              {linked ? (
+                <>
+                  <strong>{linked.label || linked.id}</strong> · {linked.kind} ·{" "}
+                  {linked.id}
+                  <p className="text-xs text-muted-foreground">
+                    Referenced by version {data.versionNo}. This snapshot is
+                    read-only.
+                  </p>
+                </>
+              ) : (
+                "Node unavailable in this version."
+              )}
+            </div>
+          )}
           {snapshot.isPending && (
             <ResourceState state="loading" title="Loading snapshot…" />
           )}

@@ -1,35 +1,50 @@
 "use client";
+import { useQueryClient } from "@tanstack/react-query";
 import type { CredentialMetadata } from "@workflow/contracts";
 import {
   ActionToolbar,
   Button,
   Choice,
   ChoiceOption,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   PageHeader,
   ResourceState,
   SearchField,
   SecretInput,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  toast,
 } from "@workflow/ui";
-import { KeyRound, Plus, RefreshCw } from "lucide-react";
+import {
+  Copy,
+  Fingerprint,
+  KeyRound,
+  Plus,
+  RefreshCw,
+  RotateCw,
+  ShieldAlert,
+  Trash2,
+  Webhook,
+} from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
+import { useContentTransition } from "../../components/shared/useContentTransition";
 import { WorkspaceDetails } from "../../components/shared/WorkspaceDetails";
 import {
   credentialUsage,
   revokeCredential,
   saveCredential,
 } from "../../lib/api/credentials";
+import { workflowKeys } from "../../lib/query/keys";
 import { useCredentials } from "../../lib/query/resources";
 import { useApiQuery } from "../../lib/query/useApi";
 import { ConnectionTest } from "./ConnectionTest";
+import { CredentialUsage } from "./CredentialUsage";
 
 type Edit =
   { mode: "add" } | { mode: "replace" | "revoke"; row: CredentialMetadata };
@@ -44,8 +59,16 @@ const kinds = {
   webhook: "Webhook secret",
 };
 
+const icons = { apiKey: KeyRound, bearer: Fingerprint, webhook: Webhook };
+const due = (row: CredentialMetadata) =>
+  !row.revokedAt && Date.now() - Date.parse(row.updatedAt) > 90 * 86400000;
 export function CredentialManager() {
+  const client = useQueryClient();
   const query = useCredentials();
+  const [type, filterType] = useState("");
+  const [state, filterState] = useState("");
+  const list = useContentTransition<HTMLUListElement>(type + state);
+
   const [edit, setEdit] = useState<Edit | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, filter] = useState("");
@@ -57,11 +80,19 @@ export function CredentialManager() {
     edit && edit.mode !== "add"
       ? usage.data?.filter((u) => u.credentialId === edit.row.id)
       : [];
-  const rows = query.data?.credentials.filter((r) =>
-    [r.name, r.id, kinds[r.kind], r.revokedAt ? "revoked" : "active"]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
+  const rows = query.data?.credentials.filter(
+    (r) =>
+      (!type || r.kind === type) &&
+      (!state ||
+        (state === "review"
+          ? due(r)
+          : state === "revoked"
+            ? !!r.revokedAt
+            : !r.revokedAt)) &&
+      [r.name, r.id, kinds[r.kind], r.revokedAt ? "revoked" : "active"]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
   );
   const [error, setError] = useState("");
   function close() {
@@ -88,7 +119,22 @@ export function CredentialManager() {
               })
             : await saveCredential(null, Object.fromEntries(data));
       if ("error" in result) setError(result.error);
-      else close();
+      else {
+        toast.success(
+          edit.mode === "add"
+            ? "Credential added"
+            : edit.mode === "replace"
+              ? "Secret replaced"
+              : "Credential revoked",
+        );
+        if (edit.mode === "add") {
+          filter("");
+          filterState("");
+          filterType("");
+        }
+        void client.invalidateQueries({ queryKey: workflowKeys.dependencies });
+        close();
+      }
     } catch {
       setError("Could not confirm the change. Refresh before trying again.");
     } finally {
@@ -108,7 +154,10 @@ export function CredentialManager() {
           size="icon"
           aria-label="Refresh credentials"
           disabled={query.isFetching}
-          onClick={() => void query.refetch()}
+          onClick={() => {
+            void query.refetch();
+            void usage.refetch();
+          }}
         >
           <RefreshCw />
         </Button>
@@ -127,6 +176,30 @@ export function CredentialManager() {
           value={search}
           onChange={(e) => filter(e.target.value)}
         />
+        <Choice
+          aria-label="Credential type"
+          value={type}
+          onValueChange={filterType}
+          className="w-full sm:w-44"
+        >
+          <ChoiceOption value="">All types</ChoiceOption>
+          {Object.entries(kinds).map(([value, label]) => (
+            <ChoiceOption key={value} value={value}>
+              {label}
+            </ChoiceOption>
+          ))}
+        </Choice>
+        <Choice
+          aria-label="Credential status"
+          value={state}
+          onValueChange={filterState}
+          className="w-full sm:w-44"
+        >
+          <ChoiceOption value="">All statuses</ChoiceOption>
+          <ChoiceOption value="active">Active</ChoiceOption>
+          <ChoiceOption value="review">Review rotation</ChoiceOption>
+          <ChoiceOption value="revoked">Revoked</ChoiceOption>
+        </Choice>
       </ActionToolbar>
       {usage.error && (
         <Button onClick={() => void usage.refetch()}>
@@ -146,118 +219,185 @@ export function CredentialManager() {
         </p>
       )}
       {query.data && (
-        <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+        <ul
+          ref={list}
+          className="divide-y overflow-hidden rounded-lg border bg-card"
+        >
           {!rows?.length && (
             <li>
               <ResourceState
                 className="border-0"
                 state="empty"
                 title={
-                  search ? "No matching credentials" : "No credentials yet"
+                  search || state || type
+                    ? "No matching credentials"
+                    : "No credentials yet"
                 }
               />
             </li>
           )}
-          {rows?.map((row) => (
-            <li
-              key={row.id}
-              className="flex flex-wrap items-center gap-3 px-5 py-4"
-            >
-              <KeyRound size={18} className="text-muted-foreground" />
-              <div className="min-w-0 flex-1 basis-40">
-                <h2 className="break-all font-medium">{row.name}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {kinds[row.kind]} · Revision {row.revision} · Updated{" "}
-                  {new Date(row.updatedAt).toLocaleDateString()}
-                </p>
-                <code
-                  className="block select-all break-all text-xs text-muted-foreground"
-                  title="Credential ID for HTTP target configuration"
-                >
-                  {row.id}
-                </code>
-                {Date.now() - Date.parse(row.updatedAt) > 90 * 86400000 &&
-                  !row.revokedAt && (
-                    <p className="text-sm">
-                      Review rotation · over 90 days old
+          {rows?.map((row) => {
+            const Icon = icons[row.kind];
+            const uses = usage.data?.filter((u) => u.credentialId === row.id);
+            return (
+              <li
+                key={row.id}
+                className="flex flex-wrap items-start gap-3 px-4 py-4 hover:bg-muted/25"
+              >
+                <span className="grid size-9 place-items-center rounded-md border bg-background">
+                  <Icon size={17} />
+                </span>
+                <div className="min-w-0 flex-1 basis-48">
+                  <div className="flex flex-wrap items-center gap-x-3">
+                    <h2 className="break-all text-sm font-semibold">
+                      {row.name}
+                    </h2>
+                    <span
+                      className={
+                        row.revokedAt
+                          ? "text-xs text-muted-foreground"
+                          : "text-xs text-success"
+                      }
+                    >
+                      {row.revokedAt ? "Revoked" : "Active"}
+                    </span>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      title="Copy credential ID"
+                      aria-label={`Copy ID for ${row.name}`}
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(row.id);
+                          toast.success("Credential ID copied");
+                        } catch {
+                          toast.error(
+                            "Copy unavailable. Expand usage to select the ID.",
+                          );
+                        }
+                      }}
+                    >
+                      <Copy />
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {kinds[row.kind]} · Revision {row.revision} ·{" "}
+                    {row.revokedAt ? "Revoked" : "Updated"}{" "}
+                    {new Date(
+                      row.revokedAt ?? row.updatedAt,
+                    ).toLocaleDateString()}
+                  </p>
+                  {due(row) && (
+                    <p className="mt-2 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
+                      <ShieldAlert size={14} /> Review rotation · updated over
+                      90 days ago
                     </p>
                   )}
-                <WorkspaceDetails
-                  className="text-xs"
-                  label={
-                    <>
-                      {usage.data
-                        ? usage.data.filter((u) => u.credentialId === row.id)
-                            .length
-                        : "…"}{" "}
-                      workflow versions
-                    </>
-                  }
-                >
-                  {usage.data
-                    ?.filter((u) => u.credentialId === row.id)
-                    .map((u) => (
-                      <Link
-                        key={u.workflowId + u.version}
-                        href={`/versions?workflow=${u.workflowId}`}
-                        className="block py-1 underline"
-                      >
-                        {u.name} · v{u.version} ·{" "}
-                        {u.published ? "Published" : "Draft"}
-                      </Link>
-                    ))}
-                </WorkspaceDetails>
-              </div>
-              {row.revokedAt ? (
-                <span className="rounded-full bg-muted px-3 py-1 text-xs">
-                  Revoked
-                </span>
-              ) : (
-                <div className="flex flex-wrap gap-1">
-                  {row.kind !== "webhook" && query.data.enabled && (
-                    <ConnectionTest row={row} />
-                  )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={!query.data?.enabled}
-                    onClick={() => setEdit({ mode: "replace", row })}
+                  <WorkspaceDetails
+                    className="mt-2 text-xs"
+                    label={
+                      uses
+                        ? `${uses.length} workflow ${uses.length === 1 ? "version" : "versions"} · ${uses.reduce((n, u) => n + u.nodes.length, 0)} nodes`
+                        : "View usage"
+                    }
                   >
-                    Replace secret
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-destructive"
-                    onClick={() => setEdit({ mode: "revoke", row })}
-                  >
-                    Revoke
-                  </Button>
+                    <code className="mt-2 block select-all break-all text-muted-foreground">
+                      {row.id}
+                    </code>
+                    {uses ? (
+                      <>
+                        <CredentialUsage items={uses} />
+                        <Link
+                          href={`/dependencies?impact=${row.id}`}
+                          className="underline"
+                        >
+                          Trace current dependencies
+                        </Link>
+                      </>
+                    ) : usage.error ? (
+                      "Usage unavailable"
+                    ) : (
+                      "Loading usage…"
+                    )}
+                  </WorkspaceDetails>
                 </div>
-              )}
-            </li>
-          ))}
+                {!row.revokedAt && (
+                  <div className="flex flex-wrap gap-1">
+                    {row.kind !== "webhook" && query.data.enabled && (
+                      <ConnectionTest row={row} />
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={!query.data.enabled}
+                      onClick={() => {
+                        setEdit({ mode: "replace", row });
+                        void usage.refetch();
+                      }}
+                    >
+                      <RotateCw />
+                      Replace secret
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      title="Revoke credential"
+                      aria-label={`Revoke ${row.name}`}
+                      className="text-destructive"
+                      onClick={() => {
+                        setEdit({ mode: "revoke", row });
+                        void usage.refetch();
+                      }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
-      <Dialog
+      <Sheet
         open={Boolean(edit)}
         onOpenChange={(open) => {
           if (!open && !busy) close();
         }}
       >
         {edit && (
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{titles[edit.mode]}</DialogTitle>
-              <DialogDescription className="break-words">
+          <SheetContent
+            showCloseButton={!busy}
+            className="gap-0 overflow-y-auto sm:max-w-md"
+          >
+            <SheetHeader className="border-b p-5 pr-10">
+              <SheetTitle>{titles[edit.mode]}</SheetTitle>
+              <SheetDescription className="break-words">
                 {edit.mode === "add"
                   ? "Choose a recognizable name. Keep sensitive information out of the name."
                   : edit.mode === "replace"
                     ? `Future uses of ${edit.row.name} will use the new secret.`
                     : `This permanently removes the stored secret for ${edit.row.name}. Workflows using it will lose access.`}
-              </DialogDescription>
-            </DialogHeader>
-            <form method="post" className="grid gap-4" onSubmit={submit}>
+              </SheetDescription>
+            </SheetHeader>
+            <form
+              method="post"
+              className="flex flex-1 flex-col gap-5 p-5"
+              onSubmit={submit}
+            >
+              {edit.mode !== "add" && (
+                <section aria-label="Affected workflows">
+                  <h3 className="text-sm font-medium">Affected workflows</h3>
+                  {usage.isFetching ? (
+                    <p role="status">Checking references…</p>
+                  ) : usage.error || !dependencies ? (
+                    <p role="alert">
+                      Usage unavailable. Workflows may lose access.
+                    </p>
+                  ) : (
+                    <CredentialUsage items={dependencies} />
+                  )}
+                </section>
+              )}
               {edit.mode === "add" && (
                 <>
                   <div className="grid gap-2">
@@ -320,10 +460,10 @@ export function CredentialManager() {
                 </div>
               )}
               {edit.mode === "revoke" &&
-                (!dependencies || dependencies.length > 0) && (
+                (usage.error || !dependencies || dependencies.length > 0) && (
                   <label className="text-sm">
                     <input type="checkbox" required />{" "}
-                    {dependencies
+                    {!usage.error && dependencies
                       ? `I understand that ${dependencies.length} workflow versions reference this credential.`
                       : "Dependency lookup unavailable. I understand workflows may lose access."}
                   </label>
@@ -333,7 +473,7 @@ export function CredentialManager() {
                   {error}
                 </p>
               )}
-              <DialogFooter>
+              <SheetFooter className="flex-row justify-end border-t px-0 pb-0">
                 <Button
                   type="button"
                   variant="outline"
@@ -344,16 +484,16 @@ export function CredentialManager() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={busy}
+                  disabled={busy || (edit.mode !== "add" && usage.isFetching)}
                   variant={edit.mode === "revoke" ? "destructive" : "default"}
                 >
                   {busy ? "Saving…" : titles[edit.mode]}
                 </Button>
-              </DialogFooter>
+              </SheetFooter>
             </form>
-          </DialogContent>
+          </SheetContent>
         )}
-      </Dialog>
+      </Sheet>
     </>
   );
 }

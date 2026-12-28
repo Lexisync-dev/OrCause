@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-28.** Phase 55 (`0cee5f5`), Phase 56 (`3a6f06b`) and the persistent workspace layout (`d7d5be6`) are local on `frontend-execution-center`. This revision adds Motion across the workspace and builder. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-28.** The local branch `frontend-workspace-intelligence` starts from `main` at `2daa4b1`. Phase 57 (`d25f0e6`), Phase 58 (`b3ce920`) and Phase 59 (`17188fe`) precede this Phase 60 revision. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [persistent workspace layout](FRONTEND_ARCHITECTURE.md#workspace-navigation) at `d7d5be6` now animates page content and the active sidebar selection. The new page transitions and interaction feedback require only a web rebuild.
+Phases 57–60 are implemented locally. [Progress](PROGRESS.md) describes saved execution views, attempt analytics, credential management and the dependency graph. The [API reference](../apps/api/README.md) covers new filters and response fields. The API and web images both need rebuilding before testing on the normal local stack. No migrations, environment or worker changes are required. Verification used disposable services on separate ports.
 
 Analytics links to executions using UTC queue dates, optionally narrowed by outcome, finished status or workflow. Compare loads the preceding UTC period. See [report helpers](../apps/web/features/analytics/report.ts) and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
 
@@ -100,6 +100,10 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+The Phase 60 work on `17188fe` passed the web production build, 240 web tests, 10 API tests, workspace typechecks and boundary checks, plus four isolated PostgreSQL tests covering execution history, analytics, credential metadata and dependency records. Nine targeted browser checks passed across two Chrome runs, including bulk retry and cancellation, credential rotation and revocation, and graph navigation, with an isolated API, scheduler, worker, PostgreSQL and Redis. A first graph test found the canvas intercepted clicks. Explicit card pointer handling fixed it. The full browser and integration suites were not run.
+
+### Earlier motion verification
+
 The Motion changes on `d7d5be6` passed the production web build, web typecheck, 238 web tests, boundary checks, Biome on changed web files and 15 targeted Chrome tests against isolated services. These covered interrupted navigation, keyboard disclosures, reduced motion, persistent navigation, worker execution, analytics and canvas interactions. The full browser suite was not run.
 
 ### Earlier persistent navigation verification
@@ -169,7 +173,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Check Templates → Settings → Workflows with normal and reduced motion after rebuilding the web service. The feature branch is local. GitHub reported a repository move to `Lexisync-dev/OrCause` on the main push. The existing remote still worked and has not been changed.
+Before publication review the four local commits from `2daa4b1`. Test large execution histories during refresh and batch interruption, then consider synchronized notifications as Phase 61. GitHub reported the move to `Lexisync-dev/OrCause`. The existing remote is unchanged.
 
 Review `git log --oneline dc36236..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
 

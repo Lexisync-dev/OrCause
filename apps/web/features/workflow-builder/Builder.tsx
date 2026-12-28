@@ -9,6 +9,7 @@ import { createBuilderStore } from "./stores/builder-store";
 import { usePalettePreferences } from "./stores/palette-preferences";
 import { BuilderStoreContext } from "./stores/useBuilderStore";
 export type Source = {
+  targetNode?: string;
   saved?: SavedPlayground;
   starter?: "new" | "order-starter";
 };
@@ -37,7 +38,12 @@ export function Builder(source: Source) {
     </ReactFlowProvider>
   );
 }
-function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
+function Workspace({
+  compact,
+  saved,
+  starter,
+  targetNode,
+}: { compact: boolean } & Source) {
   const [initial] = useState(() => {
     if (saved) return fromDraft(saved);
     if (starter === "order-starter") return orderStarter();
@@ -67,6 +73,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
       <Editor
         compact={compact}
         starter={starter}
+        targetNode={targetNode}
         saved={saved}
         failed={!initial}
       />

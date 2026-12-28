@@ -94,6 +94,7 @@ import { validateCanvas } from "./validation/validation";
 const multiSelectionKeys = ["Control", "Meta"];
 
 export function Editor({
+  targetNode,
   starter,
   compact,
   saved,
@@ -625,6 +626,13 @@ export function Editor({
     setSheet(null);
     setExpanded(true);
   }
+  const openTarget = useEffectEvent((id: string) => {
+    if (nodes.some((n) => n.id === id)) expandNode(id);
+    else toast.warning("The linked node is no longer in this draft.");
+  });
+  useEffect(() => {
+    if (targetNode) openTarget(targetNode);
+  }, [targetNode]);
   function toggleBreakpoint(id: string) {
     mark((old) =>
       old.includes(id) ? old.filter((key) => key !== id) : [...old, id],

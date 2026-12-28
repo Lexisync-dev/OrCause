@@ -1,6 +1,22 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 on `frontend-execution-center` from `d7d5be6`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 on `frontend-workspace-intelligence` from `2daa4b1`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Phase 60 · Dependency explorer · 2026-12-28
+
+[Dependencies](../apps/web/features/dependencies/Dependencies.tsx) offers a React Flow graph with six bindings per page and an accessible list. Impact follows credential and error workflow references across all pages with cycle protection. Broken and active bindings are marked. Links target the latest node in its editor or show a reference in the historical snapshot.
+
+## Phase 59 · Credential management · 2026-12-28
+
+[Credentials](../apps/web/features/credentials/CredentialManager.tsx) filters metadata by name, ID, kind and status. Creation and replacement use drawers. Revocation lists affected versions and nodes and requires acknowledgement when references exist or lookup fails. A 90-day reminder is based on update age. The supported credential types have no provider expiration metadata. Approved GET checks still create a real published workflow and worker run.
+
+## Phase 58 · Node performance · 2026-12-28
+
+[Analytics](../apps/web/features/analytics/NodePerformance.tsx) shows daily finished attempts, failure and retry rates, distinct runs and duration percentiles by type. The top ten individual nodes are ranked by P95 or failed attempts. Drill-down matches the same node and attempt filters within the queue date range.
+
+## Phase 57 · Execution views and bulk actions · 2026-12-28
+
+[Executions](../apps/web/features/executions/Executions.tsx) supports saved browser views, column selection, shareable filter and run URLs, literal server search and a virtualized table with scroll anchoring. Select loaded failed or active runs to review retries or cancellations. Each request uses the existing single-run endpoint and reports unconfirmed results separately. Keep the tab open until completion.
 
 ## Motion across pages · 2026-12-28
 

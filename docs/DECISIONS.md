@@ -233,3 +233,9 @@ The workflow grid requests a single batch for the visible page. The API filters 
 The workspace feed orders and filters before pagination in PostgreSQL. Each sort uses the run UUID to break ties. The trigger comes from the executed version so an edited draft cannot reclassify historical runs. The feed excludes attempt payloads, which are loaded on inspection.
 
 Analytics and its execution links use UTC queue dates with an exclusive next midnight. This keeps drill-down membership independent of the local date picker and display time zone. Outcome rates include all queued runs. Duration links use the finished filter to match the aggregate. The previous window covers the same number of UTC calendar days immediately before the current one. A range including today can contain a partial day. Comparisons reuse the aggregate endpoint and never estimate a period mean from unweighted daily averages.
+
+## Execution and dependency views · 2026-12-28
+
+Execution links carry filter values and run identifiers. Saved views and column choices stay in the browser. Bulk operations submit each confirmed run to its existing endpoint to preserve per-run eligibility and transition checks. This means partial results are possible and closing the page can interrupt a batch.
+
+Analytics uses finished attempts scoped to the UTC queue dates of their runs. Deduplicate run IDs when drilling into retries or failures. Dependency impact covers the latest and active versions. Credential usage covers all versions of non-archived workflows. Preserve the distinction when reviewing revocation and route historical links to snapshots.

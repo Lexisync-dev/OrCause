@@ -114,6 +114,15 @@ test("canvas metadata survives saves and publication without entering execution 
       }),
     ]);
     expect(page.runs[0]).not.toHaveProperty("input");
+    expect((await feed(`search=${runId.slice(0, 8)}`)).runs[0].id).toBe(runId);
+    expect(
+      (await feed(`search=${encodeURIComponent(draft.name.toUpperCase())}`))
+        .runs,
+    ).toHaveLength(1);
+    expect((await feed("search=%25%25")).runs).toEqual([]);
+    expect((await fetch(`${base}/runs?search=${"a".repeat(101)}`)).status).toBe(
+      400,
+    );
     expect(page.runs[0].trigger).toBe("manual");
     expect((await feed("status=active&trigger=manual")).runs).toHaveLength(1);
     expect((await feed("status=finished")).runs).toEqual([]);

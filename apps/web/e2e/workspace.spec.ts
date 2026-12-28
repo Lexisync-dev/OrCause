@@ -95,6 +95,7 @@ test("step on a worker and compare two runs", async ({ page }) => {
     page.getByRole("region", { name: "Matching fields" }).first(),
   ).toContainText("1200");
   await page.goto("/dependencies");
+  await page.getByLabel("Search dependencies").fill("Project cost");
   await expect(
     page.getByRole("button", { name: "Project cost" }).first(),
   ).toBeVisible();
@@ -1913,4 +1914,179 @@ test("reduced motion keeps route and disclosure content stationary", async ({
       el.getAnimations().length,
     ]),
   ).toEqual(["", "", 0]);
+});
+
+test("execution views restore search, columns and direct run links", async ({
+  page,
+}) => {
+  await runTemplate(page);
+  await page.goto("/executions");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.getByLabel("Search executions").fill("Project cost");
+  await expect(page).toHaveURL(/search=Project\+cost/);
+  await button("Visible columns").click();
+  await page.getByRole("checkbox", { name: "Trigger", exact: true }).uncheck();
+  await page.keyboard.press("Escape");
+  await button("Views").click();
+  await page.getByLabel("View name").fill("Costs");
+  await button("Save").click();
+  await button("Clear filters").first().click();
+  await page.reload();
+  await button("Views").click();
+  await button("Costs").click();
+  await expect(page.getByLabel("Search executions")).toHaveValue(
+    "Project cost",
+  );
+  await expect(page.getByRole("columnheader", { name: "Trigger" })).toHaveCount(
+    0,
+  );
+  await page
+    .getByRole("button", { name: /Inspect run/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/run=/);
+  await page.reload();
+  await expect(button("Copy run link")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Timeline" })).toBeVisible();
+});
+test("node performance opens executions with matching attempts", async ({
+  page,
+}) => {
+  await runTemplate(page);
+  await page.goto("/analytics");
+  const panel = page.getByRole("region", { name: "Node performance" });
+  await expect(panel).toContainText("P99");
+  await panel.getByRole("combobox", { name: "Node type" }).click();
+  await page.getByRole("option", { name: "Manual trigger" }).click();
+  await panel
+    .getByRole("link", { name: /Runs on/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/nodeKind=manual/);
+  await expect(
+    page.getByRole("table", { name: "Workflow executions" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Remove node filter" }).click();
+  await expect(page).not.toHaveURL(/nodeKind=/);
+});
+
+test("credential drawers create, filter, rotate and revoke without exposing secrets", async ({
+  page,
+}) => {
+  await page.goto("/credentials");
+  const name = "Inventory test";
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  const secret = crypto.randomUUID();
+  await button("Add credential").click();
+  await dialog.getByLabel("Name", { exact: true }).fill(name);
+  await dialog.locator("input[name=secret]").fill(secret);
+  await dialog.getByRole("button", { name: "Add credential" }).click();
+  await expect(dialog).toBeHidden();
+  const card = page.getByRole("listitem").filter({ hasText: name }).first();
+  await expect(card).toContainText("Revision 1");
+  await page.getByLabel("Search credentials").fill(name);
+  await card.getByRole("button", { name: "Test connection" }).click();
+  await expect(dialog).toContainText("No GET endpoint approved");
+  await page.keyboard.press("Escape");
+  await card.getByRole("button", { name: "Replace secret" }).click();
+  await expect(dialog.locator("input[name=secret]")).toHaveValue("");
+  await dialog.locator("input[name=secret]").fill(crypto.randomUUID());
+  await dialog.getByRole("button", { name: "Replace secret" }).click();
+  await expect(card).toContainText("Revision 2");
+  await button(`Revoke ${name}`).click();
+  await expect(dialog).toContainText("No workflow versions reference");
+  await dialog.getByRole("button", { name: "Revoke credential" }).click();
+  await expect(card).toContainText("Revoked");
+  expect(
+    await page.evaluate(
+      (s) =>
+        document.body.innerHTML.includes(s) ||
+        JSON.stringify(localStorage).includes(s),
+      secret,
+    ),
+  ).toBe(false);
+});
+
+test("bulk actions confirm selected runs and retain the original failed attempts", async ({
+  page,
+  request,
+}) => {
+  const api = "http://127.0.0.1:26301/playground";
+  for (const retry of [false, true]) {
+    const operation = retry
+      ? {
+          kind: "math",
+          config: { field: "missing", operator: "add", value: "10" },
+        }
+      : {
+          kind: "wait",
+          config: { mode: "duration", unit: "hours", amount: "1", until: "" },
+        };
+    const saved = await request.post(`${api}/workflows`, {
+      data: {
+        name: retry ? "Batch retry" : "Batch cancel",
+        nodes: [
+          {
+            id: "start",
+            label: "Start",
+            kind: "manual",
+            config: { json: "{}" },
+            x: 0,
+            y: 0,
+          },
+          { id: "step", label: "Step", x: 200, y: 0, ...operation },
+        ],
+        edges: [{ source: "start", target: "step", sourcePort: "out" }],
+      },
+    });
+    expect(saved.ok()).toBeTruthy();
+    const { id, revision, versionId } = await saved.json();
+    expect(
+      (
+        await request.post(`${api}/workflows/${id}/publish`, {
+          data: { revision },
+        })
+      ).ok(),
+    ).toBeTruthy();
+    for (let i = 0; i < 2; i++)
+      expect(
+        (await request.post(`${api}/versions/${versionId}/runs`)).ok(),
+      ).toBeTruthy();
+    const runs = async () =>
+      (await (await request.get(`${api}/runs?workflowId=${id}`)).json())
+        .runs as { status: string; retryOf: string | null }[];
+    await expect
+      .poll(
+        async () =>
+          (await runs()).filter(
+            (r) => r.status === (retry ? "failed" : "waiting"),
+          ).length,
+      )
+      .toBe(2);
+    await page.goto(`/executions?workflowId=${id}`);
+    await page.getByLabel("Select active and failed runs").check();
+    await page
+      .getByRole("button", {
+        name: retry ? "Retry failed (2)" : "Cancel active (2)",
+      })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    expect(await runs()).toHaveLength(2);
+    await dialog
+      .getByRole("button", { name: retry ? "Confirm retry" : "Confirm cancel" })
+      .click();
+    await expect(dialog).toBeHidden();
+    await expect
+      .poll(
+        async () =>
+          (await runs()).filter((r) =>
+            retry ? !!r.retryOf : r.status === "cancelled",
+          ).length,
+      )
+      .toBe(2);
+  }
 });
