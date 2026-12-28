@@ -121,6 +121,17 @@ export async function listWorkspaceRuns(
       "(strpos(lower(w.name), lower(:search)) > 0 OR strpos(CAST(r.id AS text), lower(:search)) > 0)",
       { search: filters.search.trim() },
     );
+  if (filters.nodeKind || filters.nodeKey || filters.attempt) {
+    const checks = ["a.run_id=r.id", "a.finished_at IS NOT NULL"];
+    if (filters.nodeKind) checks.push("n.kind=:nodeKind");
+    if (filters.nodeKey) checks.push("a.node_key=:nodeKey");
+    if (filters.attempt === "retry") checks.push("a.attempt>1");
+    if (filters.attempt === "failed") checks.push("a.status='failed'");
+    query.andWhere(
+      `EXISTS (SELECT 1 FROM node_attempts a JOIN workflow_nodes n ON n.version_id=a.version_id AND n.node_key=a.node_key WHERE ${checks.join(" AND ")})`,
+      { nodeKind: filters.nodeKind, nodeKey: filters.nodeKey },
+    );
+  }
   if (workflowId) query.andWhere("w.id=:workflowId", { workflowId });
   if (trigger) query.andWhere(`${origin}=:trigger`, { trigger });
   if (status === "active") query.andWhere("r.finished_at IS NULL");

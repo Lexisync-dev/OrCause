@@ -105,6 +105,9 @@ export type ExecutionTrigger = (typeof executionTriggers)[number];
 export type ExecutionSort = (typeof executionSorts)[number];
 export interface ExecutionFilters {
   search?: string;
+  nodeKind?: string;
+  nodeKey?: string;
+  attempt?: "failed" | "retry";
   workflowId?: string;
   status?: RunStatus | "active" | "finished";
   trigger?: ExecutionTrigger;
@@ -140,5 +143,37 @@ export interface RunAnalytics {
     duration: number | null;
   }[];
   workflows: { name: string; id: string; total: number; failed: number }[];
-  nodes: { kind: string; duration: number; attempts: number; failed: number }[];
+  nodes: NodeMetrics[];
+  slowest: RankedNode[];
+  failures: RankedNode[];
+}
+export interface RankedNode {
+  workflowId: string;
+  workflow: string;
+  nodeKey: string;
+  label: string;
+  kind: string;
+  attempts: number;
+  failed: number;
+  runs: number;
+  duration: number;
+  p95: number;
+}
+export interface NodeMetrics {
+  kind: string;
+  duration: number;
+  attempts: number;
+  failed: number;
+  retries: number;
+  runs: number;
+  p50: number;
+  p95: number;
+  p99: number;
+  daily: {
+    day: string;
+    attempts: number;
+    failed: number;
+    retries: number;
+    duration: number;
+  }[];
 }

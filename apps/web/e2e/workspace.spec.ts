@@ -1949,3 +1949,23 @@ test("execution views restore search, columns and direct run links", async ({
   await expect(button("Copy run link")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Timeline" })).toBeVisible();
 });
+test("node performance opens executions with matching attempts", async ({
+  page,
+}) => {
+  await runTemplate(page);
+  await page.goto("/analytics");
+  const panel = page.getByRole("region", { name: "Node performance" });
+  await expect(panel).toContainText("P99");
+  await panel.getByRole("combobox", { name: "Node type" }).click();
+  await page.getByRole("option", { name: "Manual trigger" }).click();
+  await panel
+    .getByRole("link", { name: /Runs on/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/nodeKind=manual/);
+  await expect(
+    page.getByRole("table", { name: "Workflow executions" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Remove node filter" }).click();
+  await expect(page).not.toHaveURL(/nodeKind=/);
+});

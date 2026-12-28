@@ -306,6 +306,32 @@ export default function Executions({ initial }: { initial: View }) {
             Reset
           </Button>
         </ActionToolbar>
+        {(filters.nodeKind || filters.nodeKey || filters.attempt) && (
+          <div className={s.compare}>
+            <span>
+              Node · {filters.nodeKind} {filters.nodeKey} ·{" "}
+              {filters.attempt === "failed"
+                ? "failed attempts"
+                : filters.attempt === "retry"
+                  ? "retry attempts"
+                  : "finished attempts"}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                updateFilters({
+                  ...filters,
+                  nodeKind: undefined,
+                  nodeKey: undefined,
+                  attempt: undefined,
+                })
+              }
+            >
+              Remove node filter
+            </Button>
+          </div>
+        )}
         <BulkActions
           runs={rows.filter((r) => checked.has(r.id))}
           clear={() => choose(new Set())}

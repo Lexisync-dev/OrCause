@@ -62,6 +62,15 @@ export function linkedFilters(params: import("../analytics/report").Params) {
       ? { direction: params.direction as "asc" | "desc" }
       : {}),
     workflowId,
+    nodeKind:
+      typeof params.nodeKind === "string" && params.nodeKind.length <= 100
+        ? params.nodeKind
+        : undefined,
+    nodeKey:
+      typeof params.nodeKey === "string" && params.nodeKey.length <= 256
+        ? params.nodeKey
+        : undefined,
+    attempt: (["failed", "retry"] as const).find((k) => k === params.attempt),
     trigger: executionTriggers.find((key) => key === params.trigger),
     status: statuses.find((key) => key === params.status),
   };

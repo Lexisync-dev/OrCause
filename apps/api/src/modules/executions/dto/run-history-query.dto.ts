@@ -28,6 +28,17 @@ export class WorkspaceRunsDto extends RunHistoryQueryDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(100)
+  nodeKind?: string;
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(256)
+  nodeKey?: string;
+  @ValidateIf((_, v) => v !== undefined) @IsIn(["retry", "failed"]) attempt?:
+    | "retry"
+    | "failed";
   @ValidateIf((_, v) => v !== undefined) @IsUUID() workflowId?: string;
   @ApiPropertyOptional({ enum: [...runStatuses, "active", "finished"] })
   @ValidateIf((_, v) => v !== undefined)

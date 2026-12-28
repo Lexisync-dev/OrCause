@@ -71,7 +71,8 @@ All routes below are under `/playground` and use existing workspace access contr
 - `GET workflows/:id/deliveries` lists up to 20 recent accepted trigger runs. Rejected requests have no run to display.
 - `GET credentials/usage` returns version references for credential management. It does not resolve secret values.
 - `GET runs` returns 30 runs per page. Reuse the same filters and pass the returned `next` run UUID as `before`. Choose `sort=queued|workflow|status|duration` and `direction=asc|desc` (default newest first). Duration includes queue time. Unfinished runs sort last by duration. Optional filters include literal case-insensitive `search` (up to 100 characters of a workflow name or run UUID), `workflowId`, inclusive `from`, exclusive `until`, a run `status` (also accepts `active` for queued, running and waiting or `finished` for terminal runs) and `trigger=manual|schedule|webhook|errorTrigger` from the version that ran.
-- `GET analytics?from=...&until=...` uses a UTC interval of at most 93 days with an exclusive upper bound.
+- `GET analytics?from=...&until=...` uses a UTC interval of at most 93 days with an exclusive upper bound. Node durations are rounded milliseconds from finished attempts, grouped by type. P50, P95 and P99 use continuous percentiles. Daily buckets use run queue dates. Retries count attempts after the first for the same node and run. Individual rankings combine workflow, node key and kind across versions.
+- `GET runs` also accepts `nodeKind`, `nodeKey` and `attempt=failed|retry`. A run appears once if a single finished attempt matches all node filters, even if the run ultimately succeeded.
 - `POST workflows/:id/templates` accepts `{revision,name,category}`. List with `GET templates`, inspect with `GET templates/:id` and remove with `POST templates/:id/remove`. Review literal configuration and sample data before sharing. Reconnect credentials when importing.
 
 ### Conditional debugging and dependency inspection

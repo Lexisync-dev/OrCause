@@ -185,6 +185,46 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
     expect(
       (await request("analytics?from=2020-01-01&until=2025-01-01")).status,
     ).toBe(400);
+    expect(report.slowest).toContainEqual(
+      expect.objectContaining({ workflowId: id, nodeKey: "start", runs: 1 }),
+    );
+    const sample = report.nodes.find(
+      (n: { kind: string }) => n.kind === "manual",
+    );
+    expect(sample.p50).toBe(sample.p99);
+    expect(sample.daily[0].attempts).toBe(1);
+    const db = app.get(DataSource);
+    await db.query(
+      "INSERT INTO node_attempts(run_id,version_id,node_key,attempt,status,started_at,finished_at) VALUES ($1,$2,'start',2,'failed',now()-interval '1 second',now())",
+      [runId, versionId],
+    );
+    const attemptReport = await (await request(`analytics?${period}`)).json();
+    expect(attemptReport.nodes).toContainEqual(
+      expect.objectContaining({
+        kind: "manual",
+        attempts: 2,
+        runs: 1,
+        retries: 1,
+        failed: 1,
+      }),
+    );
+    expect(attemptReport.failures[0].nodeKey).toBe("start");
+    for (const attempt of ["failed", "retry"]) {
+      const matches = await (
+        await request(`runs?nodeKind=manual&nodeKey=start&attempt=${attempt}`)
+      ).json();
+      expect(matches.runs.map((r: { id: string }) => r.id)).toEqual([runId]);
+      expect(
+        (
+          await (
+            await request(`runs?nodeKind=output&attempt=${attempt}`)
+          ).json()
+        ).runs,
+      ).toEqual([]);
+    }
+    await db.query("DELETE FROM node_attempts WHERE run_id=$1 AND attempt=2", [
+      runId,
+    ]);
     expect(result.attempts).toHaveLength(2);
     expect(result.output).toEqual({ end: { out: { a: 1 } } });
 

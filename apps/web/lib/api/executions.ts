@@ -88,6 +88,9 @@ export async function runMetrics(workflowId: string, runId: string) {
 }
 
 export async function workspaceRuns({
+  nodeKind,
+  nodeKey,
+  attempt,
   search,
   workflowId,
   status,
@@ -99,6 +102,9 @@ export async function workspaceRuns({
   until,
 }: ExecutionFilters) {
   const query = new URLSearchParams();
+  if (nodeKind) query.set("nodeKind", nodeKind);
+  if (nodeKey) query.set("nodeKey", nodeKey);
+  if (attempt) query.set("attempt", attempt);
   if (search) query.set("search", search);
   if (workflowId) query.set("workflowId", id(workflowId));
   if (before) query.set("before", id(before));
