@@ -1,3 +1,4 @@
+import { starterIndex } from "../../lib/template-index";
 import { example, tile, wire } from "../workflow-builder/model/graph";
 import { orderStarter } from "../workflow-builder/model/order-starter";
 
@@ -29,16 +30,19 @@ function estimate() {
 }
 export const templates = [
   {
+    ...starterIndex[0],
     create: estimate,
     description:
       "Multiply estimated hours by an hourly rate using expressions.",
   },
   {
+    ...starterIndex[1],
     create: example,
     description:
       "Route orders to standard or priority queues based on their total.",
   },
   {
+    ...starterIndex[2],
     create: orderStarter,
     description:
       "Calculate shipping and gift wrap, merge branches and generate a receipt.",

@@ -188,7 +188,7 @@ Pinned data stays in editor memory. Preview can start after a pinned default out
 - Keep node form metadata in the public node definitions. Use a shared web renderer for common properties and retain dedicated editors for complex collections. Runtime validation remains authoritative.
 - Store test fixtures and pins in editor memory. Loading and editing data never changes a published graph. Worker runs use real inputs and credentials. Named views, bookmarks and collapsed groups stay local to the canvas.
 - Evaluate debug conditions at scheduling time. Hold only unhandled failures after retries. A distinct failure acknowledgement protects a hold from an earlier Continue request for the same node. Apply the database migration before updating the worker, API and web together.
-- Build the inbox from stored run history and current dependency and credential metadata. Keep at most 1,000 read identifiers in this browser. This avoids persisting payloads or inventing a shared user identity.
+- Build the inbox from stored run history and current dependency and credential metadata. The original inbox kept 1,000 browser-local read identifiers. Phase 61 replaces those marks with workspace receipts.
 - Keep the 40-node contract. Larger synthetic graphs measure React Flow rendering separately from API validation and worker execution.
 
 ## 2026-12-26 · Frontend ownership
@@ -239,3 +239,11 @@ Analytics and its execution links use UTC queue dates with an exclusive next mid
 Execution links carry filter values and run identifiers. Saved views and column choices stay in the browser. Bulk operations submit each confirmed run to its existing endpoint to preserve per-run eligibility and transition checks. This means partial results are possible and closing the page can interrupt a batch.
 
 Analytics uses finished attempts scoped to the UTC queue dates of their runs. Deduplicate run IDs when drilling into retries or failures. Dependency impact covers the latest and active versions. Credential usage covers all versions of non-archived workflows. Preserve the distinction when reviewing revocation and route historical links to snapshots.
+
+## Workspace productivity · 2026-12-29
+
+Read and dismissal state belongs to the single workspace. The inbox derives events from existing run and resource metadata so resumed breakpoints and resolved dependencies disappear. Only receipts persist. A second user identity model would require per-user keys and an explicit migration. Browser-only read marks from Phase 35 are left untouched.
+
+Workflow folder paths are slash-separated organization metadata. A folder appears when a workflow uses its path. Organization revisions protect against stale tag and folder updates. The batch endpoint locks workflows in stable order and rolls back the whole request on conflicts. Archive increments the workflow revision, rejects active triggers and unfinished runs and preserves all versions. Starting a run and reopening a past run for retry or rerun check workflow availability under lock.
+
+Search reads only metadata through GET so the production read token can use it. The command palette saves selected labels or short run IDs, never the freeform query. Preferences, named library views, template favorites and recents remain browser-local. Export includes only recognized preferences and theme. Clearing local activity never discards recovery drafts, run records or credentials.

@@ -80,3 +80,15 @@ All routes below are under `/playground` and use existing workspace access contr
 - `POST /playground/versions/:id/debug` accepts `breakpoints` (unique node keys, up to 40), optional `field` and `equals` strings together, and optional `onFailure` boolean. Empty breakpoints require onFailure. Wait nodes keep timer semantics. One condition applies to all selected nodes. It compares the text of an own top-level scalar on any arriving input, with no expression evaluation. Use unconditional stops for triggers. Avoid credentials or sensitive literals because the condition is persisted.
 - A held terminal failure returns `wait.breakpoint` and `wait.failure` as true. Send `{nodeKey, failure: true}` to `POST /playground/runs/:id/continue` to acknowledge it. The leased worker finalizes failure and the normal error handler can then run. A stale regular continuation cannot acknowledge a failure. Cancel instead to cancel the run.
 - `GET /playground/dependencies` lists trigger and HTTP bindings for the latest and active workflow versions in this workspace. Rows include workflow, node and version identifiers, source workflow or credential metadata when available, and active, latest and broken flags. The node key and label identify the binding. A broken reference can be missing, revoked or incompatible. No secret values, request bodies or full node configurations are returned.
+
+### Workspace notifications
+
+GET `/playground/notifications?page=0&only=false` returns 40 items per page, the filtered total, and workspace unread and important counts. Set only to true for unread items. POST to the same path with an action of `read`, `unread` or `dismiss` and an event ID in `id`. The `all` action marks every current event read across pages. Receipts are shared in this single workspace. Dismissal hides an event, preserving its source record.
+
+### Workflow library
+
+GET `/playground/workflows/archived` lists archived workflow IDs, names, revisions and archive timestamps. POST `/playground/workflows/library` accepts an action of `archive`, `restore` or `organize` and 1–500 entries containing workflow ID (`id`) and revision. Organization entries also require the complete organization including its independent revision. The [schema](../../packages/contracts/src/workflows/library.ts) rejects unknown fields. One stale entry aborts the batch. Stop active triggers, listeners, connected error handlers and unfinished runs before archiving. Restoring preserves versions without activating triggers.
+
+### Command search
+
+GET `/playground/search` with `scope` (all, workflow, node, run, credential or template) and `term` (up to 80 characters). Scoped searches return up to 25 metadata matches. Combined searches return up to six per resource type. Only latest-version nodes are indexed. Each match includes kind, id, label, hint and optional owner and version. Search excludes archived workflows, configuration, payloads and secrets. Built-in starters and contextual actions are matched in the browser.

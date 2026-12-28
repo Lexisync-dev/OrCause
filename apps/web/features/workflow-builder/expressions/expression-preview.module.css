@@ -1,36 +1,56 @@
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 9px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--background);
-  padding: 12px;
-  font-size: 13px;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
 }
 .line {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
+  flex-wrap: wrap;
   min-height: 28px;
 }
 .line strong {
   margin-right: auto;
   font-weight: 500;
 }
+.line [role="combobox"] {
+  height: 28px;
+  max-width: min(100%, 160px);
+  font-size: 12px;
+  padding-inline: 8px;
+}
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 10px;
+  background: color-mix(in srgb, var(--muted) 62%, transparent);
+  border-radius: 7px;
+}
+.result pre {
+  flex: 1 1 65%;
+  min-width: 0;
+  background: transparent;
+  padding: 0;
+}
+.help {
+  color: var(--muted-foreground);
+}
 .type {
   font: 12px var(--font-mono, monospace);
   color: light-dark(#17634e, #80d9b7);
 }
-.panel pre {
+.panel details pre,
+.panel .result pre {
   max-height: 160px;
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 13px;
-  padding: 9px;
-  border-radius: 7px;
-  background: var(--muted);
   user-select: text;
 }
 .panel small {
@@ -47,6 +67,14 @@
   margin-top: 8px;
 }
 .error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
   color: var(--destructive);
   overflow-wrap: anywhere;
+}
+
+.error svg {
+  flex: none;
+  margin-top: 2px;
 }

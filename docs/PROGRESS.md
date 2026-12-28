@@ -1,6 +1,38 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 on `frontend-workspace-intelligence` from `2daa4b1`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-29 on `frontend-workspace-productivity` from `cd76895`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Workspace interface follow-up · 2026-12-29
+
+The execution center only shows bulk checkboxes for failed or active runs. The selection header disappears when no eligible run is loaded. Execution details and the expression studio animate before unmounting. The studio has a compact editor with separate Fields and Functions tools. The inline expression grows with its content up to a scrollable limit.
+
+[Shared tab controls](../packages/ui/src/components/ui/tabs.tsx) follow the Workflow collections underline. Only the final workflow output format in the builder keeps the segmented treatment. Settings has a vertical selection indicator. Library organization and template collections use the same filter buttons. The two analytics ranking tables have independent scrolling and sticky headings.
+
+## Execution and builder refinements · 2026-12-29
+
+The [execution drawer](../apps/web/features/executions/ExecutionDetails.tsx) keeps one run header and offers separate Details, Timeline and Replay tabs. Replay loads the version graph only for a finished run with recorded steps when opened. Details keeps its selected step and data format across tab switches. Narrow drawers stack input and output. Analytics pairs node performance with a scrollable rankings list on wide screens.
+
+The builder uses a dropdown for value mode. Older configurations without a mode still show Fixed. The inline expression field groups reference, mapping and expansion actions with the editor and moves help under Preview tips. Palette sections animate open and closed. The navigator, result views and data formats opt into shared tab motion with reduced-motion support. Format tabs scroll horizontally without a visible scrollbar.
+
+## Phase 65 · Workspace settings · 2026-12-29
+
+Settings has eight linked categories with desktop navigation and a mobile selector. Browser preferences control editor density, server autosave, execution history and refresh, time zone, theme, command shortcuts, notifications and search history. Settings synchronize across open tabs. Data management exports and validates a preferences-only JSON file, supports selective cleanup and preserves recovery drafts. Access mode is read-only. Resource search uses GET so read-only production access works without granting writes.
+
+## Phase 64 · Global command search · 2026-12-28
+
+The palette supports fuzzy matching, scoped resource prefixes, > for actions, contextual builder commands, selected metadata history and direct resource links. The server limits results and excludes payloads and secrets. Browser tests passed for node search, focus mode and persistent shell navigation. The production build, web and API type checks, 243 web tests, scoped SQL integration and 28 workspace boundary checks passed.
+
+## Phase 63 · Workflow organization · 2026-12-28
+
+Organize library opens nested folder drop targets, selection tools, tag management, saved filter views and a restorable archive. Paths and tags live on each workflow. Empty paths disappear from the tree. Saved views, filter choices and sort order are browser-local. Revision-checked batches commit atomically. Archive blocks active workflows and keeps versions intact. Library and retry integration checks, API and web type checks, 242 web tests and the isolated Chrome library and motion checks passed.
+
+## Phase 62 · Template marketplace · 2026-12-28
+
+Built-ins and saved workspace templates share category and node search, favorites and recent installs. Template summaries include distinct node kinds. Linked previews use read-only React Flow, and setup reuses the validated import form and approved credential mapping to create an unpublished copy. Use Save as template from a workflow menu to share. The production build, 241 web tests, publication integration test and two isolated Chrome tests (including worker notifications) passed.
+
+## Phase 61 · Notification center · 2026-12-28
+
+The header drawer and full inbox share paged, date and severity grouped notifications for completed runs, debugger holds, missing references and credential rotation reminders. Migration 1797620000000 stores workspace receipts. Previous browser-only read marks do not migrate. Badge preferences are browser-local. PostgreSQL receipt tests, API and web type checks and 240 web tests passed.
 
 ## Phase 60 · Dependency explorer · 2026-12-28
 

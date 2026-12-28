@@ -1,19 +1,21 @@
 import { expect, test } from "bun:test";
-import { notices, readIds } from "../features/notifications/notices";
+import { destination, grouped } from "../features/notifications/notices";
 
-test("paused and finished notices remain distinct and exclude revoked reminders", () => {
-  const run = { id: "run", workflowName: "Demo" };
-  const items = notices(
-    [
-      { ...run, status: "running" },
-      { ...run, status: "waiting", wait: { breakpoint: true, nodeKey: "a" } },
-      { ...run, status: "failed", finishedAt: "today" },
-    ],
-    [{ id: "c", updatedAt: "2020-01-01", revokedAt: "2020-01-02" }],
-    [],
-    Date.now(),
-  );
-  expect(new Set(items.map((i) => i.id)).size).toBe(2);
-  expect(readIds("invalid")).toEqual([]);
-  expect(readIds('["one",{}]')).toEqual(["one"]);
+test("inbox groups urgent items first within each day and opens the referenced version", () => {
+  const base = { workflowId: "a", at: "2026-01-01T00:00:00Z" };
+  const binding = {
+    ...base,
+    node: "x y",
+    version: 1,
+    severity: "error",
+    latest: false,
+  };
+  const run = { ...base, run: "b", severity: "info" };
+  expect(grouped([run, binding], "UTC").map((g) => g.severity)).toEqual([
+    "error",
+    "info",
+  ]);
+  expect(destination(binding)).toBe("/versions?workflow=a&version=1&node=x+y");
+  expect(destination(run)).toBe("/executions?run=b&owner=a");
+  expect(destination({})).toBe("/credentials");
 });

@@ -302,7 +302,12 @@ export function NodeEditor({
           </Button>
         </div>
         {compact ? (
-          <Tabs value={tab} onValueChange={setTab} className={s.mobile}>
+          <Tabs
+            animated
+            value={tab}
+            onValueChange={setTab}
+            className={s.mobile}
+          >
             <TabsList aria-label="Node editor views">
               {panes.map((p) => (
                 <TabsTrigger value={p.title} key={p.title}>

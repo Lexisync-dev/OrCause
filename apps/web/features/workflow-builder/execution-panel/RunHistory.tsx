@@ -253,6 +253,7 @@ export function RunHistory({
     getScrollElement: () => list.current,
     estimateSize: () => (horizontal ? rowWidth : rowHeight),
     horizontal,
+    gap: 4,
     enabled: long,
     overscan: 6,
     getItemKey: (i) => rows[i].id,
@@ -508,13 +509,14 @@ function SelectedRun({
 }
 
 export function RunInspector({
+  embedded = false,
   hidden,
   run,
   pending,
   onCancel,
   onDispatch,
   onUseForPreview,
-}: RunControls & { run: RunDetail; hidden?: boolean }) {
+}: RunControls & { run: RunDetail; hidden?: boolean; embedded?: boolean }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [rerunOpen, setRerunOpen] = useState(false);
   const cancelling = pending === "cancel";
@@ -533,14 +535,21 @@ export function RunInspector({
   );
   const active = isActiveStatus(run.status);
   return (
-    <section hidden={hidden} className={s.detail} aria-label="Run details">
-      <div className={s.line}>
-        <h3 title={run.id}>
-          Run {run.id.slice(0, 8)}{" "}
-          <span className={s.meta}>Version {run.versionNo}</span>
-        </h3>
-        <StatusBadge status={run.status} variant="inline" />
-      </div>
+    <section
+      hidden={hidden}
+      className={s.detail}
+      data-embedded={embedded || undefined}
+      aria-label="Run details"
+    >
+      {!embedded && (
+        <div className={s.line}>
+          <h3 title={run.id}>
+            Run {run.id.slice(0, 8)}{" "}
+            <span className={s.meta}>Version {run.versionNo}</span>
+          </h3>
+          <StatusBadge status={run.status} variant="inline" />
+        </div>
+      )}
       <p className={s.meta}>
         Queued {timestamp(run.queuedAt)}
         {run.wait &&
@@ -607,6 +616,12 @@ export function RunInspector({
       )}
       {!rerunOpen && (
         <div className={s.runActions}>
+          {embedded && !(active && (confirmCancel || cancelling)) && (
+            <h3 className="mr-auto font-semibold">
+              Workflow steps{" "}
+              <span className={s.meta}>({run.nodes.length})</span>
+            </h3>
+          )}
           {active && (confirmCancel || cancelling) ? (
             <>
               <p className={s.meta}>
@@ -700,9 +715,21 @@ export function RunInspector({
               onClick={() => expand(open ? undefined : node.id)}
             >
               <Glyph kind={node.kind} />
-              <span className={s.label}>
+              <span className={s.label} title={`${node.kind} · ${node.id}`}>
                 {node.label || node.id}
-                <small>
+                <small
+                  hidden={
+                    embedded &&
+                    !(
+                      node.loopProgress ||
+                      node.joinCounts ||
+                      node.appendCounts ||
+                      node.summaryCounts ||
+                      node.itemCounts ||
+                      node.matchedPorts?.length
+                    )
+                  }
+                >
                   {node.kind} · {node.id}
                   {node.loopProgress
                     ? ` · ${node.loopProgress.completed}/${node.loopProgress.total} batches · ${node.loopProgress.processed}/${node.loopProgress.items} items`
@@ -764,12 +791,14 @@ export function RunInspector({
                                 targetPort,
                               ])}
                             >
-                              <p className={s.meta}>
-                                {targetPort && `${targetPort} ← `}
-                                {source
-                                  ? `${label || source} · ${branch}`
-                                  : "Trigger"}
-                              </p>
+                              {(!embedded || source || targetPort) && (
+                                <p className={s.meta}>
+                                  {targetPort && `${targetPort} ← `}
+                                  {source
+                                    ? `${label || source} · ${branch}`
+                                    : "Trigger"}
+                                </p>
+                              )}
                               <DataViewer
                                 initial="JSON"
                                 value={value}
@@ -792,11 +821,13 @@ export function RunInspector({
                       ) : null}
                       {node.attempts.map((a) => (
                         <div key={a.attempt}>
-                          <p className={s.meta}>
-                            Attempt {a.attempt} · {a.status}
-                            {a.finishedAt &&
-                              ` · ${duration(a.startedAt, a.finishedAt)}`}
-                          </p>
+                          {(!embedded || node.attempts.length > 1) && (
+                            <p className={s.meta}>
+                              Attempt {a.attempt} · {a.status}
+                              {a.finishedAt &&
+                                ` · ${duration(a.startedAt, a.finishedAt)}`}
+                            </p>
+                          )}
                           {a.errorMessage && (
                             <p className={s.error}>{a.errorMessage}</p>
                           )}

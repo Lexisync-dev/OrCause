@@ -181,9 +181,25 @@
   display: grid;
   place-items: center;
 }
+.rankings.tables {
+  align-items: stretch;
+}
+.tableScroll {
+  max-height: 24rem;
+  margin-top: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.ranking thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+  box-shadow: 0 1px var(--border);
+}
 .ranking {
   width: 100%;
-  margin-top: 10px;
   border-collapse: collapse;
   text-align: right;
 }

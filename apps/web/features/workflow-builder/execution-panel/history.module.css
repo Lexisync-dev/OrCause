@@ -19,6 +19,8 @@
 .runs {
   display: flex;
   flex-direction: column;
+  padding: 6px;
+  gap: 4px;
   background: var(--card);
   border-right: 1px solid var(--border-subtle);
   @supports not selector(::-webkit-scrollbar) {
@@ -32,7 +34,9 @@
   flex: none;
   gap: 9px;
   height: 38px;
-  padding: 0 11px;
+  padding: 0 8px;
+  border-radius: 6px;
+  overflow: hidden;
   cursor: pointer;
   text-align: left;
   font-size: 12px;
@@ -287,4 +291,48 @@
 }
 .runs [data-index] .row {
   width: 100%;
+}
+
+.detail[data-embedded] {
+  padding: 0 4px;
+  overflow: visible;
+}
+.detail[data-embedded] > p:first-child {
+  margin-top: 0;
+}
+.detail[data-embedded] .runActions {
+  margin: 16px 0 8px;
+}
+.detail[data-embedded] .trigger {
+  padding-block: 12px;
+  color: var(--muted-foreground);
+}
+.detail[data-embedded] .node > button {
+  padding: 13px 10px;
+  border-radius: 8px;
+}
+.detail[data-embedded] .node:has(> button[aria-expanded="true"]) {
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.detail[data-embedded] .node > button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--muted) 65%, transparent);
+  border-radius: 9px 9px 0 0;
+}
+.detail[data-embedded] .label small[hidden] {
+  display: none;
+}
+.detail[data-embedded] .payload {
+  gap: 16px;
+  padding: 16px 14px 6px;
+}
+.detail[data-embedded] .payload > div {
+  min-width: 0;
+}
+@container (width < 650px) {
+  .detail[data-embedded] .payload {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -19,6 +19,7 @@ export interface WorkerLease {
   replayableKinds: ReadonlySet<string>;
 }
 
+export class ArchivedWorkflowError extends Error {}
 export class LeaseLostError extends Error {}
 
 export class TypeOrmExecutionStore
@@ -30,7 +31,16 @@ export class TypeOrmExecutionStore
   ) {}
 
   create(run: Omit<RunRecord, "id">) {
-    return this.runs.save(this.runs.create(run));
+    return this.runs.manager.transaction(async (manager) => {
+      // Serialize the last availability check with archive, even after API validation.
+      const rows = await manager.query(
+        "SELECT w.id FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id WHERE v.id=$1 AND w.archived_at IS NULL FOR SHARE OF w",
+        [run.versionId],
+      );
+      if (!rows.length)
+        throw new ArchivedWorkflowError("Workflow unavailable.");
+      return manager.save(this.runs.create(run));
+    });
   }
 
   withRun<T>(

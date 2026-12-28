@@ -24,6 +24,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useContentTransition } from "../../components/shared/useContentTransition";
 import { workspaceRuns } from "../../lib/api/actions";
+import { isBulkActionable } from "../../lib/executions/run-state";
 import { apiMessage, unwrap } from "../../lib/query/client";
 import { useWorkflowList } from "../../lib/query/resources";
 import { usePreferences } from "../../lib/stores/preferences";
@@ -78,7 +79,9 @@ export default function Executions({ initial }: { initial: View }) {
   const workflows = useWorkflowList();
   const [filters, setFilters] = useState<ExecutionFilters>(initial.filters);
   const [day, setDay] = useState(initial.day ?? "");
-  const [live, setLive] = useState(true);
+  const defaultLive = usePreferences((s) => s.liveUpdates);
+  const [overrideLive, setLive] = useState<boolean>();
+  const live = overrideLive ?? defaultLive;
   const defaultDays = usePreferences((state) => state.days);
   const days = daysOverride ?? defaultDays;
   const view = { filters, day, period, days };
@@ -333,7 +336,9 @@ export default function Executions({ initial }: { initial: View }) {
           </div>
         )}
         <BulkActions
-          runs={rows.filter((r) => checked.has(r.id))}
+          runs={rows.filter(
+            (r) => checked.has(r.id) && isBulkActionable(r.status),
+          )}
           clear={() => choose(new Set())}
         />
         {workflows.isError && (

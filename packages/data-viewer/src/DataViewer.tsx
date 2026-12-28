@@ -130,11 +130,13 @@ export function DataViewer({
   label,
   compare,
   initial = "Schema",
+  segmented = false,
 }: {
   value: unknown;
   label: string;
   compare?: unknown;
   initial?: string;
+  segmented?: boolean;
 }) {
   const [query, search] = useState("");
   const [position, go] = useState(-1);
@@ -146,6 +148,7 @@ export function DataViewer({
   const diff = mode === "Changes" && compare !== undefined;
   return (
     <Tabs
+      animated
       value={mode === "Changes" && !diff ? "Schema" : mode}
       onValueChange={(m) => {
         set(m);
@@ -154,7 +157,10 @@ export function DataViewer({
       }}
       className={s.viewer}
     >
-      <TabsList aria-label={`${label} format`}>
+      <TabsList
+        variant={segmented ? "default" : "line"}
+        aria-label={`${label} format`}
+      >
         {[
           "Schema",
           "Table",

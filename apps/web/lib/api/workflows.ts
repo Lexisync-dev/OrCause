@@ -88,3 +88,20 @@ export async function workflowThumbnails(ids: string[]) {
     `workflows/thumbnails?ids=${ids.map(id).join(",")}`,
   );
 }
+export async function archivedWorkflows() {
+  return request<import("@workflow/contracts").ArchivedWorkflow[]>(
+    "workflows/archived",
+  );
+}
+export async function changeLibrary(
+  change: import("@workflow/contracts").LibraryChange,
+) {
+  return request<{ changed: number }>("workflows/library", "POST", change);
+}
+export async function searchWorkspace(
+  body: import("@workflow/contracts").SearchRequest,
+) {
+  return request<import("@workflow/contracts").SearchMatch[]>(
+    `search?${new URLSearchParams({ scope: body.scope, term: body.term })}`,
+  );
+}

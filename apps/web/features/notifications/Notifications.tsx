@@ -1,210 +1,258 @@
 "use client";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import type { WorkspaceRun } from "@workflow/contracts";
+import type { NoticeAction } from "@workflow/contracts";
 import {
   Button,
-  motionPresets,
-  PageControls,
   PageHeader,
   ResourceState,
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
   toast,
 } from "@workflow/ui";
+import { Bell, Mail, MailOpen, Settings2, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { workspaceRuns } from "../../lib/api/actions";
-import { unwrap } from "../../lib/query/client";
-import { useCredentials, useDependencies } from "../../lib/query/resources";
-import { displayTime, usePreferences } from "../../lib/stores/preferences";
-import { ExecutionDetails } from "../executions/ExecutionDetails";
-import { notices, readIds } from "./notices";
+import { useState } from "react";
+import { changeNotification, notificationFeed } from "../../lib/api/actions";
+import { useApiMutation, useApiQuery } from "../../lib/query/useApi";
+import { usePreferences } from "../../lib/stores/preferences";
+import { destination, grouped } from "./notices";
 
-const key = "workflow:read-notices:v1";
-export default function Notifications() {
-  const reduced = useReducedMotion();
-  const [read, mark] = useState<string[]>([]);
-  const [only, filter] = useState(false);
-  const [selected, select] = useState<WorkspaceRun>();
-  const zone = usePreferences((s) => s.zone);
-  useEffect(() => {
-    function load() {
-      try {
-        mark(readIds(localStorage.getItem(key)));
-      } catch {
-        mark([]);
-      }
-    }
-    load();
-    window.addEventListener("storage", load);
-    return () => window.removeEventListener("storage", load);
-  }, []);
-  function store(ids: string[]) {
-    const next = [...new Set(ids)].slice(-1000);
-    mark(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      toast.error("Read status will reset on reload.");
-    }
-  }
-  const feed = useInfiniteQuery({
-    queryKey: ["workspace-runs", "notifications"],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => unwrap(workspaceRuns({ before: pageParam })),
-    getNextPageParam: (p) => p.next,
-    refetchInterval: 30000,
-    gcTime: 0,
-  });
-  const credentials = useCredentials({
-    refetchOnMount: "always",
-  });
-  const refs = useDependencies({
-    refetchOnMount: "always",
-  });
-  const items = notices(
-    feed.data?.pages.flatMap((p) => p.runs) ?? [],
-    credentials.data?.credentials ?? [],
-    refs.data ?? [],
-    Date.now(),
+const labels = { error: "Issues", warning: "Review", info: "Activity" };
+function useFeed(page = 0, only = false, poll = false) {
+  return useApiQuery(
+    ["notifications", page, only],
+    () => notificationFeed(page, only),
+    { refetchInterval: poll ? 30000 : false, refetchOnWindowFocus: true },
   );
-  const seen = new Set(read);
-  const unread = items.filter((n) => !seen.has(n.id));
-  const visible = only ? unread : items;
-  const loading = feed.isPending || refs.isPending || credentials.isPending;
+}
+export function NotificationBell() {
+  const [open, set] = useState(false);
+  const prefs = usePreferences((s) => s.inbox);
+  const { data } = useFeed(0, false, true);
+  const count =
+    (prefs === "off"
+      ? 0
+      : prefs === "important"
+        ? data?.important
+        : data?.unread) ?? 0;
+  return (
+    <Sheet open={open} onOpenChange={set}>
+      <SheetTrigger asChild>
+        <Button
+          className="relative"
+          size="icon-sm"
+          variant="ghost"
+          aria-label={
+            prefs === "off"
+              ? "Open notifications"
+              : `Open notifications, ${count} unread${prefs === "important" ? " requiring attention" : ""}`
+          }
+        >
+          <Bell />
+          {count > 0 && (
+            <span className="absolute -right-1 -top-1 rounded-full px-1 text-[10px] leading-4 bg-primary text-primary-foreground">
+              {count > 99 ? "99+" : count}
+            </span>
+          )}
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="w-full sm:max-w-md p-5 overflow-y-auto">
+        <SheetTitle>Notifications</SheetTitle>
+        <Inbox close={() => set(false)} />
+        <Link
+          href="/notifications"
+          onClick={() => set(false)}
+          className="text-sm underline"
+        >
+          View full inbox
+        </Link>
+      </SheetContent>
+    </Sheet>
+  );
+}
+export default function Notifications() {
   return (
     <>
       <PageHeader
         title="Notifications"
-        description="Run history and reminders. Read status is saved in this browser."
-      >
-        <label className="text-sm">
-          <input
-            type="checkbox"
-            checked={only}
-            onChange={() => filter(!only)}
-          />{" "}
-          Unread ({unread.length})
-        </label>
-        <Button
-          variant="outline"
-          disabled={!unread.length}
-          onClick={() => store([...read, ...unread.map((n) => n.id)])}
-        >
-          Mark loaded as read
-        </Button>
-      </PageHeader>
-      {[feed, credentials, refs].some((q) => q.error) ? (
-        <ResourceState state="error" title="Some notifications could not load.">
-          <Button
-            variant="outline"
-            onClick={() => {
-              void feed.refetch();
-              void credentials.refetch();
-              void refs.refetch();
-            }}
-          >
-            Retry
-          </Button>
-        </ResourceState>
-      ) : (
-        !visible.length && (
-          <ResourceState
-            state={loading ? "loading" : "empty"}
-            title={
-              loading
-                ? "Loading notifications…"
-                : "No matching notifications in the loaded history."
-            }
-          />
+        description="Run updates and reminders shared across this workspace."
+      />
+      <Inbox />
+    </>
+  );
+}
+function Inbox({ close }: { close?: () => void }) {
+  const [only, filter] = useState(false);
+  const [page, go] = useState(0);
+  const { data, isPending, error, refetch } = useFeed(
+    page,
+    only,
+    page > 0 || only,
+  );
+  const zone = usePreferences((s) => s.zone);
+  const reduced = useReducedMotion();
+  const mutation = useApiMutation(changeNotification, [["notifications"]]);
+  function change(action: NoticeAction, id?: string) {
+    mutation.mutate([action, id], {
+      onError: () => toast.error("Could not update notifications."),
+      onSuccess: () => {
+        if (action === "all") go(0);
+        else if (
+          page &&
+          data?.items.length === 1 &&
+          (only || action === "dismiss")
         )
-      )}
-      <div className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">
-        {visible.map((n) => {
-          const done = seen.has(n.id);
-          const visit = () => {
-            store([...read, n.id]);
-            if (n.run) select(n.run);
-          };
-          const content = (
-            <>
-              <span className={done ? "font-normal" : "font-semibold"}>
-                {n.title}
-              </span>
+          go(page - 1);
+      },
+    });
+  }
+  return (
+    <section aria-label="Notification inbox" className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant={only ? "secondary" : "outline"}
+          aria-pressed={only}
+          onClick={() => {
+            go(0);
+            filter(!only);
+          }}
+        >
+          Unread ({data?.unread ?? "…"})
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={!data?.unread || mutation.isPending}
+          onClick={() => change("all")}
+        >
+          Mark all as read
+        </Button>
+        <Link
+          aria-label="Notification preferences"
+          onClick={close}
+          className="ml-auto p-2 hover:bg-muted rounded"
+          href="/settings?section=notifications"
+        >
+          <Settings2 size={16} />
+        </Link>
+      </div>
+      {error ? (
+        <ResourceState state="error" title="Notifications unavailable">
+          <Button onClick={() => void refetch()}>Retry</Button>
+        </ResourceState>
+      ) : !data?.items.length ? (
+        <ResourceState
+          state={isPending ? "loading" : "empty"}
+          title={
+            isPending
+              ? "Loading notifications…"
+              : page
+                ? "No older notifications"
+                : "You’re caught up"
+          }
+        />
+      ) : (
+        grouped(data.items, zone).map(({ day, severity, rows }) => (
+          <section key={day + severity}>
+            <h3 className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
               <span
                 className={
-                  n.attention
-                    ? "block text-destructive"
-                    : "block text-muted-foreground"
+                  severity === "error"
+                    ? "text-destructive"
+                    : severity === "warning"
+                      ? "text-warning"
+                      : ""
                 }
               >
-                {n.detail}
-              </span>
-              {n.run && (
-                <small>
-                  {displayTime(n.run.finishedAt ?? n.run.queuedAt, zone)} · v
-                  {n.run.versionNo}
-                </small>
-              )}
-            </>
-          );
-          return (
-            <article
-              className="flex items-center gap-3 px-4 py-4 text-sm hover:bg-muted/50 wrap-anywhere"
-              key={n.id}
-            >
-              <motion.span
-                aria-hidden
-                initial={false}
-                animate={{ scale: done ? 0 : 1, opacity: done ? 0 : 1 }}
-                transition={
-                  reduced
-                    ? motionPresets.instant
-                    : done
-                      ? motionPresets.exit
-                      : motionPresets.feedback
-                }
-                className="size-2 shrink-0 rounded-full bg-execution-active"
-              />
-              {n.href ? (
-                <Link className="flex-1" href={n.href} onClick={visit}>
-                  {content}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  className="flex-1 text-left"
-                  onClick={visit}
+                {labels[severity]}
+              </span>{" "}
+              · {day}
+            </h3>
+            <div className="divide-y rounded-lg border bg-card">
+              {rows.map((n) => (
+                <article
+                  key={n.id}
+                  className="flex items-center gap-1 p-2 text-sm hover:bg-muted/50"
                 >
-                  {content}
-                </button>
-              )}
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  store(
-                    done ? read.filter((id) => id !== n.id) : [...read, n.id],
-                  )
-                }
-              >
-                {done ? "Mark unread" : "Mark read"}
-              </Button>
-            </article>
-          );
-        })}
-      </div>
-      {feed.hasNextPage && (
-        <PageControls
-          label="Notification history"
-          loaded={feed.data?.pages.reduce((n, p) => n + p.runs.length, 0) ?? 0}
-          moreLabel="Older runs"
-          busy={feed.isFetching}
-          onMore={() => void feed.fetchNextPage()}
-        />
+                  <motion.span
+                    aria-hidden
+                    initial={false}
+                    animate={{ scale: n.read ? 0 : 1 }}
+                    transition={{ duration: reduced ? 0 : 0.15 }}
+                    className="mx-1 size-1.5 shrink-0 rounded-full bg-execution-active"
+                  />
+                  <Link
+                    prefetch={false}
+                    href={destination(n)}
+                    className="min-w-0 flex-1 py-1 wrap-anywhere"
+                    onClick={() => {
+                      if (!n.read) change("read", n.id);
+                      close?.();
+                    }}
+                  >
+                    <span
+                      className={
+                        n.read ? "text-muted-foreground" : "font-semibold"
+                      }
+                    >
+                      {n.title}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {n.detail} ·{" "}
+                      {new Date(n.at).toLocaleTimeString(undefined, {
+                        timeZone: zone || undefined,
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </Link>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    title={n.read ? "Mark unread" : "Mark read"}
+                    aria-label={n.read ? "Mark unread" : "Mark read"}
+                    disabled={mutation.isPending}
+                    onClick={() => change(n.read ? "unread" : "read", n.id)}
+                  >
+                    {n.read ? <Mail /> : <MailOpen />}
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    title="Dismiss"
+                    aria-label="Dismiss notification"
+                    disabled={mutation.isPending}
+                    onClick={() => change("dismiss", n.id)}
+                  >
+                    <X />
+                  </Button>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))
       )}
-      {selected && (
-        <ExecutionDetails run={selected} close={() => select(undefined)} />
+      {(page > 0 || (data?.total ?? 0) > 40) && (
+        <div className="flex justify-between">
+          <Button
+            variant="outline"
+            disabled={!page || isPending}
+            onClick={() => go(page - 1)}
+          >
+            Newer
+          </Button>
+          <Button
+            variant="outline"
+            disabled={(page + 1) * 40 >= (data?.total ?? 0)}
+            onClick={() => go(page + 1)}
+          >
+            Older
+          </Button>
+        </div>
       )}
-    </>
+    </section>
   );
 }

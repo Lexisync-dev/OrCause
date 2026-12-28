@@ -3,13 +3,20 @@ import { definitions } from "@workflow/node-definitions";
 import {
   Button,
   Input,
+  motionPresets,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@workflow/ui";
 import { ChevronRight, Clock3, Plus, Search, Star, X } from "lucide-react";
-import { type RefObject, useEffect, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useIsPresent,
+  useReducedMotion,
+} from "motion/react";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { type PaletteDrag, usePaletteDrag } from "../canvas/usePaletteDrag";
 import { usePalettePreferences } from "../stores/palette-preferences";
 import { Glyph } from "./NodeGlyph";
@@ -134,54 +141,59 @@ export function Palette({
                     </button>
                   )}
                 </h3>
-                {open &&
-                  kinds.map((kind) => {
-                    const { name } = definitions[kind];
-                    const favorite = favorites.includes(kind);
-                    const action = favorite
-                      ? `Remove ${name} from favorites`
-                      : `Favorite ${name}`;
-                    return (
-                      <div className={s.row} key={kind}>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
+                <AnimatePresence initial={false}>
+                  {open && (
+                    <PaletteRows key={title}>
+                      {kinds.map((kind) => {
+                        const { name } = definitions[kind];
+                        const favorite = favorites.includes(kind);
+                        const action = favorite
+                          ? `Remove ${name} from favorites`
+                          : `Favorite ${name}`;
+                        return (
+                          <div className={s.row} key={kind}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  className={s.choice}
+                                  {...handlers(kind)}
+                                  aria-label={`Add ${name}`}
+                                >
+                                  <Glyph kind={kind} />
+                                  <span>{name}</span>
+                                  <Plus size={15} />
+                                </button>
+                              </TooltipTrigger>
+                              {!ghost && (
+                                <TooltipContent
+                                  side="right"
+                                  sideOffset={44}
+                                  className="pointer-events-none max-w-60"
+                                >
+                                  {descriptions[kind]}
+                                </TooltipContent>
+                              )}
+                            </Tooltip>
                             <button
+                              className={s.star}
                               type="button"
-                              className={s.choice}
-                              {...handlers(kind)}
-                              aria-label={`Add ${name}`}
+                              title={action}
+                              aria-label={action}
+                              onClick={() => toggle(kind)}
+                              data-favorite={favorite}
                             >
-                              <Glyph kind={kind} />
-                              <span>{name}</span>
-                              <Plus size={15} />
+                              <Star
+                                size={14}
+                                fill={favorite ? "currentColor" : "none"}
+                              />
                             </button>
-                          </TooltipTrigger>
-                          {!ghost && (
-                            <TooltipContent
-                              side="right"
-                              sideOffset={44}
-                              className="pointer-events-none max-w-60"
-                            >
-                              {descriptions[kind]}
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                        <button
-                          className={s.star}
-                          type="button"
-                          title={action}
-                          aria-label={action}
-                          onClick={() => toggle(kind)}
-                          data-favorite={favorite}
-                        >
-                          <Star
-                            size={14}
-                            fill={favorite ? "currentColor" : "none"}
-                          />
-                        </button>
-                      </div>
-                    );
-                  })}
+                          </div>
+                        );
+                      })}
+                    </PaletteRows>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}
@@ -196,5 +208,28 @@ export function Palette({
         )}
       </div>
     </section>
+  );
+}
+
+function PaletteRows({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const present = useIsPresent();
+  return (
+    <motion.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={
+        reduced
+          ? motionPresets.instant
+          : present
+            ? motionPresets.enter
+            : motionPresets.exit
+      }
+      className="overflow-hidden"
+      inert={!present}
+    >
+      {children}
+    </motion.div>
   );
 }

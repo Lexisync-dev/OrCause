@@ -1,5 +1,5 @@
 import { Button, Choice, ChoiceOption, Switch, Textarea } from "@workflow/ui";
-import { RotateCcw } from "lucide-react";
+import { CircleAlert, RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { useBuilderStore } from "../stores/useBuilderStore";
 import {
@@ -28,7 +28,7 @@ export function ExpressionPreview({
     <section className={s.panel} aria-label="Expression preview">
       <div className={s.line}>
         <strong>Live preview</strong>
-        {preview.type && <span className={s.type}>{preview.type}</span>}
+        <PreviewSourceSelect />
         {(state.test ||
           state.path ||
           state.history ||
@@ -46,21 +46,32 @@ export function ExpressionPreview({
           </Button>
         )}
       </div>
-      <PreviewSourceSelect />
-      <div role="status" aria-live="polite">
+      <div role="status" aria-live="polite" className={s.result}>
         {preview.error ? (
-          <p className={s.error}>{preview.error}</p>
+          <p className={s.error}>
+            <CircleAlert size={14} />
+            {preview.error}
+          </p>
         ) : (
-          <pre>{preview.text}</pre>
+          <>
+            <pre>{preview.text}</pre>
+            {preview.type && <span className={s.type}>{preview.type}</span>}
+          </>
         )}
         {preview.truncated && <small>Showing the first 4,096 characters</small>}
       </div>
       <PreviewInput nodeId={nodeId} data={data} />
-      <small>
-        {snapshot
-          ? "Use a field path such as {{ $json.total }}."
-          : "Use Test or choose “Use for previews” in History to read upstream outputs."}
-      </small>
+      <details className={s.help}>
+        <summary>Preview tips</summary>
+        <small>
+          Type . or press Ctrl+Space in the expression to find fields.
+        </small>
+        <small>
+          {snapshot
+            ? "Use a field path such as {{ $json.total }}."
+            : "Use Test or choose “Use for previews” in History to read upstream outputs."}
+        </small>
+      </details>
     </section>
   );
 }

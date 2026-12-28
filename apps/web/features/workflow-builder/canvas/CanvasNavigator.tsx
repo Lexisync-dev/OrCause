@@ -103,6 +103,7 @@ export function useNavigation(
         className="w-[min(22rem,calc(100vw-20px))] overflow-hidden p-0"
       >
         <Tabs
+          animated
           defaultValue="nodes"
           className="max-h-[min(28rem,var(--radix-popover-content-available-height))] gap-0"
         >

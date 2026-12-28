@@ -4,12 +4,15 @@ export const defaults = {
   shortcut: "k",
   delay: 1600,
   automatic: false,
+  inbox: "all",
   notices: "failures",
+  rememberSearches: true,
+  liveUpdates: true,
   days: 0,
   compactCanvas: false,
 };
 export type Preferences = typeof defaults;
-const key = "workflow:preferences:v1";
+export const preferencesKey = "workflow:preferences:v1";
 export function parsePreferences(text: string): Preferences {
   try {
     const p = JSON.parse(text);
@@ -20,8 +23,13 @@ export function parsePreferences(text: string): Preferences {
           : "",
       shortcut: ["k", "j", "/"].includes(p.shortcut) ? p.shortcut : "k",
       delay: [1600, 3000, 5000].includes(p.delay) ? p.delay : 1600,
+      rememberSearches: p.rememberSearches !== false,
+      liveUpdates: p.liveUpdates !== false,
       automatic: p.automatic === true,
       compactCanvas: p.compactCanvas === true,
+      inbox: ["all", "important", "off"].includes(p.inbox)
+        ? p.inbox
+        : defaults.inbox,
       notices: ["off", "failures", "all"].includes(p.notices)
         ? p.notices
         : defaults.notices,
@@ -40,7 +48,7 @@ export const usePreferences = create<
   ...defaults,
   hydrate() {
     try {
-      set(parsePreferences(localStorage.getItem(key) ?? "{}"));
+      set(parsePreferences(localStorage.getItem(preferencesKey) ?? "{}"));
     } catch {
       set(defaults);
     }
@@ -49,7 +57,7 @@ export const usePreferences = create<
     const next = parsePreferences(JSON.stringify({ ...get(), ...patch }));
     set(next);
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      localStorage.setItem(preferencesKey, JSON.stringify(next));
       return true;
     } catch {
       return false;

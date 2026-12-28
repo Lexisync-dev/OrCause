@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import type { ExecutionFilters } from "@workflow/contracts";
 import {
+  ArchivedWorkflowError,
   localPlayground,
   WorkflowNodeEntity,
   WorkflowRunEntity,
@@ -113,6 +114,8 @@ export class ExecutionsService {
       );
       return { runId: run.id, dispatched: true };
     } catch (error) {
+      if (error instanceof ArchivedWorkflowError)
+        throw new ConflictException("Workflow archived.");
       if (error instanceof DispatchError)
         return { runId: error.runId, dispatched: false };
       throw error;

@@ -22,11 +22,14 @@ import {
   TemplateDto,
 } from "./dto/draft.dto";
 import { PublishDto } from "./dto/publish.dto";
+import { WorkflowLibraryService } from "./services/workflow-library.service";
 import { WorkflowsService } from "./workflows.service";
 
 @Controller("playground")
 export class WorkflowsController {
   constructor(
+    @Inject(WorkflowLibraryService)
+    private readonly library: WorkflowLibraryService,
     @Inject(WorkflowsService) private readonly service: WorkflowsService,
   ) {}
   @Get("dependencies") dependencies() {
@@ -66,6 +69,15 @@ export class WorkflowsController {
       throw new BadRequestException("Supply one to twelve workflow IDs.");
     }
     return this.service.thumbnails(keys);
+  }
+  @Get("search") search(@Query() query: unknown) {
+    return this.library.search(query);
+  }
+  @Get("workflows/archived") archived() {
+    return this.library.archived();
+  }
+  @Post("workflows/library") changeLibrary(@Body() body: unknown) {
+    return this.library.change(body);
   }
   @Get("workflows/:id")
   load(

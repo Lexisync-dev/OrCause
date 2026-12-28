@@ -18,11 +18,13 @@ import { frame, timeline } from "./run-timeline";
 export function Playback({
   run,
   detail,
+  inline = false,
 }: {
   run: Pick<WorkspaceRun, "workflowId" | "versionId">;
   detail: RunDetail;
+  inline?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(inline);
   const graph = useApiQuery(
     ["playback", run.workflowId, run.versionId],
     () => versionSnapshot(run.workflowId, run.versionId),
@@ -46,17 +48,19 @@ export function Playback({
     (step) => step.node.id === detail.failedNode,
   );
   return (
-    <section className="mb-3 border-b pb-3">
-      <Button
-        size="sm"
-        variant="outline"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {open ? "Hide playback" : "Replay recorded steps"}
-      </Button>
+    <section className={inline ? undefined : "mb-3 border-b pb-3"}>
+      {!inline && (
+        <Button
+          size="sm"
+          variant="outline"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Hide playback" : "Replay recorded steps"}
+        </Button>
+      )}
       {open && (
-        <div className="mt-3 space-y-3">
+        <div className="space-y-3">
           {graph.error && (
             <p role="alert">Could not load the published graph.</p>
           )}
@@ -65,6 +69,7 @@ export function Playback({
             <ReactFlowProvider>
               <div className="h-64 overflow-hidden rounded-lg border bg-muted">
                 <ReactFlow
+                  proOptions={{ hideAttribution: true }}
                   fitView
                   nodesDraggable={false}
                   nodesConnectable={false}

@@ -16,6 +16,7 @@ export {
   testWorkflow,
   workspaceRuns,
 } from "./executions";
+export { changeNotification, notificationFeed } from "./notifications";
 export {
   createTemplate,
   listTemplates,
@@ -33,6 +34,8 @@ export {
   webhookStatus,
 } from "./triggers";
 export {
+  archivedWorkflows,
+  changeLibrary,
   dependencies,
   listWorkflows,
   loadWorkflow,
@@ -40,6 +43,7 @@ export {
   organizeWorkflow,
   publishWorkflow,
   saveWorkflow,
+  searchWorkspace,
   versionHistory,
   versionSnapshot,
   workflowThumbnails,

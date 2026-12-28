@@ -67,3 +67,4 @@ export * from "./hooks/use-mobile";
 export { cn } from "./lib/utils";
 export { motionPresets, motionTiming } from "./motion";
 export { StatusBadge } from "./StatusBadge";
+export { useOverlayMotion } from "./useOverlayMotion";

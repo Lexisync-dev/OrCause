@@ -4,7 +4,6 @@ import {
   Decoration,
   EditorView,
   keymap,
-  lineNumbers,
   MatchDecorator,
   ViewPlugin,
   type ViewUpdate,
@@ -22,7 +21,13 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  useOverlayMotion,
 } from "@workflow/ui";
+import { Braces, ListTree, SquareFunction, WandSparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { referenceOptions } from "./expression-editor";
 import {
@@ -77,6 +82,7 @@ export default function ExpressionStudio({
   apply,
   close,
 }: Props) {
+  const overlay = useOverlayMotion("dialog", close);
   const [text, set] = useState(initial);
   const [caret, setCaret] = useState(0);
   const submit = useRef<HTMLButtonElement>(null);
@@ -98,7 +104,6 @@ export default function ExpressionStudio({
       doc: initial,
       extensions: [
         history(),
-        lineNumbers(),
         EditorView.lineWrapping,
         EditorView.domEventHandlers({
           dragover(e) {
@@ -138,15 +143,18 @@ export default function ExpressionStudio({
         EditorView.contentAttributes.of({ "aria-label": "Expression code" }),
         EditorView.theme({
           "&": {
-            minHeight: "12rem",
+            minHeight: "4rem",
+            maxHeight: "min(13rem,32dvh)",
+            padding: "6px 8px",
             background: "var(--card)",
             color: "var(--foreground)",
           },
-          ".cm-gutters, .cm-tooltip": {
+          ".cm-tooltip": {
             background: "var(--muted)",
             color: "var(--foreground)",
           },
-          ".cm-scroller": { fontFamily: "var(--font-data)" },
+          ".cm-scroller": { fontFamily: "var(--font-data)", overflow: "auto" },
+          "&.cm-focused": { outline: "none" },
           ".cm-invalid-reference": {
             textDecoration: "underline wavy var(--destructive)",
             textUnderlineOffset: "4px",
@@ -287,17 +295,23 @@ export default function ExpressionStudio({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) overlay.dismiss();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-5xl">
-        <DialogTitle>Edit expression</DialogTitle>
-        <DialogDescription>
+      <DialogContent
+        {...overlay.contentProps}
+        className="flex flex-col gap-0 p-0 overflow-hidden sm:max-w-4xl"
+      >
+        <DialogTitle className="flex items-center gap-2 border-b px-5 py-4 text-base">
+          <Braces size={18} />
+          Edit expression
+        </DialogTitle>
+        <DialogDescription className="sr-only">
           Ctrl + Space for suggestions. Ctrl or ⌘ + Enter to apply. Escape
           discards edits.
         </DialogDescription>
-        <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
-          <section className="min-w-0 space-y-3">
+        <div className="grid min-h-0 overflow-y-auto md:grid-cols-[minmax(0,1.55fr)_minmax(18rem,1fr)]">
+          <section className="min-w-0 space-y-3 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <code className="text-xs text-muted-foreground">
                 {signature ?? "Expression"}
@@ -305,40 +319,51 @@ export default function ExpressionStudio({
               <Button
                 ref={format}
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 disabled={formatted === text}
                 onClick={tidy}
                 title="Alt + Shift + F"
               >
+                <WandSparkles />
                 Format
               </Button>
             </div>
             <div
               ref={mount}
-              className="max-h-72 overflow-auto rounded-lg border font-mono text-sm"
+              className="overflow-hidden rounded-lg border border-input font-mono text-sm focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20"
             />
-            <span className="text-xs text-muted-foreground">
-              {text.length} / 4096
-            </span>
-            {issue && (
-              <button
-                type="button"
-                className="block text-left text-xs text-destructive underline"
-                onClick={() => select(issue)}
-              >
-                Go to error · {issue.message}
-              </button>
-            )}
-            <h3 className="text-sm font-medium">
-              Preview{result.type ? ` · ${result.type}` : ""}
-            </h3>
-            <pre
-              aria-live="polite"
-              className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-sm"
-            >
-              {issue?.message || result.error || result.text}
-            </pre>
+            <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+              <span>Ctrl + Space for suggestions</span>
+              <span>{text.length} / 4096</span>
+            </div>
+            <div className="space-y-2 border-t pt-4">
+              <h3 className="flex items-center gap-2 text-sm font-medium">
+                Live preview
+                {!issue && result.type && (
+                  <span className="text-xs text-muted-foreground">
+                    {result.type}
+                  </span>
+                )}
+              </h3>
+              {issue && (
+                <button
+                  type="button"
+                  className="block w-full rounded-md bg-destructive/5 p-3 text-left text-xs text-destructive hover:underline"
+                  onClick={() => select(issue)}
+                >
+                  Go to error · {issue.message}
+                </button>
+              )}
+              {!issue && (
+                <pre
+                  aria-live="polite"
+                  className="max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-lg bg-muted p-3 text-sm"
+                >
+                  {result.error || result.text}
+                </pre>
+              )}
+            </div>
             {!issue && (
               <ReferenceValues
                 {...{ ranges, text, nodeId, data, ancestors, select }}
@@ -350,30 +375,59 @@ export default function ExpressionStudio({
               ancestors={ancestors}
             />
           </section>
-          <aside className="min-w-0 space-y-4 text-sm">
-            <Snippets insert={snippet} />
-            <FieldMapper
-              snapshot={mapped}
-              upstream={upstream}
-              insert={(path) => insert(`{{ ${path} }}`)}
-              drag={(path, transfer) => {
-                if (path && transfer && mapped)
-                  dragged.start(path, mapped, transfer);
-                else dragged.cancel();
-              }}
-            />
+          <aside className="min-w-0 border-t bg-muted/20 px-4 pt-2 pb-4 text-sm md:border-t-0 md:border-l">
+            <Tabs animated defaultValue="fields" className="min-w-0 gap-3">
+              <TabsList aria-label="Expression tools" className="w-full">
+                <TabsTrigger value="fields">
+                  <ListTree />
+                  Fields
+                </TabsTrigger>
+                <TabsTrigger value="functions">
+                  <SquareFunction />
+                  Functions
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent
+                value="functions"
+                forceMount
+                className="data-[state=inactive]:hidden"
+              >
+                <Snippets insert={snippet} />
+              </TabsContent>
+              <TabsContent
+                value="fields"
+                forceMount
+                className="data-[state=inactive]:hidden"
+              >
+                <FieldMapper
+                  snapshot={mapped}
+                  upstream={upstream}
+                  insert={(path) => insert(`{{ ${path} }}`)}
+                  drag={(path, transfer) => {
+                    if (path && transfer && mapped)
+                      dragged.start(path, mapped, transfer);
+                    else dragged.cancel();
+                  }}
+                />
+              </TabsContent>
+            </Tabs>
           </aside>
         </div>
-        <Button
-          ref={submit}
-          disabled={!!issue}
-          onClick={() => {
-            apply(text);
-            close();
-          }}
-        >
-          Apply expression
-        </Button>
+        <footer className="flex items-center justify-end gap-2 border-t p-3 sm:px-5">
+          <span className="mr-auto hidden text-xs text-muted-foreground sm:inline">
+            Ctrl / ⌘ + Enter to apply
+          </span>
+          <Button variant="ghost" onClick={() => overlay.dismiss()}>
+            Cancel
+          </Button>
+          <Button
+            ref={submit}
+            disabled={!!issue}
+            onClick={() => overlay.dismiss(() => apply(text))}
+          >
+            Apply expression
+          </Button>
+        </footer>
       </DialogContent>
     </Dialog>
   );

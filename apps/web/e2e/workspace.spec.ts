@@ -99,8 +99,14 @@ test("step on a worker and compare two runs", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Project cost" }).first(),
   ).toBeVisible();
+  await page.getByRole("button", { name: /Open notifications/ }).click();
+  await expect(
+    page.getByRole("dialog").getByText("Project cost").first(),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/notifications");
-  await page.getByRole("button", { name: "Mark loaded as read" }).click();
+  await page.getByRole("button", { name: "Mark all as read" }).click();
+  await expect(page.getByText("Unread (0)", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Unread (0)", { exact: true })).toBeVisible();
   await page.goto("/executions");
@@ -115,6 +121,7 @@ test("commands, responsive settings and persistent preferences", async ({
   const input = page.getByPlaceholder("Find actions or workflows…");
   await input.fill("Settings");
   await input.press("Enter");
+  await page.getByRole("link", { name: "Keyboard shortcuts" }).click();
   await page.getByRole("combobox", { name: "Command shortcut" }).click();
   await page.getByRole("option", { name: / J$/i }).click();
   await page.reload();
@@ -164,6 +171,9 @@ test("lazy expression editor maps sample fields and commits only on Apply", asyn
   const studio = page.getByRole("dialog", { name: "Edit expression" });
   const preview = studio.locator("pre[aria-live]");
   await expect(preview).toHaveText("16");
+  expect(
+    await studio.locator(".cm-editor").evaluate((el) => el.clientHeight),
+  ).toBeLessThan(112);
   const code = studio.locator(".cm-content");
   await code.click();
   await page.keyboard.press("Control+a");
@@ -172,6 +182,8 @@ test("lazy expression editor maps sample fields and commits only on Apply", asyn
     .click();
   await expect(preview).toHaveText("75");
   await page.keyboard.press("Escape");
+  await expect(studio).toBeHidden();
+  await expect(open).toBeFocused();
   await expect(node.locator("#setting-value")).toHaveValue("{{ $json.hours }}");
   await open.click();
   await code.click();
@@ -348,6 +360,72 @@ test("workflow action icons explain disabled states and the canvas navigator sta
   await expect(find).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(nav).toBeFocused();
+});
+
+test("builder switches value modes and navigates animated views by keyboard", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const triggers = page.getByRole("button", { name: /^Triggers/ });
+  await triggers.click();
+  const manual = page.getByRole("button", {
+    name: "Add Manual trigger",
+    exact: true,
+  });
+  await expect(manual).toBeHidden();
+  await triggers.click();
+  await expect(manual).toBeVisible();
+
+  await page.getByRole("button", { name: "Navigate canvas" }).click();
+  const nav = page.getByRole("tablist", { name: "Canvas navigation" });
+  await nav.getByRole("tab", { name: "Nodes" }).press("ArrowRight");
+  await expect(nav.getByRole("tab", { name: "View" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(nav.locator('[data-slot="tab-indicator"]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+
+  const mode = page.getByRole("combobox", { name: "Value mode" });
+  await expect(mode).toHaveText("Fixed");
+  await mode.click();
+  await page.getByRole("option", { name: "Expression", exact: true }).click();
+  const preview = page.getByRole("region", { name: "Expression preview" });
+  await expect(preview).toBeVisible();
+  await expect(
+    preview.getByRole("combobox", { name: "Preview source" }),
+  ).toBeVisible();
+  const expression = page.locator("#setting-value");
+  await expect(expression).toHaveValue("150");
+  await expect(expression).toHaveCSS("resize", "none");
+  const height = await expression.evaluate((el) => el.clientHeight);
+  await expression.fill("{{ $json.total }}\n".repeat(8));
+  await expect
+    .poll(() => expression.evaluate((el) => el.clientHeight))
+    .toBeGreaterThan(height);
+  await expression.fill("150");
+  await expect
+    .poll(() => expression.evaluate((el) => el.clientHeight))
+    .toBe(height);
+  await mode.click();
+  await page.getByRole("option", { name: "Fixed", exact: true }).click();
+  await expect(preview).toBeHidden();
+  await page
+    .getByRole("button", { name: "Test workflow", exact: true })
+    .click();
+  const results = page.getByRole("tablist", { name: "Result views" });
+  await expect(results).toHaveAttribute("data-variant", "line");
+  await expect(
+    page.getByRole("tablist", { name: "workflow output format" }),
+  ).toHaveAttribute("data-variant", "default");
+  await results.getByRole("tab", { name: /Steps/ }).click();
+  await expect(results.getByRole("tab", { name: /Steps/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(results.locator('[data-slot="tab-indicator"]')).toHaveCount(1);
 });
 
 test("canvas navigator keeps search in place while scrolling a long workflow", async ({
@@ -637,6 +715,9 @@ test("reduced motion preserves canvas status without scaling icons or drawing pu
   await expect(tile.locator('[data-state="succeeded"]')).toBeVisible();
   await expect(page.locator(".react-flow__edge-path")).toHaveCount(3);
   await expect(page.locator("path[data-route]")).toHaveCount(0);
+  const results = page.getByRole("tablist", { name: "Result views" });
+  await results.getByRole("tab", { name: /Steps/ }).click();
+  await expect(results.locator('[data-slot="tab-indicator"]')).toHaveCount(0);
   await expect(
     tile.locator('div[data-kind] > span[aria-hidden="true"]'),
   ).toHaveCount(0);
@@ -1308,6 +1389,7 @@ test("format, debug and compare expression defaults before applying with the key
   await studio.getByLabel("Sample inputs").fill('[{},{"hours":0}]');
   await expect(studio.getByText("number · 3", { exact: true })).toBeVisible();
   await expect(studio.getByText("number · 0", { exact: true })).toBeVisible();
+  await studio.getByRole("tab", { name: "Functions" }).click();
   await studio.getByLabel("Search snippets").fill("uppercase");
   await studio.getByRole("button", { name: "Favorite upper" }).click();
   await expect(
@@ -1702,6 +1784,17 @@ test("execution center filters, sorts and inspects a worker timeline", async ({
     page.getByRole("button", { name, exact: true });
   const table = page.getByRole("table", { name: "Workflow executions" });
   await expect(table).toContainText(/succeeded/i);
+  await expect(
+    table
+      .getByRole("row")
+      .filter({ hasText: /succeeded/i })
+      .first()
+      .getByRole("checkbox"),
+  ).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Execution status" }).click();
+  await page.getByRole("option", { name: /^succeeded$/i }).click();
+  await expect(table).toContainText(/succeeded/i);
+  await expect(table.getByRole("checkbox")).toHaveCount(0);
   await button("Pause updates").click();
   await expect(button("Resume updates")).toBeVisible();
   await page.getByRole("combobox", { name: "Trigger type" }).click();
@@ -1720,11 +1813,45 @@ test("execution center filters, sorts and inspects a worker timeline", async ({
   await expect(
     drawer.getByRole("button", { name: "Rerun", exact: true }),
   ).toBeVisible();
+  const formats = drawer.getByRole("tablist", { name: /format$/ }).first();
+  await expect(formats).toHaveCSS("scrollbar-width", "none");
+  await expect(formats).toHaveAttribute("data-variant", "line");
+  expect(
+    await formats.evaluate((el) => el.scrollHeight <= el.clientHeight),
+  ).toBe(true);
+
+  await formats.getByRole("tab", { name: "Fields" }).click();
+  await expect(formats.getByRole("tab", { name: "Fields" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await drawer.getByRole("tab", { name: "Replay" }).click();
+  await expect(
+    drawer.getByRole("button", { name: "Focus step" }),
+  ).toBeVisible();
+  await expect(drawer.locator(".react-flow__attribution")).toHaveCount(0);
+  await drawer.getByRole("tab", { name: "Details" }).click();
+  await expect(formats.getByRole("tab", { name: "Fields" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   const resize = drawer.getByRole("separator", {
     name: "Resize execution details",
   });
   await resize.press("ArrowRight");
   await expect(resize).toHaveAttribute("aria-valuenow", "688");
+  await page.setViewportSize({ width: 360, height: 760 });
+  const input = drawer.getByRole("heading", { name: "Input", exact: true });
+  const output = drawer.getByRole("heading", { name: "Output", exact: true });
+  await expect(output).toBeVisible();
+  expect(
+    await output.evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeGreaterThan(
+    await input.evaluate((el) => el.getBoundingClientRect().bottom),
+  );
+  expect(await drawer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   await drawer.getByRole("tab", { name: "Timeline" }).click();
   await expect(
     drawer.getByRole("region", { name: "Node timeline" }),
@@ -1758,6 +1885,23 @@ test("analytics charts a worker run and keeps the selected view across UTC range
   await expect(
     page.getByRole("table", { name: "Slowest node types" }),
   ).toContainText("Manual trigger");
+  const tables = ["Most executed workflows", "Slowest node types"].map((name) =>
+    page.getByRole("table", { name, exact: true }),
+  );
+  for (const table of tables) {
+    await expect(table.locator("..")).toHaveCSS("overflow-y", "auto");
+    await expect(table.locator("thead")).toHaveCSS("position", "sticky");
+  }
+  const heights = await Promise.all(
+    tables.map((table) =>
+      table.evaluate((el) => el.closest("section")?.clientHeight),
+    ),
+  );
+  expect(heights[0]).toBe(heights[1]);
+  await expect(activity.getByRole("tablist")).toHaveAttribute(
+    "data-variant",
+    "line",
+  );
   await tab("Duration").click();
   await expect(activity.getByText("Peak daily average")).toBeVisible();
   await button("Choose date range").click();
@@ -1946,6 +2090,14 @@ test("execution views restore search, columns and direct run links", async ({
     .first()
     .click();
   await expect(page).toHaveURL(/run=/);
+  const details = page.getByRole("dialog");
+  await expect(details).toBeVisible();
+  await details.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(details).toBeHidden();
+  const inspect = page.getByRole("button", { name: /Inspect run/ }).first();
+  await expect(inspect).toBeFocused();
+  await inspect.click();
+  await expect(page).toHaveURL(/run=/);
   await page.reload();
   await expect(button("Copy run link")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Timeline" })).toBeVisible();
@@ -1957,6 +2109,12 @@ test("node performance opens executions with matching attempts", async ({
   await page.goto("/analytics");
   const panel = page.getByRole("region", { name: "Node performance" });
   await expect(panel).toContainText("P99");
+  const rankings = page.getByRole("region", { name: "Node rankings" });
+  await expect(rankings).toBeVisible();
+
+  expect(await rankings.evaluate((el) => el.clientHeight)).toBe(
+    await panel.evaluate((el) => el.clientHeight),
+  );
   await panel.getByRole("combobox", { name: "Node type" }).click();
   await page.getByRole("option", { name: "Manual trigger" }).click();
   await panel
@@ -2067,7 +2225,14 @@ test("bulk actions confirm selected runs and retain the original failed attempts
       )
       .toBe(2);
     await page.goto(`/executions?workflowId=${id}`);
-    await page.getByLabel("Select active and failed runs").check();
+    const selectAll = page.getByLabel("Select active and failed runs");
+    await page
+      .getByRole("checkbox", { name: /^Select run / })
+      .first()
+      .check();
+    await expect(selectAll).toBeChecked({ indeterminate: true });
+    await selectAll.check();
+    await expect(selectAll).toBeChecked();
     await page
       .getByRole("button", {
         name: retry ? "Retry failed (2)" : "Cancel active (2)",
@@ -2089,4 +2254,147 @@ test("bulk actions confirm selected runs and retain the original failed attempts
       )
       .toBe(2);
   }
+});
+test("template collections persist and preview installs a named draft", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Favorite Project cost" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Favorites", exact: true }).click();
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.getByRole("link", { name: "Preview and use" }).click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await page.getByRole("button", { name: "Configure draft" }).click();
+  await page.getByLabel("Draft name").fill("Retainer estimate");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/builder\?workflow=/);
+  await page.goto("/templates");
+  await page.getByRole("button", { name: "Recently used" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Project cost" }),
+  ).toBeVisible();
+});
+test("library moves workflows into nested folders, saves a view and restores an archive", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.getByRole("link", { name: "Preview and use" }).first().click();
+  await button("Configure draft").click();
+  await page.getByLabel("Draft name").fill("Archive fixture");
+  await button("Create draft").click();
+  await expect(page).toHaveURL(/builder\?workflow=/);
+  await page.goto("/");
+  await button("Organize library").click();
+  const organizer = page.getByRole("region", { name: "Organize library" });
+  await expect(organizer.locator('[data-slot="collection-line"]')).toHaveCount(
+    1,
+  );
+  const row = page.getByRole("checkbox", { name: "Select Archive fixture" });
+  await row.check();
+  await page.getByLabel("Destination folder").fill("Finance/Proposals");
+  await button("Move selected").click();
+  await button("Proposals").click();
+  await button("Views").click();
+  await page.getByLabel("View name").fill("My proposals");
+  await button("Save view").click();
+  await expect(button("My proposals")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("navigation", { name: "Folder breadcrumb" }),
+  ).toContainText("Proposals");
+  await button("Organize library").click();
+  await row.check();
+  page.once("dialog", (d) => d.accept());
+  await button("Archive selected").click();
+  await expect(row).toHaveCount(0);
+  await button("Archived").click();
+  await button("Restore").first().click();
+  await expect(row).toBeVisible();
+});
+test("scoped search opens a node across workflows and remembers selected metadata", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await expect(page).toHaveURL(/builder\?workflow=/);
+  await page.goto("/templates");
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Find actions or workflows…");
+  await input.fill("template: prjct");
+  await expect(
+    page.getByRole("option", { name: /Project cost/ }).first(),
+  ).toBeVisible();
+  await input.fill("node: cpy hrs");
+  await expect(
+    page.getByRole("option", { name: /Copy hours/ }).first(),
+  ).toBeVisible();
+  await input.press("Enter");
+  await expect(page).toHaveURL(/node=cost/);
+  await page.goto("/templates");
+  await page.keyboard.press("Control+k");
+  await expect(
+    page.getByRole("option", { name: "node: Copy hours" }),
+  ).toBeVisible();
+});
+test("settings control execution refresh, local history and mobile categories", async ({
+  page,
+}) => {
+  await page.goto("/settings?section=security");
+  const categories = page.getByRole("navigation", {
+    name: "Settings categories",
+  });
+  await categories.getByRole("link", { name: "Execution defaults" }).click();
+  await expect(
+    categories.getByRole("link", { name: "Execution defaults" }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.getByRole("combobox", { name: "Execution updates" }).click();
+  await page.getByRole("option", { name: "Paused" }).click();
+  await page.goto("/executions");
+  await expect(
+    page.getByRole("button", { name: "Resume updates" }),
+  ).toBeVisible();
+  await page.goto("/settings?section=security");
+  await expect(page.getByText(/Local mode/)).toBeVisible();
+  await page.evaluate(() =>
+    localStorage.setItem("workflow:command:recent", '["test"]'),
+  );
+  await page.getByRole("combobox", { name: "Recent searches" }).click();
+  await page.getByRole("option", { name: "Do not remember" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("workflow:command:recent")),
+    )
+    .toBeNull();
+  await page.setViewportSize({ width: 375, height: 790 });
+  await page.getByRole("combobox", { name: "Settings category" }).click();
+  await page.getByRole("option", { name: "Data management" }).click();
+  await expect(
+    page.getByRole("button", { name: "Export preferences" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+test("preference import is explicit and privacy choices follow other tabs", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/settings?section=security");
+  const second = await context.newPage();
+  await second.goto("/settings?section=data");
+  const download = second.waitForEvent("download");
+  await second.getByRole("button", { name: "Export preferences" }).click();
+  const file = await download;
+  await page.getByRole("combobox", { name: "Recent searches" }).click();
+  await page.getByRole("option", { name: "Do not remember" }).click();
+  second.once("dialog", (dialog) => dialog.accept());
+  await second
+    .getByLabel("Import preferences")
+    .setInputFiles(await file.path());
+  await expect(
+    page.getByRole("combobox", { name: "Recent searches" }),
+  ).toContainText("Remember selections");
+  await second.close();
 });

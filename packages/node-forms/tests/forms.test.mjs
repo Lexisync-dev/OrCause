@@ -35,6 +35,12 @@ test("specialized editors are explicit and cannot fall back to a credential text
     form("webhook", {}, { webhookCredential: () => "credential picker" }),
   ).toContain("credential picker");
 });
+test("missing value mode presents Fixed in a dropdown for legacy configurations", () => {
+  const html = form("set", { valueMode: undefined });
+  expect(html).toContain('role="combobox"');
+  expect(html).toContain(">Fixed<");
+  expect(html).not.toContain('role="radiogroup"');
+});
 test("expression and collection slots update just their schema key and retain hidden config", () => {
   let write;
   const slots = {

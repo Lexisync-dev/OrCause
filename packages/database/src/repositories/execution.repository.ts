@@ -1,11 +1,12 @@
 import type { DataSource, EntityManager } from "typeorm";
 import { WorkflowRunEntity } from "../entities/workflow-run.entity";
-import { localPlayground } from "./workflow.repository";
+import { findWorkflow, localPlayground } from "./workflow.repository";
 export async function findRunForUpdate(
   m: EntityManager,
   workflowId: string,
   id: string,
 ) {
+  if (!(await findWorkflow(m, workflowId, true))) return null;
   return m.findOne(WorkflowRunEntity, {
     where: {
       id,

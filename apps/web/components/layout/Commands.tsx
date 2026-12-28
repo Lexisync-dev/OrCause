@@ -1,4 +1,5 @@
 "use client";
+import { resourceKinds } from "@workflow/contracts";
 import {
   Button,
   Command,
@@ -13,12 +14,24 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@workflow/ui";
-import { ArrowUpRight, Search, Workflow } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Boxes,
+  History,
+  KeyRound,
+  Play,
+  Search,
+  Workflow,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useWorkflowList } from "../../lib/query/resources";
+import { searchWorkspace } from "../../lib/api/actions";
+import { useApiQuery } from "../../lib/query/useApi";
 import { usePreferences } from "../../lib/stores/preferences";
+import { useSavedIds } from "../../lib/stores/useSavedIds";
 import { opensCommands } from "./command-shortcut";
+import { destination, matches, parseSearch, starters } from "./search";
 
 const destinations = [
   ["New workflow", "/builder?workflow=new"],
@@ -54,9 +67,48 @@ export function Commands({
   const [visible, set] = useState(false);
   const open = builder?.open ?? visible;
   const toggle = builder?.toggle ?? set;
-  const entries = useWorkflowList({
-    enabled: open,
-  });
+  const [text, input] = useState("");
+  const [settled, settle] = useState("");
+  const remember = usePreferences((s) => s.rememberSearches);
+  const recent = useSavedIds("workflow:command:recent", 6);
+  const { scope, term, commands } = parseSearch(text);
+  const local = scope === "all";
+  useEffect(() => {
+    if (!open) {
+      input("");
+      settle("");
+      return;
+    }
+    const timer = setTimeout(() => settle(text), 180);
+    return () => clearTimeout(timer);
+  }, [open, text]);
+  const ready = settled === text;
+  const entries = useApiQuery(
+    ["workspace-search", scope, term],
+    () => searchWorkspace({ scope, term }),
+    { enabled: open && ready && !commands, gcTime: 0 },
+  );
+  const results = commands
+    ? []
+    : [
+        ...(ready ? (entries.data ?? []) : []),
+        ...(local || scope === "template" ? starters(term) : []),
+      ];
+  const icons = {
+    workflow: Workflow,
+    run: Play,
+    node: Boxes,
+    credential: KeyRound,
+    template: BookOpen,
+  };
+  const titles = {
+    workflow: "Workflows",
+    run: "Executions",
+    node: "Nodes",
+    credential: "Credentials",
+    template: "Templates",
+  };
+
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
       if (
@@ -106,67 +158,135 @@ export function Commands({
           <DialogDescription className="sr-only">
             Use arrow keys to select and Enter to open.
           </DialogDescription>
-          <Command>
+          <Command shouldFilter={false} loop>
             <CommandInput
+              value={text}
+              onValueChange={input}
+              maxLength={80}
               placeholder={
                 builder
                   ? "Find nodes, actions or workflows…"
                   : "Find actions or workflows…"
               }
             />
+            <div className="flex flex-wrap gap-1 border-b px-2 py-1.5">
+              {[...resourceKinds, ">"].map((k) => (
+                <button
+                  type="button"
+                  className="rounded px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-muted aria-pressed:bg-secondary aria-pressed:text-foreground"
+                  key={k}
+                  aria-pressed={k === scope || (k === ">" && commands)}
+                  onClick={(e) => {
+                    input(
+                      k === scope || (k === ">" && commands)
+                        ? term
+                        : `${k === ">" ? ">" : `${k}:`} ${term}`,
+                    );
+                    e.currentTarget
+                      .closest("[cmdk-root]")
+                      ?.querySelector("input")
+                      ?.focus();
+                  }}
+                >
+                  {k === ">" ? "> actions" : `${k}:`}
+                </button>
+              ))}
+            </div>
             <CommandList className="max-h-[60dvh]">
-              <CommandEmpty>No matching commands</CommandEmpty>
-              {groups.map((group) => (
-                <CommandGroup key={group.title} heading={group.title}>
-                  {group.items.map((item) => (
+              <CommandEmpty>
+                {!commands && (!ready || entries.isFetching)
+                  ? "Searching…"
+                  : "No matches"}
+              </CommandEmpty>
+              {remember && !text && recent.ids.length > 0 && (
+                <CommandGroup heading="Recent searches">
+                  {recent.ids.map((v) => (
                     <CommandItem
-                      key={item.id}
-                      value={`${group.title} ${item.id} ${item.label}`}
-                      onSelect={() => {
-                        toggle(false);
-                        item.run();
-                      }}
+                      key={v}
+                      value={`recent ${v}`}
+                      onSelect={() => input(v)}
                     >
-                      {item.label}
-                      <CommandShortcut>{item.hint}</CommandShortcut>
+                      <History />
+                      {v}
                     </CommandItem>
                   ))}
                 </CommandGroup>
-              ))}
-              <CommandGroup heading="Navigate">
-                {destinations.map(([label, url]) => (
-                  <CommandItem
-                    key={url}
-                    value={`Navigate ${label}`}
-                    onSelect={() => go(url)}
-                  >
-                    <ArrowUpRight />
-                    {label}
-                  </CommandItem>
+              )}
+              {local &&
+                groups.map((group) => (
+                  <CommandGroup key={group.title} heading={group.title}>
+                    {group.items
+                      .filter((item) => matches(item.label, term))
+                      .map((item) => (
+                        <CommandItem
+                          key={item.id}
+                          value={`${group.title} ${item.id} ${item.label}`}
+                          onSelect={() => {
+                            toggle(false);
+                            item.run();
+                          }}
+                        >
+                          {item.label}
+                          <CommandShortcut>{item.hint}</CommandShortcut>
+                        </CommandItem>
+                      ))}
+                  </CommandGroup>
                 ))}
-              </CommandGroup>
-              <CommandGroup heading="Open workflow">
-                {entries.data?.map((w) => (
-                  <CommandItem
-                    key={w.id}
-                    value={`${w.id} ${w.name}`}
-                    onSelect={() => go(`/builder?workflow=${w.id}`)}
-                  >
-                    <Workflow />
-                    <span className="truncate">{w.name}</span>
-                    <CommandShortcut>
-                      v{w.versionNo} · {w.id.slice(0, 6)}
-                    </CommandShortcut>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+              {local && (
+                <CommandGroup heading="Navigate">
+                  {destinations
+                    .filter(([label]) => matches(label, term))
+                    .map(([label, url]) => (
+                      <CommandItem
+                        key={url}
+                        value={`Navigate ${label}`}
+                        onSelect={() => go(url)}
+                      >
+                        <ArrowUpRight />
+                        {label}
+                      </CommandItem>
+                    ))}
+                </CommandGroup>
+              )}
+              {resourceKinds.map((kind) => {
+                const rows = results.filter((m) => m.kind === kind);
+                if (!rows.length) return null;
+                const Icon = icons[kind];
+                return (
+                  <CommandGroup heading={titles[kind]} key={kind}>
+                    {rows.map((m) => {
+                      const key = `${kind}/${m.owner}/${m.id}`;
+                      return (
+                        <CommandItem
+                          key={key}
+                          value={key}
+                          onSelect={() => {
+                            // Store a reproducible metadata filter, never arbitrary pasted text.
+                            if (remember)
+                              recent.remember(
+                                `${kind}: ${kind === "run" ? m.id.slice(0, 12) : m.label.slice(0, 64)}`,
+                              );
+                            go(destination(m));
+                          }}
+                        >
+                          <Icon />
+                          <span className="truncate">{m.label}</span>
+                          <CommandShortcut className="max-w-[52%] truncate">
+                            {m.hint} · {m.id.slice(0, 8)}
+                          </CommandShortcut>
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                );
+              })}
             </CommandList>
           </Command>
           <div className="flex items-center gap-3 border-t px-4 py-2 text-xs text-muted-foreground">
-            {entries.isPending
-              ? "Loading workflows…"
+            {!commands && (!ready || entries.isPending)
+              ? "Searching workspace…"
               : entries.error
-                ? "Workflow search unavailable"
+                ? "Workspace search unavailable"
                 : "↑ ↓ Select · Enter Open · Esc Close"}
             {entries.error && (
               <Button
