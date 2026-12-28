@@ -174,7 +174,7 @@ export function ExpressionEditor({
         <Textarea
           ref={input}
           id="setting-value"
-          className={`${m.target} min-h-20 max-h-60 resize-y font-mono text-sm`}
+          className={`${m.target} min-h-16 max-h-60 resize-none font-mono text-sm`}
           data-mapping={dragging || undefined}
           onSelect={(e) => {
             const field = e.currentTarget;

@@ -6,6 +6,7 @@ import {
   Button,
   Choice,
   ChoiceOption,
+  CollectionButton,
   motionPresets,
   PageControls,
   PageHeader,
@@ -25,7 +26,7 @@ import {
   Star,
   Workflow,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { useContentTransition } from "../../components/shared/useContentTransition";
@@ -153,29 +154,21 @@ export default function Home() {
           className={styles.collections}
         >
           {collections.map(([key, label, Icon]) => (
-            <button
-              type="button"
+            <CollectionButton
               key={key}
-              aria-pressed={group === key}
+              indicator={activeCollection}
+              active={group === key}
               onClick={() => {
                 setGroup(key);
                 setPage(1);
               }}
             >
-              {key === group && (
-                <motion.span
-                  aria-hidden
-                  className={styles.collectionLine}
-                  layoutId={reduced ? undefined : activeCollection}
-                  transition={motionPresets.layout}
-                />
-              )}
               <Icon size={15} />
               {label}
               {key === "all" && library.data && (
                 <span>{library.data.length}</span>
               )}
-            </button>
+            </CollectionButton>
           ))}
           <Button
             size="icon-sm"
@@ -366,17 +359,28 @@ export default function Home() {
               })}
           </nav>
         )}
-        {tools && (
-          <LibraryTools
-            entries={library.data ?? []}
-            items={items}
-            selection={selection}
-            select={select}
-            viewState={viewState}
-            resetPage={() => setPage(1)}
-            visible={ids}
-          />
-        )}
+        <AnimatePresence initial={false}>
+          {tools && (
+            <motion.div
+              key="organizer"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={reduced ? motionPresets.instant : motionPresets.enter}
+              className="overflow-hidden"
+            >
+              <LibraryTools
+                entries={library.data ?? []}
+                items={items}
+                selection={selection}
+                select={select}
+                viewState={viewState}
+                resetPage={() => setPage(1)}
+                visible={ids}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
         {grid && thumbnails.isError && (
           <div role="status" className="mb-3 text-sm">
             Previews unavailable.{" "}

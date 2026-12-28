@@ -69,6 +69,7 @@ export function Playback({
             <ReactFlowProvider>
               <div className="h-64 overflow-hidden rounded-lg border bg-muted">
                 <ReactFlow
+                  proOptions={{ hideAttribution: true }}
                   fitView
                   nodesDraggable={false}
                   nodesConnectable={false}

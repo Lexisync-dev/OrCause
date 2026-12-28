@@ -44,7 +44,7 @@ export function RerunForm({
         A new run can repeat external actions. The original run and workflow
         stay unchanged.
       </p>
-      <Tabs value={mode} onValueChange={setMode}>
+      <Tabs animated value={mode} onValueChange={setMode}>
         <TabsList aria-label="Rerun input">
           <TabsTrigger disabled={busy} value="same">
             Same input

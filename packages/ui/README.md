@@ -44,6 +44,8 @@ The [entry point](src/index.ts) also exposes the existing StatusBadge, useIsMobi
 - Use Table for tabular data. Pair numbered PageControls with a one-based page, positive pageSize and total. Reset the page when filters change and clamp it when data shrinks. For cursor feeds pass loaded, moreLabel and onMore. The feature retains fetched rows and hides the control when there is no next page.
 - Use ResourceState for empty, loading and error feedback. Pass recovery controls as children, outside the live region. Use the inline StatusBadge variant in compact run inspectors.
 
+Match the Workflow collections underline across horizontal tab lists. Use `CollectionButton` with a shared, per-list indicator ID for filters that update one collection. The segmented format switcher in the builder’s **workflow output** is the sole exception. Pass `segmented` to that `DataViewer` instance only. Input and individual node viewers use the default underline.
+
 Use `<Tabs animated>` with a `defaultValue` or controlled `value` for horizontal tabs that need a moving selection indicator and panel fade. Each group has its own Motion layout ID. Use the standard trigger for this indicator. Slotted triggers retain their own visuals. Reduced motion keeps the static Radix selection.
 
 ## Theming and maintenance

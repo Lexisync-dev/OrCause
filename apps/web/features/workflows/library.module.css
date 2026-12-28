@@ -8,32 +8,6 @@
   border-bottom: 1px solid var(--border);
   color: var(--muted-foreground);
 }
-.collections > :where(button[aria-pressed]) {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  cursor: pointer;
-  min-height: 42px;
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
-  transition: color var(--motion-fast);
-}
-.collections :where(button[aria-pressed="true"]),
-.collections :where(button:hover) {
-  color: var(--foreground);
-}
-.collectionLine {
-  position: absolute;
-  inset-inline: 0;
-  bottom: -2px;
-  height: 2px;
-  background: currentColor;
-  pointer-events: none;
-}
 .collections span:where(:not([aria-hidden])) {
   background: var(--muted);
   border-radius: 6px;

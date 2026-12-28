@@ -253,6 +253,7 @@ export function RunHistory({
     getScrollElement: () => list.current,
     estimateSize: () => (horizontal ? rowWidth : rowHeight),
     horizontal,
+    gap: 4,
     enabled: long,
     overscan: 6,
     getItemKey: (i) => rows[i].id,

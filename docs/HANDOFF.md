@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-29.** Branch `frontend-workspace-productivity` starts at `cd76895` on main. Phases 61 (`cc169b8`), 62 (`22333f9`), 63 (`3eb85a5`), 64 (`a6e9006`) and 65 (`fe8964b`) precede this interface refinement. Preserve unrelated edits to `future.md` and comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-29.** Branch `frontend-workspace-productivity` starts at `cd76895` on main. Phases 61 (`cc169b8`), 62 (`22333f9`), 63 (`3eb85a5`), 64 (`a6e9006`) and 65 (`fe8964b`) precede the first interface refinement (`799c9c4`). Preserve unrelated edits to `future.md` and comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,9 +18,9 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The latest changes address the execution drawer, format tabs, node analytics alignment and builder inspector, toolbar and motion. See [progress](PROGRESS.md) for the interaction changes. Next, verify keyboard and touch navigation in narrow drawers with large payloads and long node names.
+The changes since `799c9c4` cover execution selection, animated overlays, the expression studio, scrollable analytics rankings and workspace navigation. **Only the builder’s workflow output format keeps segmented tabs.** Other horizontal tab lists follow Workflow collections. Only the web image needs rebuilding for this revision. The API, worker and scheduler can remain running. See [progress](PROGRESS.md) for the interaction changes. Next, verify keyboard and touch navigation in narrow drawers with large payloads and long node names.
 
-Phases 61–65 add the shared inbox, template collections and setup, library organization, command search and categorized settings. See [progress](PROGRESS.md), [API contracts](../apps/api/README.md#workspace-notifications) and [decisions](DECISIONS.md). Changes are local. No push or replacement of the regular stack was requested. Rebuild the API, web and worker together when requested. API startup applies migration 1797620000000. Keep existing volumes. Verification used disposable services.
+Phases 61–65 add the shared inbox, template collections and setup, library organization, command search and categorized settings. See [progress](PROGRESS.md), [API contracts](../apps/api/README.md#workspace-notifications) and [decisions](DECISIONS.md). Changes are local. The optional HTTP demo shares the worker network. When replacing a worker with the demo enabled, recreate the demo alongside it to avoid a Podman dependency conflict. API startup applies migration 1797620000000. Keep existing volumes. Verification used disposable services.
 
 Analytics links to executions using UTC queue dates, optionally narrowed by outcome, finished status or workflow. Compare loads the preceding UTC period. See [report helpers](../apps/web/features/analytics/report.ts) and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
 
@@ -101,6 +101,8 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use neutral foreground and surface tokens across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+The follow-up to `799c9c4` passed a production Next.js build, 28 typecheck tasks (23 cached), 269 unit tests, Biome and workspace boundaries. Targeted Chrome runs passed 16, 9 and 7 cases with overlap on disposable services. They covered partial bulk selection and real worker retries and cancellations, closing and reopening overlays, focus return, responsive settings, analytics table alignment, expression sizing, reduced motion and the segmented output exception. The full browser suite was not run.
 
 The interface refinements after `fe8964b` passed the production web build, all 28 typechecks (23 cached), workspace boundary checks, tracked-file Biome checks and 269 unit tests across web, UI, data viewer, expression editor and node forms. Thirteen targeted Chrome checks passed using disposable services and real worker executions. Five of these passed again after adjusting keyboard order and adding assertions for narrow drawers and reduced motion. The full browser suite was not run for this revision.
 

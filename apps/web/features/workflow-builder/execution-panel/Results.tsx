@@ -253,6 +253,7 @@ export function Results({
                   initial="JSON"
                   value={result.output}
                   label="workflow output"
+                  segmented
                 />
               )}
             </TabsContent>

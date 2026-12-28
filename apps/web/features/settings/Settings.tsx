@@ -1,5 +1,11 @@
 "use client";
-import { Choice, ChoiceOption, PageHeader, toast } from "@workflow/ui";
+import {
+  Choice,
+  ChoiceOption,
+  motionPresets,
+  PageHeader,
+  toast,
+} from "@workflow/ui";
 import {
   Bell,
   Check,
@@ -11,11 +17,11 @@ import {
   Sun,
   Workflow,
 } from "lucide-react";
-import { useAnimate, useReducedMotion } from "motion/react";
+import { motion, useAnimate, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useContentTransition } from "../../components/shared/useContentTransition";
 import { type Preferences, usePreferences } from "../../lib/stores/preferences";
 import { clearLocal, DataSettings } from "./DataSettings";
@@ -95,6 +101,8 @@ export default function Settings({
   const router = useRouter();
   const [active, title, Icon] =
     sections.find(([key]) => key === section) ?? sections[0];
+  const indicator = useId();
+  const reduced = useReducedMotion();
   const scope = useContentTransition<HTMLDivElement>(active);
 
   const prefs = usePreferences();
@@ -120,16 +128,27 @@ export default function Settings({
         description="Preferences apply immediately in this browser."
       />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[220px_minmax(0,1fr)] items-start">
-        <nav aria-label="Settings categories" className="hidden lg:grid gap-1">
+        <nav
+          aria-label="Settings categories"
+          className="hidden lg:grid gap-1 border-r"
+        >
           {sections.map(([key, name, Mark]) => (
             <Link
               key={key}
               href={href(key)}
               scroll={false}
               aria-current={active === key ? "page" : undefined}
-              className="rounded-md px-3 py-2.5 flex items-center gap-3 text-sm text-muted-foreground hover:bg-muted aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
+              className="relative px-3 py-2.5 flex items-center gap-3 text-[13px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground"
             >
-              <Mark size={16} />
+              {active === key && (
+                <motion.span
+                  layoutId={reduced ? undefined : indicator}
+                  aria-hidden
+                  transition={motionPresets.layout}
+                  className="absolute -right-px inset-y-0 w-0.5 bg-foreground"
+                />
+              )}
+              <Mark size={15} />
               {name}
             </Link>
           ))}

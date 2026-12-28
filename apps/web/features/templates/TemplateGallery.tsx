@@ -4,15 +4,23 @@ import {
   Button,
   Choice,
   ChoiceOption,
+  CollectionButton,
   PageHeader,
   ResourceState,
   SearchField,
   toast,
 } from "@workflow/ui";
-import { Star, Trash2 } from "lucide-react";
+import {
+  Boxes,
+  Clock3,
+  LayoutGrid,
+  PanelsTopLeft,
+  Star,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useContentTransition } from "../../components/shared/useContentTransition";
 import { WorkspaceDetails } from "../../components/shared/WorkspaceDetails";
 import {
@@ -38,6 +46,8 @@ export default function Gallery({ selected }: { selected?: string }) {
   const [search, set] = useState("");
   const [scope, choose] = useState("All");
   const [category, pick] = useState("");
+  const indicator = useId();
+  const list = useContentTransition<HTMLDivElement>(`${scope}:${category}`);
   const favorites = useSavedIds("workflow:templates:favorites");
   const recent = useSavedIds("workflow:templates:recent", 12);
   const shared = useApiQuery(["templates"], listTemplates, {
@@ -78,20 +88,28 @@ export default function Gallery({ selected }: { selected?: string }) {
           onChange={(e) => set(e.target.value)}
         />
       </PageHeader>
-      <div className="flex flex-wrap items-center gap-1 border-b pb-3">
-        {["All", "Built-in", "Workspace", "Favorites", "Recently used"].map(
-          (label) => (
-            <Button
-              size="sm"
-              variant={scope === label ? "secondary" : "ghost"}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b max-sm:pb-2">
+        <div className="flex min-w-0 gap-5 overflow-x-auto [scrollbar-width:none]">
+          {(
+            [
+              ["All", LayoutGrid],
+              ["Built-in", Boxes],
+              ["Workspace", PanelsTopLeft],
+              ["Favorites", Star],
+              ["Recently used", Clock3],
+            ] as const
+          ).map(([label, Icon]) => (
+            <CollectionButton
               key={label}
-              aria-pressed={scope === label}
+              active={scope === label}
+              indicator={indicator}
               onClick={() => choose(label)}
             >
+              <Icon size={15} />
               {label}
-            </Button>
-          ),
-        )}
+            </CollectionButton>
+          ))}
+        </div>
         <Choice
           className="sm:ml-auto sm:w-52"
           aria-label="Template category"
@@ -106,96 +124,99 @@ export default function Gallery({ selected }: { selected?: string }) {
           ))}
         </Choice>
       </div>
-      {shared.error && (
-        <Button variant="outline" onClick={() => void shared.refetch()}>
-          Retry workspace templates
-        </Button>
-      )}
-      {!matches.length && (
-        <ResourceState
-          state={shared.isPending ? "loading" : "empty"}
-          title={
-            shared.isPending ? "Loading templates…" : "No matching templates"
-          }
-        >
-          <Button
-            variant="ghost"
-            onClick={() => {
-              set("");
-              pick("");
-              choose("All");
-            }}
-          >
-            Clear filters
+      <div ref={list}>
+        {shared.error && (
+          <Button variant="outline" onClick={() => void shared.refetch()}>
+            Retry workspace templates
           </Button>
-        </ResourceState>
-      )}
-      {matches.map((t) => {
-        const favorite = favorites.ids.includes(t.id);
-        const actions = (
-          <div
-            key={t.id}
-            className="flex items-center gap-2 text-xs text-muted-foreground"
+        )}
+        {!matches.length && (
+          <ResourceState
+            state={shared.isPending ? "loading" : "empty"}
+            title={
+              shared.isPending ? "Loading templates…" : "No matching templates"
+            }
           >
-            <span className="mr-auto truncate">
-              {t.category} · {"create" in t ? "Built-in" : "Workspace"}
-            </span>
             <Button
               variant="ghost"
-              size="icon-sm"
-              aria-label={`Favorite ${t.name}`}
-              aria-pressed={favorite}
-              onClick={() => favorites.remember(t.id, true)}
+              onClick={() => {
+                set("");
+                pick("");
+                choose("All");
+              }}
             >
-              <Star fill={favorite ? "currentColor" : "none"} />
+              Clear filters
             </Button>
-            {!("create" in t) && (
+          </ResourceState>
+        )}
+        {matches.map((t) => {
+          const favorite = favorites.ids.includes(t.id);
+          const actions = (
+            <div
+              key={t.id}
+              className="flex items-center gap-2 text-xs text-muted-foreground"
+            >
+              <span className="mr-auto truncate">
+                {t.category} · {"create" in t ? "Built-in" : "Workspace"}
+              </span>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Remove ${t.name}`}
-                disabled={remove.isPending}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      `Remove “${t.name}” from workspace templates? Existing copies stay intact.`,
-                    )
-                  )
-                    remove.mutate([t.id], {
-                      onError: () => toast.error("Could not remove template."),
-                    });
-                }}
+                aria-label={`Favorite ${t.name}`}
+                aria-pressed={favorite}
+                onClick={() => favorites.remember(t.id, true)}
               >
-                <Trash2 />
+                <Star fill={favorite ? "currentColor" : "none"} />
               </Button>
-            )}
-            <Button variant="outline" size="sm" asChild>
-              <Link href={`/templates?id=${t.id}`}>Preview and use</Link>
-            </Button>
-          </div>
-        );
-        return "create" in t ? (
-          <Template
-            key={t.id}
-            draft={t.create()}
-            description={t.description}
-            actions={actions}
-            installed={() => recent.remember(t.id)}
-          />
-        ) : (
-          <article
-            className="mt-4 space-y-3 rounded-lg border bg-card p-5 text-sm"
-            key={t.id}
-          >
-            {actions}
-            <h2 className="text-lg font-medium wrap-anywhere">{t.name}</h2>
-            <p className="text-muted-foreground">
-              {t.nodes} nodes · {t.credentials} credential bindings ·{" "}
-              {t.kinds.join(" · ")}
-            </p>
-          </article>
-        );
-      })}
+              {!("create" in t) && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove ${t.name}`}
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Remove “${t.name}” from workspace templates? Existing copies stay intact.`,
+                      )
+                    )
+                      remove.mutate([t.id], {
+                        onError: () =>
+                          toast.error("Could not remove template."),
+                      });
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              )}
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/templates?id=${t.id}`}>Preview and use</Link>
+              </Button>
+            </div>
+          );
+          return "create" in t ? (
+            <Template
+              key={t.id}
+              draft={t.create()}
+              description={t.description}
+              actions={actions}
+              installed={() => recent.remember(t.id)}
+            />
+          ) : (
+            <article
+              className="mt-4 space-y-3 rounded-lg border bg-card p-5 text-sm"
+              key={t.id}
+            >
+              {actions}
+              <h2 className="text-lg font-medium wrap-anywhere">{t.name}</h2>
+              <p className="text-muted-foreground">
+                {t.nodes} nodes · {t.credentials} credential bindings ·{" "}
+                {t.kinds.join(" · ")}
+              </p>
+            </article>
+          );
+        })}
+      </div>
     </>
   );
 }

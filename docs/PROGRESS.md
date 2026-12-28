@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-29 on `frontend-workspace-productivity` from `cd76895`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Workspace interface follow-up · 2026-12-29
+
+The execution center only shows bulk checkboxes for failed or active runs. The selection header disappears when no eligible run is loaded. Execution details and the expression studio animate before unmounting. The studio has a compact editor with separate Fields and Functions tools. The inline expression grows with its content up to a scrollable limit.
+
+[Shared tab controls](../packages/ui/src/components/ui/tabs.tsx) follow the Workflow collections underline. Only the final workflow output format in the builder keeps the segmented treatment. Settings has a vertical selection indicator. Library organization and template collections use the same filter buttons. The two analytics ranking tables have independent scrolling and sticky headings.
+
 ## Execution and builder refinements · 2026-12-29
 
 The [execution drawer](../apps/web/features/executions/ExecutionDetails.tsx) keeps one run header and offers separate Details, Timeline and Replay tabs. Replay loads the version graph only for a finished run with recorded steps when opened. Details keeps its selected step and data format across tab switches. Narrow drawers stack input and output. Analytics pairs node performance with a scrollable rankings list on wide screens.

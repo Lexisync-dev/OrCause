@@ -48,18 +48,18 @@ const tabsListVariants = cva(
     variants: {
       variant: {
         default: "bg-muted",
-        line: "gap-1 bg-transparent",
+        line: "gap-2 bg-transparent border-b border-border px-0",
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: "line",
     },
   },
 );
 
 function TabsList({
   className,
-  variant = "default",
+  variant = "line",
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> &
   VariantProps<typeof tabsListVariants>) {
@@ -70,6 +70,34 @@ function TabsList({
       className={cn(tabsListVariants({ variant }), className)}
       {...props}
     />
+  );
+}
+
+// Collection filters keep button semantics because they filter one shared list.
+export function CollectionButton({
+  active,
+  indicator,
+  children,
+  ...props
+}: React.ComponentProps<"button"> & { active: boolean; indicator: string }) {
+  const reduced = useReducedMotion();
+  return (
+    <button
+      type="button"
+      data-slot="collection-button"
+      aria-pressed={active}
+      {...props}
+    >
+      {active && (
+        <motion.span
+          aria-hidden
+          data-slot="collection-line"
+          layoutId={reduced ? undefined : indicator}
+          transition={motionPresets.layout}
+        />
+      )}
+      {children}
+    </button>
   );
 }
 

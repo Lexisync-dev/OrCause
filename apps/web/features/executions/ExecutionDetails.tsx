@@ -12,6 +12,7 @@ import {
   TabsList,
   TabsTrigger,
   toast,
+  useOverlayMotion,
 } from "@workflow/ui";
 import { ChartGantt, ExternalLink, ListTree, PlayCircle } from "lucide-react";
 import Link from "next/link";
@@ -44,6 +45,7 @@ export function ExecutionDetails({
   };
   close: () => void;
 }) {
+  const overlay = useOverlayMotion("sheet", close);
   const [id, select] = useState(run.id);
   const [tab, setTab] = useState("details");
   const panel = useContentTransition<HTMLDivElement>(tab);
@@ -117,12 +119,16 @@ export function ExecutionDetails({
     <Sheet
       open
       onOpenChange={(open) => {
-        if (!open && !pending) close();
+        if (!open && !pending) overlay.dismiss();
       }}
     >
       <SheetContent
+        {...overlay.contentProps}
         className="gap-0 sm:max-w-none [--line:var(--border)]"
-        style={{ width: `min(100vw, ${width}px)` }}
+        style={{
+          ...overlay.contentProps.style,
+          width: `min(100vw, ${width}px)`,
+        }}
         showCloseButton={!pending}
       >
         <hr

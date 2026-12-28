@@ -26,7 +26,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { isActiveStatus } from "../../lib/executions/run-state";
+import {
+  isActiveStatus,
+  isBulkActionable,
+} from "../../lib/executions/run-state";
 import { displayTime, usePreferences } from "../../lib/stores/preferences";
 import { elapsed } from "../analytics/report";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
@@ -119,10 +122,9 @@ export function RunTable({
     scroller.addEventListener("scroll", remember);
     return () => scroller.removeEventListener("scroll", remember);
   }, [rows, virtual, virtual.scrollElement]);
-  const eligible = rows.filter(
-    (r) => r.status === "failed" || isActiveStatus(r.status),
-  );
-  const all = eligible.length > 0 && eligible.every((r) => checked.has(r.id));
+  const eligible = rows.filter((r) => isBulkActionable(r.status));
+  const selected = eligible.filter((r) => checked.has(r.id)).length;
+  const all = selected === eligible.length;
   function spacer(height: number) {
     return height > 0 ? (
       <tr aria-hidden className={s.spacer}>
@@ -188,15 +190,20 @@ export function RunTable({
             <TableRow>
               <TableHead>
                 <div className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    aria-label="Select active and failed runs"
-                    disabled={!eligible.length}
-                    checked={all}
-                    onChange={() =>
-                      choose(new Set(all ? [] : eligible.map((r) => r.id)))
-                    }
-                  />
+                  {eligible.length > 0 && (
+                    <input
+                      type="checkbox"
+                      aria-label="Select active and failed runs"
+                      title="Select loaded runs for cancellation or retry"
+                      ref={(input) => {
+                        if (input) input.indeterminate = selected > 0 && !all;
+                      }}
+                      checked={all}
+                      onChange={() =>
+                        choose(new Set(all ? [] : eligible.map((r) => r.id)))
+                      }
+                    />
+                  )}
                   <button type="button" onClick={() => sortBy("workflow")}>
                     Workflow{" "}
                     {sort === "workflow" ? (
@@ -221,6 +228,7 @@ export function RunTable({
             {items.map((item) => {
               const run = rows[item.index];
               const active = isActiveStatus(run.status);
+              const actionable = isBulkActionable(run.status);
               const chosen = baseline?.id === run.id;
               const short = run.id.slice(0, 8);
               const ms = run.finishedAt
@@ -234,21 +242,30 @@ export function RunTable({
                   ref={virtual.measureElement}
                   aria-rowindex={item.index + 2}
                   key={run.id}
-                  data-selected={chosen || checked.has(run.id)}
+                  data-selected={chosen || (actionable && checked.has(run.id))}
                 >
-                  <TableCell className={s.identity}>
-                    <input
-                      type="checkbox"
-                      aria-label={`Select run ${short}`}
-                      disabled={!active && run.status !== "failed"}
-                      checked={checked.has(run.id)}
-                      onChange={(e) => {
-                        const ids = new Set(checked);
-                        if (e.target.checked) ids.add(run.id);
-                        else ids.delete(run.id);
-                        choose(ids);
-                      }}
-                    />
+                  <TableCell
+                    className={s.identity}
+                    data-selectable={!!eligible.length || undefined}
+                  >
+                    {actionable && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select run ${short}`}
+                        title={
+                          active
+                            ? "Select for cancellation"
+                            : "Select for retry"
+                        }
+                        checked={checked.has(run.id)}
+                        onChange={(e) => {
+                          const ids = new Set(checked);
+                          if (e.target.checked) ids.add(run.id);
+                          else ids.delete(run.id);
+                          choose(ids);
+                        }}
+                      />
+                    )}
                     <Link
                       href={`/builder?workflow=${run.workflowId}`}
                       title={`Open ${run.workflowName} in builder`}

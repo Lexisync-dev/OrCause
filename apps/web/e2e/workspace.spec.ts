@@ -171,6 +171,9 @@ test("lazy expression editor maps sample fields and commits only on Apply", asyn
   const studio = page.getByRole("dialog", { name: "Edit expression" });
   const preview = studio.locator("pre[aria-live]");
   await expect(preview).toHaveText("16");
+  expect(
+    await studio.locator(".cm-editor").evaluate((el) => el.clientHeight),
+  ).toBeLessThan(112);
   const code = studio.locator(".cm-content");
   await code.click();
   await page.keyboard.press("Control+a");
@@ -179,6 +182,8 @@ test("lazy expression editor maps sample fields and commits only on Apply", asyn
     .click();
   await expect(preview).toHaveText("75");
   await page.keyboard.press("Escape");
+  await expect(studio).toBeHidden();
+  await expect(open).toBeFocused();
   await expect(node.locator("#setting-value")).toHaveValue("{{ $json.hours }}");
   await open.click();
   await code.click();
@@ -392,7 +397,18 @@ test("builder switches value modes and navigates animated views by keyboard", as
   await expect(
     preview.getByRole("combobox", { name: "Preview source" }),
   ).toBeVisible();
-  await expect(page.locator("#setting-value")).toHaveValue("150");
+  const expression = page.locator("#setting-value");
+  await expect(expression).toHaveValue("150");
+  await expect(expression).toHaveCSS("resize", "none");
+  const height = await expression.evaluate((el) => el.clientHeight);
+  await expression.fill("{{ $json.total }}\n".repeat(8));
+  await expect
+    .poll(() => expression.evaluate((el) => el.clientHeight))
+    .toBeGreaterThan(height);
+  await expression.fill("150");
+  await expect
+    .poll(() => expression.evaluate((el) => el.clientHeight))
+    .toBe(height);
   await mode.click();
   await page.getByRole("option", { name: "Fixed", exact: true }).click();
   await expect(preview).toBeHidden();
@@ -400,6 +416,10 @@ test("builder switches value modes and navigates animated views by keyboard", as
     .getByRole("button", { name: "Test workflow", exact: true })
     .click();
   const results = page.getByRole("tablist", { name: "Result views" });
+  await expect(results).toHaveAttribute("data-variant", "line");
+  await expect(
+    page.getByRole("tablist", { name: "workflow output format" }),
+  ).toHaveAttribute("data-variant", "default");
   await results.getByRole("tab", { name: /Steps/ }).click();
   await expect(results.getByRole("tab", { name: /Steps/ })).toHaveAttribute(
     "aria-selected",
@@ -1369,6 +1389,7 @@ test("format, debug and compare expression defaults before applying with the key
   await studio.getByLabel("Sample inputs").fill('[{},{"hours":0}]');
   await expect(studio.getByText("number · 3", { exact: true })).toBeVisible();
   await expect(studio.getByText("number · 0", { exact: true })).toBeVisible();
+  await studio.getByRole("tab", { name: "Functions" }).click();
   await studio.getByLabel("Search snippets").fill("uppercase");
   await studio.getByRole("button", { name: "Favorite upper" }).click();
   await expect(
@@ -1763,6 +1784,17 @@ test("execution center filters, sorts and inspects a worker timeline", async ({
     page.getByRole("button", { name, exact: true });
   const table = page.getByRole("table", { name: "Workflow executions" });
   await expect(table).toContainText(/succeeded/i);
+  await expect(
+    table
+      .getByRole("row")
+      .filter({ hasText: /succeeded/i })
+      .first()
+      .getByRole("checkbox"),
+  ).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Execution status" }).click();
+  await page.getByRole("option", { name: /^succeeded$/i }).click();
+  await expect(table).toContainText(/succeeded/i);
+  await expect(table.getByRole("checkbox")).toHaveCount(0);
   await button("Pause updates").click();
   await expect(button("Resume updates")).toBeVisible();
   await page.getByRole("combobox", { name: "Trigger type" }).click();
@@ -1783,6 +1815,7 @@ test("execution center filters, sorts and inspects a worker timeline", async ({
   ).toBeVisible();
   const formats = drawer.getByRole("tablist", { name: /format$/ }).first();
   await expect(formats).toHaveCSS("scrollbar-width", "none");
+  await expect(formats).toHaveAttribute("data-variant", "line");
   expect(
     await formats.evaluate((el) => el.scrollHeight <= el.clientHeight),
   ).toBe(true);
@@ -1796,6 +1829,7 @@ test("execution center filters, sorts and inspects a worker timeline", async ({
   await expect(
     drawer.getByRole("button", { name: "Focus step" }),
   ).toBeVisible();
+  await expect(drawer.locator(".react-flow__attribution")).toHaveCount(0);
   await drawer.getByRole("tab", { name: "Details" }).click();
   await expect(formats.getByRole("tab", { name: "Fields" })).toHaveAttribute(
     "aria-selected",
@@ -1851,6 +1885,23 @@ test("analytics charts a worker run and keeps the selected view across UTC range
   await expect(
     page.getByRole("table", { name: "Slowest node types" }),
   ).toContainText("Manual trigger");
+  const tables = ["Most executed workflows", "Slowest node types"].map((name) =>
+    page.getByRole("table", { name, exact: true }),
+  );
+  for (const table of tables) {
+    await expect(table.locator("..")).toHaveCSS("overflow-y", "auto");
+    await expect(table.locator("thead")).toHaveCSS("position", "sticky");
+  }
+  const heights = await Promise.all(
+    tables.map((table) =>
+      table.evaluate((el) => el.closest("section")?.clientHeight),
+    ),
+  );
+  expect(heights[0]).toBe(heights[1]);
+  await expect(activity.getByRole("tablist")).toHaveAttribute(
+    "data-variant",
+    "line",
+  );
   await tab("Duration").click();
   await expect(activity.getByText("Peak daily average")).toBeVisible();
   await button("Choose date range").click();
@@ -2039,6 +2090,14 @@ test("execution views restore search, columns and direct run links", async ({
     .first()
     .click();
   await expect(page).toHaveURL(/run=/);
+  const details = page.getByRole("dialog");
+  await expect(details).toBeVisible();
+  await details.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(details).toBeHidden();
+  const inspect = page.getByRole("button", { name: /Inspect run/ }).first();
+  await expect(inspect).toBeFocused();
+  await inspect.click();
+  await expect(page).toHaveURL(/run=/);
   await page.reload();
   await expect(button("Copy run link")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Timeline" })).toBeVisible();
@@ -2166,7 +2225,14 @@ test("bulk actions confirm selected runs and retain the original failed attempts
       )
       .toBe(2);
     await page.goto(`/executions?workflowId=${id}`);
-    await page.getByLabel("Select active and failed runs").check();
+    const selectAll = page.getByLabel("Select active and failed runs");
+    await page
+      .getByRole("checkbox", { name: /^Select run / })
+      .first()
+      .check();
+    await expect(selectAll).toBeChecked({ indeterminate: true });
+    await selectAll.check();
+    await expect(selectAll).toBeChecked();
     await page
       .getByRole("button", {
         name: retry ? "Retry failed (2)" : "Cancel active (2)",
@@ -2220,6 +2286,10 @@ test("library moves workflows into nested folders, saves a view and restores an 
   await expect(page).toHaveURL(/builder\?workflow=/);
   await page.goto("/");
   await button("Organize library").click();
+  const organizer = page.getByRole("region", { name: "Organize library" });
+  await expect(organizer.locator('[data-slot="collection-line"]')).toHaveCount(
+    1,
+  );
   const row = page.getByRole("checkbox", { name: "Select Archive fixture" });
   await row.check();
   await page.getByLabel("Destination folder").fill("Finance/Proposals");
@@ -2269,7 +2339,14 @@ test("scoped search opens a node across workflows and remembers selected metadat
 test("settings control execution refresh, local history and mobile categories", async ({
   page,
 }) => {
-  await page.goto("/settings?section=executions");
+  await page.goto("/settings?section=security");
+  const categories = page.getByRole("navigation", {
+    name: "Settings categories",
+  });
+  await categories.getByRole("link", { name: "Execution defaults" }).click();
+  await expect(
+    categories.getByRole("link", { name: "Execution defaults" }),
+  ).toHaveAttribute("aria-current", "page");
   await page.getByRole("combobox", { name: "Execution updates" }).click();
   await page.getByRole("option", { name: "Paused" }).click();
   await page.goto("/executions");

@@ -436,7 +436,7 @@ export default function RunCharts({
   return (
     <div className={s.charts}>
       <section className={s.panel} aria-label="Run activity">
-        <Tabs value={view} onValueChange={onView} className="min-w-0">
+        <Tabs animated value={view} onValueChange={onView} className="min-w-0">
           <div className={s.heading}>
             <h2>Run activity</h2>
             <TabsList aria-label="Activity view">

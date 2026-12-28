@@ -308,7 +308,7 @@
   top: 0;
   z-index: 1;
 }
-.table td.identity:first-child {
+.table td.identity[data-selectable]:first-child {
   position: relative;
   padding-left: 42px;
 }
@@ -329,7 +329,7 @@
   .table thead {
     position: absolute;
   }
-  .table tbody td.identity:first-child {
+  .table tbody td.identity[data-selectable]:first-child {
     padding-left: 26px;
   }
   .identity input {

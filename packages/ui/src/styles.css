@@ -304,3 +304,42 @@
   background: var(--foreground);
   box-shadow: none;
 }
+
+[data-slot="collection-button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  position: relative;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  transition: color var(--motion-fast);
+}
+[data-slot="collection-line"] {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2px;
+  background: currentColor;
+  pointer-events: none;
+}
+:where([data-slot="tabs-list"][data-variant="line"]) [role="tab"] {
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+[data-slot="collection-button"]:is([aria-pressed="true"], :hover),
+[data-slot="tabs-list"][data-variant="line"]
+  [role="tab"]:is([data-state="active"], :hover) {
+  color: var(--foreground);
+}
+[data-slot="tabs-list"][data-variant="line"]
+  [role="tab"]:not([data-state="active"], :hover) {
+  color: var(--muted-foreground);
+}

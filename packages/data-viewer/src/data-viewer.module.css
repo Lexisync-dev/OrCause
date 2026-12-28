@@ -13,15 +13,27 @@
   flex: none;
   flex-wrap: nowrap;
   width: 100%;
-  border-radius: 7px;
   height: 32px;
   padding: 2px;
+}
+.viewer [data-variant="default"] {
+  border-radius: 7px;
+}
+.viewer :where([data-variant="default"]) [role="tab"] {
+  border-radius: 5px;
+}
+.viewer [data-variant="line"] {
+  gap: 2px;
+  padding: 0;
+}
+.viewer [data-variant="line"] [role="tab"]::after,
+.viewer [data-variant="line"] [data-slot="tab-indicator"] {
+  bottom: -2px;
 }
 .viewer [role="tab"] {
   flex: 1 0 auto;
   height: 28px;
   font-size: 12px;
-  border-radius: 5px;
   padding-inline: 4px;
 }
 .viewer summary {

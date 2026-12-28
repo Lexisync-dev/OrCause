@@ -3,12 +3,22 @@ import {
   Button,
   Choice,
   ChoiceOption,
+  CollectionButton,
   Input,
   ResourceState,
   toast,
 } from "@workflow/ui";
-import { ChevronDown, ChevronRight, Folder, FolderOpen, X } from "lucide-react";
-import { useState } from "react";
+import {
+  Archive,
+  Bookmark,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderOpen,
+  Tags,
+  X,
+} from "lucide-react";
+import { useId, useState } from "react";
 import { useContentTransition } from "../../components/shared/useContentTransition";
 import { archivedWorkflows, changeLibrary } from "../../lib/api/actions";
 import { apiMessage } from "../../lib/query/client";
@@ -34,6 +44,7 @@ export function LibraryTools({
   resetPage: () => void;
   visible: string[];
 }) {
+  const indicator = useId();
   const [tab, show] = useState("Folders");
   const [closed, fold] = useState<string[]>([]);
   const [value, type] = useState("");
@@ -108,28 +119,35 @@ export function LibraryTools({
   return (
     <section
       aria-label="Organize library"
-      className="rounded-lg border bg-card p-3 mb-4 space-y-3 text-sm"
+      className="rounded-lg border bg-card mb-4 text-sm"
     >
-      <div className="flex flex-wrap gap-1">
-        {["Folders", "Tags", "Views", "Archived"].map((key) => (
-          <Button
+      <div className="flex gap-5 mx-4 overflow-x-auto border-b [scrollbar-width:none]">
+        {(
+          [
+            ["Folders", Folder],
+            ["Tags", Tags],
+            ["Views", Bookmark],
+            ["Archived", Archive],
+          ] as const
+        ).map(([key, Icon]) => (
+          <CollectionButton
             key={key}
-            variant={tab === key ? "secondary" : "ghost"}
-            size="sm"
-            aria-pressed={tab === key}
+            active={tab === key}
+            indicator={indicator}
             onClick={() => {
               show(key);
               type("");
             }}
           >
+            <Icon size={15} />
             {key}
-          </Button>
+          </CollectionButton>
         ))}
       </div>
-      <div ref={scope} className="grid gap-3">
+      <div ref={scope} className="grid gap-3 p-4">
         {tab === "Folders" && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="max-h-44 overflow-auto">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="max-h-48 overflow-auto sm:border-r sm:pr-4">
               {["", ...paths].map((path) => {
                 if (path && closed.some((c) => path.startsWith(`${c}/`)))
                   return null;
@@ -203,11 +221,14 @@ export function LibraryTools({
               })}
             </div>
             <div className="space-y-2">
+              <label htmlFor="folder-path" className="block font-medium">
+                Move to folder
+              </label>
               <p className="text-xs text-muted-foreground">
-                Drop workflows on a folder or move the selection to a new path.
-                Drop on All folders to move to the root.
+                Drop workflows on a folder or enter a path below.
               </p>
               <Input
+                id="folder-path"
                 aria-label="Destination folder"
                 placeholder="Operations/Orders"
                 maxLength={60}
@@ -411,7 +432,7 @@ export function LibraryTools({
         )}
       </div>
       {tab !== "Archived" && (
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t text-xs">
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-t rounded-b-lg bg-muted/30 text-xs">
           <Button
             size="sm"
             variant="ghost"
