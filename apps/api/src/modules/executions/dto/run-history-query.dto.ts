@@ -1,4 +1,10 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  type ExecutionSort,
+  type ExecutionTrigger,
+  executionSorts,
+  executionTriggers,
+} from "@workflow/contracts";
 import { type RunStatus, runStatuses } from "@workflow/fsm";
 import { IsIn, IsISO8601, IsUUID, ValidateIf } from "class-validator";
 
@@ -11,7 +17,22 @@ export class RunHistoryQueryDto {
 
 export class WorkspaceRunsDto extends RunHistoryQueryDto {
   @ValidateIf((_, v) => v !== undefined) @IsUUID() workflowId?: string;
-  @ValidateIf((_, v) => v !== undefined) @IsIn(runStatuses) status?: RunStatus;
+  @ApiPropertyOptional({ enum: [...runStatuses, "active", "finished"] })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsIn([...runStatuses, "active", "finished"])
+  status?: RunStatus | "active" | "finished";
+  @ApiPropertyOptional({ enum: executionTriggers })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsIn(executionTriggers)
+  trigger?: ExecutionTrigger;
+  @ApiPropertyOptional({ enum: executionSorts })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsIn(executionSorts)
+  sort?: ExecutionSort;
+  @ApiPropertyOptional({ enum: ["asc", "desc"] })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsIn(["asc", "desc"])
+  direction?: "asc" | "desc";
   @ValidateIf((_, v) => v !== undefined)
   @IsISO8601({ strict: true })
   from?: string;

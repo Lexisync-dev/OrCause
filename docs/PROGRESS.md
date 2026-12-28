@@ -1,6 +1,27 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 with the Analytics changes on `main` after `103b2a5`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 on `frontend-execution-center` from `d7d5be6`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Motion across pages · 2026-12-28
+
+- All ten workspace routes share a [content transition and navigation indicator](FRONTEND_ARCHITECTURE.md#workspace-navigation). The builder fades in without moving the canvas.
+- Feedback follows library, execution and version selections, analytics comparisons, dependency filters, template and credential disclosures, notification changes, preferences and design system categories. Keyboard navigation and reduced motion have browser coverage.
+
+## Persistent workspace navigation · 2026-12-28
+
+- The [workspace layout](FRONTEND_ARCHITECTURE.md#workspace-navigation) keeps the sidebar and header mounted across all ten workspace routes. Loading and page errors stay within the content area. The builder stays full-screen.
+- Command navigation and duration point links use client-side workspace navigation. The sidebar remains interactive while a page waits for its data.
+
+## Phase 56 · Analytics drill-down and comparison · 2026-12-28
+
+- [Analytics](../apps/web/features/analytics/Analytics.tsx) keeps the selected UTC dates, tab and comparison in the URL. Click a daily stack segment, duration point, outcome slice or workflow count to open matching executions. The daily table and outcome links support keyboard navigation. Workflow names still open the builder.
+- [Comparison](../apps/web/features/analytics/PeriodComparison.tsx) fetches the preceding, equally long calendar window only when enabled. A dashed line aligns the two windows by day. Success rate changes use percentage points. A zero base with new runs shows “New”, and missing duration samples stay empty. Node trends compare finished attempts by node kind.
+- Drill-down uses inclusive UTC start and end dates. The API receives an exclusive next midnight. `finished` includes all terminal outcomes that contribute to the duration mean. Clearing filters restores the local date field.
+
+## Phase 55 · Execution Center · 2026-12-28
+
+- [Execution table](../apps/web/features/executions/RunTable.tsx) has server-side sorting and filters, an optional five-second refresh, mobile rows, linked workflows and same-workflow comparison. Summary counts and average cover the loaded pages.
+- The resizable details drawer keeps playback, retry, rerun and cancellation. The [timeline](../apps/web/features/executions/RunTimeline.tsx) positions attempts relative to queue time and identifies skipped, pending and reused work. Live detail updates are independent of feed polling.
 
 ## Analytics · 2026-12-28
 
@@ -200,7 +221,7 @@ The [HTTP Request node](../packages/nodes/readme.md#http-request) supports opera
 
 ## Workspace credentials · 2026-12-20
 
-The [credentials page](../apps/web/app/credentials/page.tsx) manages API keys and bearer tokens through [metadata-only responses](../apps/api/README.md#credentials). The [vault](../packages/credentials/README.md) provides encrypted storage, revision checks, irreversible revocation, key rotation and a worker resolver. [Integration tests](../tests/integration/credentials.test.ts) exercise the resolver with a synthetic leased node. HTTP Request is the first consumer.
+The [credentials page](../apps/web/app/%28workspace%29/credentials/page.tsx) manages API keys and bearer tokens through [metadata-only responses](../apps/api/README.md#credentials). The [vault](../packages/credentials/README.md) provides encrypted storage, revision checks, irreversible revocation, key rotation and a worker resolver. [Integration tests](../tests/integration/credentials.test.ts) exercise the resolver with a synthetic leased node. HTTP Request is the first consumer.
 
 ## Drag-and-drop field mapping · 2026-12-20
 

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-28.** The [workspace redesign](PROGRESS.md#workspace-and-home--2026-12-28) is committed locally on `main` at `103b2a5`. The [Analytics changes](PROGRESS.md#analytics--2026-12-28) build on that revision. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-28.** Phase 55 (`0cee5f5`), Phase 56 (`3a6f06b`) and the persistent workspace layout (`d7d5be6`) are local on `frontend-execution-center`. This revision adds Motion across the workspace and builder. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,9 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [Analytics page](../apps/web/features/analytics/Analytics.tsx) loads [Recharts views](../apps/web/features/analytics/RunCharts.tsx) on demand from the existing analytics response. Install dependencies with the updated Bun lockfile. No server or migration change is required. See [report helpers](../apps/web/features/analytics/report.ts) for UTC date handling and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
+The [persistent workspace layout](FRONTEND_ARCHITECTURE.md#workspace-navigation) at `d7d5be6` now animates page content and the active sidebar selection. The new page transitions and interaction feedback require only a web rebuild.
+
+Analytics links to executions using UTC queue dates, optionally narrowed by outcome, finished status or workflow. Compare loads the preceding UTC period. See [report helpers](../apps/web/features/analytics/report.ts) and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
 
 [Home](../apps/web/features/workflows/WorkflowLibrary.tsx) now defaults to a grid of workflow previews. The user's saved list preference still wins. [WorkflowEntry](../apps/web/features/workflows/WorkflowEntry.tsx) renders a single result in either view. [WorkspaceShell](../apps/web/components/layout/WorkspaceShell.tsx) owns grouped navigation, mobile drawer, theme switch and command search across workspace routes including Design system. The full-screen builder keeps its own toolbar. Shared header and filter styles live in `@workflow/ui`.
 
@@ -98,6 +100,22 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+The Motion changes on `d7d5be6` passed the production web build, web typecheck, 238 web tests, boundary checks, Biome on changed web files and 15 targeted Chrome tests against isolated services. These covered interrupted navigation, keyboard disclosures, reduced motion, persistent navigation, worker execution, analytics and canvas interactions. The full browser suite was not run.
+
+### Earlier persistent navigation verification
+
+The shared workspace layout on `3a6f06b` passed the web production build, web typecheck, 238 web tests, boundary checks and seven targeted Chrome tests using isolated services. Checks covered sidebar and header identity while Analytics data was delayed, command navigation, compact and mobile layouts, version history and chart drill-downs. The version history check passed separately after capturing the sidebar before opening the modal menu. The full browser suite was not run.
+
+### Earlier Phase 56 verification
+
+Phase 56 on `0cee5f5` passed the production web build, 238 web tests, workspace boundaries, 28 typechecks (25 cached on the final pass), Biome and the isolated feed test (69 assertions). All five targeted Chrome tests passed together with temporary PostgreSQL, Redis, API, scheduler and worker services. Checks included mobile layout, worker comparison, sorting and drawer navigation, report ranges, chart links and browser Back. Back initially lost the comparison and duration clicks depended on hover. Next.js route updates and direct SVG links resolved these issues. Full end-to-end and integration suites were not run.
+
+### Earlier execution center verification
+
+Phase 55 on `cd074e2` passed the production web build, 235 web tests, 28 workspace typechecks (20 cached), boundary checks and the isolated annotation/feed integration test (68 assertions). Chrome checks covered worker comparison, workspace navigation and execution filters, resize, timeline and mobile layout. The first new check expected CSS capitalization in raw text and passed on rerun with a case-insensitive match. Local development services were left untouched.
+
+### Earlier analytics verification
+
 Analytics on top of `103b2a5` passed the production build, 235 web tests, Biome on the changed web files, the workspace boundary checks and two targeted Chrome tests. The isolated worker test published and ran a template, inspected Analytics and switched UTC ranges, including a no-data day. Synthetic previews covered both themes, 90-day and sparse data, unfinished runs and widths down to 320px.
 
 ### Earlier workspace verification
@@ -151,7 +169,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the Analytics charts at desktop and phone widths, including a sparse date range. Only the web service requires a rebuild for these charts. The existing API supports them.
+Check Templates → Settings → Workflows with normal and reduced motion after rebuilding the web service. The feature branch is local. GitHub reported a repository move to `Lexisync-dev/OrCause` on the main push. The existing remote still worked and has not been changed.
 
 Review `git log --oneline dc36236..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
 

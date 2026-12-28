@@ -1,10 +1,15 @@
 import { expect, test } from "bun:test";
 import {
+  change,
   elapsed,
+  executionLink,
   interval,
   outcomes,
   percent,
+  previousPeriod,
+  readPeriod,
   recentDays,
+  successDelta,
   timeline,
 } from "../features/analytics/report";
 
@@ -74,4 +79,49 @@ test("analytics formatting distinguishes missing, short and long durations", () 
   expect(elapsed(86400000)).toBe("1 d");
   expect(percent(0, 0)).toBe("—");
   expect(percent(1, 3)).toBe("33.3%");
+});
+
+test("previous UTC windows align by day through leap days and year boundaries", () => {
+  expect(previousPeriod({ start: "2024-03-01", end: "2024-03-02" })).toEqual({
+    start: "2024-02-28",
+    end: "2024-02-29",
+  });
+  expect(previousPeriod({ start: "2026-01-01", end: "2026-01-01" })).toEqual({
+    start: "2025-12-31",
+    end: "2025-12-31",
+  });
+  const period = recentDays(93, Date.parse("2026-01-05"));
+  const prior = previousPeriod(period);
+  const rows = timeline([], interval(prior.start, prior.end));
+  expect(rows).toHaveLength(93);
+  expect(interval(prior.start, prior.end).until).toBe(
+    interval(period.start, period.end).from,
+  );
+});
+
+test("comparison keeps empty periods distinct from a real zero rate", () => {
+  const report = (total, succeeded) =>
+    outcomes([{ total, succeeded, failed: total - succeeded, cancelled: 0 }]);
+  expect(successDelta(report(0, 0), report(1, 0))).toBe("—");
+  expect(successDelta(report(4, 3), report(4, 2))).toBe("+25 pp");
+  expect(successDelta(report(4, 0), report(4, 2))).toBe("-50 pp");
+  expect(change(42, 0)).toBe("New");
+  expect(change(0, 0)).toBe("0%");
+  expect(change(0, 5)).toBe("-100%");
+  expect(change(5, 4)).toBe("+25%");
+});
+
+test("chart destinations preserve the chosen UTC period and reject ambiguous dates", () => {
+  const period = { start: "2024-02-29", end: "2024-02-29" };
+  const target = executionLink(period, { status: "finished" });
+  expect(target).toBe(
+    "/executions?start=2024-02-29&end=2024-02-29&status=finished",
+  );
+  expect(
+    readPeriod(
+      Object.fromEntries(new URL(target, "http://localhost").searchParams),
+    ),
+  ).toEqual(period);
+  expect(readPeriod({ ...period, start: [period.start] })).toBeUndefined();
+  expect(readPeriod({ ...period, end: "2024-02-30" })).toBeUndefined();
 });

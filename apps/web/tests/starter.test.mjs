@@ -5,15 +5,15 @@ import { QueryProvider } from "../components/providers/QueryProvider";
 import Home from "../features/workflows/WorkflowLibrary";
 import { authorization } from "../lib/api/authorization";
 
-test("the root renders independently of the workflow API", () => {
+test("the library renders without API data or a second copy of the workspace controls", () => {
   const html = renderToStaticMarkup(
     createElement(QueryProvider, null, createElement(Home)),
   );
-  expect(html).toContain("Workflow Engine");
+  expect(html).not.toContain('aria-label="Workspace"');
   expect(html).toContain("Search workflows");
   expect(html).toContain("/builder?workflow=new");
   expect(html).toContain("Loading workflows");
-  expect(html).toContain('aria-label="Toggle color theme"');
+  expect(html).not.toContain('aria-label="Toggle color theme"');
 });
 
 test("the production guard accepts caller credentials only", () => {

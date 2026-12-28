@@ -19,7 +19,8 @@ test("all shared components have a unique live example and public import", () =>
   const html = renderToStaticMarkup(
     createElement(QueryProvider, null, createElement(Gallery)),
   );
-  expect(html).toContain('aria-label="Workspace"');
+  expect(html).not.toContain('aria-label="Workspace"');
+  expect(html).toContain('aria-label="Search components"');
   expect(
     examples.map(({ name }) => modules[name] ?? name.toLowerCase()).sort(),
   ).toEqual([...names, "statusbadge"].sort());

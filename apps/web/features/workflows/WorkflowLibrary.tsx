@@ -6,6 +6,7 @@ import {
   Button,
   Choice,
   ChoiceOption,
+  motionPresets,
   PageControls,
   PageHeader,
   ResourceState,
@@ -23,9 +24,10 @@ import {
   Star,
   Workflow,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
+import { useEffect, useId, useState } from "react";
+import { useContentTransition } from "../../components/shared/useContentTransition";
 import { workflowThumbnails } from "../../lib/api/actions";
 import { apiMessage } from "../../lib/query/client";
 import { useWorkflowList } from "../../lib/query/resources";
@@ -90,6 +92,11 @@ export default function Home() {
     Math.max(1, Math.ceil((rows?.length ?? 0) / pageSize)),
   );
   const shown = rows?.slice((page - 1) * pageSize, page * pageSize);
+  const activeCollection = useId();
+  const reduced = useReducedMotion();
+  const results = useContentTransition<HTMLUListElement>(
+    `${group}-${page}-${grid}`,
+  );
   const ids = shown?.map((w) => w.id) ?? [];
   const thumbnails = useApiQuery(
     ["thumbnails", shown?.map((w) => [w.id, w.revision])],
@@ -102,7 +109,7 @@ export default function Home() {
     } catch {}
   }, []);
   return (
-    <WorkspaceShell page="Workflows">
+    <>
       <PageHeader
         title="Workflows"
         actionsClassName="gap-2 max-sm:w-full max-sm:[&>a:last-child]:ml-auto"
@@ -135,6 +142,14 @@ export default function Home() {
                 setPage(1);
               }}
             >
+              {key === group && (
+                <motion.span
+                  aria-hidden
+                  className={styles.collectionLine}
+                  layoutId={reduced ? undefined : activeCollection}
+                  transition={motionPresets.layout}
+                />
+              )}
               <Icon size={15} />
               {label}
               {key === "all" && library.data && (
@@ -306,7 +321,7 @@ export default function Home() {
           <ResourceState state="loading" title="Loading workflows…" />
         )}
         {shown && shown.length > 0 && (
-          <ul className={grid ? styles.grid : styles.list}>
+          <ul ref={results} className={grid ? styles.grid : styles.list}>
             {shown.map((entry) => (
               <WorkflowEntry
                 key={entry.id}
@@ -378,7 +393,7 @@ export default function Home() {
           </footer>
         )}
       </div>
-    </WorkspaceShell>
+    </>
   );
 }
 

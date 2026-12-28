@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@workflow/ui";
 import { ArrowUpRight, Search, Workflow } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useWorkflowList } from "../../lib/query/resources";
 import { usePreferences } from "../../lib/stores/preferences";
@@ -48,6 +49,7 @@ export function Commands({
   leave?: () => boolean;
   groups?: { title: string; items: Action[] }[];
 }) {
+  const router = useRouter();
   const shortcut = usePreferences((s) => s.shortcut);
   const [visible, set] = useState(false);
   const open = builder?.open ?? visible;
@@ -75,7 +77,8 @@ export function Commands({
   function go(href: string) {
     if (leave && !leave()) return;
     toggle(false);
-    window.location.assign(href);
+    if (builder) window.location.assign(href);
+    else router.push(href);
   }
   return (
     <>

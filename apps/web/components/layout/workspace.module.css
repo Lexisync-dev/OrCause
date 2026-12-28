@@ -63,6 +63,8 @@
   border-top: 0;
 }
 .item {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -73,15 +75,22 @@
     background var(--motion-fast),
     color var(--motion-fast);
 }
-.item:hover {
+.item:where(:hover:not([aria-current])) {
   background: var(--muted);
   color: var(--foreground);
 }
-.item[aria-current] {
+.current {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
   background: var(
     --active-bg,
     color-mix(in srgb, var(--execution-active) 10%, var(--card))
   );
+}
+.item[aria-current] {
   color: var(--foreground);
   font-weight: 550;
 }

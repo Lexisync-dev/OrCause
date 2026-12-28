@@ -1,10 +1,25 @@
 import type { RunAnalytics } from "@workflow/contracts";
 import { definitions } from "@workflow/node-definitions";
+import { motionPresets } from "@workflow/ui";
 import { ArrowUpRight, Box } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
 import s from "./analytics.module.css";
-import { elapsed } from "./report";
+import { change, elapsed, executionLink, type Period } from "./report";
+
+function RankingBar({ ratio }: { ratio: number }) {
+  return (
+    <div className={s.track}>
+      <motion.span
+        className="origin-left"
+        initial={false}
+        animate={{ scaleX: ratio }}
+        transition={motionPresets.layout}
+      />
+    </div>
+  );
+}
 
 function NodeName({ kind }: { kind: string }) {
   if (!Object.hasOwn(definitions, kind))
@@ -26,7 +41,12 @@ function NodeName({ kind }: { kind: string }) {
 export function Rankings({
   workflows,
   nodes,
-}: Pick<RunAnalytics, "workflows" | "nodes">) {
+  period,
+  previous,
+}: Pick<RunAnalytics, "workflows" | "nodes"> & {
+  period: Period;
+  previous?: RunAnalytics["nodes"];
+}) {
   const most = Math.max(1, ...workflows.map((w) => w.total));
   const slowest = Math.max(1, ...nodes.map((n) => n.duration));
   return (
@@ -56,13 +76,34 @@ export function Rankings({
                       <span>{w.name}</span>
                       <ArrowUpRight />
                     </Link>
-                    <div className={s.track}>
-                      <span style={{ width: `${(100 * w.total) / most}%` }} />
-                    </div>
+                    <RankingBar ratio={w.total / most} />
                   </th>
-                  <td>{w.total.toLocaleString()}</td>
+                  <td>
+                    <Link
+                      prefetch={false}
+                      className={s.drill}
+                      aria-label={`View ${w.total} runs of ${w.name}`}
+                      href={executionLink(period, { workflowId: w.id })}
+                    >
+                      {w.total.toLocaleString()}
+                    </Link>
+                  </td>
                   <td data-failed={w.failed > 0}>
-                    {w.failed.toLocaleString()}
+                    {w.failed ? (
+                      <Link
+                        prefetch={false}
+                        className={s.drill}
+                        aria-label={`View ${w.failed} failed runs of ${w.name}`}
+                        href={executionLink(period, {
+                          workflowId: w.id,
+                          status: "failed",
+                        })}
+                      >
+                        {w.failed.toLocaleString()}
+                      </Link>
+                    ) : (
+                      0
+                    )}
                   </td>
                 </tr>
               ))}
@@ -85,27 +126,45 @@ export function Rankings({
               </tr>
             </thead>
             <tbody>
-              {nodes.map((n) => (
-                <tr key={n.kind}>
-                  <th scope="row">
-                    <div className={s.name} title={n.kind}>
-                      <NodeName kind={n.kind} />
-                    </div>
-                    <div className={s.track}>
-                      <span
-                        style={{ width: `${(100 * n.duration) / slowest}%` }}
-                      />
-                    </div>
-                  </th>
-                  <td title={`${n.duration.toLocaleString()} ms`}>
-                    {elapsed(n.duration)}
-                  </td>
-                  <td>{n.attempts.toLocaleString()}</td>
-                  <td data-failed={n.failed > 0}>
-                    {n.failed.toLocaleString()}
-                  </td>
-                </tr>
-              ))}
+              {nodes.map((n) => {
+                const before = previous?.find((p) => p.kind === n.kind);
+                return (
+                  <tr key={n.kind}>
+                    <th scope="row">
+                      <div className={s.name} title={n.kind}>
+                        <NodeName kind={n.kind} />
+                      </div>
+                      <RankingBar ratio={n.duration / slowest} />
+                    </th>
+                    <td title={`${n.duration.toLocaleString()} ms`}>
+                      {elapsed(n.duration)}
+                      {previous && (
+                        <small
+                          className={s.trend}
+                          data-direction={
+                            before && before.duration !== n.duration
+                              ? before.duration > n.duration
+                                ? "faster"
+                                : "slower"
+                              : undefined
+                          }
+                          title={
+                            before
+                              ? `Previous average ${elapsed(before.duration)} · ${before.attempts} attempts`
+                              : "No previous sample"
+                          }
+                        >
+                          {before ? change(n.duration, before.duration) : "—"}
+                        </small>
+                      )}
+                    </td>
+                    <td>{n.attempts.toLocaleString()}</td>
+                    <td data-failed={n.failed > 0}>
+                      {n.failed.toLocaleString()}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

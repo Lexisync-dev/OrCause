@@ -8,7 +8,7 @@ import {
 } from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
-import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
+import { useContentTransition } from "../../components/shared/useContentTransition";
 import { useDependencies } from "../../lib/query/resources";
 export default function Dependencies() {
   const q = useDependencies({
@@ -17,6 +17,9 @@ export default function Dependencies() {
   const [search, filter] = useState("");
   const [broken, only] = useState(false);
   const [impact, select] = useState("");
+  const results = useContentTransition<HTMLDivElement>(
+    JSON.stringify([impact, broken]),
+  );
   const rows = q.data ?? [];
   const visible = rows.filter(
     (r) =>
@@ -34,7 +37,7 @@ export default function Dependencies() {
     select(id);
   }
   return (
-    <WorkspaceShell page="Dependencies">
+    <>
       <PageHeader
         title="Dependencies"
         description="Select a workflow or credential to see which latest and active versions a change could affect."
@@ -84,7 +87,10 @@ export default function Dependencies() {
           {!visible.length && (
             <ResourceState state="empty" title="No matching dependencies" />
           )}
-          <div className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">
+          <div
+            ref={results}
+            className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden"
+          >
             {visible.map((r) => (
               <article
                 key={JSON.stringify([r.workflowId, r.version, r.node])}
@@ -131,6 +137,6 @@ export default function Dependencies() {
           </div>
         </>
       )}
-    </WorkspaceShell>
+    </>
   );
 }

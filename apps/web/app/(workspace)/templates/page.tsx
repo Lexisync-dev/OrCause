@@ -1,4 +1,4 @@
-import TemplateGallery from "../../features/templates/TemplateGallery";
+import TemplateGallery from "../../../features/templates/TemplateGallery";
 
 export const metadata = { title: "Templates" };
 

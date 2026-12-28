@@ -21,6 +21,7 @@ import {
 import { KeyRound, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
+import { WorkspaceDetails } from "../../components/shared/WorkspaceDetails";
 import {
   credentialUsage,
   revokeCredential,
@@ -181,14 +182,18 @@ export function CredentialManager() {
                       Review rotation · over 90 days old
                     </p>
                   )}
-                <details className="text-xs">
-                  <summary className="cursor-pointer">
-                    {usage.data
-                      ? usage.data.filter((u) => u.credentialId === row.id)
-                          .length
-                      : "…"}{" "}
-                    workflow versions
-                  </summary>
+                <WorkspaceDetails
+                  className="text-xs"
+                  label={
+                    <>
+                      {usage.data
+                        ? usage.data.filter((u) => u.credentialId === row.id)
+                            .length
+                        : "…"}{" "}
+                      workflow versions
+                    </>
+                  }
+                >
                   {usage.data
                     ?.filter((u) => u.credentialId === row.id)
                     .map((u) => (
@@ -201,7 +206,7 @@ export function CredentialManager() {
                         {u.published ? "Published" : "Draft"}
                       </Link>
                     ))}
-                </details>
+                </WorkspaceDetails>
               </div>
               {row.revokedAt ? (
                 <span className="rounded-full bg-muted px-3 py-1 text-xs">

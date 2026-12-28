@@ -3,7 +3,8 @@ import { JsonBlock } from "@workflow/data-viewer";
 import { Button, PageHeader, ResourceState, SearchField } from "@workflow/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
+import { useContentTransition } from "../../components/shared/useContentTransition";
+import { WorkspaceDetails } from "../../components/shared/WorkspaceDetails";
 import { saveWorkflow, testWorkflow } from "../../lib/api/actions";
 import { apiMessage } from "../../lib/query/client";
 import { workflowKeys } from "../../lib/query/keys";
@@ -28,7 +29,7 @@ export default function Gallery() {
       .includes(search.trim().toLowerCase());
   });
   return (
-    <WorkspaceShell page="Templates">
+    <>
       <PageHeader title="Templates" actionsClassName="max-sm:w-full">
         <SearchField
           className="sm:w-72 max-sm:max-w-none"
@@ -53,7 +54,7 @@ export default function Gallery() {
           description={t.description}
         />
       ))}
-    </WorkspaceShell>
+    </>
   );
 }
 function Template({
@@ -66,6 +67,9 @@ function Template({
   const save = useApiMutation(saveWorkflow, [workflowKeys.list]);
   const preview = useApiMutation(testWorkflow);
   const router = useRouter();
+  const output = useContentTransition<HTMLDivElement>(
+    preview.data ? String(preview.submittedAt) : undefined,
+  );
   return (
     <article className="mt-4 space-y-3 rounded-lg border bg-card p-5 text-sm [--line:var(--border)] @container">
       <div className="flex flex-wrap items-center gap-3">
@@ -94,10 +98,13 @@ function Template({
           Use template
         </Button>
       </div>
-      <details>
-        <summary className="cursor-pointer">
-          {draft.nodes.length} nodes · {draft.edges.length} connections
-        </summary>
+      <WorkspaceDetails
+        label={
+          <>
+            {draft.nodes.length} nodes · {draft.edges.length} connections
+          </>
+        }
+      >
         <ol className="my-3 grid gap-2 wrap-anywhere @2xl:grid-cols-2">
           {draft.nodes.map((n) => (
             <li key={n.id} className="flex items-center gap-2">
@@ -116,7 +123,7 @@ function Template({
           value={JSON.parse(draft.nodes[0].data.config.json)}
           label="sample input"
         />
-      </details>
+      </WorkspaceDetails>
       {(save.error || preview.error) && (
         <p role="alert">
           {apiMessage(
@@ -126,7 +133,7 @@ function Template({
         </p>
       )}
       {preview.data && (
-        <div>
+        <div ref={output}>
           <strong>Sample · {preview.data.status}</strong>
           <JsonBlock
             value={preview.data.errorMessage ?? preview.data.output}

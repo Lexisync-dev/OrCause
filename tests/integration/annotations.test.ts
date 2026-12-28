@@ -114,12 +114,41 @@ test("canvas metadata survives saves and publication without entering execution 
       }),
     ]);
     expect(page.runs[0]).not.toHaveProperty("input");
+    expect(page.runs[0].trigger).toBe("manual");
+    expect((await feed("status=active&trigger=manual")).runs).toHaveLength(1);
+    expect((await feed("status=finished")).runs).toEqual([]);
+    expect((await feed("trigger=schedule")).runs).toEqual([]);
+    for (const filter of ["trigger=bad", "sort=bad", "direction=bad"]) {
+      expect((await fetch(`${base}/runs?${filter}`)).status).toBe(400);
+    }
     expect((await feed(`before=${runId}`)).runs).toEqual([]);
     expect((await feed("status=failed")).runs).toEqual([]);
     expect((await feed("until=2000-01-01T00:00:00Z")).runs).toEqual([]);
     expect((await fetch(`${base}/runs?status=bad`)).status).toBe(400);
     expect((await load()).annotations).toEqual(updated);
     const db = app.get(DataSource);
+    // Identical timestamps and workflow names exercise the UUID tiebreaker.
+    await db.query(
+      "INSERT INTO workflow_runs(version_id,queued_at) SELECT $1,now() FROM generate_series(1,31)",
+      [versionId],
+    );
+    for (const sort of ["queued", "workflow", "duration", "status"]) {
+      for (const direction of ["asc", "desc"]) {
+        const filters = `sort=${sort}&direction=${direction}&trigger=manual`;
+        const first = await feed(filters);
+        expect(first.runs).toHaveLength(30);
+        const last = await feed(`${filters}&before=${first.next}`);
+        expect(last.runs).toHaveLength(2);
+        expect(
+          new Set([...first.runs, ...last.runs].map((r) => r.id)).size,
+        ).toBe(32);
+        expect(last.next).toBeNull();
+        if (sort === "queued")
+          expect((direction === "asc" ? first.runs[0] : last.runs[1]).id).toBe(
+            runId,
+          );
+      }
+    }
     expect(await readGraph(db.manager, versionId)).not.toHaveProperty(
       "annotations",
     );

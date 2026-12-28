@@ -227,3 +227,9 @@ Use the public GraphQL client as the visual reference for both themes. Deliver F
 Replay is a local visualization of recorded attempts. It never starts a run, advances a paused worker or changes the draft. Only a matching graph can display replay frames. Preview data, pinning and worker execution remain separate.
 
 The workflow grid requests a single batch for the visible page. The API filters by workspace and archive state before projecting node positions, kinds and edge endpoints. This avoids loading complete workflow definitions for a list and keeps configurations and run data out of thumbnail responses. The list remains usable if preview loading fails.
+
+## Execution filters and analytics comparisons · 2026-12-28
+
+The workspace feed orders and filters before pagination in PostgreSQL. Each sort uses the run UUID to break ties. The trigger comes from the executed version so an edited draft cannot reclassify historical runs. The feed excludes attempt payloads, which are loaded on inspection.
+
+Analytics and its execution links use UTC queue dates with an exclusive next midnight. This keeps drill-down membership independent of the local date picker and display time zone. Outcome rates include all queued runs. Duration links use the finished filter to match the aggregate. The previous window covers the same number of UTC calendar days immediately before the current one. A range including today can contain a partial day. Comparisons reuse the aggregate endpoint and never estimate a period mean from unweighted daily averages.

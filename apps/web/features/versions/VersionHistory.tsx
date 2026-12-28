@@ -4,11 +4,14 @@ import {
   Button,
   Choice,
   ChoiceOption,
+  motionPresets,
   PageHeader,
   ResourceState,
 } from "@workflow/ui";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { useContentTransition } from "../../components/shared/useContentTransition";
 import {
   saveWorkflow,
   versionHistory,
@@ -41,7 +44,12 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
     () => versionSnapshot(workflowId, base),
     { enabled: !!base, gcTime: 0 },
   );
+  const indicator = useId();
+  const reduced = useReducedMotion();
   const data = snapshot.data;
+  const details = useContentTransition<HTMLElement>(
+    data ? selected : undefined,
+  );
   if (history.error)
     return (
       <ResourceState
@@ -59,7 +67,8 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
         </Button>
       </PageHeader>
       <div className="grid gap-5 md:grid-cols-[240px_minmax(0,1fr)]">
-        <nav
+        <motion.nav
+          layoutScroll
           aria-label="Workflow versions"
           className="flex gap-1 overflow-auto md:max-h-[70dvh] md:flex-col"
         >
@@ -74,16 +83,24 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
                 setBase("");
                 select(v.id);
               }}
-              className="shrink-0 rounded-lg p-3 text-left text-sm hover:bg-muted aria-current:bg-secondary"
+              className="relative isolate shrink-0 rounded-lg p-3 text-left text-sm hover:bg-muted"
             >
+              {selected === v.id && (
+                <motion.span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 -z-10 rounded-lg bg-secondary"
+                  layoutId={reduced ? undefined : indicator}
+                  transition={motionPresets.layout}
+                />
+              )}
               v{v.versionNo} · {v.publishedAt ? "Published" : "Draft"}
               <span className="block text-xs text-muted-foreground">
                 {new Date(v.publishedAt ?? v.createdAt).toLocaleString()}
               </span>
             </button>
           ))}
-        </nav>
-        <section className="rounded-xl border bg-card p-5">
+        </motion.nav>
+        <section ref={details} className="rounded-xl border bg-card p-5">
           {snapshot.isPending && (
             <ResourceState state="loading" title="Loading snapshot…" />
           )}

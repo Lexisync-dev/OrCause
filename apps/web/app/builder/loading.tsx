@@ -4,7 +4,7 @@ export default function Loading() {
       className="grid min-h-dvh place-items-center text-sm text-muted-foreground"
       role="status"
     >
-      Opening workspace…
+      Opening builder…
     </p>
   );
 }

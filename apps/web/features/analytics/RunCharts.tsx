@@ -11,6 +11,8 @@ import {
   TabsTrigger,
 } from "@workflow/ui";
 import { ChartColumn, ChartLine, Table2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Fragment } from "react";
 import {
   Bar,
@@ -25,7 +27,14 @@ import {
   YAxis,
 } from "recharts";
 import s from "./analytics.module.css";
-import { type Daily, elapsed, outcomes, percent, shortDay } from "./report";
+import {
+  type Daily,
+  elapsed,
+  executionLink,
+  outcomes,
+  percent,
+  shortDay,
+} from "./report";
 
 const states = [
   ["succeeded", "Succeeded"],
@@ -44,7 +53,14 @@ const axis = {
   tickMargin: 9,
 };
 
-function DayDetails({ row }: { row: Daily }) {
+function dayLink(
+  day: string,
+  status?: (typeof states)[number][0] | "finished",
+) {
+  return executionLink({ start: day, end: day }, { status });
+}
+
+function DayDetails({ row, prior }: { row: Daily; prior?: Daily }) {
   return (
     <div className={s.tooltip}>
       <strong>{row.day} · UTC</strong>
@@ -61,6 +77,16 @@ function DayDetails({ row }: { row: Daily }) {
         <dd>
           {row.duration === null ? "—" : `${row.duration.toLocaleString()} ms`}
         </dd>
+        {prior && (
+          <>
+            <dt>{prior.day} · UTC</dt>
+            <dd>Previous</dd>
+            <dt>Runs queued</dt>
+            <dd>{prior.total.toLocaleString()}</dd>
+            <dt>Avg. queue to finish</dt>
+            <dd>{elapsed(prior.duration)}</dd>
+          </>
+        )}
       </dl>
     </div>
   );
@@ -68,10 +94,21 @@ function DayDetails({ row }: { row: Daily }) {
 function Activity({
   rows,
   duration = false,
+  previous,
 }: {
   rows: Daily[];
   duration?: boolean;
+  previous?: Daily[];
 }) {
+  const router = useRouter();
+  const points = rows.map((row, index) => ({
+    ...row,
+    prior: previous?.[index],
+    reference: duration
+      ? previous?.[index]?.duration
+      : previous?.[index]?.total,
+  }));
+  const hasReference = points.some((point) => point.reference != null);
   const peak = Math.max(...rows.map((d) => d.duration ?? -1));
   if (duration && peak === -1)
     return <p className={s.noTimes}>No completed runs to measure yet.</p>;
@@ -87,11 +124,16 @@ function Activity({
               ? "Run queued"
               : "Runs queued"}
         </span>
+        {hasReference ? (
+          <span className={s.reference}>Previous period</span>
+        ) : (
+          previous && <span className="ml-auto">No previous timings</span>
+        )}
       </div>
       <div className={s.plot}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart
-            data={rows}
+            data={points}
             margin={{ top: 12, right: 16, left: 0, bottom: 5 }}
             accessibilityLayer
             title={
@@ -118,7 +160,12 @@ function Activity({
               width={duration ? 76 : 42}
               allowDecimals={false}
               tickCount={5}
-              domain={[0, duration && peak === 0 ? 1 : "auto"]}
+              domain={[
+                0,
+                duration && peak === 0 && !previous?.some((r) => r.duration)
+                  ? 1
+                  : "auto",
+              ]}
               tickFormatter={(v) => (duration ? elapsed(v) : compact.format(v))}
             />
             <Tooltip
@@ -130,8 +177,10 @@ function Activity({
               isAnimationActive={false}
               filterNull={false}
               content={({ active, label }) => {
-                const row = rows.find((d) => d.day === label);
-                return active && row ? <DayDetails row={row} /> : null;
+                const row = points.find((d) => d.day === label);
+                return active && row ? (
+                  <DayDetails row={row} prior={row.prior} />
+                ) : null;
               }}
             />
             {duration ? (
@@ -148,20 +197,35 @@ function Activity({
                   const isolated =
                     rows[index - 1]?.duration == null &&
                     rows[index + 1]?.duration == null;
-                  if (rows.length > 30 && !isolated) return null;
+                  const dense = rows.length > 30;
                   return (
-                    <circle
+                    <Link
+                      prefetch={false}
                       key={index}
-                      cx={cx}
-                      cy={cy}
-                      r={3}
-                      stroke="var(--volume)"
-                      fill="var(--card)"
-                      strokeWidth={2}
-                    />
+                      href={dayLink(rows[index].day, "finished")}
+                      aria-label={`Finished runs on ${rows[index].day}`}
+                      className={s.point}
+                    >
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={dense ? 4 : 9}
+                        fill="transparent"
+                      />
+                      {(!dense || isolated) && (
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={3}
+                          stroke="var(--volume)"
+                          fill="var(--card)"
+                          strokeWidth={2}
+                        />
+                      )}
+                    </Link>
                   );
                 }}
-                activeDot={{ r: 5 }}
+                activeDot={{ r: 5, pointerEvents: "none" }}
                 isAnimationActive={false}
               />
             ) : (
@@ -170,12 +234,43 @@ function Activity({
                   key={key}
                   dataKey={key}
                   name={label}
+                  cursor="pointer"
+                  onClick={(_, index) =>
+                    router.push(dayLink(rows[index].day, key))
+                  }
                   stackId="runs"
                   fill={`var(--${key})`}
                   maxBarSize={52}
                   isAnimationActive={false}
                 />
               ))
+            )}
+            {hasReference && (
+              <Line
+                dataKey="reference"
+                name="Previous period"
+                stroke="var(--muted-foreground)"
+                strokeWidth={1.6}
+                strokeDasharray="4 4"
+                isAnimationActive={false}
+                activeDot={false}
+                pointerEvents="none"
+                dot={({ cx, cy, index }) =>
+                  cx == null ||
+                  cy == null ||
+                  points[index - 1]?.reference != null ||
+                  points[index + 1]?.reference != null ? null : (
+                    <circle
+                      key={index}
+                      cx={cx}
+                      cy={cy}
+                      r={3}
+                      fill="var(--muted-foreground)"
+                      pointerEvents="none"
+                    />
+                  )
+                }
+              />
             )}
           </ComposedChart>
         </ResponsiveContainer>
@@ -202,13 +297,50 @@ function DailyTable({ rows }: { rows: Daily[] }) {
           {rows.map((row) => (
             <TableRow key={row.day}>
               <th scope="row">{row.day}</th>
-              <TableCell data-label="Runs">{row.total}</TableCell>
+              <TableCell data-label="Runs">
+                {row.total ? (
+                  <Link
+                    prefetch={false}
+                    className={s.drill}
+                    href={dayLink(row.day)}
+                    aria-label={`${row.total} runs on ${row.day}`}
+                  >
+                    {row.total}
+                  </Link>
+                ) : (
+                  0
+                )}
+              </TableCell>
               {states.map(([key, label]) => (
                 <TableCell key={key} data-label={label}>
-                  {row[key]}
+                  {row[key] ? (
+                    <Link
+                      prefetch={false}
+                      className={s.drill}
+                      href={dayLink(row.day, key)}
+                      aria-label={`${row[key]} ${label} on ${row.day}`}
+                    >
+                      {row[key]}
+                    </Link>
+                  ) : (
+                    0
+                  )}
                 </TableCell>
               ))}
-              <TableCell data-label="Avg. ms">{row.duration ?? "—"}</TableCell>
+              <TableCell data-label="Avg. ms">
+                {row.duration == null ? (
+                  "—"
+                ) : (
+                  <Link
+                    prefetch={false}
+                    className={s.drill}
+                    aria-label={`Finished runs on ${row.day}, average ${row.duration} ms`}
+                    href={dayLink(row.day, "finished")}
+                  >
+                    {row.duration}
+                  </Link>
+                )}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -218,6 +350,8 @@ function DailyTable({ rows }: { rows: Daily[] }) {
 }
 
 function Outcomes({ rows }: { rows: Daily[] }) {
+  const router = useRouter();
+  const period = { start: rows[0].day, end: rows[rows.length - 1].day };
   const totals = outcomes(rows);
   const slices = states.map(([key, name]) => ({
     key,
@@ -239,6 +373,12 @@ function Outcomes({ rows }: { rows: Daily[] }) {
           >
             <Pie
               data={visible}
+              cursor="pointer"
+              onClick={(_, index) =>
+                router.push(
+                  executionLink(period, { status: visible[index].key }),
+                )
+              }
               nameKey="name"
               dataKey="value"
               startAngle={90}
@@ -259,7 +399,18 @@ function Outcomes({ rows }: { rows: Daily[] }) {
             <div key={key}>
               <dt>
                 <span style={{ background: fill }} />
-                {name}
+                {value ? (
+                  <Link
+                    prefetch={false}
+                    className={s.outcomeLink}
+                    href={executionLink(period, { status: key })}
+                    aria-label={`Inspect ${name.toLowerCase()} runs`}
+                  >
+                    {name}
+                  </Link>
+                ) : (
+                  name
+                )}
               </dt>
               <dd>{value.toLocaleString()}</dd>
               <dd>{percent(value, totals.total)}</dd>
@@ -275,9 +426,11 @@ export default function RunCharts({
   rows,
   view,
   onView,
+  previous,
 }: {
   rows: Daily[];
   view: string;
+  previous?: Daily[];
   onView: (view: string) => void;
 }) {
   return (
@@ -302,10 +455,10 @@ export default function RunCharts({
             </TabsList>
           </div>
           <TabsContent value="runs">
-            <Activity rows={rows} />
+            <Activity rows={rows} previous={previous} />
           </TabsContent>
           <TabsContent value="duration">
-            <Activity rows={rows} duration />
+            <Activity rows={rows} previous={previous} duration />
           </TabsContent>
           <TabsContent value="table">
             <DailyTable rows={rows} />
