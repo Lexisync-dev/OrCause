@@ -44,7 +44,13 @@ export class CredentialsController {
     CredentialUse[]
   > {
     return this.db.query(
-      `SELECT DISTINCT c.id AS "credentialId",w.id AS "workflowId",w.name,v.version_no AS version,v.published FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id JOIN workflow_nodes n ON n.version_id=v.id JOIN credentials c ON c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId' WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('httpRequest','webhook') ORDER BY w.name,version DESC`,
+      `SELECT c.id AS "credentialId",w.id AS "workflowId",w.name,v.version_no AS version,v.published,
+ json_agg(json_build_object('key',n.node_key,'label',n.label,'kind',n.kind) ORDER BY n.node_key) AS nodes
+ FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id
+ JOIN workflow_nodes n ON n.version_id=v.id
+ JOIN credentials c ON c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId'
+ WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('httpRequest','webhook')
+ GROUP BY c.id,w.id,w.name,v.version_no,v.published ORDER BY w.name,w.id,version DESC`,
       [LOCAL_WORKSPACE_ID],
     );
   }

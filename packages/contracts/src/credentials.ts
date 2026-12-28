@@ -41,6 +41,7 @@ export interface CredentialList {
   credentials: CredentialMetadata[];
 }
 export interface CredentialUse {
+  nodes: { key: string; label: string; kind: "httpRequest" | "webhook" }[];
   credentialId: string;
   workflowId: string;
   name: string;

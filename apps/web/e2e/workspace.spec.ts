@@ -1969,3 +1969,42 @@ test("node performance opens executions with matching attempts", async ({
   await page.getByRole("button", { name: "Remove node filter" }).click();
   await expect(page).not.toHaveURL(/nodeKind=/);
 });
+
+test("credential drawers create, filter, rotate and revoke without exposing secrets", async ({
+  page,
+}) => {
+  await page.goto("/credentials");
+  const name = "Inventory test";
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  const secret = crypto.randomUUID();
+  await button("Add credential").click();
+  await dialog.getByLabel("Name", { exact: true }).fill(name);
+  await dialog.locator("input[name=secret]").fill(secret);
+  await dialog.getByRole("button", { name: "Add credential" }).click();
+  await expect(dialog).toBeHidden();
+  const card = page.getByRole("listitem").filter({ hasText: name }).first();
+  await expect(card).toContainText("Revision 1");
+  await page.getByLabel("Search credentials").fill(name);
+  await card.getByRole("button", { name: "Test connection" }).click();
+  await expect(dialog).toContainText("No GET endpoint approved");
+  await page.keyboard.press("Escape");
+  await card.getByRole("button", { name: "Replace secret" }).click();
+  await expect(dialog.locator("input[name=secret]")).toHaveValue("");
+  await dialog.locator("input[name=secret]").fill(crypto.randomUUID());
+  await dialog.getByRole("button", { name: "Replace secret" }).click();
+  await expect(card).toContainText("Revision 2");
+  await button(`Revoke ${name}`).click();
+  await expect(dialog).toContainText("No workflow versions reference");
+  await dialog.getByRole("button", { name: "Revoke credential" }).click();
+  await expect(card).toContainText("Revoked");
+  expect(
+    await page.evaluate(
+      (s) =>
+        document.body.innerHTML.includes(s) ||
+        JSON.stringify(localStorage).includes(s),
+      secret,
+    ),
+  ).toBe(false);
+});

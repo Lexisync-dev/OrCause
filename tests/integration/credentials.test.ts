@@ -122,6 +122,26 @@ test("metadata-only credentials, scoped leased access, rotation and irreversible
     expect(stored.ciphertext.includes(secret)).toBe(false);
     const node = await leasedFixture(db, LOCAL_WORKSPACE_ID, id);
     expect(await call("GET", "/usage", 200, undefined, read)).toEqual([]);
+    await db.transaction(async (manager) => {
+      const [w] = await manager.query(
+        `INSERT INTO workflows(id,name,description,workspace_id,is_playground,"createdAt","updatedAt") VALUES(gen_random_uuid(),'Usage test','',$1,true,now(),now()) RETURNING id`,
+        [LOCAL_WORKSPACE_ID],
+      );
+      const [v] = await manager.query(
+        "INSERT INTO workflow_versions(id,workflow_id,version_no) VALUES(gen_random_uuid(),$1,1) RETURNING id",
+        [w.id],
+      );
+      await manager.query(
+        "INSERT INTO workflow_nodes(version_id,node_key,kind,label,config) VALUES($1,'alpha','httpRequest','Fetch',$2),($1,'beta','httpRequest','Sync',$2)",
+        [v.id, { credentialId: id }],
+      );
+    });
+    const uses = await call("GET", "/usage", 200, undefined, read);
+    expect(uses).toHaveLength(1);
+    expect(uses[0].nodes).toEqual([
+      { key: "alpha", label: "Fetch", kind: "httpRequest" },
+      { key: "beta", label: "Sync", kind: "httpRequest" },
+    ]);
     const [other] = await db.query(
       "INSERT INTO workspaces(name) VALUES('other') RETURNING id",
     );

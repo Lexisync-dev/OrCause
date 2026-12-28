@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-28 on `frontend-workspace-intelligence` from `2daa4b1`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Phase 59 · Credential management · 2026-12-28
+
+[Credentials](../apps/web/features/credentials/CredentialManager.tsx) filters metadata by name, ID, kind and status. Creation and replacement use drawers. Revocation lists affected versions and nodes and requires acknowledgement when references exist or lookup fails. A 90-day reminder is based on update age. The supported credential types have no provider expiration metadata. Approved GET checks still create a real published workflow and worker run.
+
 ## Phase 58 · Node performance · 2026-12-28
 
 [Analytics](../apps/web/features/analytics/NodePerformance.tsx) shows daily finished attempts, failure and retry rates, distinct runs and duration percentiles by type. The top ten individual nodes are ranked by P95 or failed attempts. Drill-down matches the same node and attempt filters within the queue date range.
