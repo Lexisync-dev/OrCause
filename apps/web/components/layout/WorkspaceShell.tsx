@@ -23,10 +23,11 @@ import {
   Settings,
   Workflow,
 } from "lucide-react";
-import { useAnimate, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import { useContentTransition } from "../shared/useContentTransition";
 import { Commands } from "./Commands";
 import { ThemeToggle } from "./ThemeToggle";
 import s from "./workspace.module.css";
@@ -62,8 +63,11 @@ function Navigation({
   collapsed?: boolean;
   close?: () => void;
 }) {
+  const indicator = useId();
+  const reduced = useReducedMotion();
+  const active = page === "Version history" ? "Workflows" : page;
   return (
-    <nav aria-label="Workspace" className={s.navigation}>
+    <motion.nav layoutScroll aria-label="Workspace" className={s.navigation}>
       <Link
         href="/"
         className={s.brand}
@@ -98,29 +102,27 @@ function Navigation({
               className={s.item}
               onClick={close}
             >
+              {label === active && (
+                <motion.span
+                  aria-hidden
+                  className={s.current}
+                  layoutId={reduced ? undefined : indicator}
+                  transition={motionPresets.layout}
+                />
+              )}
               <Icon size={17} strokeWidth={1.8} />
               {!collapsed && label}
             </Link>
           ))}
         </div>
       ))}
-    </nav>
+    </motion.nav>
   );
 }
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const page = pages.get(pathname) ?? "Workspace";
-  const [scope, animate] = useAnimate<HTMLElement>();
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    if (reduced || !scope.current) return;
-    const transition = animate(
-      scope.current,
-      { opacity: [0.7, 1], y: [5, 0] },
-      motionPresets.enter,
-    );
-    return () => transition.stop();
-  }, [animate, reduced, scope]);
+  const scope = useContentTransition<HTMLElement>(pathname, true);
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState(false);
   useEffect(() => {

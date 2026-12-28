@@ -6,6 +6,7 @@ import type {
 import { definitions, isTrigger } from "@workflow/node-definitions";
 import {
   Button,
+  motionPresets,
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
@@ -35,7 +36,7 @@ import {
   Save,
   Settings2,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import {
   useCallback,
@@ -98,6 +99,7 @@ export function Editor({
   saved,
   failed,
 }: { compact: boolean; failed: boolean } & Source) {
+  const reduced = useReducedMotion();
   const store = useContext(BuilderStoreContext);
   const bypass = useKeyPress("Alt", { preventDefault: false });
   const host = useRef<HTMLDivElement>(null);
@@ -968,7 +970,10 @@ export function Editor({
     return () => cancelAnimationFrame(frame);
   }, [layoutKey]);
   return (
-    <main
+    <motion.main
+      initial={reduced ? false : { opacity: 0.78 }}
+      animate={{ opacity: 1 }}
+      transition={motionPresets.enter}
       data-focus={focusMode}
       className={s.builder}
       onBlurCapture={finishEdit}
@@ -1409,6 +1414,6 @@ export function Editor({
           {right}
         </NodeEditor>
       )}
-    </main>
+    </motion.main>
   );
 }

@@ -15,6 +15,7 @@ import {
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useContentTransition } from "../../components/shared/useContentTransition";
 import {
   cancelRun,
   inspectRun,
@@ -39,6 +40,8 @@ export function ExecutionDetails({
   close: () => void;
 }) {
   const [id, select] = useState(run.id);
+  const [tab, setTab] = useState("details");
+  const panel = useContentTransition<HTMLDivElement>(tab);
   const [width, resize] = useState(720);
   const maxWidth = () => Math.min(1100, window.innerWidth);
   const adjust = (value: number) =>
@@ -148,12 +151,19 @@ export function ExecutionDetails({
             </Button>
           </SheetDescription>
         </div>
-        <Tabs defaultValue="details" className="min-h-0 flex-1 gap-0">
+        <Tabs
+          value={tab}
+          onValueChange={setTab}
+          className="min-h-0 flex-1 gap-0"
+        >
           <TabsList variant="line" className="ml-4 shrink-0">
             <TabsTrigger value="details">Details</TabsTrigger>
             <TabsTrigger value="timeline">Timeline</TabsTrigger>
           </TabsList>
-          <div className="min-h-0 flex-1 overflow-auto border-t p-4">
+          <div
+            ref={panel}
+            className="min-h-0 flex-1 overflow-auto border-t p-4"
+          >
             {detail.isPending && <p role="status">Loading execution…</p>}
             {detail.error && (
               <p role="alert">

@@ -1,5 +1,7 @@
 "use client";
 import { Button, Choice, ChoiceOption, PageHeader, toast } from "@workflow/ui";
+import { Check } from "lucide-react";
+import { useAnimate, useReducedMotion } from "motion/react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import {
@@ -21,17 +23,37 @@ function Preference({
   options: string[][];
   change: (v: string) => void;
 }) {
+  const [confirmation, animate] = useAnimate<HTMLSpanElement>();
+  const reduced = useReducedMotion();
+  function select(next: string) {
+    change(next);
+    if (!confirmation.current || reduced) return;
+    animate(
+      confirmation.current,
+      { opacity: [0, 1, 1, 0] },
+      { duration: 1.1, times: [0, 0.12, 0.8, 1], ease: "easeOut" },
+    );
+  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 py-5">
       <div className="max-w-md">
-        <h2 className="font-medium">{title}</h2>
+        <h2 className="font-medium">
+          {title}
+          <span
+            aria-hidden
+            ref={confirmation}
+            className="relative inline-block align-middle opacity-0"
+          >
+            <Check className="absolute top-1/2 left-2 size-4 -translate-y-1/2 text-success" />
+          </span>
+        </h2>
         <p className="text-sm text-muted-foreground">{hint}</p>
       </div>
       <Choice
         aria-label={title}
         className="w-full sm:w-60"
         value={value}
-        onValueChange={(chosenValue) => change(chosenValue)}
+        onValueChange={select}
       >
         {options.map(([id, name]) => (
           <ChoiceOption key={id} value={id}>

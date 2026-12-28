@@ -1,5 +1,6 @@
 import type { RunAnalytics } from "@workflow/contracts";
 import Link from "next/link";
+import { useContentTransition } from "../../components/shared/useContentTransition";
 import s from "./analytics.module.css";
 import {
   change,
@@ -20,6 +21,10 @@ export function PeriodComparison({
   prior: RunAnalytics["days"];
   previous: Period;
 }) {
+  const panel = useContentTransition<HTMLElement>(
+    previous.start + previous.end,
+    true,
+  );
   const current = outcomes(days);
   const baseline = outcomes(prior);
   const measures = [
@@ -43,7 +48,11 @@ export function PeriodComparison({
     ],
   ];
   return (
-    <section className={s.comparison} aria-label="Period comparison">
+    <section
+      ref={panel}
+      className={s.comparison}
+      aria-label="Period comparison"
+    >
       <div>
         <span>Previous period</span>
         <Link href={executionLink(previous)}>{rangeText(previous)} UTC</Link>

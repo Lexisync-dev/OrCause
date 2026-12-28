@@ -1846,3 +1846,71 @@ test("analytics drill-downs preserve UTC days and show only matching executions"
     ),
   ).toBe(true);
 });
+
+test("workspace motion keeps keyboard disclosures and selection aligned after interruptions", async ({
+  page,
+}) => {
+  const details = page.locator("article details").first();
+  const summary = details.locator("summary");
+  await summary.press("Enter");
+  await expect(details.locator("ol")).toBeVisible();
+  await summary.press("Space");
+  await summary.press("Enter");
+  await expect(summary).toBeFocused();
+  await expect(details.locator("ol")).toBeVisible();
+  await expect(details.locator("ol").locator("..")).toHaveCSS("opacity", "1");
+  const nav = page.getByRole("navigation", { name: "Workspace", exact: true });
+  const sidebar = await nav.elementHandle();
+  for (const label of ["Workflows", "Settings", "Workflows"]) {
+    const link = nav.getByRole("link", { name: label, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+  }
+  const selected = nav.locator("a[aria-current]");
+  await expect(selected).toHaveCount(1);
+  await expect
+    .poll(() =>
+      selected.evaluate((el) => {
+        const row = el.getBoundingClientRect();
+        const highlight = el
+          .querySelector("span[aria-hidden]")
+          ?.getBoundingClientRect();
+        return (
+          !!highlight &&
+          Math.abs(row.top - highlight.top) < 1 &&
+          Math.abs(row.width - highlight.width) < 1
+        );
+      }),
+    )
+    .toBe(true);
+  expect(await sidebar.evaluate((el) => el.isConnected)).toBe(true);
+  await expect(page.getByRole("main")).toHaveCSS("opacity", "1");
+  await expect(page.getByRole("main")).toHaveCSS("transform", "none");
+});
+
+test("reduced motion keeps route and disclosure content stationary", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  const main = page.getByRole("main");
+  const summary = main.locator("article summary").first();
+  await summary.press("Enter");
+  await expect(main.locator("article details[open] ol")).toBeVisible();
+  await expect(summary.locator("+ div")).toHaveCSS("transform", "none");
+  await page
+    .getByRole("navigation", { name: "Workspace", exact: true })
+    .getByRole("link", { name: "Settings", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Workspace settings" }),
+  ).toBeVisible();
+  expect(
+    await main.evaluate((el) => [
+      el.style.opacity,
+      el.style.transform,
+      el.getAnimations().length,
+    ]),
+  ).toEqual(["", "", 0]);
+});

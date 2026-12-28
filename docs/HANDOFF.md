@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-28.** Both workspace and analytics changes are on origin/main at `cd074e2`. Phase 55 (`0cee5f5`) and Phase 56 (`3a6f06b`) are local on `frontend-execution-center`. The shared workspace layout follows `3a6f06b` on the same branch. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-28.** Phase 55 (`0cee5f5`), Phase 56 (`3a6f06b`) and the persistent workspace layout (`d7d5be6`) are local on `frontend-execution-center`. This revision adds Motion across the workspace and builder. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,9 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The local Podman stack is running Phase 56. Chrome verified the execution timeline and chart links against the active services. Analytics links to executions using UTC queue dates, optionally narrowed by outcome, finished status or workflow. Compare loads the preceding UTC period. The [persistent workspace layout](FRONTEND_ARCHITECTURE.md#workspace-navigation) is a subsequent web-only change, tested separately from that stack. See [report helpers](../apps/web/features/analytics/report.ts) and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
+The [persistent workspace layout](FRONTEND_ARCHITECTURE.md#workspace-navigation) at `d7d5be6` now animates page content and the active sidebar selection. The new page transitions and interaction feedback require only a web rebuild.
+
+Analytics links to executions using UTC queue dates, optionally narrowed by outcome, finished status or workflow. Compare loads the preceding UTC period. See [report helpers](../apps/web/features/analytics/report.ts) and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
 
 [Home](../apps/web/features/workflows/WorkflowLibrary.tsx) now defaults to a grid of workflow previews. The user's saved list preference still wins. [WorkflowEntry](../apps/web/features/workflows/WorkflowEntry.tsx) renders a single result in either view. [WorkspaceShell](../apps/web/components/layout/WorkspaceShell.tsx) owns grouped navigation, mobile drawer, theme switch and command search across workspace routes including Design system. The full-screen builder keeps its own toolbar. Shared header and filter styles live in `@workflow/ui`.
 
@@ -98,6 +100,10 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+The Motion changes on `d7d5be6` passed the production web build, web typecheck, 238 web tests, boundary checks, Biome on changed web files and 15 targeted Chrome tests against isolated services. These covered interrupted navigation, keyboard disclosures, reduced motion, persistent navigation, worker execution, analytics and canvas interactions. The full browser suite was not run.
+
+### Earlier persistent navigation verification
+
 The shared workspace layout on `3a6f06b` passed the web production build, web typecheck, 238 web tests, boundary checks and seven targeted Chrome tests using isolated services. Checks covered sidebar and header identity while Analytics data was delayed, command navigation, compact and mobile layouts, version history and chart drill-downs. The version history check passed separately after capturing the sidebar before opening the modal menu. The full browser suite was not run.
 
 ### Earlier Phase 56 verification
@@ -163,7 +169,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Check compact navigation while opening Analytics and returning from a drill-down. Only the web image changes for the persistent sidebar. The feature branch is local. GitHub reported a repository move to `Lexisync-dev/OrCause` on the main push. The existing remote still worked and has not been changed.
+Check Templates → Settings → Workflows with normal and reduced motion after rebuilding the web service. The feature branch is local. GitHub reported a repository move to `Lexisync-dev/OrCause` on the main push. The existing remote still worked and has not been changed.
 
 Review `git log --oneline dc36236..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
 

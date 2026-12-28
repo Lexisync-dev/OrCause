@@ -1,6 +1,11 @@
 # Implementation progress
 
-Last reviewed 2026-12-28 on `frontend-execution-center` from `3a6f06b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-28 on `frontend-execution-center` from `d7d5be6`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Motion across pages · 2026-12-28
+
+- All ten workspace routes share a [content transition and navigation indicator](FRONTEND_ARCHITECTURE.md#workspace-navigation). The builder fades in without moving the canvas.
+- Feedback follows library, execution and version selections, analytics comparisons, dependency filters, template and credential disclosures, notification changes, preferences and design system categories. Keyboard navigation and reduced motion have browser coverage.
 
 ## Persistent workspace navigation · 2026-12-28
 

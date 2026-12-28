@@ -1,10 +1,25 @@
 import type { RunAnalytics } from "@workflow/contracts";
 import { definitions } from "@workflow/node-definitions";
+import { motionPresets } from "@workflow/ui";
 import { ArrowUpRight, Box } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
 import s from "./analytics.module.css";
 import { change, elapsed, executionLink, type Period } from "./report";
+
+function RankingBar({ ratio }: { ratio: number }) {
+  return (
+    <div className={s.track}>
+      <motion.span
+        className="origin-left"
+        initial={false}
+        animate={{ scaleX: ratio }}
+        transition={motionPresets.layout}
+      />
+    </div>
+  );
+}
 
 function NodeName({ kind }: { kind: string }) {
   if (!Object.hasOwn(definitions, kind))
@@ -61,9 +76,7 @@ export function Rankings({
                       <span>{w.name}</span>
                       <ArrowUpRight />
                     </Link>
-                    <div className={s.track}>
-                      <span style={{ width: `${(100 * w.total) / most}%` }} />
-                    </div>
+                    <RankingBar ratio={w.total / most} />
                   </th>
                   <td>
                     <Link
@@ -121,11 +134,7 @@ export function Rankings({
                       <div className={s.name} title={n.kind}>
                         <NodeName kind={n.kind} />
                       </div>
-                      <div className={s.track}>
-                        <span
-                          style={{ width: `${(100 * n.duration) / slowest}%` }}
-                        />
-                      </div>
+                      <RankingBar ratio={n.duration / slowest} />
                     </th>
                     <td title={`${n.duration.toLocaleString()} ms`}>
                       {elapsed(n.duration)}

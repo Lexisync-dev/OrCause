@@ -3,11 +3,13 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { WorkspaceRun } from "@workflow/contracts";
 import {
   Button,
+  motionPresets,
   PageControls,
   PageHeader,
   ResourceState,
   toast,
 } from "@workflow/ui";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { workspaceRuns } from "../../lib/api/actions";
@@ -19,6 +21,7 @@ import { notices, readIds } from "./notices";
 
 const key = "workflow:read-notices:v1";
 export default function Notifications() {
+  const reduced = useReducedMotion();
   const [read, mark] = useState<string[]>([]);
   const [only, filter] = useState(false);
   const [selected, select] = useState<WorkspaceRun>();
@@ -149,9 +152,18 @@ export default function Notifications() {
               className="flex items-center gap-3 px-4 py-4 text-sm hover:bg-muted/50 wrap-anywhere"
               key={n.id}
             >
-              <span
+              <motion.span
                 aria-hidden
-                className={`size-2 shrink-0 rounded-full ${done ? "bg-transparent" : "bg-execution-active"}`}
+                initial={false}
+                animate={{ scale: done ? 0 : 1, opacity: done ? 0 : 1 }}
+                transition={
+                  reduced
+                    ? motionPresets.instant
+                    : done
+                      ? motionPresets.exit
+                      : motionPresets.feedback
+                }
+                className="size-2 shrink-0 rounded-full bg-execution-active"
               />
               {n.href ? (
                 <Link className="flex-1" href={n.href} onClick={visit}>

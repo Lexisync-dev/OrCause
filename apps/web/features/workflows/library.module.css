@@ -9,6 +9,7 @@
   color: var(--muted-foreground);
 }
 .collections > :where(button[aria-pressed]) {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -25,10 +26,15 @@
 .collections :where(button:hover) {
   color: var(--foreground);
 }
-.collections :where(button[aria-pressed="true"]) {
-  border-color: var(--foreground);
+.collectionLine {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2px;
+  background: currentColor;
+  pointer-events: none;
 }
-.collections span {
+.collections span:where(:not([aria-hidden])) {
   background: var(--muted);
   border-radius: 6px;
   padding: 1px 6px;

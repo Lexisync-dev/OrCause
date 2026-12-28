@@ -20,6 +20,7 @@ import {
 import { ChartColumn, Pause, Play, RefreshCw, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useContentTransition } from "../../components/shared/useContentTransition";
 import { workspaceRuns } from "../../lib/api/actions";
 import { apiMessage, unwrap } from "../../lib/query/client";
 import { useWorkflowList } from "../../lib/query/resources";
@@ -46,6 +47,7 @@ export default function Executions({
 }) {
   const [period, setPeriod] = useState(initialPeriod);
   const [baseline, pick] = useState<WorkspaceRun>();
+  const comparison = useContentTransition<HTMLDivElement>(baseline?.id);
   const [other, compare] = useState<WorkspaceRun>();
   const [selected, select] = useState<WorkspaceRun>();
   const workflows = useWorkflowList();
@@ -263,7 +265,7 @@ export default function Executions({
           </ResourceState>
         )}
         {baseline && (
-          <div className={s.compare}>
+          <div ref={comparison} className={s.compare}>
             <span>
               Compare {baseline.id.slice(0, 8)} with another completed run of{" "}
               {baseline.workflowName}

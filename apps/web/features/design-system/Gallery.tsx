@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { useContentTransition } from "../../components/shared/useContentTransition";
 import { type Category, examples, filterExamples } from "./examples";
 import s from "./gallery.module.css";
 
@@ -67,6 +68,7 @@ export function Gallery() {
     window.addEventListener("keydown", focus);
     return () => window.removeEventListener("keydown", focus);
   }, []);
+  const examplesRef = useContentTransition<HTMLDivElement>(category);
   const visible = filterExamples(category, query);
   return (
     <TooltipProvider>
@@ -122,7 +124,7 @@ export function Gallery() {
           );
         })}
       </nav>
-      <div className={s.grid}>
+      <div ref={examplesRef} className={s.grid}>
         {visible.map(({ name, label, example, group }) => (
           <article key={name} className={s.tile} aria-label={label} id={name}>
             <div className={s.stage}>{example}</div>

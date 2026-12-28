@@ -27,6 +27,8 @@ The [workspace route group](../apps/web/app/%28workspace%29/layout.tsx) mounts o
 
 The group's loading and error boundaries render inside the main content area. Place loading states for individual data requests in their own sections. The full-screen builder has a separate loading boundary and toolbar outside this group.
 
+[useContentTransition](../apps/web/components/shared/useContentTransition.ts) animates the existing content element when the pathname or an explicit selection changes. Keep the shell mounted. Use stable keys such as a tab or version ID so background refetches do not replay entrances. The hook cancels interrupted transitions and skips animation for reduced motion. Scope shared selection indicators to each navigation instance with `useId` so desktop and mobile highlights move independently. [WorkspaceDetails](../apps/web/components/shared/WorkspaceDetails.tsx) keeps native disclosure and keyboard behavior.
+
 ## Authoring components
 
 - [MotionProvider](../apps/web/components/providers/MotionProvider.tsx) configures Motion for React across the application. The [shared presets](../packages/ui/src/motion.ts) express durations in seconds. Shared CSS tokens set the matching timings for Radix surfaces and Sonner notifications. Keep focus, dismissal and removal under each primitive’s control. Use `motion/react` for interactive transitions. The execution tabs and run list each have a local selection indicator so scrolling and resizing stay independent. Respect the system setting through `MotionConfig` and use `useReducedMotion` for effects such as the [publish preview](../apps/web/features/workflow-builder/toolbar/WorkflowPreview.tsx) drawing its connections. React Flow owns canvas positioning and gestures.
