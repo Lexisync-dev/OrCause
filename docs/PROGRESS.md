@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-28 on `frontend-workspace-intelligence` from `2daa4b1`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Phase 61 · Notification center · 2026-12-28
+
+The header drawer and full inbox share paged, date and severity grouped notifications for completed runs, debugger holds, missing references and credential rotation reminders. Migration 1797620000000 stores workspace receipts. Previous browser-only read marks do not migrate. Badge preferences are browser-local. PostgreSQL receipt tests, API and web type checks and 240 web tests passed.
+
 ## Phase 60 · Dependency explorer · 2026-12-28
 
 [Dependencies](../apps/web/features/dependencies/Dependencies.tsx) offers a React Flow graph with six bindings per page and an accessible list. Impact follows credential and error workflow references across all pages with cycle protection. Broken and active bindings are marked. Links target the latest node in its editor or show a reference in the historical snapshot.

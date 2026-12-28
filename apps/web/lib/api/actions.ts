@@ -16,6 +16,7 @@ export {
   testWorkflow,
   workspaceRuns,
 } from "./executions";
+export { changeNotification, notificationFeed } from "./notifications";
 export {
   createTemplate,
   listTemplates,

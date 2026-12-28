@@ -37,6 +37,7 @@ import { RunBreakpoints1797580000000 } from "./migrations/1797580000000-run-brea
 import { Step1797590000000 } from "./migrations/1797590000000-step";
 import { Templates1797600000000 } from "./migrations/1797600000000-templates";
 import { Debug1797610000000 } from "./migrations/1797610000000-debug";
+import { NotificationReceipts1797620000000 } from "./migrations/1797620000000-notification-receipts";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -84,6 +85,7 @@ export function databaseOptions() {
       Step1797590000000,
       Templates1797600000000,
       Debug1797610000000,
+      NotificationReceipts1797620000000,
     ],
     migrationsRun: true,
   };

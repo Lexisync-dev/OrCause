@@ -4,6 +4,7 @@ export const defaults = {
   shortcut: "k",
   delay: 1600,
   automatic: false,
+  inbox: "all",
   notices: "failures",
   days: 0,
   compactCanvas: false,
@@ -22,6 +23,9 @@ export function parsePreferences(text: string): Preferences {
       delay: [1600, 3000, 5000].includes(p.delay) ? p.delay : 1600,
       automatic: p.automatic === true,
       compactCanvas: p.compactCanvas === true,
+      inbox: ["all", "important", "off"].includes(p.inbox)
+        ? p.inbox
+        : defaults.inbox,
       notices: ["off", "failures", "all"].includes(p.notices)
         ? p.notices
         : defaults.notices,

@@ -1,6 +1,8 @@
 import type { Dependency } from "@workflow/contracts";
 
-export function nodeLink(row: Dependency) {
+export function nodeLink(
+  row: Pick<Dependency, "workflowId" | "node" | "version" | "latest">,
+) {
   const params = new URLSearchParams({
     workflow: row.workflowId,
     version: String(row.version),

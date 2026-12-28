@@ -99,8 +99,14 @@ test("step on a worker and compare two runs", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Project cost" }).first(),
   ).toBeVisible();
+  await page.getByRole("button", { name: /Open notifications/ }).click();
+  await expect(
+    page.getByRole("dialog").getByText("Project cost").first(),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/notifications");
-  await page.getByRole("button", { name: "Mark loaded as read" }).click();
+  await page.getByRole("button", { name: "Mark all as read" }).click();
+  await expect(page.getByText("Unread (0)", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Unread (0)", { exact: true })).toBeVisible();
   await page.goto("/executions");

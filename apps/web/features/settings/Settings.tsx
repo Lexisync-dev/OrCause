@@ -151,6 +151,19 @@ export default function Settings() {
           ]}
           change={(v) => change({ days: Number(v) })}
         />
+        <div id="notifications">
+          <Preference
+            title="Notification bell"
+            hint="Choose which unread items count toward the workspace badge in this browser."
+            value={prefs.inbox}
+            options={[
+              ["all", "All activity"],
+              ["important", "Needs attention"],
+              ["off", "Hide badge"],
+            ]}
+            change={(inbox) => change({ inbox })}
+          />
+        </div>
         <Preference
           title="Run notifications"
           hint="In-app messages for worker runs tracked in this builder tab."

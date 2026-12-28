@@ -119,7 +119,13 @@ function Navigation({
     </motion.nav>
   );
 }
-export function WorkspaceShell({ children }: { children: ReactNode }) {
+export function WorkspaceShell({
+  children,
+  bell,
+}: {
+  children: ReactNode;
+  bell: ReactNode;
+}) {
   const pathname = usePathname();
   const page = pages.get(pathname) ?? "Workspace";
   const scope = useContentTransition<HTMLElement>(pathname, true);
@@ -187,6 +193,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           )}
           <span className="mr-auto truncate">{page}</span>
           <Commands />
+          {bell}
           <ThemeToggle />
         </header>
         <main ref={scope} id="workspace-main" tabIndex={-1} className={s.main}>
