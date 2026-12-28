@@ -40,3 +40,20 @@ test("trigger, folder and tag filters compose with publication status", () => {
     libraryRows(workflows, "Orders", "all", "recent", "schedule", prefs),
   ).toEqual([]);
 });
+test("nested paths include descendants and reject invalid view states", async () => {
+  const { personalRows } = await import("../features/workflows/library");
+  const { folderPaths, viewOf, firstView } = await import(
+    "../features/workflows/views"
+  );
+  expect(folderPaths(["A/C", "A/B/D"])).toEqual(["A", "A/B", "A/B/D", "A/C"]);
+  expect(
+    personalRows(
+      [{ id: "a" }, { id: "b" }],
+      { a: { folder: "Team/Sales" }, b: { folder: "Teams" } },
+      "folder:Team",
+    ),
+  ).toEqual([{ id: "a" }]);
+  expect(viewOf({ sort: "other", group: 42, collection: "unknown" })).toEqual(
+    firstView,
+  );
+});

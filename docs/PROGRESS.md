@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-28 on `frontend-workspace-intelligence` from `2daa4b1`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Phase 63 · Workflow organization · 2026-12-28
+
+Organize library opens nested folder drop targets, selection tools, tag management, saved filter views and a restorable archive. Paths and tags live on each workflow. Empty paths disappear from the tree. Saved views, filter choices and sort order are browser-local. Revision-checked batches commit atomically. Archive blocks active workflows and keeps versions intact. Library and retry integration checks, API and web type checks, 242 web tests and the isolated Chrome library and motion checks passed.
+
 ## Phase 62 · Template marketplace · 2026-12-28
 
 Built-ins and saved workspace templates share category and node search, favorites and recent installs. Template summaries include distinct node kinds. Linked previews use read-only React Flow, and setup reuses the validated import form and approved credential mapping to create an unpublished copy. Use Save as template from a workflow menu to share. The production build, 241 web tests, publication integration test and two isolated Chrome tests (including worker notifications) passed.

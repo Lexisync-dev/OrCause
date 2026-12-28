@@ -84,3 +84,7 @@ All routes below are under `/playground` and use existing workspace access contr
 ### Workspace notifications
 
 GET `/playground/notifications?page=0&only=false` returns 40 items per page, the filtered total, and workspace unread and important counts. Set only to true for unread items. POST to the same path with an action of `read`, `unread` or `dismiss` and an event ID in `id`. The `all` action marks every current event read across pages. Receipts are shared in this single workspace. Dismissal hides an event, preserving its source record.
+
+### Workflow library
+
+GET `/playground/workflows/archived` lists archived workflow IDs, names, revisions and archive timestamps. POST `/playground/workflows/library` accepts an action of `archive`, `restore` or `organize` and 1–500 entries containing workflow ID (`id`) and revision. Organization entries also require the complete organization including its independent revision. The [schema](../../packages/contracts/src/workflows/library.ts) rejects unknown fields. One stale entry aborts the batch. Stop active triggers, listeners, connected error handlers and unfinished runs before archiving. Restoring preserves versions without activating triggers.

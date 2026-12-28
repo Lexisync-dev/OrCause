@@ -34,6 +34,8 @@ export {
   webhookStatus,
 } from "./triggers";
 export {
+  archivedWorkflows,
+  changeLibrary,
   dependencies,
   listWorkflows,
   loadWorkflow,

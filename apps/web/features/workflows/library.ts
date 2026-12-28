@@ -51,7 +51,11 @@ export function personalRows(
     if (group === "all") return true;
     if (group === "favorites") return item?.favorite;
     if (group === "recent") return item?.opened;
-    if (group.startsWith("folder:")) return item?.folder === group.slice(7);
+    if (group.startsWith("folder:"))
+      return (
+        item?.folder === group.slice(7) ||
+        item?.folder?.startsWith(`${group.slice(7)}/`)
+      );
     return item?.tags?.includes(group.slice(4));
   });
   return group === "recent"

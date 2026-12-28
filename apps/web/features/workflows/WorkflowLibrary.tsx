@@ -15,6 +15,7 @@ import {
 import {
   ArrowUpRight,
   Clock3,
+  FolderTree,
   LayoutGrid,
   List,
   PenLine,
@@ -36,9 +37,11 @@ import { toDraft } from "../workflow-builder/model/graph";
 import { orderStarter } from "../workflow-builder/model/order-starter";
 import { WorkflowPreview } from "../workflow-builder/toolbar/WorkflowPreview";
 import { ImportWorkflow } from "./ImportWorkflow";
+import { LibraryTools } from "./LibraryTools";
 import { libraryRows, personalRows } from "./library";
 import styles from "./library.module.css";
 import { useOrganization } from "./Organization";
+import { folderPaths, useLibraryViews } from "./views";
 import { WorkflowEntry } from "./WorkflowEntry";
 
 const collections = [
@@ -52,15 +55,32 @@ const views = [
 ] as const;
 
 export default function Home() {
-  const [search, setSearch] = useState("");
+  const viewState = useLibraryViews();
+  const { search, collection, status, trigger, sort, group } = viewState.view;
+  const [tools, openTools] = useState(false);
+  const [selection, select] = useState<string[]>([]);
+
+  function setSearch(search: string) {
+    viewState.update({ search });
+  }
+  function setCollection(collection: string) {
+    viewState.update({ collection });
+  }
+  function setStatus(status: string) {
+    viewState.update({ status });
+  }
+  function setTrigger(trigger: string) {
+    viewState.update({ trigger });
+  }
+  function setSort(sort: string) {
+    viewState.update({ sort });
+  }
+  function setGroup(group: string) {
+    viewState.update({ group });
+  }
   const library = useWorkflowList();
   const [grid, setGrid] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [collection, setCollection] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [trigger, setTrigger] = useState("all");
-  const [sort, setSort] = useState("recent");
-  const [group, setGroup] = useState("all");
   const { items: local, patch, load } = useOrganization();
   useEffect(load, [load]);
   const items = Object.fromEntries(
@@ -70,7 +90,7 @@ export default function Home() {
     ]),
   );
   const prefs = (library.data ?? []).map((w) => items[w.id]);
-  const folders = new Set(prefs.flatMap((p) => (p?.folder ? [p.folder] : [])));
+  const folders = new Set(folderPaths(prefs.map((p) => p?.folder ?? "")));
   const labels = new Set(prefs.flatMap((p) => p?.tags ?? []));
   const filterCount = [status, trigger, collection].filter(
     (v) => v !== "all",
@@ -159,7 +179,20 @@ export default function Home() {
           ))}
           <Button
             size="icon-sm"
+            variant="ghost"
+            title="Organize library"
+            aria-label="Organize library"
+            aria-expanded={tools}
             className="ml-auto"
+            onClick={() => {
+              openTools(!tools);
+              select([]);
+            }}
+          >
+            <FolderTree />
+          </Button>
+          <Button
+            size="icon-sm"
             variant="ghost"
             title="Refresh workflows"
             aria-label="Refresh workflows"
@@ -295,6 +328,55 @@ export default function Home() {
             })}
           </div>
         </ActionToolbar>
+        {collection.startsWith("folder:") && (
+          <nav
+            aria-label="Folder breadcrumb"
+            className="flex gap-2 flex-wrap text-xs mb-3"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setCollection("all");
+                setPage(1);
+              }}
+            >
+              All folders
+            </button>
+            {collection
+              .slice(7)
+              .split("/")
+              .map((part, i, parts) => {
+                const path = parts.slice(0, i + 1).join("/");
+                return (
+                  <span key={path}>
+                    {" "}
+                    /{" "}
+                    <button
+                      type="button"
+                      className="hover:underline wrap-anywhere"
+                      onClick={() => {
+                        setCollection(`folder:${path}`);
+                        setPage(1);
+                      }}
+                    >
+                      {part}
+                    </button>
+                  </span>
+                );
+              })}
+          </nav>
+        )}
+        {tools && (
+          <LibraryTools
+            entries={library.data ?? []}
+            items={items}
+            selection={selection}
+            select={select}
+            viewState={viewState}
+            resetPage={() => setPage(1)}
+            visible={ids}
+          />
+        )}
         {grid && thumbnails.isError && (
           <div role="status" className="mb-3 text-sm">
             Previews unavailable.{" "}
@@ -326,6 +408,15 @@ export default function Home() {
               <WorkflowEntry
                 key={entry.id}
                 entry={entry}
+                selecting={tools}
+                checked={selection.includes(entry.id)}
+                toggle={() =>
+                  select(
+                    selection.includes(entry.id)
+                      ? selection.filter((i) => i !== entry.id)
+                      : [...selection, entry.id],
+                  )
+                }
                 organization={items[entry.id]}
                 onOpen={() => patch(entry.id, { opened: Date.now() })}
                 grid={grid}

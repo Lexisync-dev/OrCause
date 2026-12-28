@@ -88,3 +88,13 @@ export async function workflowThumbnails(ids: string[]) {
     `workflows/thumbnails?ids=${ids.map(id).join(",")}`,
   );
 }
+export async function archivedWorkflows() {
+  return request<import("@workflow/contracts").ArchivedWorkflow[]>(
+    "workflows/archived",
+  );
+}
+export async function changeLibrary(
+  change: import("@workflow/contracts").LibraryChange,
+) {
+  return request<{ changed: number }>("workflows/library", "POST", change);
+}

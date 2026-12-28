@@ -71,7 +71,7 @@ export class ErrorTriggers {
           if (
             typeof sourceWorkflowId !== "string" ||
             workflowId === sourceWorkflowId ||
-            !(await findWorkflow(manager, sourceWorkflowId, false))
+            !(await findWorkflow(manager, sourceWorkflowId, true))
           )
             throw new TriggerError(
               400,

@@ -2115,3 +2115,37 @@ test("template collections persist and preview installs a named draft", async ({
     page.getByRole("heading", { name: "Project cost" }),
   ).toBeVisible();
 });
+test("library moves workflows into nested folders, saves a view and restores an archive", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.getByRole("link", { name: "Preview and use" }).first().click();
+  await button("Configure draft").click();
+  await page.getByLabel("Draft name").fill("Archive fixture");
+  await button("Create draft").click();
+  await expect(page).toHaveURL(/builder\?workflow=/);
+  await page.goto("/");
+  await button("Organize library").click();
+  const row = page.getByRole("checkbox", { name: "Select Archive fixture" });
+  await row.check();
+  await page.getByLabel("Destination folder").fill("Finance/Proposals");
+  await button("Move selected").click();
+  await button("Proposals").click();
+  await button("Views").click();
+  await page.getByLabel("View name").fill("My proposals");
+  await button("Save view").click();
+  await expect(button("My proposals")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("navigation", { name: "Folder breadcrumb" }),
+  ).toContainText("Proposals");
+  await button("Organize library").click();
+  await row.check();
+  page.once("dialog", (d) => d.accept());
+  await button("Archive selected").click();
+  await expect(row).toHaveCount(0);
+  await button("Archived").click();
+  await button("Restore").first().click();
+  await expect(row).toBeVisible();
+});

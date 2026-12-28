@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
 import { WorkflowPreview } from "../workflow-builder/toolbar/WorkflowPreview";
 import { Activation } from "./Activation";
+import { dragKey } from "./LibraryTools";
 import type { Organization } from "./library";
 import s from "./library.module.css";
 import { Organize } from "./Organization";
@@ -18,12 +19,18 @@ export function WorkflowEntry({
   loading,
   thumbnail,
   onOpen,
+  selecting,
+  checked,
+  toggle,
 }: {
   entry: PlaygroundEntry;
   organization: Organization;
   grid: boolean;
   loading: boolean;
   thumbnail?: WorkflowThumbnail;
+  selecting: boolean;
+  checked: boolean;
+  toggle: () => void;
   onOpen: () => void;
 }) {
   const href = `/builder?workflow=${entry.id}`;
@@ -36,7 +43,28 @@ export function WorkflowEntry({
     .filter(Boolean)
     .join(" · ");
   return (
-    <li className={s.entry}>
+    <li
+      className={s.entry}
+      draggable={selecting}
+      data-selecting={selecting}
+      data-checked={checked}
+      onDragStart={(e) => {
+        if (selecting) {
+          e.dataTransfer.clearData();
+          e.dataTransfer.setData(dragKey, entry.id);
+          e.dataTransfer.effectAllowed = "move";
+        }
+      }}
+    >
+      {selecting && (
+        <input
+          className={s.check}
+          type="checkbox"
+          aria-label={`Select ${entry.name}`}
+          checked={checked}
+          onChange={toggle}
+        />
+      )}
       {grid && (
         <Link
           className={s.diagram}
