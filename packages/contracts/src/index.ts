@@ -28,6 +28,7 @@ export {
 } from "./workflows/create-workflow";
 export * from "./workflows/library";
 export * from "./workflows/publish-workflow";
+export * from "./workflows/search";
 export * from "./workflows/update-workflow";
 export * from "./workflows/validation";
 export * from "./workflows/workflow-response";

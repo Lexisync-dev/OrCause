@@ -61,6 +61,21 @@ test("workspace bulk changes roll back on conflicts and archive preserves versio
     const entries = [one, two].map(({ id, revision }) => ({ id, revision }));
     const update = (action: string, entries: unknown) =>
       request("workflows/library", "POST", { action, entries });
+    const search = async (scope: string, term: string) =>
+      (await request("search", "POST", { scope, term })).json();
+    const found = await search("node", "strt");
+    expect(found).toHaveLength(2);
+    expect(found[0]).toMatchObject({
+      kind: "node",
+      id: "start",
+      label: "Start here",
+    });
+    expect(found[0]).not.toHaveProperty("config");
+    expect(await search("all", "%")).toEqual([]);
+    expect((await search("all", "")).length).toBe(6);
+    expect(
+      (await request("search", "POST", { scope: "invalid", term: "" })).status,
+    ).toBe(400);
     const org = entries.map((e) => ({
       ...e,
       organization: {
@@ -86,6 +101,7 @@ test("workspace bulk changes roll back on conflicts and archive preserves versio
     expect((await request(`workflows/${one.id}`)).status).toBe(404);
     const rows = await (await request("workflows/archived")).json();
     expect(rows.length).toBe(2);
+    expect(await search("all", "")).toEqual([]);
     expect((await update("restore", entries)).status).toBe(409);
     expect(
       (

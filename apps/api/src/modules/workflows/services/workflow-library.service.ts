@@ -4,12 +4,23 @@ import {
   Inject,
   Injectable,
 } from "@nestjs/common";
-import { type ArchivedWorkflow, libraryChange } from "@workflow/contracts";
+import {
+  type ArchivedWorkflow,
+  libraryChange,
+  searchRequest,
+} from "@workflow/contracts";
 import { localPlayground, WorkflowEntity } from "@workflow/database";
 import { DataSource, In, IsNull, Not } from "typeorm";
+import { workspaceSearch } from "../queries/search.query";
 @Injectable()
 export class WorkflowLibraryService {
   constructor(@Inject(DataSource) private readonly db: DataSource) {}
+  search(body: unknown) {
+    const parsed = searchRequest.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException("Invalid search request.");
+    return workspaceSearch(this.db, parsed.data);
+  }
   archived(): Promise<ArchivedWorkflow[]> {
     return this.db.query(
       'SELECT id,name,revision,archived_at AS "archivedAt" FROM workflows WHERE workspace_id=$1 AND is_playground AND archived_at IS NOT NULL ORDER BY archived_at DESC,id',

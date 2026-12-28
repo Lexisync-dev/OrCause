@@ -98,3 +98,12 @@ export async function changeLibrary(
 ) {
   return request<{ changed: number }>("workflows/library", "POST", change);
 }
+export async function searchWorkspace(
+  body: import("@workflow/contracts").SearchRequest,
+) {
+  return request<import("@workflow/contracts").SearchMatch[]>(
+    "search",
+    "POST",
+    body,
+  );
+}

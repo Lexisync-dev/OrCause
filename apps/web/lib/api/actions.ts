@@ -43,6 +43,7 @@ export {
   organizeWorkflow,
   publishWorkflow,
   saveWorkflow,
+  searchWorkspace,
   versionHistory,
   versionSnapshot,
   workflowThumbnails,

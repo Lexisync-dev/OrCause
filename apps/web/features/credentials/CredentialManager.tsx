@@ -62,7 +62,7 @@ const kinds = {
 const icons = { apiKey: KeyRound, bearer: Fingerprint, webhook: Webhook };
 const due = (row: CredentialMetadata) =>
   !row.revokedAt && Date.now() - Date.parse(row.updatedAt) > 90 * 86400000;
-export function CredentialManager() {
+export function CredentialManager({ selected = "" }: { selected?: string }) {
   const client = useQueryClient();
   const query = useCredentials();
   const [type, filterType] = useState("");
@@ -71,7 +71,7 @@ export function CredentialManager() {
 
   const [edit, setEdit] = useState<Edit | null>(null);
   const [busy, setBusy] = useState(false);
-  const [search, filter] = useState("");
+  const [search, filter] = useState(selected);
   const [kind, setKind] = useState<CredentialMetadata["kind"]>("apiKey");
   const usage = useApiQuery(["credential-usage"], credentialUsage, {
     gcTime: 0,

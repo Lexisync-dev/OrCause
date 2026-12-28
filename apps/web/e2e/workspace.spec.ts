@@ -2149,3 +2149,27 @@ test("library moves workflows into nested folders, saves a view and restores an 
   await button("Restore").first().click();
   await expect(row).toBeVisible();
 });
+test("scoped search opens a node across workflows and remembers selected metadata", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await expect(page).toHaveURL(/builder\?workflow=/);
+  await page.goto("/templates");
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Find actions or workflows…");
+  await input.fill("template: prjct");
+  await expect(
+    page.getByRole("option", { name: /Project cost/ }).first(),
+  ).toBeVisible();
+  await input.fill("node: cpy hrs");
+  await expect(
+    page.getByRole("option", { name: /Copy hours/ }).first(),
+  ).toBeVisible();
+  await input.press("Enter");
+  await expect(page).toHaveURL(/node=cost/);
+  await page.goto("/templates");
+  await page.keyboard.press("Control+k");
+  await expect(
+    page.getByRole("option", { name: "node: Copy hours" }),
+  ).toBeVisible();
+});

@@ -70,6 +70,9 @@ export class WorkflowsController {
     }
     return this.service.thumbnails(keys);
   }
+  @Post("search") search(@Body() body: unknown) {
+    return this.library.search(body);
+  }
   @Get("workflows/archived") archived() {
     return this.library.archived();
   }
