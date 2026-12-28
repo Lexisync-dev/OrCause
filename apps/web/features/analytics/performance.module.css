@@ -1,7 +1,25 @@
+.pair > section:last-child {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+.rankingList {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: 23rem;
+}
+@container report (width > 910px) {
+  .rankingList {
+    flex: 1;
+    contain: size;
+    max-height: none;
+    min-height: 16rem;
+  }
+}
 .dailyBars {
   display: flex;
   align-items: stretch;
-  height: 96px;
+  height: 128px;
   gap: clamp(1px, 0.12cqi, 3px);
   border-bottom: 1px solid var(--border);
 }

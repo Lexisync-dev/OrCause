@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
   Textarea,
 } from "@workflow/ui";
-import { Braces, ChevronDown, ListTree } from "lucide-react";
+import { Braces, ChevronDown, ListTree, Maximize2 } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -170,185 +170,192 @@ export function ExpressionEditor({
   );
   return (
     <>
-      {value.includes("{{") && (
-        <small className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Braces size={13} /> Mapped · live preview below
+      <div className={s.editor}>
+        <Textarea
+          ref={input}
+          id="setting-value"
+          className={`${m.target} min-h-20 max-h-60 resize-y font-mono text-sm`}
+          data-mapping={dragging || undefined}
+          onSelect={(e) => {
+            const field = e.currentTarget;
+            selection.current = {
+              value: field.value,
+              start: field.selectionStart,
+              end: field.selectionEnd,
+            };
+          }}
+          onDragOver={(event) => {
+            if (!dragged.accepts(event.dataTransfer)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+          }}
+          onDrop={(event) => {
+            if (!dragged.accepts(event.dataTransfer)) return;
+            event.preventDefault();
+            const path = dragged.drop(event.dataTransfer, mapped);
+            setDragging(false);
+            if (path) insertField(path);
+          }}
+          spellCheck={false}
+          value={value}
+          autoComplete="off"
+          aria-autocomplete="list"
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open ? `${listId}-${active}` : undefined}
+          aria-describedby={`${listId}-hint`}
+          onBlur={() => setPosition(null)}
+          onPointerDown={() => setPosition(null)}
+          onChange={(e) => {
+            setMappingError("");
+            change(e.target.value);
+            if (!(e.nativeEvent as InputEvent).isComposing)
+              suggest(e.currentTarget);
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if ((e.ctrlKey || e.metaKey) && e.code === "Space") {
+              e.preventDefault();
+              suggest(e.currentTarget);
+              return;
+            }
+            if (!open) return;
+            const plain = !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
+            if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              setPosition(null);
+            } else if (
+              plain &&
+              (e.key === "ArrowDown" || e.key === "ArrowUp")
+            ) {
+              e.preventDefault();
+              setIndex(
+                (active + (e.key === "ArrowDown" ? 1 : -1) + fields.length) %
+                  fields.length,
+              );
+            } else if (plain && (e.key === "Enter" || e.key === "Tab")) {
+              e.preventDefault();
+              accept(fields[active]);
+            } else if (e.key.length > 1 || e.ctrlKey || e.metaKey)
+              setPosition(null);
+          }}
+          title="Type . or press Ctrl+Space for fields"
+          placeholder="{{ $json.field }}"
+        />
+        {open && (
+          <div
+            className={s.menu}
+            ref={list}
+            role="listbox"
+            id={listId}
+            aria-label="Expression fields"
+          >
+            {fields.map((item, i) => (
+              <div
+                key={item.key}
+                tabIndex={-1}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") accept(item);
+                }}
+                role="option"
+                id={`${listId}-${i}`}
+                aria-selected={i === active}
+                className={s.item}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => accept(item)}
+              >
+                <span title={item.key}>{item.key}</span>
+                <small>{item.type}</small>
+              </div>
+            ))}
+          </div>
+        )}
+        <small id={`${listId}-hint`} className={open ? s.hint : "sr-only"}>
+          {open
+            ? "↑ ↓ Navigate · Tab to insert · Esc to close"
+            : "Type . or press Ctrl+Space for fields"}
         </small>
-      )}
-      <Textarea
-        ref={input}
-        id="setting-value"
-        className={`${m.target} min-h-24 max-h-60 resize-y font-mono text-sm`}
-        data-mapping={dragging || undefined}
-        onSelect={(e) => {
-          const field = e.currentTarget;
-          selection.current = {
-            value: field.value,
-            start: field.selectionStart,
-            end: field.selectionEnd,
-          };
-        }}
-        onDragOver={(event) => {
-          if (!dragged.accepts(event.dataTransfer)) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "copy";
-        }}
-        onDrop={(event) => {
-          if (!dragged.accepts(event.dataTransfer)) return;
-          event.preventDefault();
-          const path = dragged.drop(event.dataTransfer, mapped);
-          setDragging(false);
-          if (path) insertField(path);
-        }}
-        spellCheck={false}
-        value={value}
-        autoComplete="off"
-        aria-autocomplete="list"
-        aria-controls={open ? listId : undefined}
-        aria-activedescendant={open ? `${listId}-${active}` : undefined}
-        aria-describedby={`${listId}-hint`}
-        onBlur={() => setPosition(null)}
-        onPointerDown={() => setPosition(null)}
-        onChange={(e) => {
-          setMappingError("");
-          change(e.target.value);
-          if (!(e.nativeEvent as InputEvent).isComposing)
-            suggest(e.currentTarget);
-        }}
-        onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return;
-          if ((e.ctrlKey || e.metaKey) && e.code === "Space") {
-            e.preventDefault();
-            suggest(e.currentTarget);
-            return;
-          }
-          if (!open) return;
-          const plain = !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
-          if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            setPosition(null);
-          } else if (plain && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-            e.preventDefault();
-            setIndex(
-              (active + (e.key === "ArrowDown" ? 1 : -1) + fields.length) %
-                fields.length,
-            );
-          } else if (plain && (e.key === "Enter" || e.key === "Tab")) {
-            e.preventDefault();
-            accept(fields[active]);
-          } else if (e.key.length > 1 || e.ctrlKey || e.metaKey)
-            setPosition(null);
-        }}
-        placeholder="{{ $json.field }}"
-      />
-      {open && (
-        <div
-          className={s.menu}
-          ref={list}
-          role="listbox"
-          id={listId}
-          aria-label="Expression fields"
-        >
-          {fields.map((item, i) => (
-            <div
-              key={item.key}
-              tabIndex={-1}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") accept(item);
+        <div className={m.actions}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label="Insert reference"
+                title="Insert reference"
+              >
+                <Braces />
+                Reference
+                <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              className="w-64"
+              onCloseAutoFocus={(event) => {
+                if (caret.current === null) return;
+                event.preventDefault();
+                input.current?.focus();
+                input.current?.setSelectionRange(caret.current, caret.current);
+                setPosition(caret.current);
+                setIndex(0);
+                caret.current = null;
               }}
-              role="option"
-              id={`${listId}-${i}`}
-              aria-selected={i === active}
-              className={s.item}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => accept(item)}
             >
-              <span title={item.key}>{item.key}</span>
-              <small>{item.type}</small>
-            </div>
-          ))}
-        </div>
-      )}
-      <small id={`${listId}-hint`} className={s.hint}>
-        {open
-          ? "↑ ↓ Navigate · Tab to insert · Esc to close"
-          : "Type . or press Ctrl+Space for fields"}
-      </small>
-      <div className={m.actions}>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+              {options.slice(0, 2).map((option) => entry(option))}
+              {options.length > 2 && <DropdownMenuSeparator />}
+              {options.slice(2).map((option) => entry(option))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {!destination && (
             <Button
               type="button"
-              variant="outline"
               size="sm"
-              className="justify-self-start"
-            >
-              <Braces />
-              Insert reference
-              <ChevronDown />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="w-64"
-            onCloseAutoFocus={(event) => {
-              if (caret.current === null) return;
-              event.preventDefault();
-              input.current?.focus();
-              input.current?.setSelectionRange(caret.current, caret.current);
-              setPosition(caret.current);
-              setIndex(0);
-              caret.current = null;
-            }}
-          >
-            {options.slice(0, 2).map((option) => entry(option))}
-            {options.length > 2 && <DropdownMenuSeparator />}
-            {options.slice(2).map((option) => entry(option))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => expand(true)}
-        >
-          Expand editor
-        </Button>
-        {studio && (
-          <Suspense fallback={<span>Opening editor…</span>}>
-            <Studio
-              initial={value}
-              nodeId={nodeId}
-              options={options}
-              ancestors={ancestors}
-              upstream={upstream}
-              data={data}
-              mapped={mapped}
-              apply={(text) => {
-                finishEdit();
-                change(text);
-                finishEdit();
+              variant="ghost"
+              title="Map fields"
+              aria-label="Map fields"
+              aria-expanded={mapping}
+              onClick={() => {
+                setMapping(!mapping);
+                setMappingError("");
               }}
-              close={() => expand(false)}
-            />
-          </Suspense>
-        )}
-        {!destination && (
+            >
+              <ListTree />
+              <span>Map fields</span>
+            </Button>
+          )}
           <Button
             type="button"
-            size="sm"
-            variant="outline"
-            aria-expanded={mapping}
-            onClick={() => {
-              setMapping(!mapping);
-              setMappingError("");
-            }}
+            size="icon-sm"
+            variant="ghost"
+            title="Expand editor"
+            aria-label="Expand editor"
+            className="ml-auto"
+            onClick={() => expand(true)}
           >
-            <ListTree />
-            Map fields
+            <Maximize2 />
           </Button>
-        )}
+          {studio && (
+            <Suspense fallback={<span>Opening editor…</span>}>
+              <Studio
+                initial={value}
+                nodeId={nodeId}
+                options={options}
+                ancestors={ancestors}
+                upstream={upstream}
+                data={data}
+                mapped={mapped}
+                apply={(text) => {
+                  finishEdit();
+                  change(text);
+                  finishEdit();
+                }}
+                close={() => expand(false)}
+              />
+            </Suspense>
+          )}
+        </div>
       </div>
       {mappingError && (
         <small role="alert" className="text-destructive">

@@ -45,7 +45,7 @@ export function NodePerformance({
   const peak = Math.max(...node.daily.map((d) => d.attempts), 1);
   const days = timeline([], range);
   return (
-    <div className={s.rankings}>
+    <div className={`${s.rankings} ${chart.pair}`}>
       <section className={s.panel} aria-label="Node performance">
         <div className={s.heading}>
           <h2>Node performance</h2>
@@ -64,7 +64,8 @@ export function NodePerformance({
         </div>
         <div ref={scope}>
           <div className={s.metric} style={{ flexWrap: "wrap" }}>
-            <strong>{node.attempts.toLocaleString()}</strong> finished attempts
+            <strong>{node.attempts.toLocaleString()}</strong> finished{" "}
+            {node.attempts === 1 ? "attempt" : "attempts"}
             <Link prefetch={false} href={link()} className={s.drill}>
               {node.runs} {node.runs === 1 ? "run" : "runs"} ↗
             </Link>
@@ -83,7 +84,7 @@ export function NodePerformance({
                     period: { start: day, end: day },
                     filters: { nodeKind: node.kind },
                   })}
-                  aria-label={`Runs on ${day} with ${row.attempts} attempts, ${row.failed} failures, ${row.retries} retries`}
+                  aria-label={`Runs on ${day} with ${row.attempts} {row.attempts === 1 ? "attempt" : "attempts"}, ${row.failed} failures, ${row.retries} retries`}
                   title={`${day} UTC · ${row.attempts} attempts · ${row.failed} failed · ${row.retries} retries · ${elapsed(row.duration)} average`}
                 >
                   <span
@@ -144,7 +145,11 @@ export function NodePerformance({
             <ChoiceOption value="failures">Most failures</ChoiceOption>
           </Choice>
         </div>
-        <div className="mt-2 divide-y" ref={ranked}>
+        <div
+          className={`mt-2 divide-y ${chart.rankingList}`}
+          ref={ranked}
+          key={rank}
+        >
           {!rows.length && (
             <p className={s.note}>No failed attempts in this period.</p>
           )}

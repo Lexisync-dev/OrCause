@@ -357,6 +357,57 @@ test("workflow action icons explain disabled states and the canvas navigator sta
   await expect(nav).toBeFocused();
 });
 
+test("builder switches value modes and navigates animated views by keyboard", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/builder");
+  await settledTile(page, "check");
+  const triggers = page.getByRole("button", { name: /^Triggers/ });
+  await triggers.click();
+  const manual = page.getByRole("button", {
+    name: "Add Manual trigger",
+    exact: true,
+  });
+  await expect(manual).toBeHidden();
+  await triggers.click();
+  await expect(manual).toBeVisible();
+
+  await page.getByRole("button", { name: "Navigate canvas" }).click();
+  const nav = page.getByRole("tablist", { name: "Canvas navigation" });
+  await nav.getByRole("tab", { name: "Nodes" }).press("ArrowRight");
+  await expect(nav.getByRole("tab", { name: "View" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(nav.locator('[data-slot="tab-indicator"]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+
+  const mode = page.getByRole("combobox", { name: "Value mode" });
+  await expect(mode).toHaveText("Fixed");
+  await mode.click();
+  await page.getByRole("option", { name: "Expression", exact: true }).click();
+  const preview = page.getByRole("region", { name: "Expression preview" });
+  await expect(preview).toBeVisible();
+  await expect(
+    preview.getByRole("combobox", { name: "Preview source" }),
+  ).toBeVisible();
+  await expect(page.locator("#setting-value")).toHaveValue("150");
+  await mode.click();
+  await page.getByRole("option", { name: "Fixed", exact: true }).click();
+  await expect(preview).toBeHidden();
+  await page
+    .getByRole("button", { name: "Test workflow", exact: true })
+    .click();
+  const results = page.getByRole("tablist", { name: "Result views" });
+  await results.getByRole("tab", { name: /Steps/ }).click();
+  await expect(results.getByRole("tab", { name: /Steps/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(results.locator('[data-slot="tab-indicator"]')).toHaveCount(1);
+});
+
 test("canvas navigator keeps search in place while scrolling a long workflow", async ({
   page,
 }) => {
@@ -644,6 +695,9 @@ test("reduced motion preserves canvas status without scaling icons or drawing pu
   await expect(tile.locator('[data-state="succeeded"]')).toBeVisible();
   await expect(page.locator(".react-flow__edge-path")).toHaveCount(3);
   await expect(page.locator("path[data-route]")).toHaveCount(0);
+  const results = page.getByRole("tablist", { name: "Result views" });
+  await results.getByRole("tab", { name: /Steps/ }).click();
+  await expect(results.locator('[data-slot="tab-indicator"]')).toHaveCount(0);
   await expect(
     tile.locator('div[data-kind] > span[aria-hidden="true"]'),
   ).toHaveCount(0);
@@ -1727,11 +1781,43 @@ test("execution center filters, sorts and inspects a worker timeline", async ({
   await expect(
     drawer.getByRole("button", { name: "Rerun", exact: true }),
   ).toBeVisible();
+  const formats = drawer.getByRole("tablist", { name: /format$/ }).first();
+  await expect(formats).toHaveCSS("scrollbar-width", "none");
+  expect(
+    await formats.evaluate((el) => el.scrollHeight <= el.clientHeight),
+  ).toBe(true);
+
+  await formats.getByRole("tab", { name: "Fields" }).click();
+  await expect(formats.getByRole("tab", { name: "Fields" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await drawer.getByRole("tab", { name: "Replay" }).click();
+  await expect(
+    drawer.getByRole("button", { name: "Focus step" }),
+  ).toBeVisible();
+  await drawer.getByRole("tab", { name: "Details" }).click();
+  await expect(formats.getByRole("tab", { name: "Fields" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   const resize = drawer.getByRole("separator", {
     name: "Resize execution details",
   });
   await resize.press("ArrowRight");
   await expect(resize).toHaveAttribute("aria-valuenow", "688");
+  await page.setViewportSize({ width: 360, height: 760 });
+  const input = drawer.getByRole("heading", { name: "Input", exact: true });
+  const output = drawer.getByRole("heading", { name: "Output", exact: true });
+  await expect(output).toBeVisible();
+  expect(
+    await output.evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeGreaterThan(
+    await input.evaluate((el) => el.getBoundingClientRect().bottom),
+  );
+  expect(await drawer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   await drawer.getByRole("tab", { name: "Timeline" }).click();
   await expect(
     drawer.getByRole("region", { name: "Node timeline" }),
@@ -1964,6 +2050,12 @@ test("node performance opens executions with matching attempts", async ({
   await page.goto("/analytics");
   const panel = page.getByRole("region", { name: "Node performance" });
   await expect(panel).toContainText("P99");
+  const rankings = page.getByRole("region", { name: "Node rankings" });
+  await expect(rankings).toBeVisible();
+
+  expect(await rankings.evaluate((el) => el.clientHeight)).toBe(
+    await panel.evaluate((el) => el.clientHeight),
+  );
   await panel.getByRole("combobox", { name: "Node type" }).click();
   await page.getByRole("option", { name: "Manual trigger" }).click();
   await panel

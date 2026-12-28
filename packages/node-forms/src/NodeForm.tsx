@@ -10,8 +10,6 @@ import {
   Label,
   NumberField,
   Textarea,
-  ToggleGroup,
-  ToggleGroupItem,
 } from "@workflow/ui";
 import { type ReactNode, useId } from "react";
 export function visibleProperty(
@@ -184,26 +182,13 @@ export function PropertyField({
         <Label htmlFor={id}>{label}</Label>
         {tools}
       </div>
-      {control === "segmented" && options ? (
-        <ToggleGroup
-          className="w-full max-w-sm"
-          type="single"
-          variant="outline"
+      {options ? (
+        <Choice
           id={id}
-          aria-label={label}
-          value={value || "fixed"}
-          onValueChange={(next) => {
-            if (next) change(next);
-          }}
+          value={value || (key === "valueMode" ? "fixed" : "")}
+          onValueChange={change}
+          className="w-full"
         >
-          {Object.entries(options).map(([v, text]) => (
-            <ToggleGroupItem key={v} value={v} className="flex-1">
-              {text}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      ) : options ? (
-        <Choice id={id} value={value} onValueChange={change} className="w-full">
           {Object.entries(options).map(([v, text]) => (
             <ChoiceOption value={v} key={v}>
               {text}

@@ -146,6 +146,7 @@ export function DataViewer({
   const diff = mode === "Changes" && compare !== undefined;
   return (
     <Tabs
+      animated
       value={mode === "Changes" && !diff ? "Schema" : mode}
       onValueChange={(m) => {
         set(m);

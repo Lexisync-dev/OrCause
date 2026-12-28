@@ -44,6 +44,8 @@ The [entry point](src/index.ts) also exposes the existing StatusBadge, useIsMobi
 - Use Table for tabular data. Pair numbered PageControls with a one-based page, positive pageSize and total. Reset the page when filters change and clamp it when data shrinks. For cursor feeds pass loaded, moreLabel and onMore. The feature retains fetched rows and hides the control when there is no next page.
 - Use ResourceState for empty, loading and error feedback. Pass recovery controls as children, outside the live region. Use the inline StatusBadge variant in compact run inspectors.
 
+Use `<Tabs animated>` with a `defaultValue` or controlled `value` for horizontal tabs that need a moving selection indicator and panel fade. Each group has its own Motion layout ID. Use the standard trigger for this indicator. Slotted triggers retain their own visuals. Reduced motion keeps the static Radix selection.
+
 ## Theming and maintenance
 
 The kit maps Material 3 surface and content roles to two palettes in [styles.css](src/styles.css). Lexisync Light and Lexisync Dark follow the [Lexisync GraphQL client](https://graphql.lexisync.work/). Both use neutral zinc surfaces and controls, purple for active execution, green for success, amber for waiting and red for failure. Input outlines and light syntax colors are adjusted for contrast. Use the semantic success, warning and destructive colors for state feedback. Set `.dark` on the document root for dark mode, including portalled content. Override semantic tokens in the application or pass a className for a single instance. The web app imports Tailwind Preflight before the kit. The kit limits its own base resets to component slots.

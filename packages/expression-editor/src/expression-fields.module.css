@@ -36,3 +36,29 @@
   font: 12px / 1.4 var(--font-sans, sans-serif);
   color: var(--muted-foreground);
 }
+
+.editor {
+  container: expression / inline-size;
+  border: 1px solid var(--input);
+  border-radius: 9px;
+  background: var(--field);
+  min-width: 0;
+}
+.editor:has(textarea:focus-visible) {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 22%, transparent);
+}
+.editor textarea {
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  padding: 10px;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.editor .hint {
+  display: block;
+  padding: 4px 10px 8px;
+  font-size: 11px;
+}

@@ -91,7 +91,7 @@
   color: var(--success);
 }
 .controls {
-  gap: 2px;
+  gap: 6px;
   padding: 3px;
   background: var(--muted);
   border-radius: 9px;

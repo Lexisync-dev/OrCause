@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-29 on `frontend-workspace-productivity` from `cd76895`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Execution and builder refinements · 2026-12-29
+
+The [execution drawer](../apps/web/features/executions/ExecutionDetails.tsx) keeps one run header and offers separate Details, Timeline and Replay tabs. Replay loads the version graph only for a finished run with recorded steps when opened. Details keeps its selected step and data format across tab switches. Narrow drawers stack input and output. Analytics pairs node performance with a scrollable rankings list on wide screens.
+
+The builder uses a dropdown for value mode. Older configurations without a mode still show Fixed. The inline expression field groups reference, mapping and expansion actions with the editor and moves help under Preview tips. Palette sections animate open and closed. The navigator, result views and data formats opt into shared tab motion with reduced-motion support. Format tabs scroll horizontally without a visible scrollbar.
+
 ## Phase 65 · Workspace settings · 2026-12-29
 
 Settings has eight linked categories with desktop navigation and a mobile selector. Browser preferences control editor density, server autosave, execution history and refresh, time zone, theme, command shortcuts, notifications and search history. Settings synchronize across open tabs. Data management exports and validates a preferences-only JSON file, supports selective cleanup and preserves recovery drafts. Access mode is read-only. Resource search uses GET so read-only production access works without granting writes.

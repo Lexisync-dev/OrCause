@@ -273,3 +273,34 @@
     transition-timing-function: var(--ease-interface);
   }
 }
+
+[data-slot="tabs-trigger"][data-animated] {
+  isolation: isolate;
+  transition-property: color;
+}
+[data-slot="tabs-trigger"][data-animated][data-state="active"] {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+[data-slot="tabs-trigger"][data-animated]::after {
+  display: none;
+}
+[data-slot="tab-indicator"] {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--background);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    0 1px 2px #0001;
+}
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tab-indicator"] {
+  inset: auto 0 -4px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--foreground);
+  box-shadow: none;
+}

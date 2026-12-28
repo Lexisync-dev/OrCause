@@ -6,13 +6,14 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
+  StatusBadge,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   toast,
 } from "@workflow/ui";
-import { ExternalLink } from "lucide-react";
+import { ChartGantt, ExternalLink, ListTree, PlayCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useContentTransition } from "../../components/shared/useContentTransition";
@@ -61,6 +62,12 @@ export function ExecutionDetails({
         isActiveStatus(q.state.data?.status) ? 2000 : false,
     },
   );
+  const replayVersion =
+    detail.data &&
+    !isActiveStatus(detail.data.status) &&
+    detail.data.nodes.some((node) => node.attempts.length)
+      ? detail.data.versionId
+      : undefined;
   const cancel = useApiMutation(cancelRun);
   const retry = useApiMutation(retryFailedRun);
   const rerun = useApiMutation(rerunWorkflow);
@@ -143,21 +150,40 @@ export function ExecutionDetails({
             }
           }}
         />
-        <div className="px-5 pt-4 pb-3">
-          <SheetTitle className="truncate pr-10">{run.workflowName}</SheetTitle>
-          <SheetDescription className="mt-1 flex flex-wrap items-center gap-3 text-xs">
-            Run {id.slice(0, 8)} · v
-            {detail.data?.versionNo ?? run.versionNo ?? "…"}
-            <CopyLink
-              path={viewUrl({ filters: {}, run: { id, workflowId: workflow } })}
-              label="Copy run link"
-            />
-            <Button asChild size="sm" variant="ghost">
-              <Link href={`/builder?workflow=${workflow}`}>
-                Open builder
-                <ExternalLink />
-              </Link>
-            </Button>
+        <div className="px-5 pt-4 pb-2">
+          <div className="flex items-center gap-3 pr-9">
+            <SheetTitle className="truncate text-lg" title={run.workflowName}>
+              {run.workflowName}
+            </SheetTitle>
+            {detail.data && (
+              <StatusBadge status={detail.data.status} variant="inline" />
+            )}
+          </div>
+          <SheetDescription asChild>
+            <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+              <span title={id}>
+                Run {id.slice(0, 8)} · v
+                {detail.data?.versionNo ?? run.versionNo ?? "…"}
+              </span>
+              <CopyLink
+                path={viewUrl({
+                  filters: {},
+                  run: { id, workflowId: workflow },
+                })}
+                label="Copy run link"
+              />
+              <Button
+                asChild
+                size="sm"
+                variant="ghost"
+                className="ml-auto text-xs"
+              >
+                <Link href={`/builder?workflow=${workflow}`}>
+                  Open builder
+                  <ExternalLink />
+                </Link>
+              </Button>
+            </div>
           </SheetDescription>
         </div>
         <Tabs
@@ -165,9 +191,25 @@ export function ExecutionDetails({
           onValueChange={setTab}
           className="min-h-0 flex-1 gap-0"
         >
-          <TabsList variant="line" className="ml-4 shrink-0">
-            <TabsTrigger value="details">Details</TabsTrigger>
-            <TabsTrigger value="timeline">Timeline</TabsTrigger>
+          <TabsList
+            aria-label="Run views"
+            variant="line"
+            className="ml-3 shrink-0"
+          >
+            <TabsTrigger value="details">
+              <ListTree />
+              Details
+            </TabsTrigger>
+            <TabsTrigger value="timeline">
+              <ChartGantt />
+              Timeline
+            </TabsTrigger>
+            {replayVersion && (
+              <TabsTrigger value="playback">
+                <PlayCircle />
+                Replay
+              </TabsTrigger>
+            )}
           </TabsList>
           <div
             ref={panel}
@@ -184,23 +226,26 @@ export function ExecutionDetails({
                 <TabsContent value="timeline">
                   <RunTimeline run={detail.data} now={detail.dataUpdatedAt} />
                 </TabsContent>
+                {replayVersion && (
+                  <TabsContent value="playback">
+                    <Playback
+                      inline
+                      key={`play-${id}`}
+                      run={{
+                        workflowId: workflow,
+                        versionId: replayVersion,
+                      }}
+                      detail={detail.data}
+                    />
+                  </TabsContent>
+                )}
                 <TabsContent
                   forceMount
                   value="details"
                   className="data-[state=inactive]:hidden"
                 >
-                  {detail.data.versionId &&
-                    !isActiveStatus(detail.data.status) && (
-                      <Playback
-                        key={`play-${id}`}
-                        run={{
-                          workflowId: workflow,
-                          versionId: detail.data.versionId,
-                        }}
-                        detail={detail.data}
-                      />
-                    )}
                   <RunInspector
+                    embedded
                     key={id}
                     run={detail.data}
                     pending={pending}

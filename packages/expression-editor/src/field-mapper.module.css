@@ -9,10 +9,24 @@
 }
 .actions {
   flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  gap: 2px;
+  padding: 3px;
+  background: var(--card);
+  border-radius: 0 0 8px 8px;
+}
+.actions button[aria-expanded="true"] {
+  background: var(--muted);
+}
+@container expression (width < 260px) {
+  .actions button > span {
+    display: none;
+  }
 }
 .actions button {
+  height: 28px;
   font-size: 12px;
-  padding-inline: 9px;
+  padding-inline: 6px;
   gap: 5px;
 }
 .target[data-mapping] {

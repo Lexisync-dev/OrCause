@@ -175,7 +175,7 @@ export function Results({
             Checking worker run…
           </div>
         ) : result ? (
-          <Tabs defaultValue="output" className={x.results}>
+          <Tabs animated defaultValue="output" className={x.results}>
             <div className={x.bar}>
               <TabsList aria-label="Result views" className={x.switcher}>
                 <TabsTrigger value="output">Output</TabsTrigger>

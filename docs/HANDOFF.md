@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-29.** Branch `frontend-workspace-productivity` starts at `cd76895` on main. Phases 61 (`cc169b8`), 62 (`22333f9`), 63 (`3eb85a5`) and 64 (`a6e9006`) precede this Phase 65 revision. Preserve unrelated edits to `future.md` and comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-29.** Branch `frontend-workspace-productivity` starts at `cd76895` on main. Phases 61 (`cc169b8`), 62 (`22333f9`), 63 (`3eb85a5`), 64 (`a6e9006`) and 65 (`fe8964b`) precede this interface refinement. Preserve unrelated edits to `future.md` and comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+The latest changes address the execution drawer, format tabs, node analytics alignment and builder inspector, toolbar and motion. See [progress](PROGRESS.md) for the interaction changes. Next, verify keyboard and touch navigation in narrow drawers with large payloads and long node names.
 
 Phases 61–65 add the shared inbox, template collections and setup, library organization, command search and categorized settings. See [progress](PROGRESS.md), [API contracts](../apps/api/README.md#workspace-notifications) and [decisions](DECISIONS.md). Changes are local. No push or replacement of the regular stack was requested. Rebuild the API, web and worker together when requested. API startup applies migration 1797620000000. Keep existing volumes. Verification used disposable services.
 
@@ -100,7 +102,9 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
-Phase 65 was verified on `a6e9006` plus the changes in this commit. All 28 typecheck tasks passed (26 cached) and all 47 test pipeline tasks passed (26 cached dependencies). Test runs included 244 web tests, 10 API tests and 59 integration tests with disposable PostgreSQL and Redis. All 28 workspace boundaries passed. The API and production web builds passed. All 62 Chrome tests passed on the build before the final cross-tab and read-only search changes. A fresh production build and eight targeted Chrome checks passed after those changes, including preference transfer across tabs, search, mobile settings and a live worker run. The narrow Data management layout was corrected after a horizontal overflow failure. The settings mobile snapshot was regenerated and inspected. Tracked files passed Biome. Unfiltered local lint reported unrelated skill files, the local webhook demo and generated Playwright results.
+The interface refinements after `fe8964b` passed the production web build, all 28 typechecks (23 cached), workspace boundary checks, tracked-file Biome checks and 269 unit tests across web, UI, data viewer, expression editor and node forms. Thirteen targeted Chrome checks passed using disposable services and real worker executions. Five of these passed again after adjusting keyboard order and adding assertions for narrow drawers and reduced motion. The full browser suite was not run for this revision.
+
+Phase 65 was verified on `a6e9006` plus the changes in `fe8964b`. All 28 typecheck tasks passed (26 cached) and all 47 test pipeline tasks passed (26 cached dependencies). Test runs included 244 web tests, 10 API tests and 59 integration tests with disposable PostgreSQL and Redis. All 28 workspace boundaries passed. The API and production web builds passed. All 62 Chrome tests passed on the build before the final cross-tab and read-only search changes. A fresh production build and eight targeted Chrome checks passed after those changes, including preference transfer across tabs, search, mobile settings and a live worker run. The narrow Data management layout was corrected after a horizontal overflow failure. The settings mobile snapshot was regenerated and inspected. Tracked files passed Biome. Unfiltered local lint reported unrelated skill files, the local webhook demo and generated Playwright results.
 
 ### Earlier Phase 60 verification
 

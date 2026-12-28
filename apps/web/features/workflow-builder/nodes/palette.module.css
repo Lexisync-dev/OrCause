@@ -87,6 +87,11 @@
   font-variant-numeric: tabular-nums;
   font-weight: 400;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .group h3 button > svg:first-child {
+    transition: transform var(--motion-enter) ease-out;
+  }
+}
 .group :where([aria-expanded="true"]) > svg:where(:first-child) {
   transform: rotate(90deg);
 }
