@@ -28,10 +28,13 @@ import {
 import type { EntityManager } from "typeorm";
 
 import { resolveTriggerInput } from "../../workflows/workflow.validation";
-import { runLineage } from "../execution.mapper";
+import { runLineage, waitingCallbacks } from "../execution.mapper";
 import { findRetryableNodeKey } from "./retryable-node.query";
 
-function mapRunSummary(run: WorkflowRunEntity): RunSummary {
+function mapRunSummary(
+  run: WorkflowRunEntity,
+  callbacks: Parameters<typeof runLineage>[1],
+): RunSummary {
   return {
     id: run.id,
     ...(run.errorOf ? { errorOf: run.errorOf } : {}),
@@ -40,7 +43,7 @@ function mapRunSummary(run: WorkflowRunEntity): RunSummary {
     retryNode: run.retryNode,
     versionNo: run.version.versionNo,
     status: run.status,
-    ...runLineage(run),
+    ...runLineage(run, callbacks),
     queuedAt: run.queuedAt.toISOString(),
     startedAt: run.startedAt?.toISOString() ?? null,
     finishedAt: run.finishedAt?.toISOString() ?? null,
@@ -143,10 +146,11 @@ export async function listWorkspaceRuns(
     .addOrderBy("r.id", direction)
     .limit(31)
     .getRawAndEntities<{ run_trigger: ExecutionTrigger | null }>();
+  const callbacks = await waitingCallbacks(manager, page);
   return {
     runs: page.slice(0, 30).map((run, index) => ({
       trigger: raw[index].run_trigger,
-      ...mapRunSummary(run),
+      ...mapRunSummary(run, callbacks),
       workflowId: run.version.workflow.id,
       workflowName: run.version.workflow.name,
       versionId: run.version.id,
@@ -182,8 +186,9 @@ export async function listRunHistory(
       { before },
     );
   const page = await query.getMany();
+  const callbacks = await waitingCallbacks(manager, page);
   return {
-    runs: page.slice(0, 20).map(mapRunSummary),
+    runs: page.slice(0, 20).map((run) => mapRunSummary(run, callbacks)),
     next: page.length > 20 ? page[19].id : null,
   };
 }
@@ -367,7 +372,7 @@ export async function inspectRun(
     };
   });
   return {
-    ...mapRunSummary(run),
+    ...mapRunSummary(run, await waitingCallbacks(manager, [run])),
     versionId: run.versionId,
     input,
     failedNode: await findRetryableNodeKey(manager, run),

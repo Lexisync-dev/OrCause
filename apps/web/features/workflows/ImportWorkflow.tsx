@@ -69,7 +69,7 @@ export function Form({
           vault.data?.credentials.filter(
             (c) =>
               !c.revokedAt &&
-              (n.kind === "webhook"
+              (n.kind === "webhook" || n.kind === "waitForWebhook"
                 ? c.kind === "webhook"
                 : policy.data?.targets.some(
                     (t) =>

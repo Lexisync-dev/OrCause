@@ -13,6 +13,10 @@ import { subWorkflowDefinition } from "../flow-control/sub-workflow";
 import { switchDefinition } from "../flow-control/switch";
 import { waitDefinition } from "../flow-control/wait";
 import {
+  validateCallback,
+  waitForWebhookDefinition,
+} from "../flow-control/wait-for-webhook";
+import {
   httpRequestDefinition,
   validateHttpDraft,
 } from "../integrations/http-request";
@@ -57,6 +61,7 @@ export const definitions = {
   aggregate: aggregateDefinition,
   loopOverItems: loopDefinition,
   wait: waitDefinition,
+  waitForWebhook: waitForWebhookDefinition,
   subWorkflow: subWorkflowDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
@@ -135,6 +140,7 @@ export function validateNode(
     invalid("This node does not support data mapping.");
   checkJson(config);
   if (kind === "webhook" && draft) validateWebhook(config, true);
+  if (kind === "waitForWebhook" && draft) validateCallback(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
   if (draft) {
     if (kind === "append") appendDefinition.validate(config);

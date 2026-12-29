@@ -21,6 +21,7 @@ import {
   Step1797590000000,
   SubWorkflows1797630000000,
   Templates1797600000000,
+  WebhookCallbacks1797640000000,
   Webhooks1797520000000,
   WorkerLeases1797460000000,
   WorkflowEntity,
@@ -125,6 +126,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await children.up(runner);
     await children.down(runner);
     await children.up(runner);
+    const callbacks = new WebhookCallbacks1797640000000();
+    await callbacks.up(runner);
+    await callbacks.down(runner);
+    await callbacks.up(runner);
     const attempts = await runner.manager.find(NodeAttemptEntity, {
       relations: { run: { version: true }, node: true },
       order: { attempt: "ASC" },

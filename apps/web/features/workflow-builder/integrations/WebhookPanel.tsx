@@ -9,6 +9,7 @@ import {
 } from "@workflow/ui";
 import { Copy, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import { useId } from "react";
 import { changeWebhook, webhookStatus } from "../../../lib/api/actions";
 import { useCredentials } from "../../../lib/query/resources";
 import { useApiMutation, useApiQuery } from "../../../lib/query/useApi";
@@ -64,13 +65,14 @@ export function WebhookCredential({
   );
 }
 
-function Endpoint({ label, url }: { label: string; url: string }) {
+export function Endpoint({ label, url }: { label: string; url: string }) {
+  const id = useId();
   return (
     <div className={s.field}>
-      <Label htmlFor={label}>{label} URL</Label>
+      <Label htmlFor={id}>{label} URL</Label>
       <div className="flex min-w-0 items-center gap-1">
         <Input
-          id={label}
+          id={id}
           readOnly
           className="min-w-0 font-mono text-xs"
           value={url}

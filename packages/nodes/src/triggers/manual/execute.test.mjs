@@ -26,7 +26,13 @@ test("every definition has a handler, valid draft defaults and matching form fie
     );
     validateNode(
       { kind, id: "example", config: d.defaults },
-      ["httpRequest", "webhook", "errorTrigger", "subWorkflow"].includes(kind),
+      [
+        "httpRequest",
+        "webhook",
+        "errorTrigger",
+        "subWorkflow",
+        "waitForWebhook",
+      ].includes(kind),
     );
   }
   for (const kind of [

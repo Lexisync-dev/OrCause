@@ -61,6 +61,10 @@ See [setup and example requests](../../docs/WEBHOOK_TRIGGER.md) and the [deliver
 
 Only the two webhook ingress methods use `X-Webhook-Secret` instead of the platform bearer token. GET and POST on `/webhooks/:scope/:id` accept the configured method with `scope` equal to test or live. Live delivery also requires `X-Event-Id`. The default response is 202. A live workflow with [Respond to Webhook](../../docs/WEBHOOK_TRIGGER.md#respond-to-webhook) waits up to 10 seconds after dispatch for a custom JSON reply. In production set `WORKFLOW_WEBHOOK_BASE_URL` to the externally reachable HTTPS API base. Webhook workflows reject direct version runs and temporary execution previews. Explicit reruns remain available.
 
+## Wait for Webhook
+
+`POST /webhooks/resume/:id` accepts one JSON object with the node's current `X-Webhook-Secret`. A valid callback returns 202 and `{"accepted":true}` after storage. The scheduler and worker resume the existing run. Read `wait.callback` on run status or history for the URL, expiry and receipt time. See [examples and error responses](../../docs/WAIT_FOR_WEBHOOK.md#api-and-storage).
+
 ## Schedule Trigger
 
 [Setup and timing](../../docs/SCHEDULE_TRIGGER.md) · [Contract](../../packages/contracts/src/schedules.ts)

@@ -40,3 +40,22 @@ test("portable graphs keep wiring without workspace IDs or credentials", () => {
   expect(() => parseTransfer(file.replace("@choose", "foreign"))).toThrow();
   expect(() => parseTransfer(file.replace("v1", "v2"))).toThrow();
 });
+
+test("a portable callback keeps the timeout route and requires a local secret", () => {
+  const node = tile("waitForWebhook", "reply", 0, 0);
+  const credentialId = crypto.randomUUID();
+  Object.assign(node.data.config, { credentialId, onTimeout: "route" });
+  const file = JSON.stringify(
+    portable(toDraft({ name: "Callback", nodes: [node], edges: [] })),
+  );
+  expect(file).not.toContain(credentialId);
+  const parsed = parseTransfer(file);
+  expect(parsed.slots).toEqual(["reply"]);
+  expect(() => remap(parsed, new Map())).toThrow();
+  const local = crypto.randomUUID();
+  const restored = remap(parsed, new Map([["reply", local]]));
+  expect(restored.nodes[0].config).toEqual({
+    ...node.data.config,
+    credentialId: local,
+  });
+});

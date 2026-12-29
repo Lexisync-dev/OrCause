@@ -44,6 +44,14 @@ export interface RunChange {
 
 export interface RunTransaction<R extends RunRecord> {
   run: R;
+  /** Register under the run lock or recover the original response/deadline. */
+  waitForWebhook?(
+    nodeKey: string,
+    expiresAt: Date,
+  ): Promise<{
+    expiresAt: Date;
+    body: Record<string, Json> | null;
+  }>;
   /** Admit once under the parent lock or read the child from a previous delivery. */
   callChild?(
     nodeKey: string,

@@ -1,5 +1,7 @@
 # Webhook Trigger
 
+To resume a run already in progress, use [Wait for Webhook](WAIT_FOR_WEBHOOK.md).
+
 A Webhook Trigger starts a workflow when another system sends an authenticated GET or POST request. By default the caller gets an acknowledgement immediately after dispatch. Add [Respond to Webhook](#respond-to-webhook) for a custom JSON reply. Open **History** to see what the worker did.
 
 [Run the local demo](#run-the-local-demo) · [Set up a workflow](#set-up-a-workflow) · [Send a request](#send-a-request) · [Map the payload](#map-the-payload) · [Troubleshoot](#troubleshoot) · [API reference](../packages/triggers/README.md)

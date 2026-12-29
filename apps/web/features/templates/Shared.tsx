@@ -90,6 +90,7 @@ export function TemplateDetail({
                   {file.draft.nodes.map((n) =>
                     n.kind === "httpRequest" ||
                     n.kind === "webhook" ||
+                    n.kind === "waitForWebhook" ||
                     n.kind === "errorTrigger" ? (
                       <p key={n.id} className="wrap-anywhere">
                         {n.label} ·{" "}
@@ -97,7 +98,7 @@ export function TemplateDetail({
                           ? "Reconnect source workflow in the builder"
                           : n.kind === "httpRequest"
                             ? `${n.config.method} ${n.config.url}`
-                            : "Webhook"}{" "}
+                            : definitions[n.kind].name}{" "}
                         {file.slots.includes(n.id)
                           ? "· Credential required"
                           : ""}

@@ -68,6 +68,13 @@ test("every insert choice works on an existing merge and keeps its other inputs 
       expect(pending.byNode.get("new")).toEqual(["Connect the Right input."]);
       next.edges.push(wire(edge.source, "new", edge.sourceHandle, "right"));
     }
+    if (kind === "waitForWebhook") {
+      const pending = validateCanvas(next.nodes, next.edges);
+      expect(pending.canSave).toBe(true);
+      expect(pending.byNode.get("new")).toEqual(["Choose a webhook secret."]);
+      next.nodes.find((n) => n.id === "new").data.config.credentialId =
+        crypto.randomUUID();
+    }
     if (kind === "subWorkflow") {
       const pending = validateCanvas(next.nodes, next.edges);
       expect(pending.canSave).toBe(true);

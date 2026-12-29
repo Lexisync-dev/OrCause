@@ -13,9 +13,11 @@ export type ExecutionWait = { nodeKey: string } & (
       breakpoint?: boolean;
       failure?: boolean;
       resumeAt: string;
+      callback?: { url: string; expiresAt: string; receivedAt: string | null };
     }
   | {
       childRunId: string;
+      callback?: never;
       resumeAt?: never;
       breakpoint?: never;
       failure?: never;

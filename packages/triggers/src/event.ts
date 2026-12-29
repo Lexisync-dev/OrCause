@@ -19,10 +19,16 @@ export interface Delivery {
   body: unknown;
   json: boolean;
 }
-export function eventInput(delivery: Delivery, test: boolean): JsonObject {
+export function eventInput(
+  delivery: Delivery,
+  optionalEventId: boolean,
+): JsonObject {
   const { method, eventId, requestId, query, body, secret, json } = delivery;
   const invalid = () => new WebhookError(400, "Invalid webhook payload.");
-  if ((!test || eventId) && !/^[a-zA-Z0-9_.:-]{1,128}$/.test(eventId))
+  if (
+    (!optionalEventId || eventId) &&
+    !/^[a-zA-Z0-9_.:-]{1,128}$/.test(eventId)
+  )
     throw new WebhookError(400, "Supply a valid X-Event-Id.");
   if (method === "POST" && !json)
     throw new WebhookError(415, "Use application/json.");

@@ -14,6 +14,13 @@ export class WorkflowStop extends Error {
       throw new TypeError("Invalid workflow error");
   }
 }
+// A fixed, safe message for an expired checkpoint. Handler exceptions stay private.
+export const webhookTimeout: WorkflowStop = Object.freeze(
+  new WorkflowStop(
+    "WEBHOOK_TIMEOUT",
+    "No callback arrived before the deadline.",
+  ),
+);
 const local = new Set([
   "set",
   "math",

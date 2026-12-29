@@ -25,7 +25,12 @@ export function diagnostics(
     const warn = (message: string) => result.push({ nodeId: id, message });
     if (!reachable.has(id))
       warn("Unreachable. Connect this branch to a trigger.");
-    if (kind !== "httpRequest" && kind !== "webhook") continue;
+    if (
+      kind !== "httpRequest" &&
+      kind !== "webhook" &&
+      kind !== "waitForWebhook"
+    )
+      continue;
     const credential = config.credentialId;
     if (
       credential &&
@@ -35,7 +40,7 @@ export function diagnostics(
           (c) =>
             c.id === credential &&
             !c.revokedAt &&
-            (kind !== "webhook" || c.kind === "webhook"),
+            (kind === "httpRequest" || c.kind === "webhook"),
         ))
     )
       warn("Missing or revoked credential. Choose an active replacement.");

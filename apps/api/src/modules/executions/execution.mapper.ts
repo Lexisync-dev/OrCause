@@ -2,13 +2,49 @@ import type { PlaygroundResult, RunLineage } from "@workflow/contracts";
 import {
   NodeAttemptEntity,
   reusedAttempts,
+  WorkflowRunCallbackEntity,
   WorkflowRunEntity,
 } from "@workflow/database";
-import type { EntityManager } from "typeorm";
+import { type EntityManager, In } from "typeorm";
+import { webhookBaseUrl } from "../webhooks/webhooks.provider";
 import { RunTransitionsService } from "./services/run-transitions.service";
 
-export function runLineage(run: WorkflowRunEntity): RunLineage {
+// Batched metadata only. The POST body belongs to the committed node output.
+export async function waitingCallbacks(
+  manager: EntityManager,
+  runs: WorkflowRunEntity[],
+) {
+  const ids = runs
+    .filter(
+      (r) =>
+        r.status === "waiting" &&
+        r.resumeAt &&
+        r.waitNode &&
+        !r.breakpoints?.includes(r.waitNode),
+    )
+    .map((r) => r.id);
+  const result = new Map<string, WorkflowRunCallbackEntity>();
+  if (!ids.length) return result;
+  const rows = await manager.find(WorkflowRunCallbackEntity, {
+    where: { runId: In(ids) },
+    select: {
+      id: true,
+      runId: true,
+      nodeKey: true,
+      expiresAt: true,
+      receivedAt: true,
+    },
+  });
+  for (const row of rows) result.set(`${row.runId}:${row.nodeKey}`, row);
+  return result;
+}
+
+export function runLineage(
+  run: WorkflowRunEntity,
+  callbacks: Map<string, WorkflowRunCallbackEntity>,
+): RunLineage {
   const info: RunLineage = {};
+  const callback = callbacks.get(`${run.id}:${run.waitNode}`);
   if (run.parentRunId && run.parentVersionId && run.parentNodeKey)
     info.parent = {
       runId: run.parentRunId,
@@ -21,6 +57,15 @@ export function runLineage(run: WorkflowRunEntity): RunLineage {
     info.wait = {
       nodeKey: run.waitNode,
       resumeAt: run.resumeAt.toISOString(),
+      ...(callback
+        ? {
+            callback: {
+              url: `${webhookBaseUrl()}/webhooks/resume/${callback.id}`,
+              expiresAt: callback.expiresAt.toISOString(),
+              receivedAt: callback.receivedAt?.toISOString() ?? null,
+            },
+          }
+        : {}),
       ...(run.breakpoints?.includes(run.waitNode)
         ? {
             breakpoint: true,
@@ -47,7 +92,7 @@ export async function mapExecutionResult(
   return {
     executionId: run.id,
     status: run.status,
-    ...runLineage(run),
+    ...runLineage(run, await waitingCallbacks(manager, [run])),
     errorMessage: run.errorMessage,
     output: run.output,
     durationMs:

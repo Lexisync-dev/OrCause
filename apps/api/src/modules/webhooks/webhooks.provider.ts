@@ -3,7 +3,7 @@ import { createLogger } from "@workflow/logger";
 import { Webhooks } from "@workflow/triggers";
 import { DataSource } from "typeorm";
 
-function baseUrl() {
+export function webhookBaseUrl() {
   const configured = process.env.WORKFLOW_WEBHOOK_BASE_URL;
   const production =
     (process.env.WORKFLOW_ENV ?? process.env.NODE_ENV) === "production";
@@ -29,7 +29,7 @@ function baseUrl() {
 export class WebhookProvider extends Webhooks implements OnModuleDestroy {
   private readonly timer: ReturnType<typeof setInterval>;
   constructor(@Inject(DataSource) db: DataSource) {
-    super(db, baseUrl());
+    super(db, webhookBaseUrl());
     this.timer = setInterval(
       () =>
         void this.clearExpired().catch(() =>

@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-29 on `main` with local changes after `260f9af`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-30 on `workflow-wait-for-webhook` with local changes after `d65c074`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Wait for Webhook · 2026-12-30
+
+[Wait for Webhook](WAIT_FOR_WEBHOOK.md) suspends a published run, exposes a one-time URL in Execution results and History, and resumes with the original input and authenticated JSON reply. PostgreSQL stores a receipt or preserves the original deadline across worker recovery. A timeout can fail the run or take a separate branch. Tests cover cancellation, competing requests, lease loss, debugger holds, multiple waits and inactive branches. The address becomes available only when the run reaches this node.
 
 ## Execute Sub-workflow
 

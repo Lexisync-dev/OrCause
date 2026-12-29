@@ -261,3 +261,9 @@ Generate canonical links, the sitemap and per-page social images at build time s
 [Execute Sub-workflow](SUB_WORKFLOWS.md) pins the child's published version UUID. This preserves the behavior of an existing caller when the child is edited. Validate the expanded call tree at publication and check availability and actual ancestry on admission. Bound expansion to four levels and 32 call sites to contain branching even when no individual path is long.
 
 Create a child and suspend its parent atomically so a single worker can execute both. Uniqueness on the parent run and call node lets recovery consume an existing child result safely. Do not retry the call automatically because the child may have performed external operations. Let the parent's node policy handle child failures first. Only a terminal root failure can dispatch an Error Trigger, avoiding duplicate handlers and recursion through nested calls.
+
+## One-time webhook callbacks · 2026-12-30
+
+[Wait for Webhook](WAIT_FOR_WEBHOOK.md) registers a separate address for each reached node and run. A skipped branch therefore has no address, and a late sender cannot fulfill a later wait. The UUID identifies the checkpoint. Authentication uses an active webhook credential so access can be rotated or revoked without republishing a workflow.
+
+Store the original deadline, receipt time and JSON object under the same run lock used for cancellation and claims. Use the database clock to reject expired callbacks even when dispatch is delayed. Moving the existing wakeup time on acceptance lets the scheduler recover missed deliveries without a new process or an HTTP handler taking ownership of a run. A replacement worker can safely consume the persisted outcome after lease loss.

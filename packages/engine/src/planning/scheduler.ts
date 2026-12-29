@@ -66,7 +66,10 @@ export function createSchedule(
         nodeKey,
         node: step.node,
         inputValues: values.length ? values.map((v) => v.value) : [input],
-        invoke: (attempt: number, childOutput?: NodeContext["childOutput"]) =>
+        invoke: (
+          attempt: number,
+          checkpoint: Pick<NodeContext, "childOutput" | "callback"> = {},
+        ) =>
           invokeNode(
             step.execute,
             {
@@ -74,7 +77,7 @@ export function createSchedule(
               nodeKey,
               attempt,
               config: step.node.config,
-              ...(childOutput ? { childOutput } : {}),
+              ...checkpoint,
               input,
               inputs: values,
             },

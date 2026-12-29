@@ -1,6 +1,6 @@
 # PostgreSQL design for Workflow Engine
 
-The 21 TypeORM migrations create 20 application tables. Seventeen have entity mappings. Retry checkpoints, templates and notification receipts use direct SQL. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+The 22 TypeORM migrations create 21 application tables. Eighteen have entity mappings. Retry checkpoints, templates and notification receipts use direct SQL. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 The [Error Trigger migration](../../packages/database/src/migrations/1797560000000-error-handlers.ts) adds workflow_error_handlers, a unique error_of run reference and an index for pending handler dispatch. See [delivery and rollback](../ERROR_TRIGGER.md#delivery-and-operations).
 
@@ -18,6 +18,8 @@ The [schedule migration](../../packages/database/src/migrations/1797530000000-sc
 
 The [sub-workflow migration](../../packages/database/src/migrations/1797630000000-sub-workflows.ts) adds a composite parent run and version reference, a same-version call node reference and a unique index on the parent run and node key. A waiting run has exactly one target, either `resume_at` or `waiting_for_run_id`. The latter must point to the child of this run at `wait_node`. Partial indexes support pending dispatch and child wakeups. Downgrade refuses to discard call definitions or run history. See [deployment](../SUB_WORKFLOWS.md#deployment-and-checks).
 
+The [callback migration](../../packages/database/src/migrations/1797640000000-webhook-callbacks.ts) adds [Wait for Webhook](../WAIT_FOR_WEBHOOK.md) checkpoints. Composite foreign keys tie each run and node to one version. An accepted JSON object and receipt timestamp are written together before expiry. The row survives recovery and is deleted with the run. Downgrade refuses to discard callback rows or existing wait-for-webhook nodes.
+
 ## Relationships
 
 ```mermaid
@@ -27,12 +29,8 @@ erDiagram
     workflows ||--o| workflow_schedules : schedules
     workflow_schedules ||--o{ workflow_schedule_occurrences : admits
     workflow_runs ||--o| workflow_schedule_occurrences : executes
-    workflows ||--o| workflow_schedules | Activation | Active version and next time are both set or both null. |
-| workflow_schedule_occurrences | Dispatch | Unique workflow and scheduled instant, unique run ID and nullable dispatch time. |
-| workflow_triggers : configures
-    workflow_versions o|--o| workflow_schedules | Activation | Active version and next time are both set or both null. |
-| workflow_schedule_occurrences | Dispatch | Unique workflow and scheduled instant, unique run ID and nullable dispatch time. |
-| workflow_triggers : activates
+    workflows ||--o| workflow_triggers : configures
+    workflow_versions o|--o| workflow_triggers : activates
     workflow_triggers ||--o{ workflow_trigger_events : accepts
     workflow_runs ||--o| workflow_trigger_events : processes
     workspaces ||--o{ credentials : owns
@@ -43,6 +41,8 @@ erDiagram
     workflow_nodes ||--o{ workflow_edges : receives
     workflow_versions ||--o{ workflow_runs : executes
     workflow_runs o|--o{ workflow_runs : calls
+    workflow_runs ||--o{ workflow_run_callbacks : awaits
+    workflow_nodes ||--o{ workflow_run_callbacks : identifies
     workflow_runs ||--o{ workflow_run_transitions : tracks
     workflow_runs ||--o{ node_attempts : records
     workflow_nodes ||--o{ node_attempts : identifies
@@ -65,6 +65,7 @@ erDiagram
 | workflow_nodes                | Node configuration and canvas position                  | A node key is local to a version. Store type-specific settings in JSONB.                                                                                             |
 | workflow_edges                | Connections between named ports                         | Both endpoints must belong to the same version.                                                                                                                      |
 | workflow_runs                 | One invocation, its input, result and timing            | Only published versions can run.                                                                                                                                     |
+| workflow_run_callbacks        | Authenticated wait and optional reply                   | Unique run and node pair. The UUID identifies one callback. Only an object received before the deadline can fulfill the wait.                                        |
 | workflow_run_transitions      | Status changes for a run                                | Read in sequence order. Deleting a run deletes its history.                                                                                                          |
 | node_attempts                 | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version.                                                                                     |
 | reused_node_outputs           | Retry provenance                                        | Each reused output references a specific source attempt.                                                                                                             |

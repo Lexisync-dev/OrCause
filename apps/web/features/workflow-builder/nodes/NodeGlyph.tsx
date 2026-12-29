@@ -181,6 +181,16 @@ const icons = {
       </>
     ),
   },
+  waitForWebhook: {
+    ink: "violet",
+    art: (
+      <>
+        <path d="M3 7h14m-5-5 5 5-5 5M3 17v7h7" />
+        <circle cx="21" cy="20" r="9.5" />
+        <path d="M21 14v6l4 2" />
+      </>
+    ),
+  },
   wait: {
     ink: "violet",
     art: (
