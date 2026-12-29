@@ -18,6 +18,7 @@ test("isolated test rejects external operations, waits, named inputs and invalid
     "httpRequest",
     "subWorkflow",
     "waitForWebhook",
+    "humanApproval",
     "webhook",
     "join",
     "wait",
@@ -47,7 +48,13 @@ test("testing through a condition computes its dependencies without running down
   expect(draft.nodes[0].data.config.json).toBe(original);
 });
 test("testing previous steps cannot execute HTTP or waiting nodes", () => {
-  for (const kind of ["httpRequest", "wait", "subWorkflow", "waitForWebhook"]) {
+  for (const kind of [
+    "httpRequest",
+    "wait",
+    "subWorkflow",
+    "waitForWebhook",
+    "humanApproval",
+  ]) {
     const draft = orderStarter();
     draft.nodes[1] = tile(kind, "price", 0, 0);
     expect(() => testThroughGraph("shipping", draft, "{}")).toThrow(

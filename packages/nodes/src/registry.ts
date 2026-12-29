@@ -2,6 +2,7 @@ import type { NodeExecutor } from "@workflow/engine";
 import type { PlaygroundKind } from "@workflow/types";
 import { execute as append } from "./flow-control/append/execute";
 import { execute as condition } from "./flow-control/condition/execute";
+import { execute as humanApproval } from "./flow-control/human-approval/execute";
 import { execute as join } from "./flow-control/join/execute";
 import { execute as loopOverItems } from "./flow-control/loop-over-items/execute";
 import { execute as merge } from "./flow-control/merge/execute";
@@ -50,6 +51,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   loopOverItems,
   wait,
   waitForWebhook,
+  humanApproval,
   subWorkflow,
   condition,
   switch: routeSwitch,
@@ -134,6 +136,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "set",
   "wait",
   "waitForWebhook",
+  "humanApproval",
   "subWorkflow",
   "condition",
   "switch",

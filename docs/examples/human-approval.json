@@ -1,0 +1,77 @@
+{
+  "format": "workflow/v1",
+  "draft": {
+    "name": "Human Approval · Release order",
+    "nodes": [
+      {
+        "id": "order",
+        "kind": "manual",
+        "label": "Order received",
+        "x": 0,
+        "y": 210,
+        "config": {
+          "json": "{\"orderId\":\"ORD-1042\",\"amount\":240}"
+        }
+      },
+      {
+        "id": "review",
+        "kind": "humanApproval",
+        "label": "Review order",
+        "x": 260,
+        "y": 210,
+        "config": {
+          "prompt": "Release this order for shipping?",
+          "amount": "15",
+          "unit": "minutes"
+        }
+      },
+      {
+        "id": "approved",
+        "kind": "output",
+        "label": "Release order",
+        "x": 550,
+        "y": 0,
+        "config": {}
+      },
+      {
+        "id": "rejected",
+        "kind": "output",
+        "label": "Hold order",
+        "x": 550,
+        "y": 210,
+        "config": {}
+      },
+      {
+        "id": "timeout",
+        "kind": "output",
+        "label": "Escalate review",
+        "x": 550,
+        "y": 420,
+        "config": {}
+      }
+    ],
+    "edges": [
+      {
+        "source": "order",
+        "sourcePort": "out",
+        "target": "review"
+      },
+      {
+        "source": "review",
+        "sourcePort": "approved",
+        "target": "approved"
+      },
+      {
+        "source": "review",
+        "sourcePort": "rejected",
+        "target": "rejected"
+      },
+      {
+        "source": "review",
+        "sourcePort": "timeout",
+        "target": "timeout"
+      }
+    ],
+    "annotations": []
+  }
+}

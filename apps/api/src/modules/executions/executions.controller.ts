@@ -8,8 +8,16 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
+  SetMetadata,
 } from "@nestjs/common";
 import { ApiBody, ApiQuery } from "@nestjs/swagger";
+import {
+  APPROVAL_ACTION,
+  APPROVER,
+  type ApprovalRequest,
+} from "../../common/guards/access.guard";
+import { ApprovalDto } from "./dto/approval.dto";
 import { ContinueDto, DebugDto } from "./dto/debug.dto";
 import { RerunDto } from "./dto/rerun.dto";
 import {
@@ -18,11 +26,31 @@ import {
   WorkspaceRunsDto,
 } from "./dto/run-history-query.dto";
 import { ExecutionsService } from "./executions.service";
+import { ApprovalService } from "./services/approval.service";
 @Controller("playground")
 export class ExecutionsController {
   constructor(
+    @Inject(ApprovalService) private readonly approvals: ApprovalService,
     @Inject(ExecutionsService) private readonly service: ExecutionsService,
   ) {}
+  @Get("approvals/access")
+  approvalAccess(@Req() req: ApprovalRequest) {
+    return { canDecide: !!req[APPROVER] };
+  }
+
+  @Post("runs/:id/approvals/:approvalId")
+  @SetMetadata(APPROVAL_ACTION, true)
+  @HttpCode(200)
+  @ApiBody({ type: ApprovalDto })
+  decide(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("approvalId", ParseUUIDPipe) approvalId: string,
+    @Req() req: ApprovalRequest,
+    @Body() body: ApprovalDto,
+  ) {
+    return this.approvals.decide(id, approvalId, req[APPROVER], body);
+  }
+
   @Post("versions/:id/debug") @ApiBody({ type: DebugDto }) debug(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: DebugDto,

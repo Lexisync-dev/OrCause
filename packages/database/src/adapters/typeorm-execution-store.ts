@@ -9,6 +9,7 @@ import { NodeAttemptEntity } from "../entities/node-attempt.entity";
 import { WorkflowRunTransitionEntity } from "../entities/run-transition.entity";
 import { WorkflowNodeEntity } from "../entities/workflow-node.entity";
 import { WorkflowRunEntity } from "../entities/workflow-run.entity";
+import { WorkflowRunApprovalEntity } from "../entities/workflow-run-approval.entity";
 import { WorkflowRunCallbackEntity } from "../entities/workflow-run-callback.entity";
 import { enqueueFailureHandler } from "../repositories/error-handler.repository";
 import { callChild } from "../repositories/sub-workflow.repository";
@@ -111,6 +112,27 @@ export class TypeOrmExecutionStore
         recovery,
         resuming,
         lockedAt,
+        waitForApproval: lease
+          ? async (nodeKey, expiresAt, prompt) => {
+              const key = { runId: run.id, nodeKey };
+              const existing = await manager.findOneBy(
+                WorkflowRunApprovalEntity,
+                key,
+              );
+              if (existing)
+                return {
+                  expiresAt: existing.expiresAt,
+                  decision: existing.outcome(),
+                };
+              await manager.insert(WorkflowRunApprovalEntity, {
+                ...key,
+                versionId: run.versionId,
+                expiresAt,
+                prompt,
+              });
+              return { expiresAt, decision: null };
+            }
+          : undefined,
         waitForWebhook: lease
           ? async (nodeKey, expiresAt) => {
               const key = { runId: run.id, nodeKey };

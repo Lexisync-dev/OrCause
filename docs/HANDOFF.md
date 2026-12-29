@@ -1,12 +1,12 @@
 # Session handoff
 
-**Snapshot taken 2026-12-30.** Branch `workflow-wait-for-webhook` adds [Wait for Webhook](WAIT_FOR_WEBHOOK.md) after `d65c074`. Both that [Execute Sub-workflow](SUB_WORKFLOWS.md) commit and `260f9af` reached `origin/main`. GitHub reported the repository moved to Lexisync-dev/OrCause. Preserve unrelated edits to `future.md`, the two pre-existing comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-30.** On `workflow-wait-for-webhook`, `1192e51` adds [Wait for Webhook](WAIT_FOR_WEBHOOK.md) and `d91b8c8` adds its [importable order template](examples/wait-for-webhook.json). [Human Approval](HUMAN_APPROVAL.md) follows `d91b8c8` on the same local branch. The branch has not been pushed. Preserve unrelated edits to `future.md`, the two pre-existing comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
 1. Read [AGENTS.md](../AGENTS.md) and [project context](PROJECT_CONTEXT.md). Run the read-only checks below. Compare HEAD with this snapshot. If the branch or files have changed, use current user intent and source first.
 2. Read [progress and defects](PROGRESS.md), [decisions](DECISIONS.md), [system contracts](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Existing in-depth guides live under [architecture](architecture/README.md), [development](development/README.md), [database](database/README.md) and [execution engine](execution-engine/README.md).
-3. For callbacks, read [registration](../packages/database/src/adapters/typeorm-execution-store.ts), [suspension](../packages/engine/src/core/workflow-runtime.ts), [HTTP admission](../packages/triggers/src/webhook-callbacks.ts) and [integration coverage](../tests/integration/wait-for-webhook.test.ts).
+3. For approvals, read the [node definition](../packages/node-definitions/src/flow-control/human-approval.ts), [suspension logic](../packages/engine/src/core/workflow-runtime.ts), [decision service](../apps/api/src/modules/executions/services/approval.service.ts), [review UI](../apps/web/features/workflow-builder/execution-panel/ApprovalWait.tsx) and [integration tests](../tests/integration/human-approval.test.ts).
 
 ```sh
 git status -sb
@@ -18,9 +18,9 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The new node waits for one authenticated POST. Results and History expose a per-run URL only after reaching the node. A callback advances the existing wakeup time. The scheduler and worker handle resumption, including timeout failure or a separate timeout branch. No service or environment variable was added. There is no way to pass a pre-issued URL into an earlier outbound HTTP request.
+The worker registers a Human Approval request after any debugger hold. Notifications link to the pending review. Execution results and History show the request and allow a reviewer to confirm a decision with an optional comment. The scheduler handles the original deadline or an accepted decision, and the worker routes the original input to one of three outputs. Production requires dedicated reviewer tokens and active membership. See [reviewer setup](HUMAN_APPROVAL.md#who-can-decide). Local mode uses a shared actor.
 
-The local Podman stack uses queue mode. Deploy the web, API, scheduler and worker together. API startup applies migration `1797640000000`. The optional HTTP demo shares the worker network and must be recreated alongside the worker. Keep existing volumes.
+The local Podman stack uses queue mode. The [Human Approval example](examples/human-approval.json) requires matching web, API, worker and scheduler builds. API startup applies migration `1797650000000`. Recreate the optional HTTP demo with the worker if enabled because they share a network. Keep existing volumes. The earlier callback template was also saved to the local workspace.
 
 ## Previous public site and workspace work
 
@@ -114,6 +114,12 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
+On `d91b8c8` plus local approval changes, 28/28 typecheck tasks and 47/47 test tasks passed (25 cached in each). The suite includes 258 web, 38 node, 11 API and 71 integration tests. Disposable PostgreSQL and Redis covered migrations, OpenAPI routes and schemas, reviewer access, concurrent decisions, cancellation, timeout and recovery. The [approval browser test](../apps/web/e2e/human-approval.spec.ts) and [callback browser test](../apps/web/e2e/wait-for-webhook.spec.ts) passed in Chrome against an isolated API, scheduler and worker. The rest of the browser suite was not run. The order review example passed the web importer and graph validation.
+
+API, worker and production web builds, boundary checks and quiet Compose validation passed. Biome passed on 984 repository files. The unfiltered lint command still reports 11 errors in local Motion skills, an ignored webhook demo sender and generated Playwright output.
+
+### Earlier callback checks
+
 On `d65c074` plus the local callback work, 28/28 typecheck tasks and 47/47 test pipeline tasks passed (21 cached in each). Coverage included 257 web, 36 node, 10 API and 68 integration tests with isolated PostgreSQL and Redis. All three migration tests passed. The [callback browser test](../apps/web/e2e/wait-for-webhook.spec.ts) passed twice in Chrome on the production web build with one worker and a scheduler. It covers publishing, both callback URL fields, a 202 reply, a duplicate 410 and the same run completing. API and worker builds and boundary checks passed. The remaining browser suite was not run for this change.
 
 Biome passed on 968 tracked and new project files. The unfiltered `bun run lint` reported 11 errors in local Motion skill files, the ignored webhook demo sender and generated Playwright results. These are outside the callback change. All 50 new relative documentation links resolved. The isolated test containers were stopped.
@@ -205,7 +211,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-For a manual check, follow [Try a callback](WAIT_FOR_WEBHOOK.md#try-a-callback) and verify the timeout branch. [Human Approval](ROADMAP.md#current-node-sequence) is the next node. Define who can decide and how to audit the decision before allowing shared approvals.
+To verify Human Approval on a rebuilt stack, follow [Try an order review](HUMAN_APPROVAL.md#try-an-order-review). Use a new run for each outcome. The next [roadmap item](ROADMAP.md#current-node-sequence) is the Code node. Define execution isolation, limits and cancellation before allowing custom code.
 
 ## Refresh this file at the next stopping point
 

@@ -68,7 +68,10 @@ export function createSchedule(
         inputValues: values.length ? values.map((v) => v.value) : [input],
         invoke: (
           attempt: number,
-          checkpoint: Pick<NodeContext, "childOutput" | "callback"> = {},
+          checkpoint: Pick<
+            NodeContext,
+            "childOutput" | "callback" | "approval"
+          > = {},
         ) =>
           invokeNode(
             step.execute,

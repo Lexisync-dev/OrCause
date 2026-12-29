@@ -1,7 +1,9 @@
-import type { Json, Outputs } from "@workflow/types";
+import type { ApprovalDecision, Json, Outputs } from "@workflow/types";
 
 export type { Json, Outputs } from "@workflow/types";
 export interface NodeContext {
+  /** Null is a confirmed timeout. Undefined means there was no checkpoint. */
+  approval?: ApprovalDecision | null;
   /** A received JSON object, or null when the callback expired. */
   callback?: { body: Record<string, Json> | null };
   /** Result of a committed child run, available only to the calling node. */

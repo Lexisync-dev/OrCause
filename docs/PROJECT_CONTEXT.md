@@ -39,6 +39,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Human Approval](HUMAN_APPROVAL.md) pauses a published run for a decision in Notifications, Execution results or History. Import the [order review example](examples/human-approval.json) for a local test. Production reviewers need a separate token and workspace membership.
 - [Wait for Webhook](WAIT_FOR_WEBHOOK.md) pauses a published run for an authenticated JSON POST. Copy the per-node URL in Execution results or History. The scheduler dispatches accepted and expired waits in queue mode.
 - [Execute Sub-workflow](SUB_WORKFLOWS.md) pins a published manual child. In queue mode run the scheduler alongside the API and worker so children start and parents resume.
 

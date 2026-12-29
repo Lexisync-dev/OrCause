@@ -1,7 +1,9 @@
 export {
   analytics,
+  approvalAccess,
   cancelRun,
   debugWorkflow,
+  decideApproval,
   executeWorkflow,
   inspectRun,
   releaseBreakpoint,

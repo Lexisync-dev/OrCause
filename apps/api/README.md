@@ -23,6 +23,14 @@ Create and save accept optional [canvas annotations](../../packages/contracts/sr
 - Preview a graph with `POST /playground/execute`. Preview writes roll back.
 - Fetch node definitions from `GET /api/v1/nodes`.
 
+## Human Approval
+
+Local requests use the server-assigned actor `local`. In production, set [WORKFLOW_APPROVERS](../../docs/HUMAN_APPROVAL.md#who-can-decide) on the API to map distinct reviewer tokens to existing user UUIDs. Reviewers require current owner or editor membership in the workspace. They can read workspace data and decide pending reviews. Neither the shared write token nor the read token can decide.
+
+- `GET /playground/approvals/access` returns `{canDecide: boolean}`.
+- `GET /playground/runs/:id` exposes `wait.approval` with the ID, question, expiry and optional decision during a review. Run detail includes `nodes[].approval`.
+- `POST /playground/runs/:id/approvals/:approvalId` accepts a `decision` of `approved` or `rejected` and optional `comment` up to 500 characters. The server supplies the actor and timestamp. HTTP 200 with `{"accepted":true}` confirms persistence. Closed reviews return 409. See [decision and resumption](../../docs/HUMAN_APPROVAL.md#api-and-persistence).
+
 ## Execute Sub-workflow
 
 `GET /playground/sub-workflows` returns an array of `{workflowId, name, versionId, versionNo}` for published manual versions in the current workspace. Archived workflows are excluded. Save the UUID as `config.versionId` on a `subWorkflow` node. Publication checks availability, cycles and nesting limits. Use the existing version run endpoint. Preview execution rejects calls.
@@ -93,7 +101,7 @@ All routes below are under `/playground` and use existing workspace access contr
 
 ### Workspace notifications
 
-GET `/playground/notifications?page=0&only=false` returns 40 items per page, the filtered total, and workspace unread and important counts. Set only to true for unread items. POST to the same path with an action of `read`, `unread` or `dismiss` and an event ID in `id`. The `all` action marks every current event read across pages. Receipts are shared in this single workspace. Dismissal hides an event, preserving its source record.
+GET `/playground/notifications?page=0&only=false` returns 40 items per page, the filtered total, and workspace unread and important counts. Set only to true for unread items. POST to the same path with an action of `read`, `unread` or `dismiss` and an event ID in `id`. The `all` action marks every current event read across pages. Receipts are shared in this single workspace. Dismissal hides an event, preserving its source record. Active approval requests link to the run. Opening one leaves it unread for other reviewers. The notice disappears after a decision, cancellation or expiry.
 
 ### Workflow library
 

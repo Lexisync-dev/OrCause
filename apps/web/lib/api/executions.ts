@@ -1,6 +1,7 @@
 "use server";
 
 import type {
+  ApprovalDecision,
   CancelWorkflowResponse,
   DispatchResponse,
   ExecutionFilters,
@@ -23,6 +24,21 @@ export async function executeWorkflow(versionId: string) {
 }
 export async function runResult(runId: string) {
   return request<PlaygroundResult>(`runs/${id(runId)}`);
+}
+export async function approvalAccess() {
+  return request<{ canDecide: boolean }>("approvals/access");
+}
+export async function decideApproval(
+  runId: string,
+  approvalId: string,
+  decision: ApprovalDecision["decision"],
+  comment: string,
+) {
+  return request<{ accepted: true }>(
+    `runs/${id(runId)}/approvals/${id(approvalId)}`,
+    "POST",
+    { decision, comment },
+  );
 }
 export async function retryDelivery(runId: string) {
   return request<DispatchResponse>(`runs/${id(runId)}/dispatch`, "POST");

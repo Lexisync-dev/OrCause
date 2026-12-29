@@ -189,7 +189,9 @@ function Inbox({ close }: { close?: () => void }) {
                     href={destination(n)}
                     className="min-w-0 flex-1 py-1 wrap-anywhere"
                     onClick={() => {
-                      if (!n.read) change("read", n.id);
+                      // Opening a review should not clear it for other reviewers.
+                      if (!n.read && !n.id.startsWith("approval:"))
+                        change("read", n.id);
                       close?.();
                     }}
                   >

@@ -28,7 +28,7 @@ These accepted decisions summarize implemented behavior or explicit project dire
 
 ## D07 · Single workspace with environment-specific access
 
-**Accepted.** Trusted loopback development stays open. Production requires caller tokens with optional read-only access. Web Basic authentication forwards the caller's identity using a Bearer token. Never install a shared privileged fallback in the web client. Current membership tables are scaffolding. A future multi-user design must scope every read, write, credential, execution, background action and telemetry query. See [guard](../apps/api/src/common/guards/access.guard.ts) and [proxy](../apps/web/proxy.ts).
+**Accepted.** Trusted loopback development stays open. Production requires caller tokens with optional read-only access. Web Basic authentication forwards the caller's identity using a Bearer token. Never install a shared privileged fallback in the web client. Production reviewer tokens now require membership as described in [Human Approval](HUMAN_APPROVAL.md#who-can-decide). General access still uses shared tokens. A future multi-user design must scope every read, write, credential, execution, background action and telemetry query. See [guard](../apps/api/src/common/guards/access.guard.ts) and [proxy](../apps/web/proxy.ts).
 
 ## D08 · Native user diagnostics, internal operations dashboards
 
@@ -267,3 +267,9 @@ Create a child and suspend its parent atomically so a single worker can execute 
 [Wait for Webhook](WAIT_FOR_WEBHOOK.md) registers a separate address for each reached node and run. A skipped branch therefore has no address, and a late sender cannot fulfill a later wait. The UUID identifies the checkpoint. Authentication uses an active webhook credential so access can be rotated or revoked without republishing a workflow.
 
 Store the original deadline, receipt time and JSON object under the same run lock used for cancellation and claims. Use the database clock to reject expired callbacks even when dispatch is delayed. Moving the existing wakeup time on acceptance lets the scheduler recover missed deliveries without a new process or an HTTP handler taking ownership of a run. A replacement worker can safely consume the persisted outcome after lease loss.
+
+## Reviewer identity and durable decisions · 2026-12-30
+
+[Human Approval](HUMAN_APPROVAL.md) requires a distinct production reviewer token mapped to a user with current owner or editor membership. Shared credentials cannot identify a reviewer. The guard checks membership on access and the decision transaction locks it again to serialize with revocation. A reviewer can read this single workspace and decide any pending request. Local mode keeps the shared `local` actor for private development. Per-node assignments and user sessions remain future work.
+
+Store the actor as a snapshot so removing membership preserves the decision record. The API accepts one answer under the run lock before the database deadline and advances the existing wakeup. Only a leased worker resumes execution. A timeout has its own branch and never attributes rejection to a person. Rollback refuses to remove the table while definitions or reviews exist.

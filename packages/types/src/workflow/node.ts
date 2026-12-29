@@ -19,6 +19,7 @@ export type PlaygroundKind =
   | "wait"
   | "subWorkflow"
   | "waitForWebhook"
+  | "humanApproval"
   | "condition"
   | "switch"
   | "join"

@@ -69,6 +69,15 @@ test("local Swagger includes the graph DTO and validation suppresses internal fa
       document.paths["/playground/workflows"].post.requestBody,
     ).toBeDefined();
     expect(document.components.schemas.DraftDto.properties.nodes).toBeDefined();
+    expect(document.paths["/playground/approvals/access"].get).toBeDefined();
+    expect(
+      document.paths["/playground/runs/{id}/approvals/{approvalId}"].post
+        .requestBody,
+    ).toBeDefined();
+    expect(document.components.schemas.ApprovalDto.properties).toMatchObject({
+      decision: { type: "string", enum: ["approved", "rejected"] },
+      comment: { type: "string", maxLength: 500 },
+    });
     const { DataSource } = await import("typeorm");
     await app.get(DataSource).destroy();
     const failed = await fetch(`${url}/playground/workflows`);

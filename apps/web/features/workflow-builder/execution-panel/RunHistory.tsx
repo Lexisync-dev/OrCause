@@ -47,6 +47,7 @@ import { ContinueRun } from "../debugger/Breakpoints";
 import { historySnapshot } from "../expressions/expression-preview";
 import { Glyph } from "../nodes/NodeGlyph";
 import { useBuilderStore } from "../stores/useBuilderStore";
+import { ApprovalRecord, ApprovalWait } from "./ApprovalWait";
 import { CallbackWait } from "./CallbackWait";
 import s from "./history.module.css";
 import { RerunForm } from "./RerunForm";
@@ -559,10 +560,19 @@ export function RunInspector({
           ` · Waiting for sub-workflow run ${run.wait.childRunId.slice(0, 8)}`}
         {run.wait?.resumeAt &&
           !run.wait.callback &&
+          !run.wait.approval &&
           !run.wait.breakpoint &&
           ` · Waiting until ${timestamp(run.wait.resumeAt)}`}
         {run.finishedAt && ` · ${duration(run.queuedAt, run.finishedAt)} total`}
       </p>
+      {run.wait?.approval && (
+        <ApprovalWait
+          key={run.wait.approval.id}
+          approval={run.wait.approval}
+          runId={run.id}
+          inputs={run.nodes.find((n) => n.id === run.wait?.nodeKey)?.inputs}
+        />
+      )}
       {run.wait?.callback && <CallbackWait callback={run.wait.callback} />}
       {run.wait?.breakpoint && (
         <ContinueRun
@@ -768,6 +778,9 @@ export function RunInspector({
             </button>
             {open && (
               <div className={s.payload}>
+                {node.approval?.outcome && (
+                  <ApprovalRecord outcome={node.approval.outcome} />
+                )}
                 {node.child && (
                   <a
                     className="text-sm underline"

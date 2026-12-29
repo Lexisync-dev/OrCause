@@ -9,6 +9,7 @@ import {
   databaseOptions,
   ErrorHandlers1797560000000,
   findWorkflow,
+  HumanApprovals1797650000000,
   InitialWorkflows1797434000000,
   LoopBatches1797540000000,
   NodeAttemptEntity,
@@ -130,6 +131,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await callbacks.up(runner);
     await callbacks.down(runner);
     await callbacks.up(runner);
+    const approvals = new HumanApprovals1797650000000();
+    await approvals.up(runner);
+    await approvals.down(runner);
+    await approvals.up(runner);
     const attempts = await runner.manager.find(NodeAttemptEntity, {
       relations: { run: { version: true }, node: true },
       order: { attempt: "ASC" },

@@ -16,6 +16,7 @@ import {
   readGraph,
   reusedAttempts,
   WorkflowEntity,
+  WorkflowRunApprovalEntity,
   WorkflowRunEntity,
 } from "@workflow/database";
 import { DirectedGraph } from "@workflow/graph";
@@ -28,12 +29,16 @@ import {
 import type { EntityManager } from "typeorm";
 
 import { resolveTriggerInput } from "../../workflows/workflow.validation";
-import { runLineage, waitingCallbacks } from "../execution.mapper";
+import {
+  approvalReview,
+  runLineage,
+  waitingCheckpoints,
+} from "../execution.mapper";
 import { findRetryableNodeKey } from "./retryable-node.query";
 
 function mapRunSummary(
   run: WorkflowRunEntity,
-  callbacks: Parameters<typeof runLineage>[1],
+  checkpoints: Parameters<typeof runLineage>[1],
 ): RunSummary {
   return {
     id: run.id,
@@ -43,7 +48,7 @@ function mapRunSummary(
     retryNode: run.retryNode,
     versionNo: run.version.versionNo,
     status: run.status,
-    ...runLineage(run, callbacks),
+    ...runLineage(run, checkpoints),
     queuedAt: run.queuedAt.toISOString(),
     startedAt: run.startedAt?.toISOString() ?? null,
     finishedAt: run.finishedAt?.toISOString() ?? null,
@@ -146,11 +151,11 @@ export async function listWorkspaceRuns(
     .addOrderBy("r.id", direction)
     .limit(31)
     .getRawAndEntities<{ run_trigger: ExecutionTrigger | null }>();
-  const callbacks = await waitingCallbacks(manager, page);
+  const checkpoints = await waitingCheckpoints(manager, page);
   return {
     runs: page.slice(0, 30).map((run, index) => ({
       trigger: raw[index].run_trigger,
-      ...mapRunSummary(run, callbacks),
+      ...mapRunSummary(run, checkpoints),
       workflowId: run.version.workflow.id,
       workflowName: run.version.workflow.name,
       versionId: run.version.id,
@@ -186,9 +191,9 @@ export async function listRunHistory(
       { before },
     );
   const page = await query.getMany();
-  const callbacks = await waitingCallbacks(manager, page);
+  const checkpoints = await waitingCheckpoints(manager, page);
   return {
-    runs: page.slice(0, 20).map((run) => mapRunSummary(run, callbacks)),
+    runs: page.slice(0, 20).map((run) => mapRunSummary(run, checkpoints)),
     next: page.length > 20 ? page[19].id : null,
   };
 }
@@ -259,6 +264,13 @@ export async function inspectRun(
           status: row.status,
         });
   }
+  const approvals = new Map<string, NonNullable<NodeHistory["approval"]>>();
+  if (graph.nodes.some((n) => n.kind === "humanApproval")) {
+    for (const row of await manager.findBy(WorkflowRunApprovalEntity, {
+      runId,
+    }))
+      approvals.set(row.nodeKey, approvalReview(row));
+  }
   const nodes = order.map((nodeId) => {
     const node = byId.get(nodeId);
     if (!node) throw new Error("Missing published node.");
@@ -309,6 +321,7 @@ export async function inspectRun(
         : undefined;
     return {
       id: nodeId,
+      ...(approvals.has(nodeId) ? { approval: approvals.get(nodeId) } : {}),
       ...(children.has(nodeId) ? { child: children.get(nodeId) } : {}),
       reusedFrom: history.find((a) => a.runId !== runId)?.runId ?? null,
       label: node.label,
@@ -372,7 +385,7 @@ export async function inspectRun(
     };
   });
   return {
-    ...mapRunSummary(run, await waitingCallbacks(manager, [run])),
+    ...mapRunSummary(run, await waitingCheckpoints(manager, [run])),
     versionId: run.versionId,
     input,
     failedNode: await findRetryableNodeKey(manager, run),

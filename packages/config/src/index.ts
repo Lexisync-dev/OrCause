@@ -63,7 +63,37 @@ export function accessConfig(env = process.env) {
     throw new Error(
       "Production requires distinct workflow tokens of 32–256 printable non-space ASCII characters.",
     );
-  return { production: true as const, write, read };
+  const approvers: { userId: string; token: string }[] = [];
+  const seen = new Set([write, read]);
+  if (env.WORKFLOW_APPROVERS) {
+    try {
+      const entries = JSON.parse(env.WORKFLOW_APPROVERS);
+      if (!Array.isArray(entries)) throw new Error();
+      for (const { userId, token } of entries) {
+        if (
+          typeof userId !== "string" ||
+          !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(userId) ||
+          typeof token !== "string" ||
+          !valid(token) ||
+          seen.has(token) ||
+          approvers.some((a) => a.userId === userId)
+        )
+          throw new Error();
+        seen.add(token);
+        approvers.push({ userId, token });
+      }
+    } catch {
+      throw new Error(
+        "WORKFLOW_APPROVERS must be a JSON array of unique user IDs and distinct tokens.",
+      );
+    }
+  }
+  return {
+    production: true as const,
+    write,
+    read,
+    ...(approvers.length ? { approvers } : {}),
+  };
 }
 
 export function executionConfig(env = process.env) {

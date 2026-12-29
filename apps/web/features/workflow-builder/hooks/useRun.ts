@@ -43,7 +43,8 @@ export function useRun(initial?: string | null) {
       refetchIntervalInBackground: true,
       refetchInterval: ({ state }) => {
         if (state.error || !isActive(state.data)) return false;
-        if (state.data?.wait?.callback) return 1500;
+        if (state.data?.wait?.callback || state.data?.wait?.approval)
+          return 1500;
         if (state.data?.wait?.resumeAt)
           return Math.min(
             15000,

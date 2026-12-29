@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-30 on `workflow-wait-for-webhook` with local changes after `d65c074`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-30 on `workflow-wait-for-webhook` with Human Approval after `d91b8c8`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Human Approval · 2026-12-30
+
+[Human Approval](HUMAN_APPROVAL.md) suspends a run for a reviewer and routes the original input through Approved, Rejected or Timed out. Open pending requests in Notifications, Execution results or History. PostgreSQL preserves the decision, actor, comment and time across worker recovery. Local decisions use the shared local identity. Production requires a dedicated reviewer token and an existing owner or editor membership. Any authorized reviewer may decide any pending request in this workspace. Per-node assignments and user provisioning remain open.
 
 ## Wait for Webhook · 2026-12-30
 

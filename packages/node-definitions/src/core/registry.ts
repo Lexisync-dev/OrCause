@@ -6,6 +6,7 @@ import type {
 } from "@workflow/types";
 import { appendDefinition } from "../flow-control/append";
 import { conditionDefinition } from "../flow-control/condition";
+import { humanApprovalDefinition } from "../flow-control/human-approval";
 import { joinDefinition } from "../flow-control/join";
 import { loopDefinition, loopSteps } from "../flow-control/loop-over-items";
 import { mergeDefinition } from "../flow-control/merge";
@@ -60,6 +61,7 @@ export const definitions = {
   text: textDefinition,
   aggregate: aggregateDefinition,
   loopOverItems: loopDefinition,
+  humanApproval: humanApprovalDefinition,
   wait: waitDefinition,
   waitForWebhook: waitForWebhookDefinition,
   subWorkflow: subWorkflowDefinition,

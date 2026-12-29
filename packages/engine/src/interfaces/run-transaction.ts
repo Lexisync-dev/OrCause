@@ -4,6 +4,7 @@ import type {
   RunState,
   RunStatus,
 } from "@workflow/fsm";
+import type { ApprovalDecision } from "@workflow/types";
 import type { Json, Outputs, WorkflowNode } from "./node-context";
 
 export interface RunRecord extends RunState {
@@ -44,6 +45,11 @@ export interface RunChange {
 
 export interface RunTransaction<R extends RunRecord> {
   run: R;
+  waitForApproval?(
+    nodeKey: string,
+    expiresAt: Date,
+    prompt: string,
+  ): Promise<{ expiresAt: Date; decision: ApprovalDecision | null }>;
   /** Register under the run lock or recover the original response/deadline. */
   waitForWebhook?(
     nodeKey: string,

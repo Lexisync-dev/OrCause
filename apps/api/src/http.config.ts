@@ -2,8 +2,10 @@ import { ValidationPipe } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { accessConfig } from "@workflow/config";
+import { DataSource } from "typeorm";
 import { HttpErrorFilter } from "./common/filters/http-error.filter";
 import { AccessGuard } from "./common/guards/access.guard";
+import { canReview } from "./common/guards/approval-membership";
 import { traceRequest } from "./common/middleware/request-tracing.middleware";
 export function configureHttp(
   app: NestExpressApplication,
@@ -19,7 +21,11 @@ export function configureHttp(
       validationError: { target: false, value: false },
     }),
   );
-  app.useGlobalGuards(new AccessGuard(access));
+  app.useGlobalGuards(
+    new AccessGuard(access, (userId) =>
+      canReview(app.get(DataSource).manager, userId),
+    ),
+  );
   app.useGlobalFilters(new HttpErrorFilter());
   if (!access.production) {
     const config = new DocumentBuilder()

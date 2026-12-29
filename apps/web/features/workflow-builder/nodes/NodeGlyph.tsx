@@ -181,6 +181,15 @@ const icons = {
       </>
     ),
   },
+  humanApproval: {
+    ink: "blue",
+    art: (
+      <>
+        <circle cx="11" cy="9" r="5" />
+        <path d="M2 26v-3a8 7 0 0 1 8-6h2a8 7 0 0 1 4 1M17 23l4 4 9-11" />
+      </>
+    ),
+  },
   waitForWebhook: {
     ink: "violet",
     art: (
