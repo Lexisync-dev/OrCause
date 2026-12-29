@@ -1,15 +1,25 @@
 .site {
-  --edge: #27272a;
-  --panel: #111113;
-  --white: #fafafa;
-  --subtle: #aaaab7;
-  --mint: #59dbaf;
-  --accent: #b6a5ff;
+  --canvas: #101718;
+  --panel: #172021;
+  --card: #1d292b;
+  --hover: #263538;
+  --edge: #304042;
+  --input: #4e6265;
+  --text: #f7f5eb;
+  --body: #c7cfcc;
+  --subtle: #a7b6b6;
+  --trace: #729296;
+  --accent: #f7c255;
+  --accent-hover: #ffda88;
+  --on-accent: #211908;
+  --selection: #322d20;
+  --success: #86d3ae;
+  --success-edge: #48876d;
+  --warning: #ffa17e;
   --mono: "Fira Code Variable", monospace;
-  --card: #16151f;
-  --input: #484456;
-  background: #09090b;
-  color: var(--white);
+  background: var(--canvas);
+  color: var(--text);
+  accent-color: var(--accent);
   color-scheme: dark;
   min-height: 100dvh;
   overflow: clip;
@@ -17,6 +27,10 @@
     400 16px / 1.6 "Inter Variable",
     sans-serif;
   letter-spacing: -0.012em;
+}
+.site ::selection {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .site :where(button, summary, select) {
   cursor: pointer;
@@ -66,7 +80,7 @@
   border-bottom: 1px solid transparent;
 }
 .header[data-solid="true"] {
-  background: #09090bf5;
+  background: color-mix(in srgb, var(--canvas) 96%, transparent);
   backdrop-filter: blur(16px);
   border-color: var(--edge);
 }
@@ -107,16 +121,16 @@
   letter-spacing: -0.055em;
   font-weight: 700;
   gap: 9px;
-  color: white;
+  color: var(--text);
   width: fit-content;
 }
 .brand svg {
   width: 31px;
-  color: #998aff;
+  color: var(--accent);
 }
 .bar nav {
   gap: clamp(14px, 2.2vw, 32px);
-  color: #c4c4cc;
+  color: var(--body);
 }
 .account {
   gap: 22px;
@@ -133,32 +147,29 @@
   font-weight: 550;
   letter-spacing: -0.01em;
   border-radius: 9px;
-  border: 1px solid #ffffff26;
+  border: 1px solid var(--input);
   padding: 13px 21px;
-  transition:
-    background 0.16s,
-    box-shadow 0.16s;
-  color: white;
+  transition: background 0.16s;
+  color: var(--text);
 }
 .primary {
-  background: #6255e9;
-  box-shadow:
-    inset 0 1px #ffffff35,
-    0 3px 22px #5444fc27;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+  font-weight: 630;
 }
 .secondary {
-  background: #151519;
+  background: var(--card);
 }
 .account .primary {
   font-size: 14px;
   padding: 9px 16px;
 }
 .primary:hover {
-  background: #6d60ff;
-  box-shadow: 0 0 28px #7766ff40;
+  background: var(--accent-hover);
 }
 .secondary:hover {
-  background: #25252c;
+  background: var(--hover);
 }
 .textLink {
   color: var(--accent);
@@ -167,7 +178,7 @@
   font-weight: 530;
 }
 .textLink:hover {
-  color: white;
+  color: var(--text);
 }
 .footer {
   display: grid;
@@ -184,7 +195,7 @@
   gap: 10px;
 }
 .footer h2 {
-  color: white;
+  color: var(--text);
   font-size: 14px;
   letter-spacing: 0;
   font-weight: 550;
@@ -193,7 +204,7 @@
 .footer a:hover,
 .bar nav a:hover,
 .bar nav a[aria-current="page"] {
-  color: white;
+  color: var(--text);
 }
 .actions {
   justify-content: center;
@@ -232,7 +243,7 @@
     width: 100%;
     display: grid;
     gap: 0;
-    background: #101014;
+    background: var(--panel);
     padding: 8px 5% 16px;
     border-bottom: 1px solid var(--edge);
     box-shadow: 0 18px 28px #0006;

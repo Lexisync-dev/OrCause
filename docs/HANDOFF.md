@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-29.** The orCause marketing pages are uncommitted on `main` at `7639d31` after PR #42. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-29.** The public orCause pages landed locally on `main` in `4c18786`. A follow-up changes the [marketing palette](../apps/web/features/marketing/styles/site.module.css) to graphite, amber and steel. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 

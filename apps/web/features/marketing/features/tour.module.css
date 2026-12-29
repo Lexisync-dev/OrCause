@@ -40,11 +40,10 @@
 }
 .block {
   font: 14px / 1.6 var(--mono);
-  border: 1px solid #393747;
+  border: 1px solid var(--edge);
   border-radius: 15px;
-  background: linear-gradient(140deg, #1a1925, #101014 65%);
+  background: var(--panel);
   padding: clamp(18px, 2.5vw, 32px);
-  box-shadow: 0 18px 52px #0003;
   min-width: 0;
 }
 .fields {
@@ -57,7 +56,7 @@
     14px "Inter Variable",
     sans-serif;
   min-width: 0;
-  color: #cbc9d9;
+  color: var(--body);
 }
 .fields input,
 .fields select {
@@ -66,15 +65,15 @@
   height: 38px;
   padding: 0 10px;
   font: 14px var(--mono);
-  color: white;
-  border: 1px solid #40404b;
-  background: #0e0e12;
+  color: var(--text);
+  border: 1px solid var(--input);
+  background: var(--canvas);
   border-radius: 7px;
   margin-top: 8px;
 }
 .expression {
   font-size: 13px;
-  color: #b7aaff;
+  color: var(--accent);
   padding: 21px 0;
   overflow-wrap: anywhere;
 }
@@ -86,21 +85,21 @@
   white-space: pre-wrap;
   border-top: 1px solid var(--edge);
   padding-top: 16px;
-  color: var(--mint);
+  color: var(--success);
   overflow-wrap: anywhere;
 }
 .retries li {
-  color: #b7b7c5;
+  color: var(--body);
   border-bottom: 1px solid var(--edge);
   padding: 8px 0;
 }
 .retries strong {
-  color: #ffab71;
+  color: var(--warning);
   font-weight: 500;
 }
 .retries li:last-child strong,
 .selected output {
-  color: var(--mint);
+  color: var(--success);
 }
 .simulate {
   margin-top: 16px;
@@ -108,12 +107,12 @@
     500 14px "Inter Variable",
     sans-serif;
   padding: 9px 14px;
-  border: 1px solid #40404a;
+  border: 1px solid var(--input);
   border-radius: 8px;
-  background: #22212c;
+  background: var(--card);
 }
 .simulate:hover {
-  background: #343247;
+  background: var(--hover);
 }
 .track {
   display: flex;
@@ -128,7 +127,7 @@
   display: block;
   background: repeating-linear-gradient(
     90deg,
-    #8881ff 0 3px,
+    var(--trace) 0 3px,
     transparent 3px 7px
   );
   height: 100%;
@@ -137,19 +136,18 @@
 .track button[aria-pressed="true"] span {
   background: repeating-linear-gradient(
     90deg,
-    #64e6c4 0 3px,
+    var(--success) 0 3px,
     transparent 3px 7px
   );
 }
 .block input[type="range"] {
   width: 100%;
   margin: 16px 0 8px;
-  accent-color: #aa9aff;
   cursor: pointer;
 }
 .ends {
   font-size: 12px;
-  color: #b6b6c3;
+  color: var(--subtle);
 }
 @media (max-width: 820px) {
   .row {

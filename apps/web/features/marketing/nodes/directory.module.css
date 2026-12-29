@@ -24,8 +24,8 @@
 .search {
   height: 44px;
   padding-inline: 12px;
-  border: 1px solid #404049;
-  color: #bbbaca;
+  border: 1px solid var(--input);
+  color: var(--body);
   border-radius: 9px;
   background: var(--panel);
   font-size: 14px;
@@ -38,7 +38,7 @@
   width: 100%;
   min-width: 0;
   outline: none;
-  color: white;
+  color: var(--text);
 }
 .search svg,
 .directory summary svg {
@@ -55,7 +55,7 @@
 .directory fieldset button {
   justify-content: space-between;
   padding: 10px 12px;
-  color: #b8b8c7;
+  color: var(--subtle);
   border-radius: 7px;
   font-size: 14px;
 }
@@ -67,8 +67,8 @@
   background: #ffffff07;
 }
 .directory fieldset button[aria-pressed="true"] {
-  background: #7667ff26;
-  color: #c0b8ff;
+  background: var(--selection);
+  color: var(--accent);
 }
 .directory ul {
   margin: 14px 0 24px;
@@ -103,14 +103,14 @@
   display: block;
   font-weight: 550;
   font-size: 17px;
-  color: white;
+  color: var(--text);
   letter-spacing: -0.02em;
 }
 .directory small {
   font: 12px var(--mono);
 }
 .directory details[open] {
-  background: #16151e;
+  background: var(--panel);
 }
 .directory details[open] summary > svg:last-child {
   transform: rotate(180deg);
@@ -130,17 +130,17 @@
 }
 .info code {
   padding: 3px 7px;
-  border: 1px solid #36343e;
+  border: 1px solid var(--edge);
   border-radius: 6px;
   font-size: 12px;
-  color: #dad8e6;
+  color: var(--body);
 }
 .info a {
   color: var(--accent);
   gap: 4px;
 }
 .info a:hover {
-  color: white;
+  color: var(--text);
 }
 @media (max-width: 760px) {
   .directory {
@@ -153,7 +153,7 @@
     gap: 8px;
     top: 64px;
     z-index: 2;
-    background: #09090b;
+    background: var(--canvas);
     padding: 8px 0;
   }
   .directory fieldset,

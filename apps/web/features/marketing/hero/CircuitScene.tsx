@@ -81,10 +81,9 @@ export function CircuitScene({ closing = false }: { closing?: boolean }) {
     >
       <defs>
         <linearGradient id={`${uid}ink`}>
-          <stop stopColor="#574bc2" stopOpacity=".08" />
-          <stop offset=".32" stopColor="#7367d7" />
-          <stop offset=".78" stopColor="#aa8cff" />
-          <stop offset="1" stopColor="#7450fa" />
+          <stop stopColor="var(--trace)" stopOpacity=".08" />
+          <stop offset=".42" stopColor="var(--trace)" stopOpacity=".7" />
+          <stop offset="1" stopColor="var(--trace)" />
         </linearGradient>
         <g id={`${uid}bus`}>
           {lanes.map(({ y, x, a, path }, i) => (
@@ -100,8 +99,8 @@ export function CircuitScene({ closing = false }: { closing?: boolean }) {
                   cx={x}
                   cy={a}
                   r={i % 2 ? 2.6 : 3.8}
-                  fill="#161125"
-                  stroke="#9986fa"
+                  fill="var(--canvas)"
+                  stroke="var(--trace)"
                   strokeWidth="1.5"
                 />
               )}

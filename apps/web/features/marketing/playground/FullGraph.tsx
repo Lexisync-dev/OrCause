@@ -38,9 +38,13 @@ export default function FullGraph({
           ariaLabel: `${label}, ${active(id) ? "active" : "skipped"}`,
           style: {
             width: 192,
-            background: id === selected ? "#30285c" : "#17171c",
+            background: id === selected ? "var(--selection)" : "var(--card)",
             borderColor:
-              id === selected ? "#baaaff" : active(id) ? "#319970" : "#50505a",
+              id === selected
+                ? "var(--accent)"
+                : active(id)
+                  ? "var(--success-edge)"
+                  : "var(--input)",
             opacity: active(id) || id === selected ? 1 : 0.64,
           },
           data: {
@@ -59,8 +63,8 @@ export default function FullGraph({
           label: sourcePort === "out" ? undefined : sourcePort,
           style:
             active(source) && active(target)
-              ? { stroke: "#59dbaf", strokeWidth: 3 }
-              : { stroke: "#666671", strokeDasharray: "5 6" },
+              ? { stroke: "var(--success)", strokeWidth: 3 }
+              : { stroke: "var(--trace)", strokeDasharray: "5 6" },
         }))}
         onNodeClick={(_, node) => select(node.id)}
       >

@@ -15,7 +15,7 @@
   margin: 24px auto 29px;
   font-size: clamp(17px, 1.42vw, 20px);
   line-height: 1.52;
-  color: #bdbdc9;
+  color: var(--body);
   letter-spacing: -0.018em;
   text-wrap: balance;
 }
@@ -35,8 +35,7 @@
   z-index: -2;
   inset: -65px 0 -410px;
   background:
-    radial-gradient(ellipse 54% 37% at 50% 66%, #5934de30, transparent),
-    radial-gradient(#8371fa29 1px, transparent 1px) center / 24px 24px;
+    radial-gradient(var(--edge) 1px, transparent 1px) center / 24px 24px;
   mask-image: linear-gradient(
     transparent 10%,
     #0003 32%,
@@ -45,11 +44,10 @@
   );
 }
 .spark {
-  stroke: #ded7ff;
+  stroke: var(--accent);
   stroke-width: 2.5;
   stroke-dasharray: 2 104;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 5px #8858ff);
   animation: trace 5s linear infinite;
 }
 .circuit[data-paused="true"] .spark {
@@ -116,10 +114,9 @@
   display: grid;
   place-items: center;
   margin: 0 auto 36px;
-  background: #201b38;
+  background: var(--panel);
   color: var(--accent);
-  border: 1px solid #7666bd;
-  box-shadow: 0 0 60px #7355ff4d;
+  border: 1px solid var(--input);
 }
 .closing h2 {
   margin-bottom: 32px;
