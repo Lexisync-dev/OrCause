@@ -37,6 +37,7 @@ export {
   archivedWorkflows,
   changeLibrary,
   dependencies,
+  listSubWorkflows,
   listWorkflows,
   loadWorkflow,
   manageWorkflow,

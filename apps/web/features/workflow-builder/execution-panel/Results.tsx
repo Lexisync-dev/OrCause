@@ -226,7 +226,12 @@ export function Results({
                     />
                   )}
                 </>
-              ) : result.wait ? (
+              ) : result.wait?.childRunId ? (
+                <p className="text-sm">
+                  Waiting for sub-workflow run{" "}
+                  {result.wait.childRunId.slice(0, 8)}
+                </p>
+              ) : result.wait?.resumeAt ? (
                 <p className="text-sm">
                   Waiting until{" "}
                   <time dateTime={result.wait.resumeAt}>

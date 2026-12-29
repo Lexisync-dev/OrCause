@@ -21,6 +21,7 @@ async function start() {
 test("in-process mode runs without Redis, bounds a stalled handler and drains pending work on restart", async () => {
   const previous = Object.entries({
     EXECUTION_MODE: "in-process",
+    WORKER_CONCURRENCY: "1",
     REDIS_PORT: "invalid",
     RUN_TIMEOUT_MS: "5000",
   }).map(([key, value]) => {
@@ -73,6 +74,37 @@ test("in-process mode runs without Redis, bounds a stalled handler and drains pe
       throw new Error("Run did not complete");
     }
     await verify(runId);
+    const parent = await post("workflows", {
+      name: "Local caller",
+      nodes: [
+        {
+          id: "start",
+          kind: "manual",
+          config: { json: '{"amount":31}' },
+          label: "Start",
+          x: 0,
+          y: 0,
+        },
+        {
+          id: "invoke",
+          kind: "subWorkflow",
+          config: { versionId },
+          label: "Invoke",
+          x: 160,
+          y: 0,
+        },
+      ],
+      edges: [{ source: "start", target: "invoke", sourcePort: "out" }],
+    });
+    await post(`workflows/${parent.id}/publish`, { revision: parent.revision });
+    const invocation = await post(`versions/${parent.versionId}/runs`);
+    await verify(invocation.runId);
+    const runs = app.get(DataSource).getRepository(WorkflowRunEntity);
+    expect(
+      (await runs.findOneByOrFail({ id: invocation.runId })).output,
+    ).toEqual({
+      invoke: { out: { end: { out: { amount: 31 } } } },
+    });
     await app.close();
     app = undefined;
     const { databaseOptions } = await import("@workflow/database");

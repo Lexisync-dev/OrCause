@@ -6,9 +6,8 @@ See [progress](PROGRESS.md) through Phase 65. Profile very large execution histo
 
 ## Current node sequence
 
-[Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md) and [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) cover priorities 1–5. Continue in the order below.
+[Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md), [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) and [Execute Sub-workflow](SUB_WORKFLOWS.md) cover priorities 1–6. Continue in the order below.
 
-6. **Execute Sub-workflow** — pin child versions, enforce depth and cycle limits, persist parent/child lineage and define cancellation and output mapping.
 7. **Wait for Webhook** — authenticate one-time callbacks and make expiry and cancellation races atomic.
 8. **Human Approval** — record the authorized approver and decision, handle rejection and expiry, and enforce membership before shared use.
 9. **Code node** — isolate user code outside the worker with resource, network and filesystem limits. Keep expression evaluation separate.

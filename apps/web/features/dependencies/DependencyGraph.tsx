@@ -54,6 +54,7 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       d.kind === "schedule" ||
       d.kind === "webhook" ||
       d.kind === "errorTrigger" ||
+      d.kind === "subWorkflow" ||
       d.kind === "httpRequest" ? (
         <Glyph kind={d.kind} />
       ) : (

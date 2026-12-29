@@ -1,4 +1,4 @@
-import type { PlaygroundResult } from "@workflow/contracts";
+import type { PlaygroundResult, RunLineage } from "@workflow/contracts";
 import {
   NodeAttemptEntity,
   reusedAttempts,
@@ -6,6 +6,30 @@ import {
 } from "@workflow/database";
 import type { EntityManager } from "typeorm";
 import { RunTransitionsService } from "./services/run-transitions.service";
+
+export function runLineage(run: WorkflowRunEntity): RunLineage {
+  const info: RunLineage = {};
+  if (run.parentRunId && run.parentVersionId && run.parentNodeKey)
+    info.parent = {
+      runId: run.parentRunId,
+      versionId: run.parentVersionId,
+      nodeKey: run.parentNodeKey,
+    };
+  if (run.waitNode && run.waitingForRunId)
+    info.wait = { nodeKey: run.waitNode, childRunId: run.waitingForRunId };
+  else if (run.waitNode && run.resumeAt)
+    info.wait = {
+      nodeKey: run.waitNode,
+      resumeAt: run.resumeAt.toISOString(),
+      ...(run.breakpoints?.includes(run.waitNode)
+        ? {
+            breakpoint: true,
+            ...(run.debugPolicy?.failed ? { failure: true } : {}),
+          }
+        : {}),
+    };
+  return info;
+}
 
 export async function mapExecutionResult(
   manager: EntityManager,
@@ -23,20 +47,7 @@ export async function mapExecutionResult(
   return {
     executionId: run.id,
     status: run.status,
-    ...(run.resumeAt && run.waitNode
-      ? {
-          wait: {
-            ...(run.breakpoints?.includes(run.waitNode)
-              ? {
-                  breakpoint: true,
-                  ...(run.debugPolicy?.failed ? { failure: true } : {}),
-                }
-              : {}),
-            nodeKey: run.waitNode,
-            resumeAt: run.resumeAt.toISOString(),
-          },
-        }
-      : {}),
+    ...runLineage(run),
     errorMessage: run.errorMessage,
     output: run.output,
     durationMs:

@@ -21,7 +21,11 @@ export function parseTransfer(text: string) {
       slots.push(n.id);
       n.config.credentialId = "";
     }
-    if (n.config.sourceWorkflowId) throw Error("Unexpected workflow link");
+    if (
+      n.config.sourceWorkflowId ||
+      (n.kind === "subWorkflow" && n.config.versionId)
+    )
+      throw Error("Unexpected workflow link");
   }
   return { draft: toDraft(restore(JSON.stringify(fromDraft(draft)))), slots };
 }

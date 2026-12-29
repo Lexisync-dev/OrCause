@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import {
   CredentialEntity,
+  checkSubWorkflows,
   findWorkflow,
   readGraph,
   WorkflowVersionEntity,
@@ -32,6 +33,15 @@ export class WorkflowPublicationService {
         throw new ConflictException("Already published.");
       const graph = await readGraph(manager, version.id);
       validateGraph(graph);
+      const issue = await checkSubWorkflows(
+        manager,
+        workflow.workspaceId,
+        workflow.id,
+        graph.nodes
+          .filter((n) => n.kind === "subWorkflow")
+          .map((n) => n.config.versionId),
+      );
+      if (issue) throw new BadRequestException(issue);
       const source = graph.nodes.find((n) => n.kind === "errorTrigger")?.config
         .sourceWorkflowId;
       if (

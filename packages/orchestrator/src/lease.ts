@@ -2,6 +2,7 @@ import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
 import { createLogger } from "@workflow/logger";
 import {
+  acceptsChildInput,
   executeHttpRequest,
   executeLoop,
   replayableKinds,
@@ -51,6 +52,7 @@ export async function executeLeased(
       leased.loopOverItems = (ctx) =>
         executeLoop(ctx, loopJournal(runs, lease.token, ctx));
     return await runtime.execute(id, leased, {
+      acceptsChildInput,
       suspendUntil: (node, now) =>
         node.kind === "wait" ? waitUntil(node.config, now) : undefined,
     });

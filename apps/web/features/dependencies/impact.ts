@@ -27,7 +27,9 @@ export function reference(row: Dependency) {
     return {
       id: "",
       name:
-        row.kind === "errorTrigger" ? "Missing workflow" : "Missing credential",
+        row.kind === "errorTrigger" || row.kind === "subWorkflow"
+          ? "Missing workflow"
+          : "Missing credential",
       kind: "Unavailable",
     };
   return null;

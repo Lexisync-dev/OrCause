@@ -32,7 +32,7 @@ const local = new Set([
   "merge",
 ]);
 export function supportsPolicy(kind: string) {
-  return local.has(kind) || kind === "httpRequest";
+  return local.has(kind) || kind === "httpRequest" || kind === "subWorkflow";
 }
 export function supportsRetry(kind: string) {
   return local.has(kind);

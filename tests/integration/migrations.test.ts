@@ -19,6 +19,7 @@ import {
   RunTransitions1797456000000,
   Schedules1797530000000,
   Step1797590000000,
+  SubWorkflows1797630000000,
   Templates1797600000000,
   Webhooks1797520000000,
   WorkerLeases1797460000000,
@@ -120,6 +121,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await debug.up(runner);
     await debug.down(runner);
     await debug.up(runner);
+    const children = new SubWorkflows1797630000000();
+    await children.up(runner);
+    await children.down(runner);
+    await children.up(runner);
     const attempts = await runner.manager.find(NodeAttemptEntity, {
       relations: { run: { version: true }, node: true },
       order: { attempt: "ASC" },
@@ -201,6 +206,9 @@ test("documented schema inspection matches the fully migrated database", async (
       "due_schedules",
       "due_waits",
       "pending_error_runs",
+      "one_child_per_call",
+      "pending_child_runs",
+      "waiting_on_child",
       "expiring_worker_runs",
       "run_transition_history",
     ])

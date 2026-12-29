@@ -23,7 +23,20 @@ import { WorkflowVersionEntity } from "./workflow-version.entity";
   where: "lease_until IS NOT NULL",
 })
 @Index("due_waits", ["resumeAt", "id"], { where: "resume_at IS NOT NULL" })
-@Check("wait_deadline", "(status::text='waiting')=(resume_at IS NOT NULL)")
+@Index("one_child_per_call", ["parentRunId", "parentNodeKey"], {
+  unique: true,
+  where: "parent_run_id IS NOT NULL",
+})
+@Index("pending_child_runs", ["queuedAt", "id"], {
+  where: "parent_run_id IS NOT NULL AND status='queued'",
+})
+@Index("waiting_on_child", ["waitingForRunId"], {
+  where: "waiting_for_run_id IS NOT NULL",
+})
+@Check(
+  "wait_target",
+  "num_nonnulls(resume_at,waiting_for_run_id) = CASE WHEN status::text='waiting' THEN 1 ELSE 0 END AND (waiting_for_run_id IS NULL OR wait_node IS NOT NULL)",
+)
 @Check(
   "wait_checkpoint",
   "(resume_at IS NULL OR wait_node IS NOT NULL) AND (wait_node IS NULL OR status::text IN ('waiting','running'))",
@@ -38,6 +51,16 @@ import { WorkflowVersionEntity } from "./workflow-version.entity";
 @Check("status <> 'queued' OR started_at IS NULL")
 @Check("status IN ('queued','cancelled') OR started_at IS NOT NULL")
 export class WorkflowRunEntity {
+  @Column("uuid", { name: "parent_run_id", nullable: true }) parentRunId!:
+    | string
+    | null;
+  @Column("uuid", { name: "parent_version_id", nullable: true })
+  parentVersionId!: string | null;
+  @Column("text", { name: "parent_node_key", nullable: true }) parentNodeKey!:
+    | string
+    | null;
+  @Column("uuid", { name: "waiting_for_run_id", nullable: true })
+  waitingForRunId!: string | null;
   @Column("boolean", { name: "step_pending", default: false })
   stepPending!: boolean;
   @Column("jsonb", { name: "debug_policy", nullable: true }) debugPolicy?: {

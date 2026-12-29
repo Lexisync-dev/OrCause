@@ -350,8 +350,8 @@ export function Editor({
     savedCurrent &&
     version.published &&
     !run.active;
-  const requiresRun =
-    !!webhook || nodes.some((node) => node.data.kind === "httpRequest");
+  const callsWorkflow = nodes.some((node) => node.data.kind === "subWorkflow");
+  const requiresRun = !!webhook || http || callsWorkflow;
   const bypasses = useMemo(() => {
     const eligible = new Set<string>();
     if (validation.valid && !requiresRun)
@@ -474,9 +474,11 @@ export function Editor({
       return;
     if (
       action === "run" &&
-      nodes.some((n) => n.data.kind === "httpRequest") &&
+      (http || callsWorkflow) &&
       !window.confirm(
-        "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
+        callsWorkflow
+          ? "This run starts published sub-workflows that may send real HTTP requests. Continue?"
+          : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
       )
     )
       return;
@@ -1213,7 +1215,9 @@ export function Editor({
                   : requiresRun
                     ? webhook
                       ? "Listen for a test event in the trigger inspector."
-                      : "Publish and run to send HTTP requests."
+                      : callsWorkflow
+                        ? "Publish and run to execute sub-workflows."
+                        : "Publish and run to send HTTP requests."
                     : run.active
                       ? "Wait for the current run to finish."
                       : (validation.issues[0]?.message ??

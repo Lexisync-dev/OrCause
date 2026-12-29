@@ -552,7 +552,11 @@ export function RunInspector({
       )}
       <p className={s.meta}>
         Queued {timestamp(run.queuedAt)}
-        {run.wait &&
+        {run.parent &&
+          ` · Called by run ${run.parent.runId.slice(0, 8)} at ${run.parent.nodeKey}`}
+        {run.wait?.childRunId &&
+          ` · Waiting for sub-workflow run ${run.wait.childRunId.slice(0, 8)}`}
+        {run.wait?.resumeAt &&
           !run.wait.breakpoint &&
           ` · Waiting until ${timestamp(run.wait.resumeAt)}`}
         {run.finishedAt && ` · ${duration(run.queuedAt, run.finishedAt)} total`}
@@ -761,6 +765,15 @@ export function RunInspector({
             </button>
             {open && (
               <div className={s.payload}>
+                {node.child && (
+                  <a
+                    className="text-sm underline"
+                    href={`/executions?days=0&owner=${node.child.workflowId}&run=${node.child.runId}`}
+                  >
+                    Sub-workflow run {node.child.runId.slice(0, 8)} ·{" "}
+                    {node.child.status}
+                  </a>
+                )}
                 {node.reusedFrom && (
                   <p className={s.meta}>Reused from run {node.reusedFrom}</p>
                 )}

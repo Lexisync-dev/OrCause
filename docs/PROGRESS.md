@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-29 on `main` with the public site expansion following `5420496`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-29 on `main` with local changes after `260f9af`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Execute Sub-workflow
+
+[Pinned child calls](SUB_WORKFLOWS.md) support version selection, publication checks, workspace dependency tracking, durable suspension, result mapping and nested cancellation. The execution inspector links the parent step to the child run. Worker recovery reuses the existing call. Draft previews, automatic call retries and implicit upgrades are disabled.
 
 ## orCause marketing pages · 2026-12-29
 

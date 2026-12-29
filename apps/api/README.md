@@ -23,6 +23,12 @@ Create and save accept optional [canvas annotations](../../packages/contracts/sr
 - Preview a graph with `POST /playground/execute`. Preview writes roll back.
 - Fetch node definitions from `GET /api/v1/nodes`.
 
+## Execute Sub-workflow
+
+`GET /playground/sub-workflows` returns an array of `{workflowId, name, versionId, versionNo}` for published manual versions in the current workspace. Archived workflows are excluded. Save the UUID as `config.versionId` on a `subWorkflow` node. Publication checks availability, cycles and nesting limits. Use the existing version run endpoint. Preview execution rejects calls.
+
+Run status, summaries and details expose `wait: {nodeKey, childRunId}` while waiting for a child. The timed variant still has `resumeAt`. A child includes `parent: {runId, versionId, nodeKey}`. Parent run detail exposes `nodes[].child` with `runId`, `workflowId`, `versionId` and `status` for accessible children. Open the child with `GET /playground/workflows/:workflowId/runs/:runId`. See [execution and cancellation](../../docs/SUB_WORKFLOWS.md).
+
 ## Naming conventions
 
 - Use kebab-case for folders and file names. Keep plural feature names for collection endpoints, such as `workflows/workflows.controller.ts`, and use `health` for the health check.

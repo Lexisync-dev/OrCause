@@ -4,7 +4,7 @@ import type {
   RunState,
   RunStatus,
 } from "@workflow/fsm";
-import type { Outputs, WorkflowNode } from "./node-context";
+import type { Json, Outputs, WorkflowNode } from "./node-context";
 
 export interface RunRecord extends RunState {
   id: string;
@@ -12,6 +12,7 @@ export interface RunRecord extends RunState {
   input: unknown;
   resumeAt?: Date | null;
   waitNode?: string | null;
+  waitingForRunId?: string | null;
   breakpoints?: string[];
   stepPending?: boolean;
   debugPolicy?: {
@@ -43,6 +44,16 @@ export interface RunChange {
 
 export interface RunTransaction<R extends RunRecord> {
   run: R;
+  /** Admit once under the parent lock or read the child from a previous delivery. */
+  callChild?(
+    nodeKey: string,
+    versionId: string,
+    input: Json,
+  ): Promise<
+    | { status: "pending"; id: string }
+    | { status: "succeeded"; output: Record<string, Outputs> }
+    | { status: "failed" }
+  >;
   /** Database clock sampled under the run lock. */
   lockedAt?: Date;
   resuming?: boolean;

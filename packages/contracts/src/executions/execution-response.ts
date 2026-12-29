@@ -7,15 +7,29 @@ import type {
   RunStatus,
 } from "@workflow/types";
 import type { CursorPage } from "../common/pagination";
-export interface PlaygroundResult {
+export type ExecutionWait = { nodeKey: string } & (
+  | {
+      childRunId?: never;
+      breakpoint?: boolean;
+      failure?: boolean;
+      resumeAt: string;
+    }
+  | {
+      childRunId: string;
+      resumeAt?: never;
+      breakpoint?: never;
+      failure?: never;
+    }
+);
+
+export interface RunLineage {
+  parent?: { runId: string; versionId: string; nodeKey: string };
+  wait?: ExecutionWait;
+}
+
+export interface PlaygroundResult extends RunLineage {
   executionId?: string;
   status: RunStatus;
-  wait?: {
-    breakpoint?: boolean;
-    failure?: boolean;
-    nodeKey: string;
-    resumeAt: string;
-  };
   durationMs: number;
   events: RunStatus[];
   attempts: {
@@ -29,7 +43,7 @@ export interface PlaygroundResult {
   errorMessage: string | null;
 }
 
-export interface RunSummary {
+export interface RunSummary extends RunLineage {
   errorOf?: string;
   rerunOf: string | null;
   retryOf: string | null;
@@ -37,12 +51,6 @@ export interface RunSummary {
   id: string;
   versionNo: number;
   status: RunStatus;
-  wait?: {
-    breakpoint?: boolean;
-    failure?: boolean;
-    nodeKey: string;
-    resumeAt: string;
-  };
   queuedAt: string;
   startedAt: string | null;
   finishedAt: string | null;
@@ -51,6 +59,12 @@ export interface RunPage extends CursorPage {
   runs: RunSummary[];
 }
 export interface NodeHistory {
+  child?: {
+    runId: string;
+    workflowId: string;
+    versionId: string;
+    status: RunStatus;
+  };
   reusedFrom: string | null;
   id: string;
   label: string;

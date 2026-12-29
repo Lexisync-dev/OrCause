@@ -35,6 +35,10 @@ export class WorkflowsController {
   @Get("dependencies") dependencies() {
     return this.service.dependencies();
   }
+  @Get("sub-workflows")
+  subWorkflows() {
+    return this.service.subWorkflows();
+  }
   @Get("templates") templates() {
     return this.service.templates();
   }

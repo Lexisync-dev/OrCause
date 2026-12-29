@@ -9,6 +9,7 @@ import { conditionDefinition } from "../flow-control/condition";
 import { joinDefinition } from "../flow-control/join";
 import { loopDefinition, loopSteps } from "../flow-control/loop-over-items";
 import { mergeDefinition } from "../flow-control/merge";
+import { subWorkflowDefinition } from "../flow-control/sub-workflow";
 import { switchDefinition } from "../flow-control/switch";
 import { waitDefinition } from "../flow-control/wait";
 import {
@@ -56,6 +57,7 @@ export const definitions = {
   aggregate: aggregateDefinition,
   loopOverItems: loopDefinition,
   wait: waitDefinition,
+  subWorkflow: subWorkflowDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
   join: joinDefinition,

@@ -24,6 +24,8 @@ import {
 import { restoreAttempts } from "../recovery/restore-attempts";
 
 export interface ExecutionOptions {
+  /** Opt into durable child calls only for workers with an input validator. */
+  acceptsChildInput?: (input: Json) => boolean;
   /** Resolve a durable deadline before opening a node attempt. */
   suspendUntil?: (node: WorkflowNode, now: Date) => Date | undefined;
   /** Total attempts per node, including the first. Only retry idempotent handlers. */
@@ -142,7 +144,12 @@ export async function* runSteps<R extends RunRecord>(
   store: Pick<ExecutionStore<R>, "withRun">,
   runId: string,
   executors: Executors | ExecutionPlan,
-  { maxAttempts = 1, maxConcurrency = 1, suspendUntil }: ExecutionOptions = {},
+  {
+    maxAttempts = 1,
+    maxConcurrency = 1,
+    suspendUntil,
+    acceptsChildInput,
+  }: ExecutionOptions = {},
 ): AsyncGenerator<ExecutionEvent, R> {
   if (
     !Number.isSafeInteger(maxAttempts) ||
@@ -152,7 +159,7 @@ export async function* runSteps<R extends RunRecord>(
     throw new RangeError("maxAttempts must be a positive 32-bit integer.");
   if (!Number.isSafeInteger(maxConcurrency) || maxConcurrency < 1)
     throw new RangeError("maxConcurrency must be a positive safe integer.");
-  if (suspendUntil && maxConcurrency !== 1)
+  if ((suspendUntil || acceptsChildInput) && maxConcurrency !== 1)
     throw new RangeError("Durable suspension requires sequential execution.");
   const previous = new Map<string, number>();
   const claimed = await store.withRun(
@@ -231,6 +238,7 @@ export async function* runSteps<R extends RunRecord>(
         retry?.number ?? (previous.get(step.nodeKey) ?? 0) + 1;
       retry = undefined;
       const { nodeKey } = step;
+      let childOutput: Record<string, Outputs> | undefined;
       const started = await store.withRun(runId, async (tx) => {
         const { run } = tx;
         if (run.status !== "running") return { run, attempt: null };
@@ -242,7 +250,7 @@ export async function* runSteps<R extends RunRecord>(
           const policy = run.debugPolicy;
           if (policy?.field && run.breakpoints?.includes(nodeKey)) {
             const field = policy.field;
-            const match = step.debugInputs.some((data) => {
+            const match = step.inputValues.some((data) => {
               if (
                 !data ||
                 typeof data !== "object" ||
@@ -285,6 +293,31 @@ export async function* runSteps<R extends RunRecord>(
             return { run, attempt: null };
           }
         }
+        // A child call is checkpointed before the result-consuming attempt.
+        // This also runs after releasing a breakpoint on the call itself.
+        if (
+          step.node.kind === "subWorkflow" &&
+          tx.callChild &&
+          acceptsChildInput?.(step.inputValues[0])
+        ) {
+          const child = await tx.callChild(
+            nodeKey,
+            String(step.node.config.versionId),
+            step.inputValues[0],
+          );
+          if (child.status === "pending") {
+            run.waitNode = nodeKey;
+            run.waitingForRunId = child.id;
+            await change(
+              tx,
+              "suspend",
+              { nodeKey, childRunId: child.id },
+              tx.lockedAt,
+            );
+            return { run, attempt: null };
+          }
+          if (child.status === "succeeded") childOutput = child.output;
+        }
         const attempt: AttemptRecord = {
           runId,
           versionId: run.versionId,
@@ -303,7 +336,7 @@ export async function* runSteps<R extends RunRecord>(
       if (!attempt) return started.run;
       yield { nodeKey, status: "running" };
       active++;
-      step.invoke(attemptNo).then((result) => {
+      step.invoke(attemptNo, childOutput).then((result) => {
         const completion: Completion = { step, attempt };
         if (result instanceof WorkflowStop) {
           completion.message = `${result.code}: ${result.message}`;

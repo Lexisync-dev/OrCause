@@ -38,6 +38,7 @@ import { Step1797590000000 } from "./migrations/1797590000000-step";
 import { Templates1797600000000 } from "./migrations/1797600000000-templates";
 import { Debug1797610000000 } from "./migrations/1797610000000-debug";
 import { NotificationReceipts1797620000000 } from "./migrations/1797620000000-notification-receipts";
+import { SubWorkflows1797630000000 } from "./migrations/1797630000000-sub-workflows";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -86,6 +87,7 @@ export function databaseOptions() {
       Templates1797600000000,
       Debug1797610000000,
       NotificationReceipts1797620000000,
+      SubWorkflows1797630000000,
     ],
     migrationsRun: true,
   };

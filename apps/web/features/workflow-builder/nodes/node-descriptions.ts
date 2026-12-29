@@ -18,6 +18,7 @@ export const descriptions = {
   aggregate:
     "Group items and calculate count, sum, average, minimum and maximum",
   wait: "Pause until a deadline",
+  subWorkflow: "Run a pinned workflow version",
   condition: "Split by rule",
   switch: "Route by ordered rules",
   join: "Match rows by fields from two collections",

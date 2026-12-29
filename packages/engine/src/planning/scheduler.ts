@@ -65,8 +65,8 @@ export function createSchedule(
       return {
         nodeKey,
         node: step.node,
-        debugInputs: values.length ? values.map((v) => v.value) : [input],
-        invoke: (attempt: number) =>
+        inputValues: values.length ? values.map((v) => v.value) : [input],
+        invoke: (attempt: number, childOutput?: NodeContext["childOutput"]) =>
           invokeNode(
             step.execute,
             {
@@ -74,6 +74,7 @@ export function createSchedule(
               nodeKey,
               attempt,
               config: step.node.config,
+              ...(childOutput ? { childOutput } : {}),
               input,
               inputs: values,
             },

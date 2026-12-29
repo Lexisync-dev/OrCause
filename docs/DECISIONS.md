@@ -255,3 +255,9 @@ Keep the workflow library at `/` to preserve existing workspace links. The [web 
 Use the built-in order fulfillment workflow as the public example. A small SVG summary keeps the branches readable on phones. Load the full graph only for visitors who open the inspector. The simulation uses fixed rules and synthetic inputs so it requires no worker access. Opening the builder starts an unsaved copy with the original defaults. This keeps visitor edits out of URLs, drafts and run history.
 
 Generate canonical links, the sitemap and per-page social images at build time so they use the configured public origin even behind a reverse proxy. Include the origin and analytics flag in the Turbo build cache key. Keep [conversion logging](MARKETING.md#measure-engagement) off by default for self-hosted installations. Opting in permits a single POST route for fixed event and page names. Anonymous counts support measuring demo completion and interest in the builder without storing visitor identifiers or sample content.
+
+## Durable child calls · 2026-12-29
+
+[Execute Sub-workflow](SUB_WORKFLOWS.md) pins the child's published version UUID. This preserves the behavior of an existing caller when the child is edited. Validate the expanded call tree at publication and check availability and actual ancestry on admission. Bound expansion to four levels and 32 call sites to contain branching even when no individual path is long.
+
+Create a child and suspend its parent atomically so a single worker can execute both. Uniqueness on the parent run and call node lets recovery consume an existing child result safely. Do not retry the call automatically because the child may have performed external operations. Let the parent's node policy handle child failures first. Only a terminal root failure can dispatch an Error Trigger, avoiding duplicate handlers and recursion through nested calls.

@@ -13,6 +13,12 @@ export interface PlaygroundDraft extends WorkflowDefinition {
   annotations?: CanvasAnnotation[];
 }
 export type PlaygroundVersion = WorkflowVersion;
+export interface SubWorkflowVersion {
+  workflowId: string;
+  name: string;
+  versionId: string;
+  versionNo: number;
+}
 export interface PlaygroundEntry extends WorkflowIdentity {
   organization: WorkflowOrganization | null;
   updatedAt: string;
@@ -55,6 +61,7 @@ export function portable({ name, nodes, edges, annotations }: PlaygroundDraft) {
         const config = { ...n.config };
         if (config.credentialId) config.credentialId = "@choose";
         if (config.sourceWorkflowId) config.sourceWorkflowId = "";
+        if (n.kind === "subWorkflow") config.versionId = "";
         return { ...n, config };
       }),
     },

@@ -1,12 +1,12 @@
 # Session handoff
 
-**Snapshot taken 2026-12-29.** The expanded [public orCause site](MARKETING.md) builds on `5420496` on `main`. It keeps the graphite, amber and steel palette and uses Arial with system fallbacks for marketing copy. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-29.** [Execute Sub-workflow](SUB_WORKFLOWS.md) follows `260f9af` on `main`. Preserve unrelated edits to `future.md`, the two pre-existing comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
 1. Read [AGENTS.md](../AGENTS.md) and [project context](PROJECT_CONTEXT.md). Run the read-only checks below. Compare HEAD with this snapshot. If the branch or files have changed, use current user intent and source first.
 2. Read [progress and defects](PROGRESS.md), [decisions](DECISIONS.md), [system contracts](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Existing in-depth guides live under [architecture](architecture/README.md), [development](development/README.md), [database](database/README.md) and [execution engine](execution-engine/README.md).
-3. For an expression task, open [the package guide](../packages/expressions/README.md), [parser](../packages/expressions/src/parser.ts), [evaluator](../packages/expressions/src/index.ts), and [end-to-end fixture](../tests/integration/expressions.test.ts). Check local setup before executing database or network tests.
+3. For child execution, start with [call admission](../packages/database/src/repositories/sub-workflow.repository.ts), [runtime suspension](../packages/engine/src/core/workflow-runtime.ts), [scheduler dispatch](../apps/api/src/scheduler.ts) and [integration coverage](../tests/integration/sub-workflow.test.ts).
 
 ```sh
 git status -sb
@@ -18,6 +18,10 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
+The builder selects an exact published manual version. The API validates the call tree and the worker persists one child per parent run and node. Run history links the executions. Active calls cascade cancellation and child errors follow the caller's policy. Queue mode requires the scheduler for dispatch and resumption. API startup applies migration `1797630000000` before the updated scheduler and worker start.
+
+## Previous public site and workspace work
+
 Before launch, set `ORCAUSE_PUBLIC_ORIGIN` to the intended host and rebuild the web image. Verify public metadata and the handoff into the authenticated workspace on that host. Conversion logging defaults to off. See [configuration and reporting](MARKETING.md) and [the proxy decision](DECISIONS.md#public-marketing-routes--2026-12-29). Only the web container needs a rebuild for these changes.
 
 The [landing page](../apps/web/app/orcause) at `/orcause` starts the local order fulfillment simulation in one click. The library stays at `/`. Opening the builder starts the original `order-starter` with default inputs. Feature and integration demos, a searchable developer portal and eight guides are public. Pricing, licensing and integration counts are omitted pending confirmation. No database, worker or API changes are required.
@@ -26,7 +30,7 @@ Verified the production build, 255 web tests, 11 marketing tests with event logg
 
 The merged workspace refinements cover execution selection, animated overlays, expression editing and analytics rankings. **Only the builder’s workflow output format keeps segmented tabs.** Other horizontal tab lists follow Workflow collections.
 
-Phases 61–65 add the shared inbox, template collections and setup, library organization, command search and categorized settings. See [progress](PROGRESS.md), [API contracts](../apps/api/README.md#workspace-notifications) and [decisions](DECISIONS.md). The optional HTTP demo shares the worker network. When replacing a worker with the demo enabled, recreate the demo alongside it to avoid a Podman dependency conflict. API startup applies migration 1797620000000. Keep existing volumes. Verification used disposable services.
+Phases 61–65 add the shared inbox, template collections and setup, library organization, command search and categorized settings. See [progress](PROGRESS.md), [API contracts](../apps/api/README.md#workspace-notifications) and [decisions](DECISIONS.md). The optional HTTP demo shares the worker network. When replacing a worker with the demo enabled, recreate the demo alongside it to avoid a Podman dependency conflict. The notification feature introduced migration 1797620000000. Keep existing volumes. Verification used disposable services.
 
 Analytics links to executions using UTC queue dates, optionally narrowed by outcome, finished status or workflow. Compare loads the preceding UTC period. See [report helpers](../apps/web/features/analytics/report.ts) and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
 
@@ -107,6 +111,10 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use neutral foreground and surface tokens across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+On `260f9af` plus the local sub-workflow changes, all 28 typecheck tasks passed (20 cached), as did all 47 test pipeline tasks (22 cached dependencies). Tests included 256 web, 10 API and 64 integration cases using isolated PostgreSQL and Redis. All three migration checks, API and worker builds, production web build and workspace boundaries passed. The [targeted Chrome test](../apps/web/e2e/sub-workflow.spec.ts) selected a version, published the parent, ran both workflows with one worker, checked output and navigated to the child. The remaining browser suite was not run for this change.
+
+### Earlier workspace checks
 
 The follow-up to `799c9c4` passed a production Next.js build, 28 typecheck tasks (23 cached), 269 unit tests, Biome and workspace boundaries. Targeted Chrome runs passed 16, 9 and 7 cases with overlap on disposable services. They covered partial bulk selection and real worker retries and cancellations, closing and reopening overlays, focus return, responsive settings, analytics table alignment, expression sizing, reduced motion and the segmented output exception. The full browser suite was not run.
 
@@ -189,9 +197,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the five commits from `cd76895` and rerun [verification](PROJECT_CONTEXT.md#verification-matrix) on the target platform. After a requested rebuild, test the bell against a failed run, configure a template, move and restore inactive workflows, and open a node from scoped search. Profile notification and search queries against large synthetic histories before adding more polling.
-
-Review `git log --oneline cd76895..HEAD` and the [roadmap](ROADMAP.md). For further frontend work, check mixed-array field announcements with a screen reader and test port interactions on a physical touch device. On future rebuilds, if the local HTTP demo shares the worker network, stop and recreate the demo alongside the worker to avoid a dependency conflict. Keep named volumes intact.
+Follow [the sub-workflow guide](SUB_WORKFLOWS.md) to verify a parent still calls v1 after publishing v2 of its child. Inspect the linked child from the parent execution. [Wait for Webhook](ROADMAP.md#current-node-sequence) is the next backend priority.
 
 ## Refresh this file at the next stopping point
 

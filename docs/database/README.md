@@ -1,6 +1,6 @@
 # PostgreSQL design for Workflow Engine
 
-The nineteen TypeORM migrations create nineteen application tables. Seventeen have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+The 21 TypeORM migrations create 20 application tables. Seventeen have entity mappings. Retry checkpoints, templates and notification receipts use direct SQL. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 The [Error Trigger migration](../../packages/database/src/migrations/1797560000000-error-handlers.ts) adds workflow_error_handlers, a unique error_of run reference and an index for pending handler dispatch. See [delivery and rollback](../ERROR_TRIGGER.md#delivery-and-operations).
 
@@ -15,6 +15,8 @@ The [schedule migration](../../packages/database/src/migrations/1797530000000-sc
 [Step](../../packages/database/src/migrations/1797590000000-step.ts) adds workflow_runs.step_pending, a non-null boolean defaulting to false. Drain stepping runs before downgrade. [Templates](../../packages/database/src/migrations/1797600000000-templates.ts) stores portable snapshots in workflow_templates with a UUID key, workspace FK, category, JSONB snapshot and creation time. Downgrade deletes all shared templates.
 
 [Conditional debugging](../../packages/database/src/migrations/1797610000000-debug.ts) adds nullable JSONB workflow_runs.debug_policy. The worker stores the selected scalar condition and terminal failure hold here. A failure hold commits the failed attempt before suspension. Releasing it finalizes the run through the normal failure transition without invoking the executor again. Drain debug runs before rolling the column back.
+
+The [sub-workflow migration](../../packages/database/src/migrations/1797630000000-sub-workflows.ts) adds a composite parent run and version reference, a same-version call node reference and a unique index on the parent run and node key. A waiting run has exactly one target, either `resume_at` or `waiting_for_run_id`. The latter must point to the child of this run at `wait_node`. Partial indexes support pending dispatch and child wakeups. Downgrade refuses to discard call definitions or run history. See [deployment](../SUB_WORKFLOWS.md#deployment-and-checks).
 
 ## Relationships
 
@@ -40,6 +42,7 @@ erDiagram
     workflow_nodes ||--o{ workflow_edges : sends
     workflow_nodes ||--o{ workflow_edges : receives
     workflow_versions ||--o{ workflow_runs : executes
+    workflow_runs o|--o{ workflow_runs : calls
     workflow_runs ||--o{ workflow_run_transitions : tracks
     workflow_runs ||--o{ node_attempts : records
     workflow_nodes ||--o{ node_attempts : identifies

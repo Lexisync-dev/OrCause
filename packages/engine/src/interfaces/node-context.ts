@@ -2,6 +2,8 @@ import type { Json, Outputs } from "@workflow/types";
 
 export type { Json, Outputs } from "@workflow/types";
 export interface NodeContext {
+  /** Result of a committed child run, available only to the calling node. */
+  childOutput?: Record<string, Outputs>;
   /** A private copy of a completed ancestor’s port outputs. */
   getNodeOutput?: (id: string) => Outputs | undefined;
   signal?: AbortSignal;

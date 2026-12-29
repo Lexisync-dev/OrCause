@@ -37,6 +37,7 @@ import {
 } from "../integrations/ErrorTriggerPanel";
 import { HttpSettings } from "../integrations/HttpSettings";
 import { SchedulePanel, ScheduleSettings } from "../integrations/SchedulePanel";
+import { SubWorkflowSettings } from "../integrations/SubWorkflowSettings";
 import { WebhookPanel } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
 import { Glyph } from "../nodes/NodeGlyph";
@@ -228,6 +229,15 @@ export function Inspector({
                     change={(config) => update({ ...data, config })}
                   />
                 )}
+                {data.kind === "subWorkflow" && (
+                  <SubWorkflowSettings
+                    workflowId={version?.id}
+                    value={data.config.versionId}
+                    change={(versionId) =>
+                      update({ ...data, config: { ...data.config, versionId } })
+                    }
+                  />
+                )}
                 {data.kind === "httpRequest" && (
                   <HttpSettings
                     config={data.config}
@@ -253,6 +263,7 @@ export function Inspector({
                 {!isTransform(data.kind) &&
                   data.kind !== "join" &&
                   data.kind !== "schedule" &&
+                  data.kind !== "subWorkflow" &&
                   data.kind !== "errorTrigger" && (
                     <NodeParameters
                       baseline={

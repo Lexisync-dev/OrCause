@@ -28,6 +28,7 @@ import {
 import type { EntityManager } from "typeorm";
 
 import { resolveTriggerInput } from "../../workflows/workflow.validation";
+import { runLineage } from "../execution.mapper";
 import { findRetryableNodeKey } from "./retryable-node.query";
 
 function mapRunSummary(run: WorkflowRunEntity): RunSummary {
@@ -39,20 +40,7 @@ function mapRunSummary(run: WorkflowRunEntity): RunSummary {
     retryNode: run.retryNode,
     versionNo: run.version.versionNo,
     status: run.status,
-    ...(run.resumeAt && run.waitNode
-      ? {
-          wait: {
-            ...(run.breakpoints?.includes(run.waitNode)
-              ? {
-                  breakpoint: true,
-                  ...(run.debugPolicy?.failed ? { failure: true } : {}),
-                }
-              : {}),
-            nodeKey: run.waitNode,
-            resumeAt: run.resumeAt.toISOString(),
-          },
-        }
-      : {}),
+    ...runLineage(run),
     queuedAt: run.queuedAt.toISOString(),
     startedAt: run.startedAt?.toISOString() ?? null,
     finishedAt: run.finishedAt?.toISOString() ?? null,
@@ -72,6 +60,10 @@ function runRows(manager: EntityManager) {
       "r.status",
       "r.resumeAt",
       "r.waitNode",
+      "r.waitingForRunId",
+      "r.parentRunId",
+      "r.parentVersionId",
+      "r.parentNodeKey",
       "r.breakpoints",
       "r.debugPolicy",
       "r.queuedAt",
@@ -240,6 +232,28 @@ export async function inspectRun(
       .getRawMany<{ key: string; completed: number; processed: number }>();
     for (const row of batches) progress.set(row.key, row);
   }
+  const children = new Map<string, NodeHistory["child"]>();
+  if (graph.nodes.some((n) => n.kind === "subWorkflow")) {
+    const rows = await manager.find(WorkflowRunEntity, {
+      where: { parentRunId: runId, version: { workflow: localPlayground } },
+      relations: { version: true },
+      select: {
+        id: true,
+        parentNodeKey: true,
+        versionId: true,
+        status: true,
+        version: { workflowId: true },
+      },
+    });
+    for (const row of rows)
+      if (row.parentNodeKey)
+        children.set(row.parentNodeKey, {
+          runId: row.id,
+          workflowId: row.version.workflowId,
+          versionId: row.versionId,
+          status: row.status,
+        });
+  }
   const nodes = order.map((nodeId) => {
     const node = byId.get(nodeId);
     if (!node) throw new Error("Missing published node.");
@@ -290,6 +304,7 @@ export async function inspectRun(
         : undefined;
     return {
       id: nodeId,
+      ...(children.has(nodeId) ? { child: children.get(nodeId) } : {}),
       reusedFrom: history.find((a) => a.runId !== runId)?.runId ?? null,
       label: node.label,
       kind: node.kind,

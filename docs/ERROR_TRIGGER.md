@@ -10,7 +10,7 @@ Use a separate workflow to respond when a published workflow fails. A source can
 4. Run the source. Open History on the handler after a scheduler cycle. The handler input includes the failed run ID and the code. Its run has a separate ID. Refresh History if it was already open.
 5. To stop future admissions, deactivate the handler. Already queued handlers stay queued. To change settings, publish and activate the new version.
 
-Only the final transition to failed counts. Retries, handled errors, waiting, cancellations and successful runs do not trigger a handler. A failed Error Trigger version cannot start another handler, including when rerun. Manual dispatch of an Error Trigger version returns 409.
+Only the final transition to failed counts. Retries, handled errors, waiting, cancellations and successful runs do not trigger a handler. A failed [sub-workflow](SUB_WORKFLOWS.md) returns the failure to its caller. Only an unhandled root failure can trigger a handler. A failed Error Trigger version cannot start another handler, including when rerun. Manual dispatch of an Error Trigger version returns 409.
 
 ## Data and activation
 

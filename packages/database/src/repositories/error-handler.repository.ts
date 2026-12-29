@@ -18,7 +18,7 @@ export async function enqueueFailureHandler(
  JOIN workflows src ON src.id=v.workflow_id
  JOIN workflow_error_handlers h ON h.source_workflow_id=src.id
  JOIN workflows dest ON dest.id=h.workflow_id AND dest.workspace_id=src.workspace_id
- WHERE r.id=$1 AND r.status='failed' AND r.error_of IS NULL
+ WHERE r.id=$1 AND r.status='failed' AND r.error_of IS NULL AND r.parent_run_id IS NULL
  AND src.is_playground AND dest.is_playground AND src.archived_at IS NULL AND dest.archived_at IS NULL
  AND NOT EXISTS (SELECT 1 FROM workflow_nodes n WHERE n.version_id=r.version_id AND n.kind='errorTrigger')
  ON CONFLICT(error_of) DO NOTHING`,

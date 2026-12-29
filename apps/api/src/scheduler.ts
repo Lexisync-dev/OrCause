@@ -1,7 +1,11 @@
 import "reflect-metadata";
 import { setTimeout as delay } from "node:timers/promises";
 import { executionConfig } from "@workflow/config";
-import { databaseOptions, dispatchDueWaits } from "@workflow/database";
+import {
+  databaseOptions,
+  dispatchDueWaits,
+  dispatchPendingChildren,
+} from "@workflow/database";
 import { createLogger } from "@workflow/logger";
 import { RunPublisher } from "@workflow/queue";
 import { ErrorTriggers, Schedules } from "@workflow/triggers";
@@ -23,6 +27,10 @@ async function main() {
   try {
     log.info("scheduler.started");
     while (!stop.signal.aborted) {
+      if (!local)
+        await dispatchPendingChildren(db, (id) => publisher.dispatch(id)).catch(
+          () => log.error("sub_workflow.dispatch_failed"),
+        );
       if (!local)
         await dispatchDueWaits(db, (id) => publisher.dispatch(id)).catch(() =>
           log.error("wait.dispatch_failed"),

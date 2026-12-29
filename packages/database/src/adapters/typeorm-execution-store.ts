@@ -3,12 +3,14 @@ import type {
   RunRecord,
   RunTransaction,
 } from "@workflow/engine";
-import type { Repository } from "typeorm";
+import { WorkflowRuntime } from "@workflow/engine";
+import { IsNull, Not, type Repository } from "typeorm";
 import { NodeAttemptEntity } from "../entities/node-attempt.entity";
 import { WorkflowRunTransitionEntity } from "../entities/run-transition.entity";
 import { WorkflowNodeEntity } from "../entities/workflow-node.entity";
 import { WorkflowRunEntity } from "../entities/workflow-run.entity";
 import { enqueueFailureHandler } from "../repositories/error-handler.repository";
+import { callChild } from "../repositories/sub-workflow.repository";
 
 import { reusedAttempts } from "./retry-outputs";
 
@@ -65,7 +67,14 @@ export class TypeOrmExecutionStore
         lockedAt = now;
         if (purpose === "claim") {
           resuming =
-            run.status === "waiting" && !!run.resumeAt && run.resumeAt <= now;
+            run.status === "waiting" &&
+            (run.waitingForRunId
+              ? await manager.existsBy(WorkflowRunEntity, {
+                  id: run.waitingForRunId,
+                  parentRunId: run.id,
+                  finishedAt: Not(IsNull()),
+                })
+              : !!run.resumeAt && run.resumeAt <= now);
           if (
             resuming ||
             (run.status === "running" &&
@@ -101,6 +110,10 @@ export class TypeOrmExecutionStore
         recovery,
         resuming,
         lockedAt,
+        callChild: lease
+          ? (nodeKey, versionId, input) =>
+              callChild(manager, run, nodeKey, versionId, input)
+          : undefined,
         retry:
           purpose === "claim" && run.retryNode
             ? {
@@ -140,7 +153,11 @@ export class TypeOrmExecutionStore
           await manager.save(NodeAttemptEntity, attempt);
         },
         async saveRun(change) {
-          if (change.toStatus !== "waiting") run.resumeAt = null;
+          const childId = run.waitingForRunId;
+          if (change.toStatus !== "waiting") {
+            run.resumeAt = null;
+            run.waitingForRunId = null;
+          }
           if (run.finishedAt) run.waitNode = null;
           if (change.toStatus !== "running") {
             run.workerToken = null;
@@ -148,6 +165,22 @@ export class TypeOrmExecutionStore
           }
           await manager.save(run);
           await manager.save(WorkflowRunTransitionEntity, change);
+          // Acquire locks from parent to child only. Children never lock
+          // parents on completion. The scheduler observes their commit.
+          if (change.toStatus === "cancelled" && childId) {
+            const child = await manager.findOne(WorkflowRunEntity, {
+              where: { id: childId, parentRunId: run.id },
+              lock: { mode: "pessimistic_write" },
+            });
+            if (child && !child.finishedAt) {
+              const store = new TypeOrmExecutionStore(
+                manager.getRepository(WorkflowRunEntity),
+              );
+              await new WorkflowRuntime(store).cancel(child.id, {
+                parentRunId: run.id,
+              });
+            }
+          }
           if (change.toStatus === "failed")
             await enqueueFailureHandler(manager, change);
         },

@@ -5,6 +5,7 @@ import { execute as condition } from "./flow-control/condition/execute";
 import { execute as join } from "./flow-control/join/execute";
 import { execute as loopOverItems } from "./flow-control/loop-over-items/execute";
 import { execute as merge } from "./flow-control/merge/execute";
+import { execute as subWorkflow } from "./flow-control/sub-workflow/execute";
 import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as wait } from "./flow-control/wait/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
@@ -47,6 +48,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   aggregate,
   loopOverItems,
   wait,
+  subWorkflow,
   condition,
   switch: routeSwitch,
   join,
@@ -129,6 +131,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "loopOverItems",
   "set",
   "wait",
+  "subWorkflow",
   "condition",
   "switch",
   "join",

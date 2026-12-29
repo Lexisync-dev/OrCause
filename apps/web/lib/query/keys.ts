@@ -1,6 +1,7 @@
 export const workflowKeys = {
   credentials: ["credentials"] as const,
   targets: ["http-targets"] as const,
+  subWorkflows: ["sub-workflows"] as const,
   dependencies: ["dependencies"] as const,
   list: ["workflows"] as const,
   result: (runId: string | null) => ["run-result", runId] as const,

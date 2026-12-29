@@ -6,6 +6,20 @@ import {
 } from "../features/workflow-builder/model/graph";
 import { parseTransfer, portable, remap } from "../features/workflows/transfer";
 
+test("portable sub-workflows always require a local version selection", () => {
+  const node = tile("subWorkflow", "invoke", 0, 0);
+  const pin = crypto.randomUUID();
+  node.data.config.versionId = pin;
+  const file = portable(toDraft({ name: "Test", nodes: [node], edges: [] }));
+  expect(
+    parseTransfer(JSON.stringify(file)).draft.nodes[0].config.versionId,
+  ).toBe("");
+  file.draft.nodes[0].config.versionId = pin;
+  expect(() => parseTransfer(JSON.stringify(file))).toThrow(
+    "Unexpected workflow link",
+  );
+});
+
 test("portable graphs keep wiring without workspace IDs or credentials", () => {
   const draft = toDraft(example());
   expect(parseTransfer(JSON.stringify(portable(draft))).draft).toEqual(draft);

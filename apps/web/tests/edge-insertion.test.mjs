@@ -68,6 +68,15 @@ test("every insert choice works on an existing merge and keeps its other inputs 
       expect(pending.byNode.get("new")).toEqual(["Connect the Right input."]);
       next.edges.push(wire(edge.source, "new", edge.sourceHandle, "right"));
     }
+    if (kind === "subWorkflow") {
+      const pending = validateCanvas(next.nodes, next.edges);
+      expect(pending.canSave).toBe(true);
+      expect(pending.byNode.get("new")).toEqual([
+        "Choose a published sub-workflow version.",
+      ]);
+      next.nodes.find((n) => n.id === "new").data.config.versionId =
+        crypto.randomUUID();
+    }
     if (kind === "httpRequest") {
       const pending = validateCanvas(next.nodes, next.edges);
       expect(pending.canSave).toBe(true);

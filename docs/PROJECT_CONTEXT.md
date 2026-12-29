@@ -39,6 +39,8 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Execute Sub-workflow](SUB_WORKFLOWS.md) pins a published manual child. In queue mode run the scheduler alongside the API and worker so children start and parents resume.
+
 - In the builder, open Set field and choose [Build mapping](../packages/data-mapping/README.md) to project nested data or map each item in an array. Select Expression and Expand editor for [snippets, defaults and sample comparisons](../packages/expressions/README.md#defaults-and-authoring-tools). Use matching web, API and worker revisions.
 
 - [Group By, Flatten, Date & Time and Text](TRANSFORMATIONS.md) run locally on the worker and in previews.

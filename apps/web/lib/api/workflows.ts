@@ -5,6 +5,7 @@ import type {
   PlaygroundEntry,
   PlaygroundVersion,
   SavedPlayground,
+  SubWorkflowVersion,
   WorkflowHistory,
   WorkflowOrganization,
   WorkflowThumbnail,
@@ -14,6 +15,9 @@ import { request } from "./client";
 import { id } from "./id";
 export async function listWorkflows() {
   return request<PlaygroundEntry[]>("workflows");
+}
+export async function listSubWorkflows() {
+  return request<SubWorkflowVersion[]>("sub-workflows");
 }
 export async function loadWorkflow(workflowId: string) {
   return request<SavedPlayground>(`workflows/${id(workflowId)}`);

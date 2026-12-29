@@ -163,6 +163,24 @@ const icons = {
       <path d="M4 14v-3a3 3 0 0 1 3-3h20l-5-5m5 5-5 5m6 5v3a3 3 0 0 1-3 3H5l5 5m-5-5 5-5" />
     ),
   },
+  subWorkflow: {
+    ink: "blue",
+    art: (
+      <>
+        <rect x="3" y="4" width="17" height="14" rx="3" />
+        <path d="M7 10h5v4m-3-3 6 6" />
+        <rect
+          x="13"
+          y="14"
+          width="16"
+          height="14"
+          rx="3"
+          fill="var(--background)"
+        />
+        <path d="M20 18l5 3-5 3Z" fill="currentColor" />
+      </>
+    ),
+  },
   wait: {
     ink: "violet",
     art: (

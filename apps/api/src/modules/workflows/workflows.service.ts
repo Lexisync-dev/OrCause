@@ -10,6 +10,7 @@ import type {
   PlaygroundEntry,
   Revision,
   SavedPlayground,
+  SubWorkflowVersion,
   WorkflowHistory,
   WorkflowOrganization,
   WorkflowThumbnail,
@@ -42,6 +43,17 @@ export class WorkflowsService {
     return this.dataSource.query(dependenciesQuery, [
       localPlayground.workspaceId,
     ]);
+  }
+  subWorkflows(): Promise<SubWorkflowVersion[]> {
+    return this.dataSource.query(
+      `
+      SELECT w.id AS "workflowId",w.name,v.id AS "versionId",v.version_no AS "versionNo"
+      FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id
+      WHERE w.workspace_id=$1 AND w.is_playground AND w.archived_at IS NULL AND v.published
+      AND EXISTS (SELECT 1 FROM workflow_nodes n WHERE n.version_id=v.id AND n.kind='manual')
+      ORDER BY w.name,w.id,v.version_no DESC`,
+      [localPlayground.workspaceId],
+    );
   }
   templates(): Promise<TemplateEntry[]> {
     return this.dataSource.query(

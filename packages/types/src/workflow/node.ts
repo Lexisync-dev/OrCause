@@ -17,6 +17,7 @@ export type PlaygroundKind =
   | "aggregate"
   | "loopOverItems"
   | "wait"
+  | "subWorkflow"
   | "condition"
   | "switch"
   | "join"
