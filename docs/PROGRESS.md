@@ -1,10 +1,12 @@
 # Implementation progress
 
-Last reviewed 2026-12-29 on `main` from `7639d31`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-29 on `main` with the public site expansion following `5420496`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
 ## orCause marketing pages · 2026-12-29
 
-The [landing page](../apps/web/app/orcause/page.tsx) at `/orcause` follows a sample order through its subtotal, three decisions and receipt. Scroll in either direction or go straight to `/orcause#demo`. Small screens and reduced-motion preferences skip the pinned sequence. Change quantity or gift wrap, replay the simulation and inspect sample inputs, outputs and skipped branches in the 17-node graph. Other examples cover mapping JSON fields, retry delays, a sample execution timeline and Docker or Podman setup.
+The [landing page](../apps/web/app/orcause/page.tsx) at `/orcause` uses a graphite and amber theme with system sans-serif copy and Fira Code for data. Run the sample order directly from the hero, scroll through its decisions or go straight to `/orcause#demo`. Small screens and reduced-motion preferences skip the pinned sequence. Change quantity or gift wrap, replay the simulation and inspect sample inputs, outputs and skipped branches in the 17-node graph. Interactive examples cover stock alerts, expense routing and support escalation.
+
+The [feature tour](../apps/web/app/orcause/features/page.tsx) includes mapping, retry delays and a sample timeline. The [integration simulator](../apps/web/app/orcause/integrations/page.tsx) shows webhook input, request mapping and API outcomes. The [developer portal](../apps/web/app/orcause/docs/page.tsx) provides searchable guides. All 14 pages have canonical links and social cards. See the [public site guide](MARKETING.md) for sitemap configuration and opt-in event reporting.
 
 The [template gallery](../apps/web/app/orcause/use-cases/page.tsx) at `/orcause/use-cases` previews the built-in workflows with editable sample values. The [node library](../apps/web/app/orcause/nodes/page.tsx) at `/orcause/nodes` supports search, category filters, configuration details and links to related templates. Changes stay local to the page. Opening a template uses the original sample defaults.
 

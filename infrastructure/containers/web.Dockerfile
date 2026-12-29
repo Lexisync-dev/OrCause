@@ -23,6 +23,8 @@ COPY scripts/workspaces.mjs scripts/container-files.mjs scripts/
 
 FROM build AS web-build
 COPY apps/web apps/web
+ARG ORCAUSE_PUBLIC_ORIGIN
+ARG NEXT_PUBLIC_ORCAUSE_CONVERSIONS=0
 RUN bun run --cwd apps/web build && bun scripts/container-files.mjs web
 
 FROM workspace AS web-deps

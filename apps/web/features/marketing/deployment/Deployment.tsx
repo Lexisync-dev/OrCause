@@ -11,6 +11,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { useState } from "react";
+import { conversion } from "../insights/conversion";
 import s from "../styles/site.module.css";
 import d from "./deployment.module.css";
 
@@ -62,6 +63,7 @@ export function Deployment() {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(option.command);
+                  conversion("setup_copied");
                   report("Copied");
                 } catch {
                   report("Select the command to copy it manually.");

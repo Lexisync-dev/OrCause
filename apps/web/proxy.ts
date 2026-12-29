@@ -1,14 +1,20 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { authorization } from "./lib/api/authorization";
 import { isLocal } from "./lib/environment";
+import { eventPath, logConversions, publicReads } from "./lib/public-site";
 export async function proxy(request: NextRequest) {
   if (isLocal()) return NextResponse.next();
-  // Only these static pages are public. Server actions still require credentials.
+  // Allow only the enumerated pages and their metadata. Keep server actions private.
   if (
     (request.method === "GET" || request.method === "HEAD") &&
-    (request.nextUrl.pathname === "/orcause" ||
-      request.nextUrl.pathname === "/orcause/use-cases" ||
-      request.nextUrl.pathname === "/orcause/nodes")
+    publicReads.has(request.nextUrl.pathname)
+  )
+    return NextResponse.next();
+  if (
+    logConversions &&
+    request.method === "POST" &&
+    request.nextUrl.pathname === eventPath &&
+    !request.headers.has("next-action")
   )
     return NextResponse.next();
   const token = authorization(request.headers.get("authorization"));

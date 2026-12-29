@@ -33,6 +33,8 @@ See the [development guide](docs/development/README.md) for feature locations an
 
 Read the [API guide](apps/api/README.md) for production credentials, Swagger and Compodoc.
 
+See the [public orCause site guide](docs/MARKETING.md) for the interactive demos, developer portal, public URLs and opt-in conversion reporting.
+
 ## Build and run a workflow
 
 Open the [workflow builder](http://localhost:3000/builder) to edit the sample or start a [new workflow](http://localhost:3000/builder?workflow=new). **Save** persists the draft in PostgreSQL. **Publish** validates and freezes the saved version. For manual and schedule triggers, **Run** queues that version and shows its status, output and steps. **Test** previews manual and schedule workflows when all handlers support preview.

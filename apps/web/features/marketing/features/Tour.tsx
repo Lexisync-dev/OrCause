@@ -10,34 +10,37 @@ const tools = [
     description:
       "Use expressions to pull values from a payload. Edit the order ID or quantity and see the message change.",
     Example: Mapping,
+    guide: "expressions",
+    link: "Expression guide",
   },
   {
-    title: "Recover from a failed request",
+    title: "Control when a step retries",
     description:
-      "Give a busy service time to recover. In this simulation, two requests return 503 before the third succeeds.",
+      "Try two retries on an eligible transformation. Fixed delays stay the same. Exponential delays double after each failure. After the last failure, route the error to a fallback.",
     Example: Retry,
+    guide: "recovery",
+    link: "Failure handling",
   },
   {
     title: "Trace an order from start to finish",
     description:
       "Scrub through the sample run to see where the total changes. In the builder you can inspect the inputs and outputs of every step.",
     Example: Timeline,
+    guide: "quickstart",
+    link: "Run this workflow",
   },
 ];
 export function Tour() {
   return (
-    <section id="features" className={s.section}>
-      <div className={f.heading}>
-        <h2>Inside a workflow</h2>
-        <Link className={s.textLink} href="/orcause/use-cases">
-          Explore templates <ArrowUpRight size={16} />
-        </Link>
-      </div>
-      {tools.map(({ title, description, Example }) => (
+    <section id="features" aria-label="Interactive features">
+      {tools.map(({ title, description, Example, guide, link }) => (
         <article className={f.row} key={title}>
           <div>
-            <h3>{title}</h3>
+            <h2>{title}</h2>
             <p>{description}</p>
+            <Link href={`/orcause/docs/${guide}`} className={s.textLink}>
+              {link} <ArrowUpRight size={16} />
+            </Link>
           </div>
           <Example />
         </article>

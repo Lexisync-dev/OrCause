@@ -4,6 +4,8 @@
 
 Workspace URLs and their query parameters remain stable. Start in [web](../apps/web) and follow the ownership table when making changes.
 
+The [public site guide](MARKETING.md) covers deployment and event logging. [Public route definitions](../apps/web/lib/public-site.ts) supply the proxy allowlist, page metadata, sitemap and social preview keys. The [guide content](../apps/web/features/marketing/docs/guides.ts) maps each registered guide to its sections, samples and next action.
+
 The [public site](../apps/web/app/orcause) uses a separate layout outside the workspace shell. At build time, [public templates](../apps/web/features/marketing/templates/public-templates.ts) project the built-in drafts into node positions, labels, types and connections. The [directory](../apps/web/features/marketing/nodes/directory-data.ts) reads node descriptions and configuration labels from the builder catalog. The [local simulation](../apps/web/features/marketing/playground/simulation.ts) computes synthetic step data in cents. Keep the [starter parity tests](../apps/web/tests/marketing.test.mjs) current when changing the order starter. The summary uses SVG and loads the read-only React Flow graph on demand. Keep samples independent of workspace data and APIs. Links into the workspace use full document navigation so the browser can handle an authentication challenge without background prefetching.
 
 | Location                                                       | Responsibility                                                                                                                                                                                |

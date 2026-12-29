@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "../../../features/marketing/metadata";
 import s from "../../../features/marketing/styles/site.module.css";
 import { Gallery } from "../../../features/marketing/templates/Gallery";
 import { publicTemplates } from "../../../features/marketing/templates/public-templates";
-export const metadata: Metadata = {
-  title: { absolute: "Workflow templates | orCause" },
-  description:
-    "Explore sample calculations for order routing, project estimates and fulfillment. Open a built-in workflow in the orCause workspace.",
-};
+export const metadata = pageMetadata(
+  "templates",
+  "Explore sample calculations for order routing, project estimates and fulfillment. Open a built-in workflow in the orCause workspace.",
+);
 export default function Page() {
   return (
     <div className={s.subpage}>

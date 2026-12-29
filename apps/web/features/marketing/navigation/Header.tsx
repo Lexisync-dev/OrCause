@@ -7,11 +7,12 @@ import { Brand } from "../brand/Brand";
 import s from "../styles/site.module.css";
 
 const navigation = [
-  ["Features", "/orcause#features"],
+  ["Features", "/orcause/features"],
+  ["Integrations", "/orcause/integrations"],
   ["Templates", "/orcause/use-cases"],
   ["Nodes", "/orcause/nodes"],
   ["Self-hosting", "/orcause#self-hosting"],
-  ["Docs", "https://github.com/Lexisync-dev/OrCause#readme"],
+  ["Docs", "/orcause/docs"],
 ];
 
 export function Header() {
@@ -69,7 +70,9 @@ export function Header() {
         <nav aria-label="Main" id="marketing-nav" data-open={open}>
           {navigation.map(([name, url]) => (
             <Link
-              aria-current={path === url ? "page" : undefined}
+              aria-current={
+                path === url || path.startsWith(`${url}/`) ? "page" : undefined
+              }
               key={name}
               href={url}
               onClick={() => setOpen(false)}

@@ -45,33 +45,54 @@ export function Mapping() {
   );
 }
 
-const attempts = [
-  { delay: "Initial request", code: "503", ms: 0 },
-  { delay: "After 1s", code: "503", ms: 1000 },
-  { delay: "After 2s", code: "200 OK", ms: 2000 },
-];
 export function Retry() {
+  const [exponential, setExponential] = useState(true);
+  const attempts = [
+    { name: "First attempt", delay: "First attempt", code: "Failed" },
+    { name: "Retry 1", delay: "Retry 1 · after 1s", code: "Failed" },
+    {
+      name: "Retry 2",
+      delay: exponential ? "Retry 2 · after 2s" : "Retry 2 · after 1s",
+      code: "Error output",
+    },
+  ];
   const [count, set] = useState(0);
   const reduced = useReducedMotion();
   const running = count > 0 && count < attempts.length;
   useEffect(() => {
     if (!running) return;
-    const timer = setTimeout(() => set(count + 1), attempts[count].ms);
+    const timer = setTimeout(
+      () => set(count + 1),
+      exponential && count === 2 ? 2000 : 1000,
+    );
     return () => clearTimeout(timer);
-  }, [count, running]);
+  }, [count, running, exponential]);
   return (
     <div className={f.block}>
+      <label className={f.backoff}>
+        Retry delay
+        <select
+          disabled={running}
+          value={exponential ? "double" : "fixed"}
+          onChange={(e) => {
+            set(0);
+            setExponential(e.target.value === "double");
+          }}
+        >
+          <option value="double">Exponential</option>
+          <option value="fixed">Fixed</option>
+        </select>
+      </label>
       <ol className={f.retries} aria-label="Retry timeline">
-        {attempts.map(({ delay, code }, i) => (
-          <li key={delay}>
+        {attempts.map(({ name, delay, code }, i) => (
+          <li key={name}>
             <span>{delay}</span>
             {i < count ? (
               <motion.strong
-                key={count > i ? "done" : "idle"}
-                initial={{ opacity: 0.4 }}
+                initial={reduced ? false : { opacity: 0.4 }}
                 animate={{ opacity: 1 }}
               >
-                {code === "503" ? (
+                {code === "Failed" ? (
                   <TriangleAlert size={15} />
                 ) : (
                   <Check size={16} />

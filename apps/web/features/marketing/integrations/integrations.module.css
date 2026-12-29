@@ -1,0 +1,94 @@
+.lab {
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  overflow: hidden;
+}
+.bar,
+.flow h3,
+.flow label,
+.flow output {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar {
+  justify-content: space-between;
+  padding: 20px 28px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--edge);
+}
+.bar h2 {
+  font-size: 24px;
+}
+.bar span {
+  color: var(--subtle);
+  font-size: 14px;
+}
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  padding: 32px 28px;
+  gap: 20px;
+}
+.flow > svg {
+  color: var(--trace);
+  margin-top: 5px;
+}
+.flow h3 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+.flow h3 svg {
+  width: 28px;
+  height: 28px;
+}
+.flow p {
+  margin: 10px 0 22px;
+  font-size: 15px;
+}
+.flow label {
+  font-size: 14px;
+  justify-content: space-between;
+}
+.flow select {
+  min-width: 0;
+  background: var(--card);
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--input);
+  color: var(--text);
+  height: 38px;
+}
+.flow output {
+  color: var(--success);
+  font-weight: 600;
+  font-size: 15px;
+  height: 38px;
+}
+.flow output[data-failed="true"] {
+  color: var(--warning);
+}
+.flow .toggle {
+  justify-content: start;
+  margin-top: 14px;
+}
+@media (max-width: 1020px) {
+  .flow {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+  .flow > div {
+    min-width: 0;
+  }
+  .flow > svg {
+    transform: rotate(90deg);
+    margin: 0 auto;
+  }
+  .bar {
+    padding: 16px 20px;
+  }
+  .flow p {
+    margin: 6px 0 14px;
+  }
+}

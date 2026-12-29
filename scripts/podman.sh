@@ -14,9 +14,13 @@ compose() {
 }
 
 build_images() {
-  for target in api worker web; do
+  for target in api worker; do
     podman --remote build --layers -f "infrastructure/containers/$target.Dockerfile" --target "$target" -t "localhost/workflow-engine-$target:latest" .
   done
+  podman --remote build --layers -f infrastructure/containers/web.Dockerfile --target web \
+    --build-arg "ORCAUSE_PUBLIC_ORIGIN=${ORCAUSE_PUBLIC_ORIGIN:-http://localhost:3000}" \
+    --build-arg "NEXT_PUBLIC_ORCAUSE_CONVERSIONS=${NEXT_PUBLIC_ORCAUSE_CONVERSIONS:-0}" \
+    -t localhost/workflow-engine-web:latest .
 }
 
 backup_database() {

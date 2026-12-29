@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-29.** The public orCause pages landed locally on `main` in `4c18786`. A follow-up changes the [marketing palette](../apps/web/features/marketing/styles/site.module.css) to graphite, amber and steel. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-29.** The expanded [public orCause site](MARKETING.md) builds on `5420496` on `main`. It keeps the graphite, amber and steel palette and uses Arial with system fallbacks for marketing copy. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,11 +18,11 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [public pages](../apps/web/app/orcause) live at `/orcause`, `/orcause/use-cases` and `/orcause/nodes`. The library stays at `/`. Run `bun install --frozen-lockfile` on a fresh checkout for the self-hosted font. Only the web image needs a rebuild when deploying. No database, worker or API changes are required. See [the proxy decision](DECISIONS.md#public-marketing-routes--2026-12-29).
+Before launch, set `ORCAUSE_PUBLIC_ORIGIN` to the intended host and rebuild the web image. Verify public metadata and the handoff into the authenticated workspace on that host. Conversion logging defaults to off. See [configuration and reporting](MARKETING.md) and [the proxy decision](DECISIONS.md#public-marketing-routes--2026-12-29). Only the web container needs a rebuild for these changes.
 
-The landing page at `/orcause#demo` runs a local order fulfillment simulation. Opening the builder starts the original `order-starter` with default inputs. Pricing, licensing and integration counts are omitted pending confirmation. Before launching, confirm the public domain and test the handoff to the authenticated workspace on the intended host.
+The [landing page](../apps/web/app/orcause) at `/orcause` starts the local order fulfillment simulation in one click. The library stays at `/`. Opening the builder starts the original `order-starter` with default inputs. Feature and integration demos, a searchable developer portal and eight guides are public. Pricing, licensing and integration counts are omitted pending confirmation. No database, worker or API changes are required.
 
-Verified the Next.js production build, 252 web tests, boundary checks and all seven [marketing browser tests](../apps/web/e2e/marketing.spec.ts) in Chrome and Firefox. A WebKitGTK smoke check covered all three pages and the simulated run. Checked layouts at 360, 390, 768, 1024, 1440 and 1920 pixels. Anonymous reads of the three pages returned 200 on an isolated production-mode web server. Workspace routes, a nested path and a POST to the node directory returned 401. No live worker or authenticated workspace test was performed for these pages.
+Verified the production build, 255 web tests, 11 marketing tests with event logging enabled, boundary checks, Compose configuration and all 12 [marketing browser tests](../apps/web/e2e/marketing.spec.ts) in both Chrome and Firefox. Checked widths from 360 to 1920 pixels. All 14 sitemap entries served canonical links and 1200 × 630 PNG previews on an isolated production-mode web server. Private paths and anonymous event posts with logging disabled returned 401. With logging enabled, valid events returned 204 and invalid bodies, unknown names, cross-site requests and privacy signals were rejected. No authenticated workspace or live worker test was performed for these pages.
 
 The merged workspace refinements cover execution selection, animated overlays, expression editing and analytics rankings. **Only the builder’s workflow output format keeps segmented tabs.** Other horizontal tab lists follow Workflow collections.
 

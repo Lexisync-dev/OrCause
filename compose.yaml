@@ -134,6 +134,9 @@ services:
       context: .
       dockerfile: infrastructure/containers/web.Dockerfile
       target: web
+      args:
+        ORCAUSE_PUBLIC_ORIGIN: ${ORCAUSE_PUBLIC_ORIGIN:-http://localhost:3000}
+        NEXT_PUBLIC_ORCAUSE_CONVERSIONS: ${NEXT_PUBLIC_ORCAUSE_CONVERSIONS:-0}
     healthcheck:
       test:
         - CMD

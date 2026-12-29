@@ -1,8 +1,14 @@
-import { ArrowRight, CodeXml } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
 import s from "../styles/site.module.css";
 import { CircuitScene } from "./CircuitScene";
 import h from "./hero.module.css";
-export function Hero() {
+export function Hero({
+  start,
+  running,
+}: {
+  start: () => void;
+  running: boolean;
+}) {
   return (
     <section className={h.hero}>
       <CircuitScene />
@@ -12,16 +18,22 @@ export function Hero() {
         for engineers.
       </h1>
       <p>
-        Build workflows visually, follow the data through every branch, and
-        retry failed steps on your own infrastructure.
+        Connect APIs, route data and debug each step on your own infrastructure.
+        Run a sample order right here.
       </p>
       <div className={s.actions}>
-        <a href="#demo" className={s.primary}>
-          Try a workflow <ArrowRight size={17} />
-        </a>
+        <button
+          type="button"
+          onClick={start}
+          disabled={running}
+          className={s.primary}
+        >
+          <Play size={16} fill="currentColor" />
+          {running ? "Running sample…" : "Run sample order"}
+        </button>
         <a href="/builder?workflow=new" className={s.secondary}>
-          <CodeXml size={18} />
           Start building
+          <ArrowUpRight size={16} />
         </a>
       </div>
     </section>

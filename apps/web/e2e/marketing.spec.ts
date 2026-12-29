@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { eventPath, logConversions } from "../lib/public-site";
 
 test("direct and cross-page demo links open the interactive controls", async ({
   page,
@@ -42,12 +43,19 @@ test("simulate, replay, inspect the real graph and reset without workspace reque
 }) => {
   const requests: string[] = [];
   page.on("request", (r) => {
+    if (
+      logConversions &&
+      r.method() === "POST" &&
+      r.url() === new URL(eventPath, page.url()).href &&
+      r.postData() === null
+    )
+      return;
     if (r.method() !== "GET" || new URL(r.url()).pathname.startsWith("/api/"))
       requests.push(r.url());
   });
   await page.goto("/orcause");
   await page
-    .getByRole("main")
+    .getByRole("banner")
     .getByRole("link", { name: "Try a workflow" })
     .click();
   const scene = page.getByRole("region", { name: "Order fulfillment" });
@@ -86,15 +94,25 @@ test("simulate, replay, inspect the real graph and reset without workspace reque
 test("edit the mapping, scrub a trace and simulate retries", async ({
   page,
 }) => {
-  await page.goto("/orcause#features");
+  await page.goto("/orcause/features");
   await page.getByLabel("Order ID").fill("WEB-95");
   const section = page.locator("#features");
-  await section.getByRole("combobox").selectOption("2");
+  await section.getByRole("combobox", { name: "Quantity" }).selectOption("2");
   await expect(section.getByLabel("Mapped JSON")).toHaveText(
     '{ "text": "WEB-95 × 2" }',
   );
+  const retries = section.getByRole("combobox", { name: "Retry delay" });
+  await expect(section.getByLabel("Retry timeline")).toContainText(
+    "Retry 2 · after 2s",
+  );
+  await retries.selectOption("fixed");
+  await expect(section.getByLabel("Retry timeline")).toContainText(
+    "Retry 2 · after 1s",
+  );
   await section.getByRole("button", { name: "Simulate retries" }).click();
-  await expect(section.getByLabel("Retry timeline")).toContainText("200 OK");
+  await expect(section.getByLabel("Retry timeline")).toContainText(
+    "Error output",
+  );
   await section.getByRole("slider").press("End");
   await expect(section.locator("output").last()).toHaveText("$131.50");
 });
@@ -164,7 +182,7 @@ test("mobile reduced motion, navigation and template inputs", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/orcause");
   await page
-    .getByRole("main")
+    .getByRole("banner")
     .getByRole("link", { name: "Try a workflow" })
     .click();
   await page.getByRole("button", { name: "Run workflow" }).click();
@@ -189,4 +207,129 @@ test("mobile reduced motion, navigation and template inputs", async ({
   await expect(
     page.getByRole("link", { name: "Open template" }),
   ).toHaveAttribute("href", "/templates?id=fulfillment");
+});
+
+test("the hero runs the demo with one click and reports only the conversion names", async ({
+  page,
+}) => {
+  const events: unknown[] = [];
+  await page.exposeFunction("collectTestEvent", (detail: unknown) =>
+    events.push(detail),
+  );
+  await page.addInitScript(() => {
+    window.addEventListener("orcause:conversion", (e) => {
+      const testWindow = window as Window & {
+        collectTestEvent?: (event: unknown) => void;
+      };
+      testWindow.collectTestEvent?.((e as CustomEvent).detail);
+    });
+  });
+  await page.goto("/orcause");
+  const button = page.getByRole("button", { name: "Run sample order" });
+  await expect(button).toBeInViewport();
+  await button.click();
+  const demo = page.getByRole("region", { name: "Order fulfillment" });
+  await expect(demo.getByRole("button", { name: "Running…" })).toBeInViewport();
+  await expect(demo.getByRole("status")).toContainText(
+    "Complete · Ready to ship",
+  );
+  await expect
+    .poll(() => events)
+    .toEqual(
+      ["page_view", "demo_started", "demo_completed"].map((event) => ({
+        event,
+        page: "home",
+      })),
+    );
+});
+
+test("a privacy signal suppresses conversion events without blocking the demo", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/orcause/events")
+      requests.push(request.url());
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
+    window.addEventListener("orcause:conversion", () => {
+      document.documentElement.dataset.tracked = "true";
+    });
+  });
+  await page.goto("/orcause");
+  await page.getByRole("button", { name: "Run sample order" }).click();
+  await expect(page.getByText("Complete · Ready to ship")).toBeVisible();
+  expect(await page.locator("html").getAttribute("data-tracked")).toBeNull();
+  expect(requests).toEqual([]);
+});
+
+test("examples change the branch and output without navigating", async ({
+  page,
+}) => {
+  await page.goto("/orcause#features");
+  const section = page.locator("#features");
+  await expect(section.getByRole("status")).toHaveText("Restock");
+  await section.getByRole("slider").press("End");
+  await expect(section.getByRole("status")).toHaveText("Stock sufficient");
+  await section.getByRole("button", { name: "Expenses" }).click();
+  await expect(section.locator("pre")).toContainText('"manager"');
+  await section.getByRole("slider").press("Home");
+  await expect(section.locator("pre")).toContainText('"standard"');
+  await section.getByRole("button", { name: "Support" }).click();
+  await section.getByRole("slider").press("End");
+  await expect(section.getByRole("status")).toHaveText("Escalate");
+  await section.getByRole("link", { name: "Explore features" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Inside a workflow" }),
+  ).toBeVisible();
+});
+test("integration lab maps the POST body and routes failures without sending requests", async ({
+  page,
+}) => {
+  const external: string[] = [];
+  page.on("request", (req) => {
+    if (
+      new URL(req.url()).pathname.startsWith("/api/") ||
+      req.url().includes("example.test")
+    )
+      external.push(req.url());
+  });
+  await page.goto("/orcause/integrations");
+  const lab = page.getByRole("region", { name: "Order integration simulator" });
+  await lab.getByRole("combobox", { name: "Quantity" }).selectOption("5");
+  await expect(lab.locator("pre").last()).toContainText('"total": 125');
+  await lab.getByRole("checkbox").uncheck();
+  await expect(lab.locator("pre").last()).toHaveText('{ "status": 201 }');
+  await lab.getByRole("combobox", { name: "API response" }).selectOption("503");
+  await expect(lab.locator("pre").last()).toContainText("NODE_FAILED");
+  await expect(lab.getByRole("checkbox")).toBeDisabled();
+  expect(external).toEqual([]);
+});
+
+test("search the documentation and read a shareable guide on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/orcause/docs");
+  const search = page.getByRole("searchbox");
+  await search.fill("zzzzz");
+  await expect(
+    page.getByText("No matching guides.", { exact: false }),
+  ).toBeVisible();
+  await search.fill("webhook");
+  await page.getByRole("link", { name: /Receive a webhook/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Receive a webhook" }),
+  ).toBeVisible();
+  await expect(page.locator("pre")).toContainText("X-Event-Id");
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+    "href",
+    /\/orcause\/docs\/webhooks$/,
+  );
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await page.getByRole("link", { name: "All guides" }).click();
+  await expect(search).toBeVisible();
 });

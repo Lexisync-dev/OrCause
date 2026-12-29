@@ -1,0 +1,148 @@
+.search,
+.sample > div,
+.sample button,
+.index h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.search {
+  max-width: 550px;
+  padding: 11px 15px;
+  border: 1px solid var(--input);
+  background: var(--panel);
+  border-radius: 8px;
+  color: var(--subtle);
+}
+.search input {
+  min-width: 0;
+  flex: 1;
+  color: var(--text);
+  outline: 0;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search:focus-within {
+  border-color: var(--accent);
+}
+.index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 7%;
+  margin-top: 38px;
+}
+.index a {
+  padding: 26px 0;
+  border-top: 1px solid var(--edge);
+}
+.index h2 {
+  justify-content: space-between;
+  font-size: 23px;
+  margin-bottom: 10px;
+  letter-spacing: -0.025em;
+}
+.index svg {
+  color: var(--accent);
+  flex: none;
+}
+.index p {
+  max-width: 430px;
+}
+.index :where(a:hover) h2 {
+  color: var(--accent);
+}
+.reader {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 700px);
+  gap: 7%;
+  align-items: start;
+}
+.reader aside {
+  position: sticky;
+  top: 94px;
+}
+.reader nav {
+  display: grid;
+  gap: 3px;
+  margin-top: 22px;
+  font-size: 15px;
+}
+.reader nav a {
+  padding: 8px 12px;
+  border-left: 2px solid var(--edge);
+  color: var(--subtle);
+}
+.reader nav a:where(:hover) {
+  color: var(--text);
+}
+.reader nav a:where([aria-current="page"]) {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--selection);
+}
+.reader h1 {
+  font-size: clamp(36px, 4vw, 58px);
+  letter-spacing: -0.04em;
+}
+.reader article > p {
+  font-size: 19px;
+  padding: 16px 0 30px;
+  border-bottom: 1px solid var(--edge);
+}
+.reader h2 {
+  font-size: 25px;
+  letter-spacing: -0.02em;
+  margin: 34px 0 12px;
+}
+.reader section p {
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+.reader article > a {
+  margin-top: 36px;
+}
+.sample {
+  margin-top: 16px;
+  background: var(--canvas);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.sample > div {
+  padding: 9px 13px;
+  font: 13px var(--marketing-font);
+  color: var(--body);
+  background: var(--card);
+  justify-content: space-between;
+}
+.sample button {
+  gap: 6px;
+  color: var(--accent);
+}
+.sample pre {
+  color: var(--text);
+  font: 13px / 1.7 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 16px;
+}
+.sample code {
+  font: inherit;
+}
+@media (max-width: 820px) {
+  .reader,
+  .index {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .reader aside {
+    position: static;
+    margin-bottom: 24px;
+  }
+  .reader nav {
+    display: none;
+  }
+}

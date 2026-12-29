@@ -386,9 +386,7 @@
   --success: inherit;
 }
 .flowNode {
-  font:
-    500 16px "Inter Variable",
-    sans-serif;
+  font: 500 16px var(--marketing-font);
   color: var(--text);
   text-align: left;
 }

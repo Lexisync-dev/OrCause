@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "../../../features/marketing/metadata";
 import { directory } from "../../../features/marketing/nodes/directory-data";
 import { NodeDirectory } from "../../../features/marketing/nodes/NodeDirectory";
 import s from "../../../features/marketing/styles/site.module.css";
-export const metadata: Metadata = {
-  title: { absolute: "Workflow node library | orCause" },
-  description:
-    "Explore orCause triggers, integrations, data transformations, flow control and output nodes. Search the same catalog used by the workflow builder.",
-};
+export const metadata = pageMetadata(
+  "nodes",
+  "Explore orCause triggers, integrations, data transformations, flow control and output nodes. Search the same catalog used by the workflow builder.",
+);
 export default function Page() {
   const nodes = directory();
   return (

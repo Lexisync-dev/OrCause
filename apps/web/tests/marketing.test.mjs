@@ -1,24 +1,45 @@
 import { expect, test } from "bun:test";
 import { NextRequest } from "next/server";
+import { POST } from "../app/orcause/events/route";
+import { articles } from "../features/marketing/docs/guides";
+import { scenarios } from "../features/marketing/examples/scenarios";
+import { pageMetadata } from "../features/marketing/metadata";
+import {
+  eventPath,
+  guideIds,
+  guides,
+  logConversions,
+  pages,
+  publicReads,
+} from "../lib/public-site";
 import { proxy } from "../proxy";
 
-test("only read requests for the marketing pages bypass the production guard", async () => {
+test("the production guard limits public reads and only permits opt-in event posts", async () => {
   const previous = process.env.WORKFLOW_ENV;
   process.env.WORKFLOW_ENV = "production";
   try {
     const check = async (path, method = "GET") =>
       (await proxy(new NextRequest(`http://localhost${path}`, { method })))
         .status;
-    for (const path of ["/orcause", "/orcause/use-cases", "/orcause/nodes"]) {
+    for (const path of publicReads) {
       expect(await check(path)).toBe(200);
       expect(await check(path, "HEAD")).toBe(200);
       expect(await check(path, "POST")).toBe(401);
     }
+    expect(await check(eventPath, "POST")).toBe(logConversions ? 200 : 401);
+    const action = new NextRequest(`http://localhost${eventPath}`, {
+      method: "POST",
+      headers: { "next-action": "test" },
+    });
+    expect((await proxy(action)).status).toBe(401);
     for (const path of [
       "/",
       "/templates?id=order-routing",
       "/builder",
       "/orcause/private",
+      "/orcause/docs/private",
+      "/orcause/share/other",
+      "/orcause/events",
       "/orcause/nodes/private",
       "/orcause-other",
     ]) {
@@ -28,6 +49,38 @@ test("only read requests for the marketing pages bypass the production guard", a
     if (previous === undefined) delete process.env.WORKFLOW_ENV;
     else process.env.WORKFLOW_ENV = previous;
   }
+});
+
+test("the conversion collector accepts only anonymous bodyless events when enabled", async () => {
+  const post = async (headers = {}, body) =>
+    (
+      await POST(
+        new Request(`http://localhost${eventPath}`, {
+          method: "POST",
+          headers: {
+            "sec-fetch-site": "same-origin",
+            "x-orcause-page": "home",
+            "x-orcause-event": "demo_started",
+            ...headers,
+          },
+          body,
+        }),
+      )
+    ).status;
+  expect(await post()).toBe(logConversions ? 204 : 404);
+  const rejected = logConversions ? 400 : 404;
+  expect(await post({}, "unexpected")).toBe(rejected);
+  for (const headers of [
+    { "x-orcause-event": "unknown" },
+    { "x-orcause-page": "unknown" },
+    { "sec-fetch-site": "cross-site" },
+    { "sec-gpc": "1" },
+    { dnt: "1" },
+    { cookie: "test=1" },
+    { authorization: "placeholder" },
+    { "next-action": "test" },
+  ])
+    expect(await post(headers)).toBe(rejected);
 });
 
 import {
@@ -92,3 +145,29 @@ for (const [quantity, unwrapped] of [
     }
   });
 }
+
+test("each guide has a page and each public page has a unique share image", () => {
+  expect(Object.keys(articles).sort()).toEqual(Object.keys(guides).sort());
+  for (const id of guideIds)
+    expect(publicReads.has(`/orcause/docs/${id}`)).toBe(true);
+  expect(new Set(pages.map((p) => p.path)).size).toBe(pages.length);
+  expect(new Set(pages.map((p) => p.key)).size).toBe(pages.length);
+  for (const { key, path } of pages) {
+    const metadata = pageMetadata(key, "sample");
+    expect(metadata.alternates.canonical.pathname).toBe(path);
+    expect(metadata.openGraph.images[0].url.pathname).toBe(
+      `/orcause/share/${key}`,
+    );
+    expect(metadata.twitter.card).toBe("summary_large_image");
+  }
+});
+test("simulation examples route edge cases correctly", () => {
+  for (const [i, threshold, low, high] of [
+    [0, 12, true, false],
+    [1, 500, false, true],
+    [2, 60, false, true],
+  ]) {
+    expect(scenarios[i].matches(threshold - 1)).toBe(low);
+    expect(scenarios[i].matches(threshold)).toBe(high);
+  }
+});

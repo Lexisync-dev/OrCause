@@ -16,17 +16,18 @@
   --success: #86d3ae;
   --success-edge: #48876d;
   --warning: #ffa17e;
+  --marketing-font: Arial, "Liberation Sans", Helvetica, sans-serif;
   --mono: "Fira Code Variable", monospace;
   background: var(--canvas);
   color: var(--text);
-  accent-color: var(--accent);
   color-scheme: dark;
   min-height: 100dvh;
   overflow: clip;
-  font:
-    400 16px / 1.6 "Inter Variable",
-    sans-serif;
-  letter-spacing: -0.012em;
+  font: 400 16px / 1.6 var(--marketing-font);
+  letter-spacing: normal;
+}
+.site input {
+  accent-color: var(--accent);
 }
 .site ::selection {
   background: var(--accent);
@@ -48,14 +49,14 @@
 .site :where(h1, h2, h3) {
   text-wrap: balance;
   line-height: 1.08;
-  font-weight: 580;
-  letter-spacing: -0.048em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 .site :where(h2) {
-  font-size: clamp(32px, 3.65vw, 52px);
+  font-size: clamp(30px, 3.5vw, 48px);
 }
 .site :where(h3) {
-  font-size: clamp(22px, 2vw, 30px);
+  font-size: clamp(21px, 1.95vw, 28px);
 }
 .site :where(p) {
   color: var(--subtle);
@@ -104,7 +105,7 @@
   gap: 11px;
 }
 .bar {
-  height: 80px;
+  height: 72px;
   justify-content: space-between;
   font-size: 14px;
   font-weight: 500;
@@ -133,7 +134,7 @@
   color: var(--body);
 }
 .account {
-  gap: 22px;
+  gap: 18px;
 }
 .menu {
   display: none;
@@ -144,7 +145,7 @@
   justify-content: center;
   font-size: 15px;
   line-height: 20px;
-  font-weight: 550;
+  font-weight: 600;
   letter-spacing: -0.01em;
   border-radius: 9px;
   border: 1px solid var(--input);
@@ -201,6 +202,40 @@
   font-weight: 550;
   margin-bottom: 6px;
 }
+.reference {
+  margin-top: clamp(42px, 6vw, 84px);
+  border-top: 1px solid var(--edge);
+  padding-top: clamp(30px, 5vw, 64px);
+}
+.reference > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5%;
+  margin-top: 36px;
+}
+.reference h3 {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.reference p {
+  margin: 14px 0 16px;
+}
+.reference a {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+.reference a:hover {
+  color: var(--accent-hover);
+}
+@media (max-width: 760px) {
+  .reference > div {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
 .footer a:hover,
 .bar nav a:hover,
 .bar nav a[aria-current="page"] {
@@ -210,22 +245,23 @@
   justify-content: center;
 }
 .section {
-  padding: clamp(56px, 7vw, 112px) 0;
+  padding: clamp(48px, 6vw, 88px) 0;
   border-top: 1px solid var(--edge);
 }
 .subpage {
-  padding: clamp(52px, 6vw, 92px) 0;
+  padding: clamp(38px, 5vw, 74px) 0;
 }
 .subpage > h1 {
-  font-size: clamp(44px, 5.2vw, 78px);
-  letter-spacing: -0.062em;
+  font-size: clamp(38px, 4.8vw, 68px);
+  letter-spacing: -0.045em;
 }
 .subpage > p {
-  max-width: 600px;
-  margin: 16px 0 40px;
-  font-size: 18px;
+  max-width: 620px;
+  margin: 14px 0 clamp(26px, 4vw, 44px);
+  font-size: clamp(16px, 1.5vw, 18px);
+  color: var(--body);
 }
-@media (max-width: 910px) {
+@media (max-width: 1020px) {
   .menu {
     display: grid;
     place-items: center;

@@ -2,21 +2,20 @@
   isolation: isolate;
   position: relative;
   text-align: center;
-  padding: clamp(70px, 6vw, 100px) 12px 78px;
+  padding: clamp(48px, 7vh, 88px) 12px clamp(44px, 6vh, 72px);
 }
 .hero h1 {
-  font-size: clamp(54px, 6.2vw, 96px);
-  letter-spacing: -0.068em;
-  font-weight: 610;
-  line-height: 1.015;
+  font-size: clamp(54px, min(6.3vw, 9.2vh), 92px);
+  letter-spacing: -0.05em;
+  font-weight: 700;
+  line-height: 1.01;
 }
 .hero p {
-  max-width: 565px;
-  margin: 24px auto 29px;
-  font-size: clamp(17px, 1.42vw, 20px);
-  line-height: 1.52;
+  max-width: 545px;
+  margin: 20px auto 26px;
+  font-size: clamp(17px, 1.36vw, 19px);
+  line-height: 1.5;
   color: var(--body);
-  letter-spacing: -0.018em;
   text-wrap: balance;
 }
 .circuit {
@@ -69,15 +68,16 @@
 }
 @media (max-width: 740px) {
   .hero {
-    padding: 54px 10px 64px;
+    padding: 40px 10px 44px;
   }
   .hero h1 {
-    font-size: 9.5vw;
+    font-size: min(9.3vw, 54px);
+    line-height: 1.06;
   }
   .hero p {
     width: 90%;
     font-size: 16px;
-    margin-block: 18px 26px;
+    margin-block: 16px 22px;
   }
   .circuit {
     width: 156%;

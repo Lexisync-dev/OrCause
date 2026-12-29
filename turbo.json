@@ -4,6 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build", "^typecheck"],
+      "env": ["ORCAUSE_PUBLIC_ORIGIN", "NEXT_PUBLIC_ORCAUSE_CONVERSIONS"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "typecheck": {
@@ -28,6 +29,8 @@
       "cache": false,
       "persistent": true,
       "passThroughEnv": [
+        "ORCAUSE_PUBLIC_ORIGIN",
+        "NEXT_PUBLIC_ORCAUSE_CONVERSIONS",
         "REDIS_HOST",
         "REDIS_PORT",
         "REDIS_PASSWORD",
