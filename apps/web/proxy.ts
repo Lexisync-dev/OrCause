@@ -3,6 +3,14 @@ import { authorization } from "./lib/api/authorization";
 import { isLocal } from "./lib/environment";
 export async function proxy(request: NextRequest) {
   if (isLocal()) return NextResponse.next();
+  // Only these static pages are public. Server actions still require credentials.
+  if (
+    (request.method === "GET" || request.method === "HEAD") &&
+    (request.nextUrl.pathname === "/orcause" ||
+      request.nextUrl.pathname === "/orcause/use-cases" ||
+      request.nextUrl.pathname === "/orcause/nodes")
+  )
+    return NextResponse.next();
   const token = authorization(request.headers.get("authorization"));
   if (token) {
     const result = await fetch(

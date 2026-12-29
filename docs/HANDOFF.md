@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-29.** Branch `frontend-workspace-productivity` starts at `cd76895` on main. Phases 61 (`cc169b8`), 62 (`22333f9`), 63 (`3eb85a5`), 64 (`a6e9006`) and 65 (`fe8964b`) precede the first interface refinement (`799c9c4`). Preserve unrelated edits to `future.md` and comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-29.** The orCause marketing pages are uncommitted on `main` at `7639d31` after PR #42. Preserve unrelated edits to `future.md` and `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
@@ -18,9 +18,15 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The changes since `799c9c4` cover execution selection, animated overlays, the expression studio, scrollable analytics rankings and workspace navigation. **Only the builder’s workflow output format keeps segmented tabs.** Other horizontal tab lists follow Workflow collections. Only the web image needs rebuilding for this revision. The API, worker and scheduler can remain running. See [progress](PROGRESS.md) for the interaction changes. Next, verify keyboard and touch navigation in narrow drawers with large payloads and long node names.
+The [public pages](../apps/web/app/orcause) live at `/orcause`, `/orcause/use-cases` and `/orcause/nodes`. The library stays at `/`. Run `bun install --frozen-lockfile` on a fresh checkout for the self-hosted font. Only the web image needs a rebuild when deploying. No database, worker or API changes are required. See [the proxy decision](DECISIONS.md#public-marketing-routes--2026-12-29).
 
-Phases 61–65 add the shared inbox, template collections and setup, library organization, command search and categorized settings. See [progress](PROGRESS.md), [API contracts](../apps/api/README.md#workspace-notifications) and [decisions](DECISIONS.md). Changes are local. The optional HTTP demo shares the worker network. When replacing a worker with the demo enabled, recreate the demo alongside it to avoid a Podman dependency conflict. API startup applies migration 1797620000000. Keep existing volumes. Verification used disposable services.
+The landing page at `/orcause#demo` runs a local order fulfillment simulation. Opening the builder starts the original `order-starter` with default inputs. Pricing, licensing and integration counts are omitted pending confirmation. Before launching, confirm the public domain and test the handoff to the authenticated workspace on the intended host.
+
+Verified the Next.js production build, 252 web tests, boundary checks and all seven [marketing browser tests](../apps/web/e2e/marketing.spec.ts) in Chrome and Firefox. A WebKitGTK smoke check covered all three pages and the simulated run. Checked layouts at 360, 390, 768, 1024, 1440 and 1920 pixels. Anonymous reads of the three pages returned 200 on an isolated production-mode web server. Workspace routes, a nested path and a POST to the node directory returned 401. No live worker or authenticated workspace test was performed for these pages.
+
+The merged workspace refinements cover execution selection, animated overlays, expression editing and analytics rankings. **Only the builder’s workflow output format keeps segmented tabs.** Other horizontal tab lists follow Workflow collections.
+
+Phases 61–65 add the shared inbox, template collections and setup, library organization, command search and categorized settings. See [progress](PROGRESS.md), [API contracts](../apps/api/README.md#workspace-notifications) and [decisions](DECISIONS.md). The optional HTTP demo shares the worker network. When replacing a worker with the demo enabled, recreate the demo alongside it to avoid a Podman dependency conflict. API startup applies migration 1797620000000. Keep existing volumes. Verification used disposable services.
 
 Analytics links to executions using UTC queue dates, optionally narrowed by outcome, finished status or workflow. Compare loads the preceding UTC period. See [report helpers](../apps/web/features/analytics/report.ts) and [the SQL query](../apps/api/src/modules/executions/queries/analytics.query.ts) for the scope of the data.
 

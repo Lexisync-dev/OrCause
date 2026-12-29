@@ -1,6 +1,12 @@
 # Implementation progress
 
-Last reviewed 2026-12-29 on `frontend-workspace-productivity` from `cd76895`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-29 on `main` from `7639d31`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## orCause marketing pages · 2026-12-29
+
+The [landing page](../apps/web/app/orcause/page.tsx) at `/orcause` follows a sample order through its subtotal, three decisions and receipt. Scroll in either direction or go straight to `/orcause#demo`. Small screens and reduced-motion preferences skip the pinned sequence. Change quantity or gift wrap, replay the simulation and inspect sample inputs, outputs and skipped branches in the 17-node graph. Other examples cover mapping JSON fields, retry delays, a sample execution timeline and Docker or Podman setup.
+
+The [template gallery](../apps/web/app/orcause/use-cases/page.tsx) at `/orcause/use-cases` previews the built-in workflows with editable sample values. The [node library](../apps/web/app/orcause/nodes/page.tsx) at `/orcause/nodes` supports search, category filters, configuration details and links to related templates. Changes stay local to the page. Opening a template uses the original sample defaults.
 
 ## Workspace interface follow-up · 2026-12-29
 

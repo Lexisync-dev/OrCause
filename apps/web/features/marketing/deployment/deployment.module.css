@@ -1,0 +1,119 @@
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7%;
+  align-items: center;
+}
+.layout > div {
+  min-width: 0;
+}
+.layout p {
+  margin: 18px 0 28px;
+  max-width: 480px;
+}
+.tabs,
+.command,
+.help,
+.system div,
+.system span {
+  display: flex;
+  align-items: center;
+}
+.tabs {
+  gap: 18px;
+}
+.tabs button {
+  padding: 6px 0 9px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--subtle);
+  border-bottom: 2px solid transparent;
+}
+.tabs [aria-pressed="true"] {
+  color: white;
+  border-color: var(--accent);
+}
+.command,
+.help {
+  justify-content: space-between;
+  gap: 10px;
+}
+.command {
+  background: var(--panel);
+  padding: 12px 16px;
+  border: 1px solid #37373d;
+  border-radius: 8px;
+  margin: 12px 0;
+  font: 14px / 1.65 var(--mono);
+}
+.command button {
+  padding: 5px;
+}
+.command code:before {
+  content: "$ ";
+  color: var(--mint);
+}
+.help span {
+  font-size: 12px;
+  color: var(--mint);
+}
+.system {
+  display: grid;
+  gap: 60px;
+  background: radial-gradient(#302946 1px, transparent 1px) center / 19px 19px;
+  padding: 28px 0;
+}
+.system div {
+  justify-content: center;
+  gap: 5%;
+  position: relative;
+}
+.system span {
+  position: relative;
+  flex-direction: column;
+  gap: 8px;
+  font: 13px var(--mono);
+  color: #e9e5f8;
+  border: 1px solid #453c66;
+  border-radius: 12px;
+  padding: 12px 0;
+  width: 29%;
+  background: #191625;
+}
+.system svg {
+  color: var(--accent);
+  width: 22px;
+}
+.system div:not(:last-child) span:after,
+.system div:last-child span:after {
+  content: "";
+  position: absolute;
+  width: 1px;
+  height: 31px;
+  background: #7f72ce;
+  top: 100%;
+}
+.system div:first-of-type span:after {
+  height: 61px;
+}
+.system div:nth-of-type(2):after {
+  position: absolute;
+  content: "";
+  height: 1px;
+  background: #7f72ce;
+  top: calc(100% + 30px);
+  width: 68%;
+}
+.system div:last-child span:after {
+  top: -31px;
+}
+@media (max-width: 820px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .system span,
+  .command {
+    font-size: 12px;
+  }
+}

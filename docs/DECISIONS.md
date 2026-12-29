@@ -247,3 +247,9 @@ Read and dismissal state belongs to the single workspace. The inbox derives even
 Workflow folder paths are slash-separated organization metadata. A folder appears when a workflow uses its path. Organization revisions protect against stale tag and folder updates. The batch endpoint locks workflows in stable order and rolls back the whole request on conflicts. Archive increments the workflow revision, rejects active triggers and unfinished runs and preserves all versions. Starting a run and reopening a past run for retry or rerun check workflow availability under lock.
 
 Search reads only metadata through GET so the production read token can use it. The command palette saves selected labels or short run IDs, never the freeform query. Preferences, named library views, template favorites and recents remain browser-local. Export includes only recognized preferences and theme. Clearing local activity never discards recovery drafts, run records or credentials.
+
+## Public marketing routes · 2026-12-29
+
+Keep the workflow library at `/` to preserve existing workspace links. The [web proxy](../apps/web/proxy.ts) permits anonymous GET and HEAD requests for exactly `/orcause`, `/orcause/use-cases` and `/orcause/nodes`. Leave nested paths and server actions behind the existing production guard. Keep samples local so public pages never need API credentials or workspace data. To withdraw public access, remove the three-path exception and update the [guard test](../apps/web/tests/marketing.test.mjs). No data migration is needed.
+
+Use the built-in order fulfillment workflow as the public example. A small SVG summary keeps the branches readable on phones. Load the full graph only for visitors who open the inspector. The simulation uses fixed rules and synthetic inputs so it requires no worker access. Opening the builder starts an unsaved copy with the original defaults. This keeps visitor edits out of URLs, drafts and run history.
