@@ -345,6 +345,12 @@
         "@types/node": "^24",
       },
     },
+    "packages/sandbox": {
+      "name": "@workflow/sandbox",
+      "dependencies": {
+        "@workflow/types": "workspace:*",
+      },
+    },
     "packages/triggers": {
       "name": "@workflow/triggers",
       "dependencies": {
@@ -970,6 +976,8 @@
     "@workflow/orchestrator": ["@workflow/orchestrator@workspace:packages/orchestrator"],
 
     "@workflow/queue": ["@workflow/queue@workspace:packages/queue"],
+
+    "@workflow/sandbox": ["@workflow/sandbox@workspace:packages/sandbox"],
 
     "@workflow/triggers": ["@workflow/triggers@workspace:packages/triggers"],
 

@@ -3,6 +3,7 @@ export * from "./common/json";
 export * from "./common/pagination";
 export * from "./execution/approval";
 export * from "./execution/attempt";
+export * from "./execution/code";
 export * from "./execution/event";
 export * from "./execution/output";
 export * from "./execution/run";
