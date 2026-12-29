@@ -2,6 +2,10 @@
 
 Use **Wait for Webhook** to pause a running workflow until another system posts a JSON object. The worker releases its slot while the run waits. A [Webhook Trigger](WEBHOOK_TRIGGER.md) starts a new run, and [Wait](WAIT.md) resumes on a timer alone.
 
+## Start from a template
+
+Download [Wait for Webhook · Order receipt](examples/wait-for-webhook.json) and use **Workflows → Import JSON**. Select a webhook credential and create the draft. Publish and run it, then send the [example request](#try-a-callback) to the URL in Execution results. **Receipt received** returns the original order and the reply. Run again without replying and **No reply in time** returns the order with `timedOut: true` after five minutes. To test faster, set the timeout to 10 seconds before publishing.
+
 ## Try a callback
 
 1. In **Credentials**, create a webhook secret and keep its value available to the sender. The API must have a credential encryption key configured.

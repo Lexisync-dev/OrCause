@@ -1,0 +1,64 @@
+{
+  "format": "workflow/v1",
+  "draft": {
+    "name": "Wait for Webhook · Order receipt",
+    "nodes": [
+      {
+        "id": "order",
+        "kind": "manual",
+        "label": "New order",
+        "x": 0,
+        "y": 240,
+        "config": {
+          "json": "{\"orderId\":\"ORD-1042\",\"amount\":42}"
+        }
+      },
+      {
+        "id": "callback",
+        "kind": "waitForWebhook",
+        "label": "Wait for receipt",
+        "x": 260,
+        "y": 240,
+        "config": {
+          "credentialId": "@choose",
+          "amount": "5",
+          "unit": "minutes",
+          "onTimeout": "route"
+        }
+      },
+      {
+        "id": "received",
+        "kind": "output",
+        "label": "Receipt received",
+        "x": 540,
+        "y": 120,
+        "config": {}
+      },
+      {
+        "id": "timeout",
+        "kind": "output",
+        "label": "No reply in time",
+        "x": 540,
+        "y": 360,
+        "config": {}
+      }
+    ],
+    "edges": [
+      { "source": "order", "sourcePort": "out", "target": "callback" },
+      { "source": "callback", "sourcePort": "out", "target": "received" },
+      { "source": "callback", "sourcePort": "timeout", "target": "timeout" }
+    ],
+    "annotations": [
+      {
+        "id": "instructions",
+        "type": "note",
+        "color": "sky",
+        "x": -25,
+        "y": 0,
+        "width": 452,
+        "height": 184,
+        "text": "1. Publish and run. Copy the callback URL\n   from Execution results.\n2. POST {\"receipt\":\"confirmed\"} as JSON\n   with the X-Webhook-Secret header.\n3. Skip the POST to test the timeout."
+      }
+    ]
+  }
+}
