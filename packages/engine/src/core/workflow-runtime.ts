@@ -18,6 +18,7 @@ import {
   GraphError,
   InvalidPlan,
   type Json,
+  type NodeContext,
   type Outputs,
   type WorkflowNode,
 } from "../planning/execution-plan";
@@ -238,7 +239,10 @@ export async function* runSteps<R extends RunRecord>(
         retry?.number ?? (previous.get(step.nodeKey) ?? 0) + 1;
       retry = undefined;
       const { nodeKey } = step;
-      let childOutput: Record<string, Outputs> | undefined;
+      const checkpoint: Pick<
+        NodeContext,
+        "childOutput" | "callback" | "approval"
+      > = {};
       const started = await store.withRun(runId, async (tx) => {
         const { run } = tx;
         if (run.status !== "running") return { run, attempt: null };
@@ -276,7 +280,10 @@ export async function* runSteps<R extends RunRecord>(
           const paused = run.breakpoints?.includes(nodeKey);
           const due = paused
             ? new Date("9999-12-31T00:00:00Z")
-            : suspendUntil(step.node, now);
+            : step.node.kind === "waitForWebhook" ||
+                step.node.kind === "humanApproval"
+              ? undefined
+              : suspendUntil(step.node, now);
           if (due && due > now) {
             run.waitNode = nodeKey;
             run.resumeAt = due;
@@ -292,6 +299,46 @@ export async function* runSteps<R extends RunRecord>(
             );
             return { run, attempt: null };
           }
+        }
+        // Register after any debugger hold. Takeovers recover the original deadline
+        // and decision even if the first worker lost its lease before the attempt.
+        if (
+          suspendUntil &&
+          (step.node.kind === "waitForWebhook" ||
+            step.node.kind === "humanApproval")
+        ) {
+          const now = tx.lockedAt ?? new Date();
+          const deadline = suspendUntil(step.node, now);
+          if (!deadline) throw new Error("Missing wait deadline.");
+          const approval = step.node.kind === "humanApproval";
+          const saved = approval
+            ? await tx.waitForApproval?.(
+                nodeKey,
+                deadline,
+                String(step.node.config.prompt).trim(),
+              )
+            : await tx.waitForWebhook?.(nodeKey, deadline);
+          if (!saved) throw new Error("Missing durable wait store.");
+          const { expiresAt } = saved;
+          const pending =
+            "decision" in saved ? saved.decision === null : saved.body === null;
+          if (pending && expiresAt > now) {
+            run.waitNode = nodeKey;
+            run.resumeAt = expiresAt;
+            await change(
+              tx,
+              "suspend",
+              {
+                nodeKey,
+                resumeAt: expiresAt.toISOString(),
+                ...(approval ? { approval: true } : { webhook: true }),
+              },
+              now,
+            );
+            return { run, attempt: null };
+          }
+          if ("decision" in saved) checkpoint.approval = saved.decision;
+          else checkpoint.callback = { body: saved.body };
         }
         // A child call is checkpointed before the result-consuming attempt.
         // This also runs after releasing a breakpoint on the call itself.
@@ -316,7 +363,8 @@ export async function* runSteps<R extends RunRecord>(
             );
             return { run, attempt: null };
           }
-          if (child.status === "succeeded") childOutput = child.output;
+          if (child.status === "succeeded")
+            checkpoint.childOutput = child.output;
         }
         const attempt: AttemptRecord = {
           runId,
@@ -336,7 +384,7 @@ export async function* runSteps<R extends RunRecord>(
       if (!attempt) return started.run;
       yield { nodeKey, status: "running" };
       active++;
-      step.invoke(attemptNo, childOutput).then((result) => {
+      step.invoke(attemptNo, checkpoint).then((result) => {
         const completion: Completion = { step, attempt };
         if (result instanceof WorkflowStop) {
           completion.message = `${result.code}: ${result.message}`;

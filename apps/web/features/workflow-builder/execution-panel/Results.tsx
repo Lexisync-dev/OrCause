@@ -31,6 +31,8 @@ import { ContinueRun } from "../debugger/Breakpoints";
 import { DebugWatch } from "../debugger/DebugWatch";
 import { Glyph } from "../nodes/NodeGlyph";
 import { useBuilderStore } from "../stores/useBuilderStore";
+import { ApprovalWait } from "./ApprovalWait";
+import { CallbackWait } from "./CallbackWait";
 import { ExecutionTimeline } from "./ExecutionTimeline";
 import x from "./execution.module.css";
 import { type HistoryDispatch, RunHistory } from "./RunHistory";
@@ -226,6 +228,15 @@ export function Results({
                     />
                   )}
                 </>
+              ) : result.wait?.approval && runId ? (
+                <ApprovalWait
+                  key={result.wait.approval.id}
+                  approval={result.wait.approval}
+                  runId={runId}
+                  workflowId={workflowId}
+                />
+              ) : result.wait?.callback ? (
+                <CallbackWait callback={result.wait.callback} />
               ) : result.wait?.childRunId ? (
                 <p className="text-sm">
                   Waiting for sub-workflow run{" "}

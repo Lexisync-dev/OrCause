@@ -51,12 +51,16 @@ export class WorkflowPublicationService {
         throw new BadRequestException(
           "Choose another workflow as the failure source.",
         );
-      const webhook = graph.nodes.find((n) => n.kind === "webhook");
-      if (webhook)
+      const secrets = new Set(
+        graph.nodes
+          .filter((n) => n.kind === "webhook" || n.kind === "waitForWebhook")
+          .map((n) => n.config.credentialId),
+      );
+      for (const credentialId of secrets)
         await requireWebhookCredential(
           manager,
           workflow.workspaceId,
-          webhook.config.credentialId,
+          credentialId,
         );
       const requests = graph.nodes.filter(
         (node) => node.kind === "httpRequest",

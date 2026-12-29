@@ -63,6 +63,7 @@ services:
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
       WORKFLOW_TOKEN: ${WORKFLOW_TOKEN:-}
       WORKFLOW_READ_TOKEN: ${WORKFLOW_READ_TOKEN:-}
+      WORKFLOW_APPROVERS: ${WORKFLOW_APPROVERS:-}
     depends_on:
       otel-collector:
         condition: service_started

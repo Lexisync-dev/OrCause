@@ -11,6 +11,7 @@ import { WebhookProvider } from "../webhooks/webhooks.provider";
 import { ExecutionsController } from "./executions.controller";
 import { ExecutionsService } from "./executions.service";
 import { PlaygroundController } from "./playground.controller";
+import { ApprovalService } from "./services/approval.service";
 import { ExecutionEngineService } from "./services/execution-engine.service";
 import { RunCancellationService } from "./services/run-cancellation.service";
 import { RunTransitionsService } from "./services/run-transitions.service";
@@ -32,6 +33,7 @@ import { WorkflowRerunService } from "./services/workflow-rerun.service";
     WorkflowRerunService,
     ExecutionsService,
     WorkflowPreviewService,
+    ApprovalService,
     ExecutionEngineService,
     RunTransitionsService,
     RunQueueService,

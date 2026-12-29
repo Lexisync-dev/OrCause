@@ -1,5 +1,7 @@
 # Wait
 
+For an authenticated callback with a timeout, use [Wait for Webhook](WAIT_FOR_WEBHOOK.md).
+
 Wait pauses the entire run when execution reaches it, including other ready branches. It passes its input unchanged to the next node. An inactive branch never starts a timer.
 
 ## Try it

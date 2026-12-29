@@ -54,7 +54,11 @@ export async function executeLeased(
     return await runtime.execute(id, leased, {
       acceptsChildInput,
       suspendUntil: (node, now) =>
-        node.kind === "wait" ? waitUntil(node.config, now) : undefined,
+        node.kind === "waitForWebhook" || node.kind === "humanApproval"
+          ? waitUntil({ ...node.config, mode: "duration" }, now)
+          : node.kind === "wait"
+            ? waitUntil(node.config, now)
+            : undefined,
     });
   } finally {
     clearInterval(timer);

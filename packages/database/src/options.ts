@@ -9,6 +9,8 @@ import { WorkflowEdgeEntity } from "./entities/workflow-edge.entity";
 import { WorkflowErrorHandlerEntity } from "./entities/workflow-error-handler.entity";
 import { WorkflowNodeEntity } from "./entities/workflow-node.entity";
 import { WorkflowRunEntity } from "./entities/workflow-run.entity";
+import { WorkflowRunApprovalEntity } from "./entities/workflow-run-approval.entity";
+import { WorkflowRunCallbackEntity } from "./entities/workflow-run-callback.entity";
 import {
   ScheduleOccurrenceEntity,
   WorkflowScheduleEntity,
@@ -39,6 +41,8 @@ import { Templates1797600000000 } from "./migrations/1797600000000-templates";
 import { Debug1797610000000 } from "./migrations/1797610000000-debug";
 import { NotificationReceipts1797620000000 } from "./migrations/1797620000000-notification-receipts";
 import { SubWorkflows1797630000000 } from "./migrations/1797630000000-sub-workflows";
+import { WebhookCallbacks1797640000000 } from "./migrations/1797640000000-webhook-callbacks";
+import { HumanApprovals1797650000000 } from "./migrations/1797650000000-human-approvals";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -61,6 +65,8 @@ export function databaseOptions() {
       WorkflowNodeEntity,
       WorkflowEdgeEntity,
       WorkflowRunEntity,
+      WorkflowRunCallbackEntity,
+      WorkflowRunApprovalEntity,
       WorkflowRunTransitionEntity,
       NodeAttemptEntity,
       LoopBatchEntity,
@@ -88,6 +94,8 @@ export function databaseOptions() {
       Debug1797610000000,
       NotificationReceipts1797620000000,
       SubWorkflows1797630000000,
+      WebhookCallbacks1797640000000,
+      HumanApprovals1797650000000,
     ],
     migrationsRun: true,
   };

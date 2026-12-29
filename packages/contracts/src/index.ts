@@ -1,4 +1,5 @@
 export type {
+  ApprovalDecision,
   HttpTarget,
   PlaygroundEdge,
   PlaygroundGraph,

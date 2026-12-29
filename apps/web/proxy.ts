@@ -29,6 +29,8 @@ export async function proxy(request: NextRequest) {
       },
     ).catch(() => null);
     if (result?.ok) return NextResponse.next();
+    if (result?.status === 403)
+      return new NextResponse("Workspace access denied", { status: 403 });
     if (result?.status !== 401)
       return new NextResponse("Service unavailable", { status: 503 });
   }

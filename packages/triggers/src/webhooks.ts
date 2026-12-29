@@ -24,6 +24,7 @@ import {
   Not,
 } from "typeorm";
 import { type Delivery, eventInput, WebhookError } from "./event";
+import { receiveCallback } from "./webhook-callbacks";
 import { WebhookReplies } from "./webhook-replies";
 
 const cleared = {
@@ -173,6 +174,9 @@ export class Webhooks {
     return this.db
       .getRepository(WorkflowTriggerEntity)
       .update({ expiresAt: LessThanOrEqual(new Date()) }, cleared);
+  }
+  resume(id: string, delivery: Delivery) {
+    return receiveCallback(this.db, this.vault, id, delivery);
   }
   async receive(id: string, test: boolean, delivery: Delivery) {
     if (

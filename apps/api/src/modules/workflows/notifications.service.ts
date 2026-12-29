@@ -15,6 +15,16 @@ SELECT concat_ws(':','run',r.id,r.status,r.wait_node,r.debug_policy ? 'failed') 
  WHERE w.workspace_id=$1 AND w.is_playground AND w.archived_at IS NULL AND
  (r.finished_at IS NOT NULL OR (r.status='waiting' AND r.wait_node=ANY(r.breakpoints)))
  UNION ALL
+ SELECT 'approval:'||a.id, a.requested_at, w.name, 'Approval required · '||n.label,
+ 'warning',w.id,r.id,NULL,v.version_no,NULL
+ FROM workflow_run_approvals a
+ JOIN workflow_runs r ON r.id=a.run_id AND r.version_id=a.version_id
+ JOIN workflow_nodes n ON n.version_id=a.version_id AND n.node_key=a.node_key
+ JOIN workflow_versions v ON v.id=a.version_id JOIN workflows w ON w.id=v.workflow_id
+ WHERE w.workspace_id=$1 AND w.is_playground AND w.archived_at IS NULL
+ AND r.status='waiting' AND r.wait_node=a.node_key AND r.resume_at=a.expires_at
+ AND a.decision IS NULL AND a.expires_at>statement_timestamp()
+ UNION ALL
  SELECT concat_ws(':','binding',b."workflowId",b.version,b.node),w."updatedAt",b.workflow,
  b.label||' · Unavailable reference','error',w.id,NULL,b.node,b.version,b.latest
  FROM bindings b JOIN workflows w ON w.id=b."workflowId" WHERE b.broken

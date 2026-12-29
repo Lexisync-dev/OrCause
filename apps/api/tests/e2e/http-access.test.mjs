@@ -15,6 +15,37 @@ test("production rejects missing, short or shared tokens", () => {
       }),
     ).toThrow();
 });
+test("review tokens must be named and distinct from each other and platform access", () => {
+  const write = "a".repeat(32),
+    read = "b".repeat(32),
+    token = "c".repeat(32);
+  const userId = crypto.randomUUID();
+  const config = (entries) =>
+    accessConfig({
+      WORKFLOW_ENV: "production",
+      WORKFLOW_TOKEN: write,
+      WORKFLOW_READ_TOKEN: read,
+      WORKFLOW_APPROVERS: JSON.stringify(entries),
+    });
+  for (const entries of [
+    {},
+    [{ userId: "local", token }],
+    [{ userId, token: "bad" }],
+    [{ userId, token: write }],
+    [{ userId, token: read }],
+    [
+      { userId, token },
+      { userId: crypto.randomUUID(), token },
+    ],
+    [
+      { userId, token },
+      { userId, token: "d".repeat(32) },
+    ],
+  ])
+    expect(() => config(entries)).toThrow("WORKFLOW_APPROVERS");
+  expect(config([{ userId, token }]).approvers[0].userId).toBe(userId);
+});
+
 test("production protects metadata, keeps documentation private and limits request size", async () => {
   const app = await NestFactory.create(NodesModule, {
     bodyParser: false,

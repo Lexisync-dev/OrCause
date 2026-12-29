@@ -53,6 +53,7 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       {d.kind === "manual" ||
       d.kind === "schedule" ||
       d.kind === "webhook" ||
+      d.kind === "waitForWebhook" ||
       d.kind === "errorTrigger" ||
       d.kind === "subWorkflow" ||
       d.kind === "httpRequest" ? (

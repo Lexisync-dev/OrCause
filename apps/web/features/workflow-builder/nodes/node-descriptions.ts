@@ -18,6 +18,8 @@ export const descriptions = {
   aggregate:
     "Group items and calculate count, sum, average, minimum and maximum",
   wait: "Pause until a deadline",
+  humanApproval: "Pause for a reviewer’s decision",
+  waitForWebhook: "Resume on an authenticated callback",
   subWorkflow: "Run a pinned workflow version",
   condition: "Split by rule",
   switch: "Route by ordered rules",

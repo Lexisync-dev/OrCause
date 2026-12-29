@@ -1,4 +1,5 @@
 import type {
+  ApprovalDecision,
   AttemptStatus,
   Json,
   JsonObject,
@@ -7,15 +8,25 @@ import type {
   RunStatus,
 } from "@workflow/types";
 import type { CursorPage } from "../common/pagination";
+export interface ApprovalReview {
+  id: string;
+  prompt: string;
+  expiresAt: string;
+  outcome: ApprovalDecision | null;
+}
 export type ExecutionWait = { nodeKey: string } & (
   | {
       childRunId?: never;
       breakpoint?: boolean;
       failure?: boolean;
       resumeAt: string;
+      approval?: ApprovalReview;
+      callback?: { url: string; expiresAt: string; receivedAt: string | null };
     }
   | {
       childRunId: string;
+      approval?: never;
+      callback?: never;
       resumeAt?: never;
       breakpoint?: never;
       failure?: never;
@@ -59,6 +70,7 @@ export interface RunPage extends CursorPage {
   runs: RunSummary[];
 }
 export interface NodeHistory {
+  approval?: ApprovalReview;
   child?: {
     runId: string;
     workflowId: string;

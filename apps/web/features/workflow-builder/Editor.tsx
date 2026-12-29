@@ -318,8 +318,10 @@ export function Editor({
     [nodes, edges],
   );
   const http = nodes.some((n) => n.data.kind === "httpRequest");
+  const waitsForWebhook = nodes.some((n) => n.data.kind === "waitForWebhook");
   const vault = useCredentials({
-    enabled: http || nodes.some((n) => n.data.kind === "webhook"),
+    enabled:
+      http || waitsForWebhook || nodes.some((n) => n.data.kind === "webhook"),
   });
   const targets = useHttpTargets({
     enabled: http,
@@ -351,7 +353,9 @@ export function Editor({
     version.published &&
     !run.active;
   const callsWorkflow = nodes.some((node) => node.data.kind === "subWorkflow");
-  const requiresRun = !!webhook || http || callsWorkflow;
+  const needsApproval = nodes.some((n) => n.data.kind === "humanApproval");
+  const requiresRun =
+    !!webhook || http || callsWorkflow || waitsForWebhook || needsApproval;
   const bypasses = useMemo(() => {
     const eligible = new Set<string>();
     if (validation.valid && !requiresRun)
@@ -1215,9 +1219,13 @@ export function Editor({
                   : requiresRun
                     ? webhook
                       ? "Listen for a test event in the trigger inspector."
-                      : callsWorkflow
-                        ? "Publish and run to execute sub-workflows."
-                        : "Publish and run to send HTTP requests."
+                      : needsApproval
+                        ? "Publish and run to request human approval."
+                        : waitsForWebhook
+                          ? "Publish and run to receive a webhook callback."
+                          : callsWorkflow
+                            ? "Publish and run to execute sub-workflows."
+                            : "Publish and run to send HTTP requests."
                     : run.active
                       ? "Wait for the current run to finish."
                       : (validation.issues[0]?.message ??

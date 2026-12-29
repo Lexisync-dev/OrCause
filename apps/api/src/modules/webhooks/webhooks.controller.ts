@@ -95,10 +95,11 @@ export class WebhooksController {
     const requestId = req.get("x-request-id") ?? "";
     const type = req.get("content-type") ?? "";
     const { query, body } = req;
-    if (scope !== "test" && scope !== "live") throw new NotFoundException();
+    if (scope !== "test" && scope !== "live" && scope !== "resume")
+      throw new NotFoundException();
     if (!["GET", "POST"].includes(req.method))
       throw new HttpException("Use GET or POST.", 405);
-    const event = await this.webhooks.receive(id, scope === "test", {
+    const delivery = {
       method: req.method,
       secret,
       eventId,
@@ -106,7 +107,10 @@ export class WebhooksController {
       query,
       body,
       json: type.split(";")[0].trim().toLowerCase() === "application/json",
-    });
+    };
+    if (scope === "resume")
+      return send(202, await this.webhooks.resume(id, delivery));
+    const event = await this.webhooks.receive(id, scope === "test", delivery);
     if (event.test) return send(202, { captured: true });
     if (event.queued) {
       try {

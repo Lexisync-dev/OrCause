@@ -18,6 +18,8 @@ export type PlaygroundKind =
   | "loopOverItems"
   | "wait"
   | "subWorkflow"
+  | "waitForWebhook"
+  | "humanApproval"
   | "condition"
   | "switch"
   | "join"

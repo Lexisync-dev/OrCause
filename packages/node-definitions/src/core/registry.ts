@@ -6,12 +6,17 @@ import type {
 } from "@workflow/types";
 import { appendDefinition } from "../flow-control/append";
 import { conditionDefinition } from "../flow-control/condition";
+import { humanApprovalDefinition } from "../flow-control/human-approval";
 import { joinDefinition } from "../flow-control/join";
 import { loopDefinition, loopSteps } from "../flow-control/loop-over-items";
 import { mergeDefinition } from "../flow-control/merge";
 import { subWorkflowDefinition } from "../flow-control/sub-workflow";
 import { switchDefinition } from "../flow-control/switch";
 import { waitDefinition } from "../flow-control/wait";
+import {
+  validateCallback,
+  waitForWebhookDefinition,
+} from "../flow-control/wait-for-webhook";
 import {
   httpRequestDefinition,
   validateHttpDraft,
@@ -56,7 +61,9 @@ export const definitions = {
   text: textDefinition,
   aggregate: aggregateDefinition,
   loopOverItems: loopDefinition,
+  humanApproval: humanApprovalDefinition,
   wait: waitDefinition,
+  waitForWebhook: waitForWebhookDefinition,
   subWorkflow: subWorkflowDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
@@ -135,6 +142,7 @@ export function validateNode(
     invalid("This node does not support data mapping.");
   checkJson(config);
   if (kind === "webhook" && draft) validateWebhook(config, true);
+  if (kind === "waitForWebhook" && draft) validateCallback(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
   if (draft) {
     if (kind === "append") appendDefinition.validate(config);

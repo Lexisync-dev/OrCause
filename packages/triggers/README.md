@@ -71,6 +71,10 @@ Use the configured GET or POST method. Both routes require `X-Webhook-Secret` in
 
 The [controller](../../apps/api/src/modules/webhooks/webhooks.controller.ts) accepts webhook events independently of the manual run endpoints. Trying to start a webhook version directly with `POST /playground/versions/:id/runs` returns 409. Temporary graph execution through `POST /playground/execute` returns 400 for webhook graphs.
 
+### Resume a suspended run
+
+[Wait for Webhook](../../docs/WAIT_FOR_WEBHOOK.md) uses `POST /webhooks/resume/:id`. The [callback receiver](src/webhook-callbacks.ts) verifies the configured webhook credential, applies the same JSON and size limits with an optional event ID, and stores only the body. It advances the scheduled wakeup on the existing run. A second delivery cannot replace that receipt.
+
 ## Request limits
 
 The [event normalizer](src/event.ts) constructs the [trigger output](../../docs/WEBHOOK_TRIGGER.md#map-the-payload) before storage.

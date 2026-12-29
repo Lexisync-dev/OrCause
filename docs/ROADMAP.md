@@ -6,10 +6,8 @@ See [progress](PROGRESS.md) through Phase 65. Profile very large execution histo
 
 ## Current node sequence
 
-[Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md), [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) and [Execute Sub-workflow](SUB_WORKFLOWS.md) cover priorities 1–6. Continue in the order below.
+[Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md), [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook), [Execute Sub-workflow](SUB_WORKFLOWS.md), [Wait for Webhook](WAIT_FOR_WEBHOOK.md) and [Human Approval](HUMAN_APPROVAL.md) cover priorities 1–8. Continue in the order below.
 
-7. **Wait for Webhook** — authenticate one-time callbacks and make expiry and cancellation races atomic.
-8. **Human Approval** — record the authorized approver and decision, handle rejection and expiry, and enforce membership before shared use.
 9. **Code node** — isolate user code outside the worker with resource, network and filesystem limits. Keep expression evaluation separate.
 10. **Integration SDK** — version node registration, credentials, validation, capabilities and compatibility tests.
 
@@ -40,7 +38,7 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 
 ## 5. Wait follow-up
 
-[Time-based Wait](WAIT.md) is implemented. Before adding event-based resumption, define callback authentication, deduplication, expiry and cancellation races.
+[Wait](WAIT.md) handles timers and [Wait for Webhook](WAIT_FOR_WEBHOOK.md) accepts a one-time authenticated reply after suspension. Consider a way for an earlier outbound HTTP request to register a callback address. Define early delivery, failed dispatch and expiry behavior before issuing addresses ahead of time.
 
 ## 6. Longer-term extensions
 
