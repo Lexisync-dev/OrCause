@@ -5,6 +5,8 @@ import {
   type Identity,
   type Json,
 } from "./contracts";
+import type { HttpClient } from "./http";
+import { checkPermissions, type Permissions } from "./permissions";
 
 export interface CredentialDefinition extends Identity {
   readonly kind: "bearer" | "apiKey";
@@ -17,7 +19,12 @@ export type Property = {
   readonly help?: string;
   readonly when?: { readonly key: string; readonly values: readonly string[] };
 } & (
-  | { readonly type: "string"; readonly multiline?: boolean }
+  | {
+      readonly type: "string";
+      readonly multiline?: boolean;
+      readonly expressionMode?: string;
+      readonly editor?: "json";
+    }
   | { readonly type: "integer" }
   | {
       readonly type: "select";
@@ -25,7 +32,6 @@ export type Property = {
     }
 );
 
-import { checkPermissions, type Permissions } from "./permissions";
 export interface Definition extends Identity, Permissions {
   readonly properties: readonly Property[];
   readonly ports: readonly string[];
@@ -42,7 +48,6 @@ export type Params<D extends Definition> = {
 };
 export type Results<D extends Definition> = Record<D["ports"][number], Json>;
 
-import type { HttpClient } from "./http";
 export type Context<D extends Definition> = ExecutionInput &
   (D extends { http: string } ? { readonly http: HttpClient } : unknown) & {
     readonly params: Params<D>;
@@ -103,6 +108,17 @@ export function defineNode<const D extends Definition>(
         !p.when.values.length)
     )
       throw new TypeError("Invalid display condition.");
+    if (
+      p.type === "string" &&
+      p.expressionMode &&
+      !definition.properties.some(
+        (other) =>
+          other.key === p.expressionMode &&
+          other.type === "select" &&
+          Object.hasOwn(other.options, "expression"),
+      )
+    )
+      throw new TypeError("Invalid expression mode selector.");
     if (p.type === "select") {
       unique(Object.keys(p.options));
       if (
@@ -115,7 +131,7 @@ export function defineNode<const D extends Definition>(
     }
     if (
       p.type === "integer" &&
-      (!/^-?\d+$/.test(p.default) || !Number.isSafeInteger(Number(p.default)))
+      (!/^\d+$/.test(p.default) || !Number.isSafeInteger(Number(p.default)))
     )
       throw new TypeError("Invalid integer default.");
     return Object.freeze({
