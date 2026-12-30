@@ -302,6 +302,7 @@
         "@workflow/expressions": "workspace:*",
         "@workflow/items": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
+        "@workflow/sandbox": "workspace:*",
         "@workflow/types": "workspace:*",
       },
     },
@@ -359,6 +360,7 @@
     "packages/sandbox": {
       "name": "@workflow/sandbox",
       "dependencies": {
+        "@workflow/errors": "workspace:*",
         "@workflow/types": "workspace:*",
       },
     },

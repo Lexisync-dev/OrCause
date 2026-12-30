@@ -4,6 +4,7 @@ export type PlaygroundKind =
   | "errorTrigger"
   | "schedule"
   | "set"
+  | "code"
   | "math"
   | "splitOut"
   | "filter"

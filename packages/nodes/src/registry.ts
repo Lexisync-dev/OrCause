@@ -15,6 +15,7 @@ import { execute as output } from "./outputs/output/execute";
 import { execute as respondToWebhook } from "./outputs/respond-to-webhook/execute";
 import { execute as stopAndError } from "./outputs/stop-and-error/execute";
 import { execute as aggregate } from "./transformations/aggregate/execute";
+import { execute as code } from "./transformations/code/execute";
 import { execute as filter } from "./transformations/filter/execute";
 import { execute as limit } from "./transformations/limit/execute";
 import { execute as math } from "./transformations/math/execute";
@@ -36,6 +37,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   schedule: eventTrigger,
   errorTrigger: eventTrigger,
   httpRequest,
+  code,
   set,
   math,
   splitOut,

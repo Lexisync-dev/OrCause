@@ -1,18 +1,7 @@
+import { codeMessages as messages } from "@workflow/errors";
 import { type CodeMode, type Json, maxCodeBytes } from "@workflow/types";
 
 export type Job = { version: 1; mode: CodeMode; source: string; input: Json };
-export const messages = {
-  CODE_INPUT: "Use valid JSON input up to 256 KiB and code up to 16 KiB.",
-  CODE_SYNTAX: "Check the JavaScript syntax in the Code node.",
-  CODE_RUNTIME: "JavaScript threw an error. Check the input and field names.",
-  CODE_OUTPUT: "Return a JSON value up to 256 KiB and 12 levels deep.",
-  CODE_TIMEOUT: "Code exceeded the execution deadline.",
-  CODE_LIMIT: "Code exceeded the runner's resource limits.",
-  CODE_CANCELLED: "Code execution was cancelled.",
-  CODE_BUSY: "All code runner slots are busy. Try again shortly.",
-  CODE_UNAVAILABLE:
-    "Could not reach the code runner. Check the runner service.",
-} as const;
 export type Failure = keyof typeof messages;
 export type Result = { ok: true; value: Json } | { ok: false; code: Failure };
 export const failure = (code: Failure): Result => ({ ok: false, code });

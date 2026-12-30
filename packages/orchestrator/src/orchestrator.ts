@@ -11,6 +11,7 @@ import {
   type NodeExecutor,
   WorkflowRuntime,
 } from "@workflow/engine";
+import { executeCode } from "@workflow/nodes";
 import { observe } from "@workflow/observability";
 import type { Runs } from "./lease";
 
@@ -60,6 +61,11 @@ export class WorkflowOrchestrator extends WorkflowRuntime<WorkflowRunEntity> {
     options: ExecutionOptions = {},
   ) {
     const deadline = performance.now() + executionConfig().timeoutMs;
+    if (handlers.code === executeCode)
+      handlers = {
+        ...handlers,
+        code: (ctx) => executeCode(ctx, process.env.WORKFLOW_RUNNER_SOCKET),
+      };
     const guarded = Object.fromEntries(
       Object.entries(handlers).map(([kind, handler]) => [
         kind,
