@@ -19,6 +19,12 @@ export function configureHttp(
     type: (req) =>
       req.method === "POST" && /^\/webhooks\/integration\//.test(req.url ?? ""),
   });
+  app.useBodyParser("raw", {
+    limit: "1mb",
+    inflate: false,
+    type: (req) =>
+      req.method === "POST" && /^\/webhooks\/github\//.test(req.url ?? ""),
+  });
   app.useBodyParser("json", { limit: "256kb" });
   app.useGlobalPipes(
     new ValidationPipe({
