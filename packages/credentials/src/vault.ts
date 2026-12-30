@@ -37,6 +37,8 @@ function metadata({
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
   if (
     (kind === "webhook" && secret.length < 32) ||
+    (kind === "githubPat" &&
+      !/^(github_pat_|ghp_)[A-Za-z0-9_]{16,}$/.test(secret)) ||
     (kind === "slackBot" && !/^xoxb-[\w-]+$/.test(secret))
   )
     throw new InvalidCredential();

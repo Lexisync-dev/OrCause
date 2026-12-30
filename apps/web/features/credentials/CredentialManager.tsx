@@ -55,6 +55,7 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  githubPat: "GitHub personal access token",
   slackBot: "Slack bot token",
   apiKey: "API key",
   bearer: "Bearer token",
@@ -62,6 +63,7 @@ const kinds = {
 };
 
 const icons = {
+  githubPat: KeyRound,
   slackBot: KeyRound,
   apiKey: KeyRound,
   bearer: Fingerprint,
@@ -336,6 +338,7 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
                         <SlackTest key={row.revision} id={row.id} />
                       )}
                     {row.kind !== "webhook" &&
+                      row.kind !== "githubPat" &&
                       row.kind !== "slackBot" &&
                       query.data.enabled && <ConnectionTest row={row} />}
                     <Button
@@ -447,6 +450,8 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
                   <small className="text-muted-foreground">
                     {
                       {
+                        githubPat:
+                          "Prefer a fine-grained token scoped to the required repositories and operations.",
                         slackBot: "Use a Slack bot token beginning with xoxb-.",
                         webhook:
                           "Use a dedicated random secret of at least 32 characters.",
