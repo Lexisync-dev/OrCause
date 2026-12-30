@@ -4,6 +4,11 @@ import { valueMode } from "../core/node-property";
 import { invalid, isExpression, validCredentialId } from "../core/validation";
 import { validRef, validRepository } from "./github-path";
 export const githubOperations = {
+  getRepository: "Get repository",
+  getBranch: "Get branch",
+  listBranches: "List branches",
+  getCommit: "Get commit",
+  listCommits: "List commits",
   createPull: "Create pull request",
   getPull: "Get pull request",
   listPulls: "List open pull requests",
@@ -21,7 +26,7 @@ export const githubWrites = [
   "commentPull",
 ];
 const titled = ["createIssue", "createPull"];
-const lists = ["listIssues", "listPulls"];
+const lists = ["listIssues", "listPulls", "listBranches", "listCommits"];
 const when = (values: string[]) => ({ key: "operation", values });
 export const githubNode = defineNode({
   type: "github",
@@ -62,10 +67,9 @@ export const githubNode = defineNode({
     {
       key: "branch",
       type: "string",
-      label: "Head branch",
+      label: "Branch or ref",
       default: "",
-      when: when(["createPull"]),
-      required: true,
+      when: when(["createPull", "listCommits", "getCommit", "getBranch"]),
     },
     {
       key: "base",
@@ -137,6 +141,12 @@ export const githubDefinition = integrationDefinition(githubNode, {
   hint: "Use a token scoped to the selected repository. Published runs make real GitHub requests.",
   validate(c) {
     validateGitHubDraft(c);
+    if (
+      (["getBranch", "getCommit"].includes(c.operation) ||
+        (c.operation === "listCommits" && c.branch)) &&
+      !validRef(c.branch)
+    )
+      invalid("Enter a valid branch or ref.");
     if (
       c.operation === "createPull" &&
       (!validRef(c.branch) || !validRef(c.base) || c.branch === c.base)

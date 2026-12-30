@@ -62,3 +62,29 @@ test("PR creation pins both branches and comments use the conversation endpoint"
   expect((await run("commentPull")).calls[0][1]).toBe("/issues/7/comments");
   expect((await run("listPulls", [item])).calls[0][1]).toStartWith("/pulls?");
 });
+test("read repository metadata and encode refs without retaining files or author payloads", async () => {
+  const repo = {
+    full_name: "org/project",
+    default_branch: "main",
+    html_url: "https://github.com/org/project",
+  };
+  const branch = { name: "feature/x", commit: { sha: "abc" } },
+    commit = {
+      sha: "abc",
+      html_url: "url",
+      commit: { message: "Title\nignored" },
+      files: ["ignored"],
+    };
+  expect((await run("getRepository", repo)).result.defaultBranch).toBe("main");
+  expect(
+    (await run("getBranch", branch, { branch: "feature/x" })).calls[0][1],
+  ).toBe("/branches/feature%2Fx");
+  expect(
+    (await run("getCommit", commit, { branch: "main" })).result.subject,
+  ).toBe("Title");
+  expect(
+    (await run("listCommits", [commit], { branch: "feature/x" })).calls[0][1],
+  ).toContain("sha=feature%2Fx");
+  expect((await run("listBranches", [branch])).result.items[0].sha).toBe("abc");
+  await expect(run("getCommit", commit, { branch: ".." })).rejects.toThrow();
+});

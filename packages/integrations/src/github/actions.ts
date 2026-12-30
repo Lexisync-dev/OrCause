@@ -1,3 +1,4 @@
+import { validRef } from "@workflow/node-definitions";
 import type { HttpClient, Json } from "@workflow/sdk";
 import { record } from "../core/json";
 import { type GitHubAccess, requestGitHub } from "./client";
@@ -46,6 +47,18 @@ export async function githubAction(
   )
     throw Error("Invalid number.");
   switch (operation) {
+    case "getRepository":
+    case "getBranch":
+    case "getCommit":
+    case "listBranches":
+    case "listCommits":
+      return repositoryAction(
+        access,
+        base,
+        operation,
+        String(params.branch ?? ""),
+        Number(page),
+      );
     case "createPull":
       return summary(
         (
@@ -126,5 +139,73 @@ export function githubDelivery(
       if (result === undefined) throw Error("Missing GitHub receipt.");
       return { status: 200, body: result };
     },
+  };
+}
+function branchSummary(raw: unknown): Json {
+  const branch = record(raw),
+    sha = record(branch.commit).sha;
+  if (typeof branch.name !== "string" || typeof sha !== "string")
+    throw Error("Invalid branch.");
+  return { name: branch.name, sha, protected: branch.protected === true };
+}
+function commitSummary(raw: unknown): Json {
+  const item = record(raw),
+    commit = record(item.commit);
+  if (
+    typeof item.sha !== "string" ||
+    typeof commit.message !== "string" ||
+    typeof item.html_url !== "string"
+  )
+    throw Error("Invalid commit.");
+  return {
+    sha: item.sha,
+    url: item.html_url,
+    subject: commit.message.split("\n")[0].slice(0, 500),
+  };
+}
+async function repositoryAction(
+  access: GitHubAccess,
+  base: string,
+  operation: string,
+  ref: string,
+  page: number,
+): Promise<Json> {
+  if (operation === "getRepository") {
+    const repo = record((await requestGitHub(access, base)).data);
+    if (
+      typeof repo.full_name !== "string" ||
+      typeof repo.default_branch !== "string" ||
+      typeof repo.html_url !== "string"
+    )
+      throw Error("Invalid repository.");
+    return {
+      repository: repo.full_name,
+      url: repo.html_url,
+      defaultBranch: repo.default_branch,
+      private: repo.private === true,
+      archived: repo.archived === true,
+    };
+  }
+  const branches = operation === "getBranch" || operation === "listBranches";
+  const path = base + (branches ? "/branches" : "/commits");
+  const project = branches ? branchSummary : commitSummary;
+  if ((ref || operation.startsWith("get")) && !validRef(ref))
+    throw Error("Invalid ref.");
+  if (operation.startsWith("get"))
+    return project(
+      (await requestGitHub(access, `${path}/${encodeURIComponent(ref)}`)).data,
+    );
+  if (!Number.isInteger(page) || page < 1 || page > 1000)
+    throw Error("Invalid page.");
+  const query = new URLSearchParams({ per_page: "30", page: String(page) });
+  if (!branches && ref) query.set("sha", ref);
+  const { data, headers } = await requestGitHub(access, `${path}?${query}`);
+  if (!Array.isArray(data)) throw Error("Invalid list.");
+  return {
+    items: data.map(project),
+    nextPage:
+      page < 1000 && headers.get("link")?.includes('rel="next"')
+        ? page + 1
+        : null,
   };
 }
