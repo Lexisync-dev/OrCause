@@ -45,6 +45,7 @@ import { useCredentials } from "../../lib/query/resources";
 import { useApiQuery } from "../../lib/query/useApi";
 import { ConnectionTest } from "./ConnectionTest";
 import { CredentialUsage } from "./CredentialUsage";
+import { SlackTest } from "./SlackTest";
 
 type Edit =
   { mode: "add" } | { mode: "replace" | "revoke"; row: CredentialMetadata };
@@ -329,6 +330,11 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
+                    {row.kind === "slackBot" &&
+                      !row.revokedAt &&
+                      query.data.enabled && (
+                        <SlackTest key={row.revision} id={row.id} />
+                      )}
                     {row.kind !== "webhook" &&
                       row.kind !== "slackBot" &&
                       query.data.enabled && <ConnectionTest row={row} />}

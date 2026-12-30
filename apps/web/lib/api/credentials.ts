@@ -27,6 +27,15 @@ export async function revokeCredential(id: string, revision: number) {
     revision,
   });
 }
+export async function testSlackCredential(id: string) {
+  if (!CredentialIdSchema.safeParse(id).success)
+    return { error: "Invalid credential ID." };
+  return request<{ connected: boolean; workspaceId: string }>(
+    `credentials/${id}/slack/test`,
+    "POST",
+    {},
+  );
+}
 export async function credentialUsage() {
   return request<CredentialUse[]>("credentials/usage");
 }

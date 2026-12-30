@@ -54,6 +54,31 @@ export class CredentialVault {
     if (!this.#keys) throw new VaultDisabled();
     return this.#keys;
   }
+  async withSlackBot<T>(
+    id: string,
+    operation: (token: string) => Promise<T>,
+  ): Promise<T> {
+    const row = await this.db
+      .getRepository(CredentialEntity)
+      .createQueryBuilder("c")
+      .addSelect(["c.keyId", "c.ciphertext"])
+      .where({
+        id,
+        workspaceId: this.workspaceId,
+        kind: "slackBot",
+        revokedAt: IsNull(),
+      })
+      .getOne();
+    if (!row) throw new InvalidCredential();
+    const keys = this.keys();
+    let token: string;
+    try {
+      token = keys.open(row);
+    } catch {
+      throw new InvalidCredential();
+    }
+    return operation(token);
+  }
   async verifyWebhook(manager: EntityManager, id: string, provided: string) {
     if (!this.#keys || provided.length < 32 || provided.length > 4096)
       return false;

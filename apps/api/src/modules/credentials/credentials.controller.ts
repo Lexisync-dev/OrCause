@@ -21,6 +21,7 @@ import {
   VaultDisabled,
 } from "@workflow/credentials";
 import { LOCAL_WORKSPACE_ID } from "@workflow/database";
+import { testSlackBot } from "@workflow/integrations";
 import { DataSource } from "typeorm";
 
 function handleError(error: unknown): never {
@@ -66,6 +67,18 @@ export class CredentialsController {
   @Put(":id")
   replace(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.vault.replace(id, body).catch(handleError);
+  }
+  @Post(":id/slack/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async testSlack(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      return await this.vault.withSlackBot(id, (token) => testSlackBot(token));
+    } catch {
+      throw new BadRequestException(
+        "Could not verify this Slack bot. Check the token and connection.",
+      );
+    }
   }
   @Post(":id/revoke")
   @HttpCode(200)
