@@ -41,6 +41,10 @@ import { sortDefinition, sortRules } from "../transformations/sort";
 import { splitOutDefinition } from "../transformations/split-out";
 import { textDefinition } from "../transformations/text";
 import { errorTriggerDefinition } from "../triggers/error-trigger";
+import {
+  githubTriggerDefinition,
+  validateGithubTrigger,
+} from "../triggers/github";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
@@ -51,6 +55,7 @@ export const definitions = indexDefinitions({
   schedule: scheduleDefinition,
   errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
+  githubTrigger: githubTriggerDefinition,
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
   slackSend: slackDefinition,
@@ -168,6 +173,7 @@ export function validateNode(
   if (config.valueMode === "mapping" && !supportsMapping(kind))
     invalid("This node does not support data mapping.");
   checkJson(config);
+  if (kind === "githubTrigger" && draft) validateGithubTrigger(config, true);
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "waitForWebhook" && draft) validateCallback(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
@@ -190,6 +196,7 @@ export function isTrigger(kind: string) {
   return (
     kind === "errorTrigger" ||
     kind === "manual" ||
+    kind === "githubTrigger" ||
     kind === "webhook" ||
     kind === "schedule"
   );

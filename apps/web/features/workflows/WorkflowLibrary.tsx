@@ -272,13 +272,19 @@ export default function Home() {
               }}
             >
               <ChoiceOption value="all">All triggers</ChoiceOption>
-              {(["manual", "schedule", "webhook", "errorTrigger"] as const).map(
-                (kind) => (
-                  <ChoiceOption key={kind} value={kind}>
-                    {definitions[kind].name}
-                  </ChoiceOption>
-                ),
-              )}
+              {(
+                [
+                  "manual",
+                  "schedule",
+                  "webhook",
+                  "githubTrigger",
+                  "errorTrigger",
+                ] as const
+              ).map((kind) => (
+                <ChoiceOption key={kind} value={kind}>
+                  {definitions[kind].name}
+                </ChoiceOption>
+              ))}
             </Choice>
             <Choice
               disabled={group === "recent"}

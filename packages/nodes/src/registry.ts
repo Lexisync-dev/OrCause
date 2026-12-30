@@ -47,6 +47,7 @@ const text = transformation("text");
 export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
   bindExecutors<PlaygroundKind, NodeExecutor>(definitions, {
     manual: [manual, "preview", "retry", "replay"],
+    githubTrigger: [eventTrigger, "retry", "replay"],
     webhook: [eventTrigger, "retry", "replay"],
     schedule: [eventTrigger, "preview", "retry", "replay"],
     errorTrigger: [eventTrigger, "preview", "retry", "replay"],

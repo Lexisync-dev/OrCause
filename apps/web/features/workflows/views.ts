@@ -25,7 +25,13 @@ export function viewOf(raw: Partial<View> | null): View {
         ? raw.collection
         : "all",
     status: pick("status", ["draft", "published", "active"]),
-    trigger: pick("trigger", ["manual", "schedule", "errorTrigger", "webhook"]),
+    trigger: pick("trigger", [
+      "manual",
+      "schedule",
+      "errorTrigger",
+      "githubTrigger",
+      "webhook",
+    ]),
     sort: pick("sort", ["name", "oldest"]),
   };
 }

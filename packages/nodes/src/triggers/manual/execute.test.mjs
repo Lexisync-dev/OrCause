@@ -29,6 +29,7 @@ test("every definition has a handler, valid draft defaults and matching form fie
       [
         "httpRequest",
         "github",
+        "githubTrigger",
         "slackSend",
         "webhook",
         "errorTrigger",

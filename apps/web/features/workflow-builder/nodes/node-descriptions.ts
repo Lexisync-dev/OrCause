@@ -1,4 +1,5 @@
 export const descriptions = {
+  githubTrigger: "Receive GitHub repository events",
   github: "Manage issues and pull requests",
   slackSend: "Send a Slack channel message",
   httpRequest: "Call an approved API",

@@ -64,7 +64,13 @@ export interface CredentialUse {
   nodes: {
     key: string;
     label: string;
-    kind: "httpRequest" | "webhook" | "waitForWebhook" | "slackSend" | "github";
+    kind:
+      | "httpRequest"
+      | "webhook"
+      | "waitForWebhook"
+      | "slackSend"
+      | "github"
+      | "githubTrigger";
   }[];
   credentialId: string;
   workflowId: string;

@@ -133,6 +133,7 @@ export const executionTriggers = [
   "schedule",
   "webhook",
   "errorTrigger",
+  "githubTrigger",
 ] as const;
 export type ExecutionTrigger = (typeof executionTriggers)[number];
 export type ExecutionSort = (typeof executionSorts)[number];

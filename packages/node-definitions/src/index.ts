@@ -89,4 +89,5 @@ export {
   type TransformKind,
   transform,
 } from "./transformations/transform";
+export * from "./triggers/github";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";

@@ -327,7 +327,9 @@ export function Editor({
       slack ||
       http ||
       waitsForWebhook ||
-      nodes.some((n) => n.data.kind === "webhook"),
+      nodes.some(
+        (n) => n.data.kind === "webhook" || n.data.kind === "githubTrigger",
+      ),
   });
   const targets = useHttpTargets({
     enabled: http,
@@ -347,7 +349,9 @@ export function Editor({
   const savedCurrent = !!version && !dirty && !writing;
   const canSave =
     !writing && !savedCurrent && !!name.trim() && validation.canSave;
-  const webhook = nodes.find((n) => n.data.kind === "webhook");
+  const webhook = nodes.find(
+    (n) => n.data.kind === "webhook" || n.data.kind === "githubTrigger",
+  );
   const failure = nodes.find((n) => n.data.kind === "errorTrigger");
   const settingsTrigger = failure ?? webhook;
   const canOpenDebugger = !settingsTrigger && !run.active && !busy && !writing;
