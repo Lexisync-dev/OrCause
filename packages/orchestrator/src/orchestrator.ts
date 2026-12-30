@@ -11,7 +11,9 @@ import {
   type NodeExecutor,
   WorkflowRuntime,
 } from "@workflow/engine";
+import { executeCode } from "@workflow/nodes";
 import { observe } from "@workflow/observability";
+import { codeExecutor } from "./code";
 import type { Runs } from "./lease";
 
 export function isDuplicateDelivery(error: unknown) {
@@ -49,9 +51,11 @@ function bounded(handler: NodeExecutor, deadline: number): NodeExecutor {
 }
 
 export class WorkflowOrchestrator extends WorkflowRuntime<WorkflowRunEntity> {
+  private readonly codeHandler: NodeExecutor;
   private readonly mode: string;
   constructor(runs: Runs, lease?: WorkerLease) {
     super(new TypeOrmExecutionStore(runs, lease));
+    this.codeHandler = codeExecutor(runs, lease?.token);
     this.mode = lease ? executionConfig().mode : "preview";
   }
   override execute(
@@ -60,6 +64,11 @@ export class WorkflowOrchestrator extends WorkflowRuntime<WorkflowRunEntity> {
     options: ExecutionOptions = {},
   ) {
     const deadline = performance.now() + executionConfig().timeoutMs;
+    if (handlers.code === executeCode)
+      handlers = {
+        ...handlers,
+        code: this.codeHandler,
+      };
     const guarded = Object.fromEntries(
       Object.entries(handlers).map(([kind, handler]) => [
         kind,

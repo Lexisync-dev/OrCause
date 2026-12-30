@@ -38,6 +38,36 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  runner:
+    image: localhost/workflow-engine-runner:latest
+    build:
+      context: .
+      dockerfile: infrastructure/containers/runner.Dockerfile
+      target: runner
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 512m
+    cpus: 2
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    volumes:
+      - runner-ipc:/run/workflow
+    environment:
+      WORKFLOW_RUNNER_SOCKET: /run/workflow/ipc/runner.sock
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "if (!(await fetch('http://localhost/health', { unix: process.env.WORKFLOW_RUNNER_SOCKET })).ok) process.exit(1)"
+      interval: 10s
+      start_period: 3s
+      timeout: 3s
+      retries: 5
+    restart: on-failure
   api:
     networks: [default, telemetry]
     image: localhost/workflow-engine-api:latest
@@ -45,8 +75,11 @@ services:
       context: .
       dockerfile: infrastructure/containers/api.Dockerfile
       target: api
+    volumes:
+      - runner-ipc:/run/workflow:ro
     environment:
       <<: *database
+      WORKFLOW_RUNNER_SOCKET: /run/workflow/ipc/runner.sock
       WORKFLOW_CREDENTIAL_KEYS: ${WORKFLOW_CREDENTIAL_KEYS:-}
       WORKFLOW_HTTP_TARGETS: ${WORKFLOW_HTTP_TARGETS:-[]}
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -65,6 +98,8 @@ services:
       WORKFLOW_READ_TOKEN: ${WORKFLOW_READ_TOKEN:-}
       WORKFLOW_APPROVERS: ${WORKFLOW_APPROVERS:-}
     depends_on:
+      runner:
+        condition: service_healthy
       otel-collector:
         condition: service_started
       postgres:
@@ -107,8 +142,11 @@ services:
       context: .
       dockerfile: infrastructure/containers/worker.Dockerfile
       target: worker
+    volumes:
+      - runner-ipc:/run/workflow:ro
     environment:
       <<: *database
+      WORKFLOW_RUNNER_SOCKET: /run/workflow/ipc/runner.sock
       WORKFLOW_CREDENTIAL_KEYS: ${WORKFLOW_CREDENTIAL_KEYS:-}
       WORKFLOW_HTTP_TARGETS: ${WORKFLOW_HTTP_TARGETS:-[]}
       WORKFLOW_ENV: ${WORKFLOW_ENV:-local}
@@ -241,3 +279,4 @@ volumes:
   tempo-data:
   pgdata:
   redisdata:
+  runner-ipc:

@@ -11,6 +11,7 @@ Use the [root setup guide](../../README.md#local-development) to configure Bun, 
 | Change a draft or publication rule           | [Workflow services](../../apps/api/src/modules/workflows/services)                                          |
 | Update history, retry, rerun or cancellation | [Execution services](../../apps/api/src/modules/executions/services)                                        |
 | Change the starter or shared UI              | [Web home](../../apps/web/features/workflows/WorkflowLibrary.tsx) and [UI kit](../../packages/ui/README.md) |
+| Change Code execution or isolation           | [Code guide](../CODE_NODE.md), [runner](../../apps/runner/src), [protocol](../../packages/sandbox/src)      |
 | Inspect leases and interrupted jobs          | [Worker recovery](../../apps/worker/src/recovery)                                                           |
 | Change compiler defaults                     | [Shared TypeScript settings](../../tooling/typescript)                                                      |
 
@@ -26,6 +27,8 @@ Open the [starter](http://localhost:3000/) for the component preview. Use the [A
 ## Verification
 
 Run `bun run check:boundaries`, `bun run lint`, `bun run typecheck`, `TEST_REDIS=1 bun run test` and `bun run build`. Use a dedicated test Redis instance for integration tests. The [database fixture](../../tests/integration/fixtures/database.ts) manages the PostgreSQL test database.
+
+The Code runner uses a separate image and a shared Unix socket. For changes to its transport or limits, test the [isolated browser workflow](../../apps/web/e2e/code-node.spec.ts) and build all three server images with `docker compose build api worker runner`. Keep the runner isolated from the database, queue and host network.
 
 Each [container file](../../infrastructure/containers) builds from the repository root. Keep its install stages consistent with the other images so Podman can reuse layers. Run `bun run podman:up` to rebuild and start the stack.
 

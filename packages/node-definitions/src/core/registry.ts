@@ -25,6 +25,7 @@ import { outputDefinition } from "../outputs/output";
 import { respondToWebhookDefinition } from "../outputs/respond-to-webhook";
 import { stopAndErrorDefinition } from "../outputs/stop-and-error";
 import { aggregateDefinition, metricRules } from "../transformations/aggregate";
+import { codeDefinition } from "../transformations/code";
 import { dateTimeDefinition } from "../transformations/date-time";
 import { filterDefinition, filterRules } from "../transformations/filter";
 import { flattenDefinition } from "../transformations/flatten";
@@ -50,6 +51,7 @@ export const definitions = {
   httpRequest: httpRequestDefinition,
   set: setDefinition,
   math: mathDefinition,
+  code: codeDefinition,
   splitOut: splitOutDefinition,
   filter: filterDefinition,
   sort: sortDefinition,

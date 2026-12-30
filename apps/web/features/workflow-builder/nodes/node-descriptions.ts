@@ -4,6 +4,7 @@ export const descriptions = {
   schedule: "Run on a schedule",
   webhook: "Receive HTTP events",
   set: "Set a value",
+  code: "Transform JSON with isolated JavaScript",
   math: "Calculate a value",
   splitOut: "Split an array into ordered items",
   filter: "Keep matching collection items",

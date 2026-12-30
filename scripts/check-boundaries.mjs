@@ -41,6 +41,8 @@ function* sources(dir) {
 
 const allowed = {
   types: [],
+  sandbox: ["types", "errors"],
+  runner: ["sandbox"],
   logger: [],
   observability: ["logger"],
   config: ["types"],
@@ -62,6 +64,7 @@ const allowed = {
   ],
   engine: ["errors", "types", "graph", "fsm"],
   nodes: [
+    "sandbox",
     "data-mapping",
     "conditions",
     "errors",
@@ -99,6 +102,7 @@ const allowed = {
     "expressions",
   ],
   orchestrator: [
+    "types",
     "credentials",
     "logger",
     "observability",

@@ -12,6 +12,7 @@
     "@workflow/credentials": "workspace:*",
     "@workflow/engine": "workspace:*",
     "@workflow/database": "workspace:*",
+    "@workflow/types": "workspace:*",
     "@workflow/nodes": "workspace:*",
     "typeorm": "^1.1.4",
     "@workflow/logger": "workspace:*",

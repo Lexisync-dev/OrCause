@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-30 on `workflow-wait-for-webhook` with Human Approval after `d91b8c8`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-30 on `workflow-code-node` with the isolation and browser checks following `6547460`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Code node · 2026-12-30
+
+[Code](CODE_NODE.md) transforms JSON and item collections using JavaScript. Phases 9.1–9.3 add the private [protocol](../packages/sandbox), QuickJS runner, child process limits and cancellation. Phases 9.4–9.5 add the server handler, fixed errors and three execution modes. Phases 9.6–9.7 add lazy CodeMirror editing, syntax hints and explicit preview with existing input and output inspectors. Phases 9.8–9.9 connect the service to worker leases, tracing, Compose and [end-to-end tests](../apps/web/e2e/code-node.spec.ts). The [sample](examples/code-node.json) runs without credentials. The runner is single-workspace and synchronous. Third-party modules, network access and automatic replay remain disabled.
 
 ## Human Approval · 2026-12-30
 

@@ -34,6 +34,7 @@ function parseTrace(trace: TraceResult, runId: string) {
           "queue.consume",
           "workflow.execute",
           "node.execute",
+          "sandbox.execute",
           "http.request",
         ].includes(span.name)
       )

@@ -1,5 +1,11 @@
 export interface NodeProperty {
-  control?: "integer" | "webhookCredential" | "json" | "headers" | "timestamp";
+  control?:
+    | "javascript"
+    | "integer"
+    | "webhookCredential"
+    | "json"
+    | "headers"
+    | "timestamp";
   help?: string;
   expressionMode?: string;
   collection?:

@@ -162,7 +162,12 @@ export function NodeEditor({
                 </p>
               )}
               {test.data?.errorMessage && (
-                <p role="alert">{test.data.errorMessage}</p>
+                <p
+                  role="alert"
+                  className="my-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm leading-relaxed text-destructive"
+                >
+                  {test.data.errorMessage}
+                </p>
               )}
               <Fixtures
                 key={node.id}

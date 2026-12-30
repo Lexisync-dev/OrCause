@@ -3,6 +3,7 @@ export {
   supportsPolicy,
   supportsRetry,
 } from "@workflow/errors";
+export { maxCodeBytes } from "@workflow/types";
 export type { InputPort, NodeDefinition } from "./core/node-definition";
 export type { NodePort } from "./core/node-port";
 export type { NodeProperty } from "./core/node-property";

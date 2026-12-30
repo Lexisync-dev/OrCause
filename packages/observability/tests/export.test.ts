@@ -38,6 +38,16 @@ test("OTLP exports linked spans, trace-correlated logs and bounded metrics witho
     );
     expect(JSON.parse(logs[0])).toMatchObject({ traceId: root, runId: id });
     await expect(
+      observe(
+        "sandbox.execute",
+        { runId: id, attempt: 1, mode: "each", nodeKind: "code" },
+        async () => {
+          throw Error("private payload");
+        },
+        { failure: () => "failed" },
+      ),
+    ).rejects.toThrow("private payload");
+    await expect(
       observe("node.execute", { runId: id }, async () => {
         throw Error("private payload");
       }),
@@ -69,6 +79,10 @@ test("OTLP exports linked spans, trace-correlated logs and bounded metrics witho
   expect(metrics).toContain("workflow.operations");
   expect(metrics).toContain("workflow.operation.duration");
   expect(metrics).not.toContain(id);
+  expect(metrics).toContain("sandbox.execute");
+  expect(metrics).not.toContain("private payload");
+  expect(spans).toContain("workflow.code.mode");
+  expect(JSON.stringify(records)).toContain("sandbox.execute");
   expect(spans).toContain(id);
   expect(spans).toContain("queue.consume");
   expect(spans).not.toContain("private payload");

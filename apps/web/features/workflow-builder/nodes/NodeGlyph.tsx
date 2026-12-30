@@ -181,6 +181,10 @@ const icons = {
       </>
     ),
   },
+  code: {
+    ink: "orange",
+    art: <path d="m10 8-8 8 8 8m12-16 8 8-8 8M19 4l-6 24" strokeWidth="3" />,
+  },
   humanApproval: {
     ink: "blue",
     art: (

@@ -39,7 +39,12 @@ const local = new Set([
   "merge",
 ]);
 export function supportsPolicy(kind: string) {
-  return local.has(kind) || kind === "httpRequest" || kind === "subWorkflow";
+  return (
+    local.has(kind) ||
+    kind === "code" ||
+    kind === "httpRequest" ||
+    kind === "subWorkflow"
+  );
 }
 export function supportsRetry(kind: string) {
   return local.has(kind);
@@ -77,4 +82,37 @@ export function readPolicy(kind: string, config: Record<string, unknown>) {
       Number(retryDelay) *
       (backoff === "fixed" ? 1 : 2 ** (failedAttempt - 1)),
   };
+}
+
+export const codeMessages = {
+  CODE_COLLECTION:
+    "Connect a collection from Split Out or another collection node.",
+  CODE_ARRAY:
+    "Return an array of up to 1,000 items within the collection size limit.",
+  CODE_INPUT: "Use valid JSON input up to 256 KiB and code up to 16 KiB.",
+  CODE_SYNTAX: "Check the JavaScript syntax in the Code node.",
+  CODE_RUNTIME: "JavaScript threw an error. Check the input and field names.",
+  CODE_OUTPUT: "Return a JSON value up to 256 KiB and 12 levels deep.",
+  CODE_TIMEOUT: "Code exceeded the execution deadline.",
+  CODE_LIMIT: "Code exceeded the runner's resource limits.",
+  CODE_CANCELLED: "Code execution was cancelled.",
+  CODE_BUSY: "All code runner slots are busy. Try again shortly.",
+  CODE_UNAVAILABLE:
+    "Could not reach the code runner. Check the runner service.",
+} as const;
+
+// Only fixed public failures can be surfaced in workflow history.
+const stops = new Map(
+  Object.entries(codeMessages).map(([code, msg]) => [
+    code,
+    Object.freeze(new WorkflowStop(code, msg)),
+  ]),
+);
+export function codeFailure(code: keyof typeof codeMessages) {
+  const stop = stops.get(code);
+  if (!stop) throw new TypeError("Invalid code failure.");
+  return stop;
+}
+export function isCodeFailure(error: unknown): error is WorkflowStop {
+  return error instanceof WorkflowStop && stops.get(error.code) === error;
 }

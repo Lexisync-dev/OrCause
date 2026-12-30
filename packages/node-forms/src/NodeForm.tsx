@@ -28,6 +28,7 @@ export type FieldSlot = (args: {
   change: (value: string) => void;
 }) => ReactNode;
 type Slots = {
+  javascript?: FieldSlot;
   expression?: FieldSlot;
   webhookCredential?: FieldSlot;
   headers?: FieldSlot;
@@ -182,7 +183,9 @@ export function PropertyField({
         <Label htmlFor={id}>{label}</Label>
         {tools}
       </div>
-      {options ? (
+      {control === "javascript" && slots?.javascript ? (
+        slots.javascript(args)
+      ) : options ? (
         <Choice
           id={id}
           value={value || (key === "valueMode" ? "fixed" : "")}

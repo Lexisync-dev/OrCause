@@ -1,0 +1,50 @@
+{
+  "format": "workflow/v1",
+  "draft": {
+    "name": "Code · Calculate order total",
+    "nodes": [
+      {
+        "id": "order",
+        "kind": "manual",
+        "label": "New order",
+        "x": 0,
+        "y": 150,
+        "config": {
+          "json": "{\"unitCents\":350,\"quantity\":3}"
+        }
+      },
+      {
+        "id": "calculate",
+        "kind": "code",
+        "label": "Calculate total",
+        "x": 280,
+        "y": 150,
+        "config": {
+          "mode": "once",
+          "source": "const { unitCents, quantity } = $json;\nreturn { totalCents: unitCents * quantity };"
+        }
+      },
+      {
+        "id": "receipt",
+        "kind": "output",
+        "label": "Receipt",
+        "x": 560,
+        "y": 150,
+        "config": {}
+      }
+    ],
+    "edges": [
+      {
+        "source": "order",
+        "sourcePort": "out",
+        "target": "calculate"
+      },
+      {
+        "source": "calculate",
+        "sourcePort": "out",
+        "target": "receipt"
+      }
+    ],
+    "annotations": []
+  }
+}

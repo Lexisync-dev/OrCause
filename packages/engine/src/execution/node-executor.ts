@@ -1,4 +1,4 @@
-import { WorkflowStop, webhookTimeout } from "@workflow/errors";
+import { isCodeFailure, WorkflowStop, webhookTimeout } from "@workflow/errors";
 import type {
   NodeContext,
   NodeExecutor,
@@ -39,6 +39,7 @@ export async function invokeNode(
       await execute({ ...structuredClone(context), getNodeOutput }),
     );
   } catch (error) {
+    if (isCodeFailure(error)) return error;
     if (context.callback?.body === null && error === webhookTimeout)
       return webhookTimeout;
     if (
