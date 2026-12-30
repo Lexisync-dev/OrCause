@@ -22,6 +22,7 @@ test("refresh rotates the grant, preserves omitted scopes and never follows redi
       "refresh_token",
     );
     return Response.json({
+      token_type: "bearer",
       access_token: "new",
       refresh_token: "next",
       expires_in: 600,

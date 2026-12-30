@@ -31,6 +31,11 @@ export function checkWebImport(root, file, id) {
   if (
     layer !== "lib" &&
     target.startsWith("lib/api/") &&
+    !(
+      source.startsWith("app/oauth/") &&
+      source.endsWith("/route.ts") &&
+      target === "lib/api/oauth"
+    ) &&
     !["lib/api/actions", "lib/api/credentials"].includes(target)
   )
     reject("Import the public action entry point.");

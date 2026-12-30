@@ -16,6 +16,7 @@ export async function request<T>(
   path: string,
   method: "GET" | "POST" | "PUT" = "GET",
   body?: unknown,
+  timeoutMs = 15000,
 ): Promise<T | ApiError> {
   const token = authorization((await headers()).get("authorization"));
   try {
@@ -25,7 +26,7 @@ export async function request<T>(
         process.env.API_URL ?? "http://127.0.0.1:3001",
       ).href,
       method,
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeoutMs),
       headers: token ? { Authorization: token } : {},
       data: body,
     });

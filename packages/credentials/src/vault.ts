@@ -15,8 +15,7 @@ import {
   configuration,
   exchange,
   finishAuthorization,
-  type ProviderId,
-  type Tokens,
+  identifyAccount,
 } from "@workflow/oauth";
 import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
@@ -160,13 +159,7 @@ export class CredentialVault {
     );
     return { url };
   }
-  async finishOAuth(
-    body: unknown,
-    identify: (
-      id: ProviderId,
-      tokens: Tokens,
-    ) => Promise<{ subject: string; account: string }>,
-  ) {
+  async finishOAuth(body: unknown) {
     const keys = this.keys();
     const {
       provider: id,
@@ -184,7 +177,7 @@ export class CredentialVault {
       (digest) => attempts.take(digest, id),
     );
     const tokens = await exchange(provider, fields);
-    const { subject, account } = await identify(id, tokens);
+    const { subject, account } = await identifyAccount(id, tokens);
     if (
       !subject ||
       !account ||

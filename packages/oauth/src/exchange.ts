@@ -66,7 +66,16 @@ export async function exchange(
     (response.ok !== true || response.token_type !== "bot")
   )
     throw new OAuthError();
+  if (provider.id === "github" && response.token_type !== "bearer")
+    throw new OAuthError();
   const tokens = parseTokens(response, Date.now(), previous);
+  if (
+    [tokens.access, tokens.refresh, provider.secret].some(
+      (secret) =>
+        secret && tokens.scopes.some((scope) => scope.includes(secret)),
+    )
+  )
+    throw new OAuthError();
   if (previous && (!tokens.refresh || !tokens.expiresAt))
     throw new OAuthError();
   return tokens;
