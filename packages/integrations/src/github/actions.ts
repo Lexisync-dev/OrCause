@@ -35,13 +35,30 @@ export async function githubAction(
 ): Promise<Json> {
   const { repository, operation, number, title, value, page } = params;
   const base = repoPath(String(repository));
+  const pulls = `${base}/pulls`;
   const issues = `${base}/issues`;
   if (
-    (operation === "getIssue" || operation === "commentIssue") &&
+    (operation === "getPull" ||
+      operation === "commentPull" ||
+      operation === "getIssue" ||
+      operation === "commentIssue") &&
     !/^[1-9]\d{0,9}$/.test(String(number))
   )
     throw Error("Invalid number.");
   switch (operation) {
+    case "createPull":
+      return summary(
+        (
+          await requestGitHub(access, pulls, {
+            title: String(title),
+            body: String(value),
+            head: String(params.branch),
+            base: String(params.base),
+          })
+        ).data,
+      );
+    case "getPull":
+      return summary((await requestGitHub(access, `${pulls}/${number}`)).data);
     case "createIssue":
       return summary(
         (
@@ -56,6 +73,8 @@ export async function githubAction(
       if (record(data).pull_request) throw Error("Expected issue.");
       return summary(data);
     }
+    // GitHub exposes PR conversation comments through issue comments.
+    case "commentPull":
     case "commentIssue":
       return summary(
         (
@@ -64,12 +83,13 @@ export async function githubAction(
           })
         ).data,
       );
+    case "listPulls":
     case "listIssues": {
       if (!Number.isInteger(page) || Number(page) < 1 || Number(page) > 1000)
         throw Error("Invalid page.");
       const { data, headers } = await requestGitHub(
         access,
-        `${issues}?state=open&per_page=30&page=${page}`,
+        `${operation === "listPulls" ? pulls : issues}?state=open&per_page=30&page=${page}`,
       );
       if (!Array.isArray(data)) throw Error("Expected issue list.");
       return {

@@ -2,17 +2,26 @@ import { defineCredential, defineNode } from "@workflow/sdk";
 import { integrationDefinition } from "../core/integration-definition";
 import { valueMode } from "../core/node-property";
 import { invalid, isExpression, validCredentialId } from "../core/validation";
-import { validRepository } from "./github-path";
+import { validRef, validRepository } from "./github-path";
 export const githubOperations = {
+  createPull: "Create pull request",
+  getPull: "Get pull request",
+  listPulls: "List open pull requests",
+  commentPull: "Comment on pull request",
   createIssue: "Create issue",
   getIssue: "Get issue",
   listIssues: "List open issues",
   commentIssue: "Comment on issue",
 };
-const numbered = ["getIssue", "commentIssue"];
-const writes = ["createIssue", "commentIssue"];
-const titled = ["createIssue"];
-const lists = ["listIssues"];
+const numbered = ["getIssue", "commentIssue", "getPull", "commentPull"];
+export const githubWrites = [
+  "createIssue",
+  "commentIssue",
+  "createPull",
+  "commentPull",
+];
+const titled = ["createIssue", "createPull"];
+const lists = ["listIssues", "listPulls"];
 const when = (values: string[]) => ({ key: "operation", values });
 export const githubNode = defineNode({
   type: "github",
@@ -51,6 +60,22 @@ export const githubNode = defineNode({
       default: "getIssue",
     },
     {
+      key: "branch",
+      type: "string",
+      label: "Head branch",
+      default: "",
+      when: when(["createPull"]),
+      required: true,
+    },
+    {
+      key: "base",
+      type: "string",
+      label: "Base branch",
+      default: "",
+      when: when(["createPull"]),
+      required: true,
+    },
+    {
       key: "number",
       type: "string",
       label: "Number",
@@ -78,7 +103,7 @@ export const githubNode = defineNode({
       type: "select",
       key: "valueMode",
       default: "fixed",
-      when: when(writes),
+      when: when(githubWrites),
     },
     {
       key: "value",
@@ -87,7 +112,7 @@ export const githubNode = defineNode({
       default: "",
       expressionMode: "valueMode",
       multiline: true,
-      when: when(writes),
+      when: when(githubWrites),
     },
   ],
 });
@@ -112,6 +137,11 @@ export const githubDefinition = integrationDefinition(githubNode, {
   hint: "Use a token scoped to the selected repository. Published runs make real GitHub requests.",
   validate(c) {
     validateGitHubDraft(c);
+    if (
+      c.operation === "createPull" &&
+      (!validRef(c.branch) || !validRef(c.base) || c.branch === c.base)
+    )
+      invalid("Select different head and base branches.");
     if (!validRepository(c.repository))
       invalid("Enter a GitHub repository as owner/name.");
     if (numbered.includes(c.operation) && !/^[1-9]\d{0,9}$/.test(c.number))
@@ -123,7 +153,7 @@ export const githubDefinition = integrationDefinition(githubNode, {
       invalid("Choose a page from 1 to 1000.");
     if (titled.includes(c.operation) && c.title.length > 256)
       invalid("Shorten the title to 256 characters.");
-    if (writes.includes(c.operation) && !isExpression(c))
+    if (githubWrites.includes(c.operation) && !isExpression(c))
       validateGitHubBody(c.operation, c.value);
   },
 });

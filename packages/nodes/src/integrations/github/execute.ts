@@ -1,6 +1,7 @@
 import type { NodeContext } from "@workflow/engine";
 import {
   githubNode,
+  githubWrites,
   validateGitHubBody,
   validateNode,
 } from "@workflow/node-definitions";
@@ -24,9 +25,7 @@ export async function execute(ctx: NodeContext, client?: HttpClient) {
     },
     false,
   );
-  const writes = ["createIssue", "commentIssue"].includes(
-    String(ctx.config.operation),
-  );
+  const writes = githubWrites.includes(String(ctx.config.operation));
   return integration.run(
     {
       ...ctx,

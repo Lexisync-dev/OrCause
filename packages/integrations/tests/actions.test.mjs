@@ -47,3 +47,18 @@ test("issue routes, comment receipt and PR filtering", async () => {
   ).toHaveLength(1);
   await expect(run("getIssue", item, { number: "../" })).rejects.toThrow();
 });
+test("PR creation pins both branches and comments use the conversation endpoint", async () => {
+  expect(
+    (await run("createPull", item, { branch: "feature/work", base: "main" }))
+      .calls,
+  ).toEqual([
+    [
+      "POST",
+      "/pulls",
+      { title: "Request", body: "Comment", head: "feature/work", base: "main" },
+    ],
+  ]);
+  expect((await run("getPull")).calls[0][1]).toBe("/pulls/7");
+  expect((await run("commentPull")).calls[0][1]).toBe("/issues/7/comments");
+  expect((await run("listPulls", [item])).calls[0][1]).toStartWith("/pulls?");
+});

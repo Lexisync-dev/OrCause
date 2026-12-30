@@ -36,7 +36,11 @@ export {
   switchRules,
 } from "./flow-control/switch";
 export { waitUntil } from "./flow-control/wait";
-export { githubNode, validateGitHubBody } from "./integrations/github";
+export {
+  githubNode,
+  githubWrites,
+  validateGitHubBody,
+} from "./integrations/github";
 export { validRef, validRepository } from "./integrations/github-path";
 export {
   hasRequestBody,
