@@ -12,13 +12,13 @@ export function githubLimits(clock = Date.now) {
       for (const [key, until] of blocked) if (until <= now) blocked.delete(key);
       if (blocked.has(id)) throw githubFailures.limit;
     },
-    observe(id: string, { headers, status }: Response) {
+    observe(id: string, { headers, status }: Response, local = true) {
       const now = clock();
       const exhausted = headers.get("x-ratelimit-remaining") === "0";
       const seconds = Number(headers.get("retry-after"));
       const limited =
         status === 429 || (status === 403 && (exhausted || seconds > 0));
-      if (limited || exhausted) {
+      if (local && (limited || exhausted)) {
         const reset = exhausted
           ? Number(headers.get("x-ratelimit-reset")) * 1000
           : 0;

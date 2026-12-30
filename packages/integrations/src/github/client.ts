@@ -19,7 +19,7 @@ export async function requestGitHub(
 ) {
   const signal = providerSignal(access.signal);
   signal.throwIfAborted();
-  limits.check(access.credentialId);
+  if (!access.transport) limits.check(access.credentialId);
   const response = await (access.transport ?? fetch)(
     `https://api.github.com${path}`,
     {
@@ -38,7 +38,7 @@ export async function requestGitHub(
     },
   );
   if (!response.ok) await response.body?.cancel();
-  limits.observe(access.credentialId, response);
+  limits.observe(access.credentialId, response, !access.transport);
   return {
     data: await providerJson(response, access.token),
     headers: response.headers,

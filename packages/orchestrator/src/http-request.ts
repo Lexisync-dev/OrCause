@@ -7,6 +7,11 @@ import {
   integrationTarget,
   parseHttpTargets,
 } from "@workflow/nodes";
+import {
+  httpPolicy,
+  type Limiter,
+  quotaTransport,
+} from "@workflow/rate-limiter";
 import { Raw } from "typeorm";
 import type { Runs } from "./lease";
 
@@ -19,12 +24,16 @@ export function httpTargets() {
 export function leasedHttpRequest(
   runs: Runs,
   workerToken: string,
+  quota?: Limiter,
 ): NodeExecutor {
   return (ctx) =>
-    executeHttpRequest(
-      ctx,
-      leasedHttpAccess("httpRequest", ctx, runs, workerToken),
-    );
+    executeHttpRequest(ctx, {
+      ...leasedHttpAccess("httpRequest", ctx, runs, workerToken),
+      transport: quota
+        ? (target, url, init) =>
+            quotaTransport(quota, httpPolicy(target))(url, init)
+        : undefined,
+    });
 }
 
 export function leasedHttpAccess(

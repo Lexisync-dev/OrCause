@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workflow/rate-limiter": "workspace:*",
     "@workflow/config": "workspace:*",
     "@workflow/database": "workspace:*",
     "@workflow/engine": "workspace:*",

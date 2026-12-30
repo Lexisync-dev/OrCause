@@ -70,16 +70,22 @@ export class CredentialVault {
     if (!this.#keys) throw new VaultDisabled();
     return this.#keys;
   }
-  withSlackBot<T>(id: string, operation: (token: string) => Promise<T>) {
+  withSlackBot<T>(
+    id: string,
+    operation: (token: string, account: string) => Promise<T>,
+  ) {
     return this.withProvider("slackBot", id, operation);
   }
-  withGitHub<T>(id: string, operation: (token: string) => Promise<T>) {
+  withGitHub<T>(
+    id: string,
+    operation: (token: string, account: string) => Promise<T>,
+  ) {
     return this.withProvider("githubPat", id, operation);
   }
   private async withProvider<T>(
     kind: "slackBot" | "githubPat",
     id: string,
-    operation: (token: string) => Promise<T>,
+    operation: (token: string, account: string) => Promise<T>,
   ): Promise<T> {
     const row = await this.db
       .getRepository(CredentialEntity)
@@ -100,7 +106,7 @@ export class CredentialVault {
     } catch {
       throw new InvalidCredential();
     }
-    return operation(token);
+    return operation(token, row.oauth?.subject ?? id);
   }
   async verifyWebhook(manager: EntityManager, id: string, provided: string) {
     if (!this.#keys || provided.length < 32 || provided.length > 4096)

@@ -109,6 +109,7 @@ const allowed = {
     "expressions",
   ],
   orchestrator: [
+    "rate-limiter",
     "integrations",
     "types",
     "credentials",
@@ -120,6 +121,7 @@ const allowed = {
     "nodes",
   ],
   worker: [
+    "rate-limiter",
     "logger",
     "observability",
     "orchestrator",

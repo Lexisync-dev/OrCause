@@ -13,6 +13,7 @@ import {
   Put,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import { executionConfig } from "@workflow/config";
 import {
   type CredentialUse,
   GitHubDiscoveryQuery,
@@ -34,6 +35,12 @@ import {
   slackTransport,
   testSlackBot,
 } from "@workflow/integrations";
+import {
+  createRedisLimiter,
+  githubPolicy,
+  quotaTransport,
+  slackPolicy,
+} from "@workflow/rate-limiter";
 import { DataSource } from "typeorm";
 
 function handleError(error: unknown): never {
@@ -49,6 +56,21 @@ function handleError(error: unknown): never {
 
 @Controller("playground/credentials")
 export class CredentialsController {
+  private readonly limiter =
+    executionConfig().mode === "queue" ? createRedisLimiter() : undefined;
+  onModuleDestroy() {
+    this.limiter?.close();
+  }
+  private github(account: string, operation: string) {
+    return this.limiter
+      ? quotaTransport(this.limiter, githubPolicy(account, operation))
+      : undefined;
+  }
+  private slack(account: string, method: string) {
+    return this.limiter
+      ? quotaTransport(this.limiter, slackPolicy(account, method))
+      : slackTransport(account);
+  }
   constructor(
     @Inject(CredentialVault) private readonly vault: CredentialVault,
     @Inject(DataSource) private readonly db: DataSource,
@@ -90,12 +112,12 @@ export class CredentialsController {
     const query = SlackChannelQuery.safeParse(body);
     if (!query.success) throw new BadRequestException("Invalid channel query.");
     try {
-      return await this.vault.withSlackBot(id, (token) =>
+      return await this.vault.withSlackBot(id, (token, account) =>
         listSlackChannels(
           token,
           query.data.privateOnly,
           query.data.cursor,
-          slackTransport(id),
+          this.slack(account, "conversations.list"),
         ),
       );
     } catch (error) {
@@ -113,9 +135,13 @@ export class CredentialsController {
     if (!query.success)
       throw new BadRequestException("Invalid GitHub options.");
     try {
-      return await this.vault.withGitHub(id, (token) =>
+      return await this.vault.withGitHub(id, (token, account) =>
         listGitHub(
-          { token, credentialId: id },
+          {
+            token,
+            credentialId: id,
+            transport: this.github(account, "options"),
+          },
           query.data.repository,
           query.data.page,
         ),
@@ -132,8 +158,12 @@ export class CredentialsController {
   @Header("Cache-Control", "no-store")
   async testGitHub(@Param("id", ParseUUIDPipe) id: string) {
     try {
-      return await this.vault.withGitHub(id, (token) =>
-        checkGitHub({ token, credentialId: id }),
+      return await this.vault.withGitHub(id, (token, account) =>
+        checkGitHub({
+          token,
+          credentialId: id,
+          transport: this.github(account, "identity"),
+        }),
       );
     } catch (error) {
       if (isGithubFailure(error)) throw new BadRequestException(error.message);
@@ -147,8 +177,8 @@ export class CredentialsController {
   @Header("Cache-Control", "no-store")
   async testSlack(@Param("id", ParseUUIDPipe) id: string) {
     try {
-      return await this.vault.withSlackBot(id, (token) =>
-        testSlackBot(token, slackTransport(id)),
+      return await this.vault.withSlackBot(id, (token, account) =>
+        testSlackBot(token, this.slack(account, "auth.test")),
       );
     } catch (error) {
       if (isSlackFailure(error)) throw new BadRequestException(error.message);
