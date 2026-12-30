@@ -1,3 +1,4 @@
+import type { OAuthMetadata } from "@workflow/types";
 import {
   Column,
   CreateDateColumn,
@@ -26,6 +27,7 @@ export class CredentialEntity {
     | "webhook"
     | "slackBot"
     | "githubPat";
+  @Column("jsonb", { nullable: true }) oauth!: OAuthMetadata | null;
   @Column("integer", { default: 1 }) revision!: number;
   @Column("text", { name: "key_id", select: false, nullable: true }) keyId!:
     | string

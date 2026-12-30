@@ -45,6 +45,7 @@ import { WebhookCallbacks1797640000000 } from "./migrations/1797640000000-webhoo
 import { HumanApprovals1797650000000 } from "./migrations/1797650000000-human-approvals";
 import { Slack1797660000000 } from "./migrations/1797660000000-slack";
 import { Github1797670000000 } from "./migrations/1797670000000-github";
+import { OAuth1797680000000 } from "./migrations/1797680000000-oauth";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -100,6 +101,7 @@ export function databaseOptions() {
       HumanApprovals1797650000000,
       Slack1797660000000,
       Github1797670000000,
+      OAuth1797680000000,
     ],
     migrationsRun: true,
   };

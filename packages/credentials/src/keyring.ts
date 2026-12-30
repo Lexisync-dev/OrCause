@@ -4,7 +4,8 @@ import type { CredentialEntity } from "@workflow/database";
 type Binding = Pick<
   CredentialEntity,
   "id" | "workspaceId" | "revision" | "kind"
->;
+> &
+  Partial<Pick<CredentialEntity, "oauth">>;
 function context(row: Binding, keyId: string) {
   return Buffer.from(
     JSON.stringify([
@@ -14,6 +15,15 @@ function context(row: Binding, keyId: string) {
       row.kind,
       row.revision,
       keyId,
+      ...(row.oauth
+        ? [
+            "oauth.v1",
+            row.oauth.provider,
+            row.oauth.subject,
+            row.oauth.scopes,
+            row.oauth.expiresAt,
+          ]
+        : []),
     ]),
   );
 }

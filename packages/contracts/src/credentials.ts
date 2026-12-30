@@ -1,3 +1,4 @@
+import type { OAuthMetadata } from "@workflow/types";
 import { z } from "zod";
 
 export const CredentialKindSchema = z.enum([
@@ -34,6 +35,7 @@ export const ReplaceCredentialSchema = RevokeCredentialSchema.extend({
   secret,
 });
 export interface CredentialMetadata {
+  oauth?: OAuthMetadata;
   id: string;
   name: string;
   kind: CredentialKind;
