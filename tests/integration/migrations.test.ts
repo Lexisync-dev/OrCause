@@ -214,6 +214,8 @@ test("documented schema inspection matches the fully migrated database", async (
       "pending_runs",
       "pending_occurrences",
       "due_schedules",
+      "due_trigger_polls",
+      "pending_integration_events",
       "due_waits",
       "pending_error_runs",
       "one_child_per_call",

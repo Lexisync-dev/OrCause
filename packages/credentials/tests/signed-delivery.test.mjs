@@ -4,7 +4,7 @@ import { Keyring } from "../src/keyring";
 import { CredentialVault } from "../src/vault";
 
 test("signature binds exact bytes, subscription, time and active webhook credential", async () => {
-  const config = "test:" + randomBytes(32).toString("hex");
+  const config = `test:${randomBytes(32).toString("hex")}`;
   const secret = randomBytes(32).toString("hex");
   const row = {
     workspaceId: crypto.randomUUID(),
@@ -38,7 +38,7 @@ test("signature binds exact bytes, subscription, time and active webhook credent
   const raw = Buffer.from('{"id":"123"}');
   const sign = (date, bytes) =>
     createHmac("sha256", secret)
-      .update("sub." + date + ".")
+      .update(`sub.${date}.`)
       .update(bytes)
       .digest("hex");
   const verify = (id, date, bytes, sig) =>

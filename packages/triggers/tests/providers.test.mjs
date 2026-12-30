@@ -11,6 +11,12 @@ const adapter = integrationTriggers.resolve({
 test("discovery exposes metadata only and validates event names", () => {
   expect(integrationTriggers.list()[0]).not.toHaveProperty("decode");
   expect(() => new TriggerRegistry([adapter, adapter])).toThrow();
+  for (const invalid of [
+    { ...adapter, mode: "unknown" },
+    { ...adapter, decode: undefined },
+    { ...adapter, mode: "poll", intervalMs: 10000 },
+  ])
+    expect(() => new TriggerRegistry([invalid])).toThrow();
   expect(() =>
     integrationTriggers.resolve({ provider: adapter.id, event: "typo" }),
   ).toThrow();

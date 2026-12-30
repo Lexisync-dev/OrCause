@@ -19,6 +19,7 @@ const kinds = {
   "workflow.execute": SpanKind.INTERNAL,
   "node.execute": SpanKind.INTERNAL,
   "sandbox.execute": SpanKind.CLIENT,
+  "integration.receive": SpanKind.INTERNAL,
   "quota.acquire": SpanKind.CLIENT,
   "quota.cooldown": SpanKind.CLIENT,
 };
@@ -28,6 +29,7 @@ type Outcome =
   | "waiting"
   | "failed"
   | "cancelled"
+  | "filtered"
   | "duplicate"
   | "rejected"
   | "interrupted";

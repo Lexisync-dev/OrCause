@@ -6,6 +6,8 @@
 
 [Shared rate limits](RATE_LIMITS.md) use the queue Redis and durable scheduler. In-process limits remain local.
 
+[Integration triggers](INTEGRATION_TRIGGERS.md) extend Webhook Trigger with signed JSON deliveries and a server-side polling SDK.
+
 ## Product and user expectations
 
 Build an n8n-like visual automation platform. A user connects nodes, tests locally, saves a draft, publishes an immutable graph and runs it on a worker. They can inspect past inputs, outputs, failures, logs and traces, then retry, cancel or rerun when appropriate. AI is a future integration. The retired prompt-list CRUD model is historical migration context only.

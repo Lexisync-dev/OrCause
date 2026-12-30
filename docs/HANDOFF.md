@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-31.** Branch `workflow-rate-limiter` from main `ef22ca2` (PR #48). Verified through `7d76253` plus Phase 14.10. Local commits only. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-31.** Branch `workflow-integration-triggers` from main `b204937` (PR #49). Verified through `adcc4f3` plus Phase 15.10. Local commits in a separate worktree. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -13,12 +13,14 @@ git status -sb
 git log -5 --oneline --decorate
 git diff --stat
 git diff --cached --stat
-git log --oneline ef22ca2..HEAD
+git log --oneline b204937..HEAD
 ```
 
 ## Exact stopping point
 
-Phases 14.1–14.10 cover [shared quotas](RATE_LIMITS.md) through durable waits, UI, telemetry and tests. Review [the gate](../packages/orchestrator/src/admission.ts) and [worker browser test](../apps/web/e2e/rate-limiter.spec.ts). No new migration. The running development stack was left on main.
+Phases 15.1–15.10 implement [integration triggers](INTEGRATION_TRIGGERS.md). Review [the registry](../packages/triggers/src/providers/registry.ts), [admission](../packages/triggers/src/providers/admission.ts) and [worker test](../apps/web/e2e/integration-triggers.spec.ts). Deploy API migration 1797690000000 before enabling the new scheduler. The running development stack remains on main.
+
+Passed 34 typecheck tasks (24 cached), boundary checks, eight trigger tests, three credential tests, one telemetry export test and six isolated PostgreSQL migration and webhook tests. Two Chrome scenarios passed with isolated worker and scheduler services for signed deliveries and rate limiting. Run Bun suites in their workspaces to load the correct decorator configuration. No external provider was contacted.
 
 ## Previous public site and workspace work
 
@@ -225,7 +227,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the ten local commits before publication. Next proposed work is a reusable integration trigger SDK. Live OAuth verification still needs configured test apps and an HTTPS origin for Slack.
+Review the ten local commits before publication. The next proposed adapter is GitHub. Plan remote registration, verification, credential lifecycle and deactivation before enabling it. Live OAuth verification still needs configured test apps and an HTTPS origin for Slack.
 
 ## Refresh this file at the next stopping point
 

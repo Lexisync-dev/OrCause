@@ -27,6 +27,12 @@ test("OTLP exports linked spans, trace-correlated logs and bounded metrics witho
     );
     expect(parent).toContain(root);
     await observe(
+      "integration.receive",
+      { mode: "webhook" },
+      async () => ({ id: "private payload" }),
+      { outcome: () => "filtered" },
+    );
+    await observe(
       "queue.consume",
       { runId: id },
       async () => {
@@ -81,6 +87,9 @@ test("OTLP exports linked spans, trace-correlated logs and bounded metrics witho
   expect(metrics).not.toContain(id);
   expect(metrics).toContain("sandbox.execute");
   expect(metrics).not.toContain("private payload");
+  expect(metrics).toContain("integration.receive");
+  expect(metrics).toContain("filtered");
+  expect(spans).toContain("integration.receive");
   expect(spans).toContain("workflow.code.mode");
   expect(JSON.stringify(records)).toContain("sandbox.execute");
   expect(spans).toContain(id);

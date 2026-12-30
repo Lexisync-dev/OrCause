@@ -13,6 +13,9 @@ export class TriggerRegistry {
       const { id, label, events } = adapter;
       if (
         this.adapters.has(id) ||
+        (adapter.mode !== "webhook" && adapter.mode !== "poll") ||
+        (adapter.mode === "webhook" && typeof adapter.decode !== "function") ||
+        (adapter.mode === "poll" && typeof adapter.poll !== "function") ||
         !label.trim() ||
         !events.length ||
         new Set(events).size !== events.length ||

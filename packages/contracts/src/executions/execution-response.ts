@@ -161,7 +161,7 @@ export interface WorkspaceRunPage extends CursorPage {
 }
 export interface Delivery {
   id: string;
-  kind: "Webhook" | "Schedule" | "Error";
+  kind: "Webhook" | "Schedule" | "Error" | "Integration";
   status: RunStatus;
   queuedAt: string;
   version: number;

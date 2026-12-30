@@ -1,12 +1,19 @@
 import "reflect-metadata";
 import { expect, test } from "bun:test";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { NestFactory } from "@nestjs/core";
 import {
+  IntegrationEventEntity,
+  TriggerSubscriptionEntity,
   WorkflowRunEntity,
   WorkflowTriggerEventEntity,
 } from "@workflow/database";
 import { executeLeased, executors } from "@workflow/orchestrator";
+import {
+  IntegrationTriggers,
+  TriggerRegistry,
+  Webhooks,
+} from "@workflow/triggers";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
@@ -325,6 +332,182 @@ test("live webhook replies use committed output, retry safely and fall back on s
       "waiting",
     );
     await Promise.all(deliveries);
+  } finally {
+    if (original === undefined) delete process.env.WORKFLOW_CREDENTIAL_KEYS;
+    else process.env.WORKFLOW_CREDENTIAL_KEYS = original;
+    await app.close();
+  }
+}, 20000);
+
+test("integration admission pins a version, recovers dispatch and fences polling", async () => {
+  const original = process.env.WORKFLOW_CREDENTIAL_KEYS;
+  process.env.WORKFLOW_CREDENTIAL_KEYS = `test:${random()}`;
+  const secret = random(),
+    write = random(),
+    read = random();
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    { bodyParser: false, logger: false, abortOnError: false },
+  );
+  try {
+    configureHttp(app, { production: true, write, read });
+    await app.listen(0, "127.0.0.1");
+    const root = await app.getUrl();
+    const db = app.get(DataSource);
+    const runs = db.getRepository(WorkflowRunEntity);
+    const { api, request } = client(root, secret, write);
+    app.get(RunQueueService).dispatch = async () => {
+      throw Error("offline");
+    };
+    const { id: credentialId } = await api("credentials", 201, {
+      name: "Signed events",
+      secret,
+      kind: "webhook",
+    });
+    const graph = {
+      name: "Signed events",
+      nodes: [
+        {
+          id: "hook",
+          label: "Hook",
+          kind: "webhook",
+          x: 0,
+          y: 0,
+          config: { credentialId, method: "POST" },
+        },
+        {
+          id: "receipt",
+          label: "Receipt",
+          kind: "output",
+          x: 300,
+          y: 0,
+          config: {},
+        },
+      ],
+      edges: [{ source: "hook", target: "receipt", sourcePort: "out" }],
+    };
+    const { id, revision, versionId } = await api("workflows", 201, graph);
+    const pub = await api(`workflows/${id}/publish`, 201, { revision });
+    const path = `workflows/${id}/webhook`;
+    const activate = {
+      action: "activate" as const,
+      activeVersionId: null,
+      revision: pub.revision,
+      integration: { provider: "signed-json", event: "created" },
+    };
+    const deactivate = {
+      action: "deactivate" as const,
+      activeVersionId: versionId,
+      revision: pub.revision,
+    };
+    await api(path, 403, activate, read);
+    const live = await api(path, 200, activate);
+    expect(live.subscription.event).toBe("created");
+    const url = new URL(live.liveUrl, root).pathname;
+    const subId = url.split("/").at(-1);
+    const event = { type: "created", id: "event-1", body: { count: 1 } };
+    const deliver = (status: number, payload = event) => {
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const signature = createHmac("sha256", secret)
+        .update(`${subId}.${timestamp}.${JSON.stringify(payload)}`)
+        .digest("hex");
+      return request(url, status, payload, {
+        "x-trigger-signature": signature,
+        "x-trigger-timestamp": timestamp,
+      });
+    };
+    await request(url, 401, event);
+    await deliver(202, { ...event, type: "updated" });
+    expect(await runs.countBy({ versionId })).toBe(0);
+    const sub = await db.manager.findOneByOrFail(TriggerSubscriptionEntity, {
+      id: subId,
+    });
+    await request(`/webhooks/live/${sub.triggerId}`, 404, event, {
+      "x-event-id": "bypass",
+      "x-webhook-secret": secret,
+    });
+    await Promise.all([deliver(503), deliver(503)]);
+    expect(await runs.countBy({ versionId })).toBe(1);
+    await deliver(409, { ...event, body: { count: 2 } });
+    const pending = await db.manager.findOneByOrFail(IntegrationEventEntity, {
+      triggerId: sub.triggerId,
+    });
+    expect(pending.dispatchedAt).toBeNull();
+    const recovery = new IntegrationTriggers(db);
+    const dispatched: string[] = [];
+    await recovery.dispatchPending(async (run) => {
+      dispatched.push(run);
+    });
+    await recovery.dispatchPending(async (run) => {
+      dispatched.push(run);
+    });
+    expect(dispatched).toEqual([pending.runId]);
+    await deliver(202);
+    const result = await executeLeased(runs, pending.runId, executors);
+    expect(result.output?.receipt.out).toMatchObject({
+      body: { provider: "signed-json", type: "created", data: event.body },
+    });
+    await api(path, 200, deactivate);
+    await deliver(404);
+    const replacement = await api(path, 200, activate);
+    expect(replacement.liveUrl).not.toBe(live.liveUrl);
+    await deliver(404);
+    const newPath = new URL(replacement.liveUrl, root).pathname;
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const signature = createHmac("sha256", secret)
+      .update(
+        `${newPath.split("/").at(-1)}.${timestamp}.${JSON.stringify(event)}`,
+      )
+      .digest("hex");
+    await request(newPath, 202, event, {
+      "x-trigger-signature": signature,
+      "x-trigger-timestamp": timestamp,
+    });
+    expect(await runs.countBy({ versionId })).toBe(1);
+    await api(path, 200, deactivate);
+
+    let calls = 0;
+    const registry = new TriggerRegistry([
+      {
+        id: "fixture",
+        mode: "poll",
+        intervalMs: 60000,
+        label: "Fixture",
+        events: ["created"],
+        async poll({ cursor }) {
+          calls++;
+          if (calls === 1) throw Error("offline");
+          if (calls === 3) await hooks.change(id, deactivate);
+          return {
+            cursor: "page-1",
+            events: [{ ...event, id: cursor ? "stale" : "poll-1" }],
+          };
+        },
+      },
+    ]);
+    const hooks = new Webhooks(db, root, registry);
+    const polling = new IntegrationTriggers(db, registry);
+    await hooks.change(id, {
+      ...activate,
+      integration: { provider: "fixture", event: "created" },
+    });
+    const subscriptions = db.getRepository(TriggerSubscriptionEntity);
+    const current = () =>
+      subscriptions.findOneByOrFail({ triggerId: sub.triggerId });
+    const due = () =>
+      subscriptions.update(
+        { triggerId: sub.triggerId },
+        { nextAt: new Date(0) },
+      );
+    await expect(polling.pollDue()).rejects.toThrow();
+    expect(await current()).toMatchObject({ cursor: null, failures: 1 });
+    await due();
+    await Promise.all([polling.pollDue(), polling.pollDue()]);
+    expect(calls).toBe(2);
+    expect(await current()).toMatchObject({ cursor: "page-1", failures: 0 });
+    await due();
+    await expect(polling.pollDue()).rejects.toThrow();
+    expect(await runs.countBy({ versionId })).toBe(2);
   } finally {
     if (original === undefined) delete process.env.WORKFLOW_CREDENTIAL_KEYS;
     else process.env.WORKFLOW_CREDENTIAL_KEYS = original;

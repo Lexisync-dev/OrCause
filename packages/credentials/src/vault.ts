@@ -135,7 +135,7 @@ export class CredentialVault {
       return false;
     return this.checkWebhook(manager, id, (secret) => {
       const digest = createHmac("sha256", secret)
-        .update(subscriptionId + "." + timestamp + ".")
+        .update(`${subscriptionId}.${timestamp}.`)
         .update(raw)
         .digest();
       return (

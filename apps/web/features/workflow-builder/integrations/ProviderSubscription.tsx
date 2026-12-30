@@ -87,9 +87,9 @@ export function ProviderSubscription({
           </div>
           {adapter && (
             <div className={s.field}>
-              <Label htmlFor={id + "-event"}>Event</Label>
+              <Label htmlFor={`${id}-event`}>Event</Label>
               <Choice
-                id={id + "-event"}
+                id={`${id}-event`}
                 disabled={disabled}
                 value={value?.event ?? ""}
                 onValueChange={(event) =>

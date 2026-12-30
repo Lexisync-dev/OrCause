@@ -18,7 +18,12 @@ import {
   SetMetadata,
 } from "@nestjs/common";
 import { WebhookActionSchema } from "@workflow/contracts";
-import { IntegrationTriggers, Webhooks } from "@workflow/triggers";
+import { observe } from "@workflow/observability";
+import {
+  IntegrationTriggers,
+  TriggerError,
+  Webhooks,
+} from "@workflow/triggers";
 import { DataSource } from "typeorm";
 import { WEBHOOK_INGRESS } from "../../common/guards/access.guard";
 import { RunQueueService } from "../../infrastructure/queue/run-queue.service";
@@ -107,11 +112,28 @@ export class WebhooksController {
         type.split(";")[0].trim().toLowerCase() !== "application/json"
       )
         throw new HttpException("Use POST with application/json.", 415);
-      const result = await this.integrations.receive(id, {
-        raw: body,
-        signature: req.get("x-trigger-signature") ?? "",
-        timestamp: req.get("x-trigger-timestamp") ?? "",
-      });
+      const result = await observe(
+        "integration.receive",
+        { mode: "webhook" },
+        () =>
+          this.integrations.receive(id, {
+            raw: body,
+            signature: req.get("x-trigger-signature") ?? "",
+            timestamp: req.get("x-trigger-timestamp") ?? "",
+          }),
+        {
+          outcome: (admission) =>
+            !admission
+              ? "filtered"
+              : admission.duplicate
+                ? "duplicate"
+                : "succeeded",
+          failure: (error) =>
+            error instanceof TriggerError && error.status < 500
+              ? "rejected"
+              : "failed",
+        },
+      );
       if (result)
         try {
           await this.integrations.dispatchPending(
