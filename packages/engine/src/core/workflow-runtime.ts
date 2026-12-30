@@ -25,6 +25,13 @@ import {
 import { restoreAttempts } from "../recovery/restore-attempts";
 
 export interface ExecutionOptions {
+  /** Admission runs under the claim lock, after debugger holds and before recording an attempt. */
+  admit?: (
+    node: WorkflowNode,
+    subject: RunTransaction<RunRecord>["credentialSubject"],
+  ) => Promise<
+    undefined | { provider: string; scope: string; retryAfterMs: number }
+  >;
   /** Opt into durable child calls only for workers with an input validator. */
   acceptsChildInput?: (input: Json) => boolean;
   /** Resolve a durable deadline before opening a node attempt. */
@@ -146,6 +153,7 @@ export async function* runSteps<R extends RunRecord>(
   runId: string,
   executors: Executors | ExecutionPlan,
   {
+    admit,
     maxAttempts = 1,
     maxConcurrency = 1,
     suspendUntil,
@@ -160,7 +168,7 @@ export async function* runSteps<R extends RunRecord>(
     throw new RangeError("maxAttempts must be a positive 32-bit integer.");
   if (!Number.isSafeInteger(maxConcurrency) || maxConcurrency < 1)
     throw new RangeError("maxConcurrency must be a positive safe integer.");
-  if ((suspendUntil || acceptsChildInput) && maxConcurrency !== 1)
+  if ((admit || suspendUntil || acceptsChildInput) && maxConcurrency !== 1)
     throw new RangeError("Durable suspension requires sequential execution.");
   const previous = new Map<string, number>();
   const claimed = await store.withRun(
@@ -365,6 +373,21 @@ export async function* runSteps<R extends RunRecord>(
           }
           if (child.status === "succeeded")
             checkpoint.childOutput = child.output;
+        }
+        if (admit) {
+          const rateLimit = await admit(step.node, tx.credentialSubject);
+          if (rateLimit) {
+            const now = tx.lockedAt ?? new Date();
+            run.waitNode = nodeKey;
+            run.resumeAt = new Date(now.getTime() + rateLimit.retryAfterMs);
+            await change(
+              tx,
+              "suspend",
+              { nodeKey, resumeAt: run.resumeAt.toISOString(), rateLimit },
+              now,
+            );
+            return { run, attempt: null };
+          }
         }
         const attempt: AttemptRecord = {
           runId,

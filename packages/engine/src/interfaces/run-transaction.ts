@@ -70,6 +70,7 @@ export interface RunTransaction<R extends RunRecord> {
   >;
   /** Database clock sampled under the run lock. */
   lockedAt?: Date;
+  credentialSubject?: (id: string) => Promise<string>;
   resuming?: boolean;
   /** Outputs inherited from a failed run of the same immutable version. */
   retry?: { nodeKey: string; attempts: readonly AttemptRecord[] };

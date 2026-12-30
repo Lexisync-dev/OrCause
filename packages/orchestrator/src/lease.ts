@@ -1,10 +1,5 @@
 import { createCredentialResolver } from "@workflow/credentials";
-import {
-  CredentialEntity,
-  LOCAL_WORKSPACE_ID,
-  type WorkerLease,
-  type WorkflowRunEntity,
-} from "@workflow/database";
+import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
 import {
   githubDelivery,
@@ -21,13 +16,9 @@ import {
   replayableKinds,
   waitUntil,
 } from "@workflow/nodes";
-import {
-  githubPolicy,
-  type Limiter,
-  quotaTransport,
-  slackPolicy,
-} from "@workflow/rate-limiter";
+import type { Limiter } from "@workflow/rate-limiter";
 import type { Repository } from "typeorm";
+import { admission } from "./admission";
 import { heartbeat } from "./heartbeat";
 import { leasedHttpRequest } from "./http-request";
 import { loopJournal } from "./loop-journal";
@@ -66,15 +57,9 @@ export async function executeLeased(
   }, lease.durationMs / 3);
   try {
     const leased = { ...handlers };
-    async function account(id: string) {
-      const row = await runs.manager.findOne(CredentialEntity, {
-        where: { id, workspaceId: LOCAL_WORKSPACE_ID },
-        select: { oauth: true },
-      });
-      return row?.oauth?.subject ?? id;
-    }
+    const gate = quota ? admission(handlers, quota) : undefined;
     if (handlers.github === executeGitHub)
-      leased.github = async (ctx) =>
+      leased.github = (ctx) =>
         executeGitHub(
           ctx,
           githubDelivery(
@@ -92,19 +77,11 @@ export async function executeLeased(
                 send,
               ),
             ctx.signal,
-            quota
-              ? quotaTransport(
-                  quota,
-                  githubPolicy(
-                    await account(String(ctx.config.credentialId)),
-                    String(ctx.config.operation),
-                  ),
-                )
-              : undefined,
+            gate?.transport(ctx.nodeKey),
           ),
         );
     if (handlers.slackSend === executeSlack)
-      leased.slackSend = async (ctx) =>
+      leased.slackSend = (ctx) =>
         executeSlack(
           ctx,
           slackDelivery(
@@ -121,24 +98,21 @@ export async function executeLeased(
                 send,
               ),
             ctx.signal,
-            quota
-              ? quotaTransport(
-                  quota,
-                  slackPolicy(
-                    await account(String(ctx.config.credentialId)),
-                    "chat.postMessage",
-                    String(ctx.config.channel),
-                  ),
-                )
-              : slackTransport(String(ctx.config.credentialId)),
+            gate?.transport(ctx.nodeKey) ??
+              slackTransport(String(ctx.config.credentialId)),
           ),
         );
     if (handlers.httpRequest === executeHttpRequest)
-      leased.httpRequest = leasedHttpRequest(runs, lease.token, quota);
+      leased.httpRequest = leasedHttpRequest(
+        runs,
+        lease.token,
+        gate?.transport,
+      );
     if (handlers.loopOverItems === executeLoop)
       leased.loopOverItems = (ctx) =>
         executeLoop(ctx, loopJournal(runs, lease.token, ctx));
     return await runtime.execute(id, leased, {
+      admit: gate?.admit,
       acceptsChildInput,
       suspendUntil: (node, now) =>
         node.kind === "waitForWebhook" || node.kind === "humanApproval"

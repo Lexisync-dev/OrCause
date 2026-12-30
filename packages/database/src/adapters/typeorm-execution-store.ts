@@ -112,6 +112,16 @@ export class TypeOrmExecutionStore
         recovery,
         resuming,
         lockedAt,
+        async credentialSubject(id) {
+          const [row] = await manager.query(
+            `SELECT c.oauth->>'subject' AS subject FROM credentials c
+          JOIN workflows w ON w.workspace_id=c.workspace_id
+          JOIN workflow_versions v ON v.workflow_id=w.id
+          WHERE v.id=$1 AND c.id=$2 AND c.revoked_at IS NULL`,
+            [run.versionId, id],
+          );
+          return row?.subject ?? id;
+        },
         waitForApproval: lease
           ? async (nodeKey, expiresAt, prompt) => {
               const key = { runId: run.id, nodeKey };

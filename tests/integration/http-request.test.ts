@@ -3,8 +3,9 @@ import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { NestFactory } from "@nestjs/core";
 import { NodeAttemptEntity, WorkflowRunEntity } from "@workflow/database";
-import { executeLeased } from "@workflow/orchestrator";
+import { executeLeased, executors } from "@workflow/orchestrator";
 import { jobName } from "@workflow/queue";
+import type { Limiter } from "@workflow/rate-limiter";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
@@ -114,12 +115,14 @@ test("published HTTP node binds credentials to the approved target and active le
     expect(calls).toBe(0);
     const db = app.get(DataSource),
       runs = db.getRepository(WorkflowRunEntity);
-    async function run() {
+    async function run(quota?: Limiter) {
       const { id: runId } = await app
         .get(ExecutionEngineService)
         .enqueue(versionId);
       await processRun(
-        { execute: (key, handlers) => executeLeased(runs, key, handlers) },
+        {
+          execute: (key, handlers) => executeLeased(runs, key, handlers, quota),
+        },
         { id: runId, name: jobName, data: { runId } },
       );
       const saved = await runs.findOneByOrFail({ id: runId });
@@ -135,12 +138,41 @@ test("published HTTP node binds credentials to the approved target and active le
       out: { status: 200, body: { accepted: true } },
     });
     expect(calls).toBe(1);
+    let available = false;
+    const limiter: Limiter = {
+      async acquire() {
+        return available
+          ? { allowed: true }
+          : { allowed: false, retryAfterMs: 60000, scope: "resource" };
+      },
+      async cool() {},
+    };
+    const held = await run(limiter);
+    expect(held.status).toBe("waiting");
+    expect(held.workerToken).toBeNull();
+    expect(held.waitNode).toBe("send");
+    expect(calls).toBe(1);
+    const attempts = db.getRepository(NodeAttemptEntity);
+    expect(await attempts.countBy({ runId: held.id, nodeKey: "send" })).toBe(0);
+    const due = () =>
+      runs.update(held.id, { resumeAt: () => "clock_timestamp()" });
+    await due();
+    expect(
+      (await executeLeased(runs, held.id, executors, limiter)).status,
+    ).toBe("waiting");
+    available = true;
+    await due();
+    expect(
+      (await executeLeased(runs, held.id, executors, limiter)).status,
+    ).toBe("succeeded");
+    expect(await attempts.countBy({ runId: held.id })).toBe(2);
+    expect(calls).toBe(2);
     process.env.WORKFLOW_HTTP_TARGETS = "[]";
     expect((await run()).status).toBe("failed");
     process.env.WORKFLOW_HTTP_TARGETS = allowed;
     await post(`credentials/${credentialId}/revoke`, { revision: 1 }, 200);
     expect((await run()).status).toBe("failed");
-    expect(calls).toBe(1);
+    expect(calls).toBe(2);
   } finally {
     server.stop(true);
     for (const [k, v] of previous)
