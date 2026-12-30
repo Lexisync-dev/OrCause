@@ -1,10 +1,32 @@
 import { randomUUID } from "node:crypto";
 import {
+  CredentialEntity,
   LOCAL_WORKSPACE_ID,
   TriggerSubscriptionEntity,
 } from "@workflow/database";
-import { type DataSource, type EntityManager, LessThanOrEqual } from "typeorm";
-import { requireWebhookCredential } from "../webhooks";
+import {
+  type DataSource,
+  type EntityManager,
+  IsNull,
+  LessThanOrEqual,
+} from "typeorm";
+
+async function requireWebhookCredential(
+  manager: EntityManager,
+  workspaceId: string,
+  id: string,
+) {
+  if (
+    !(await manager.existsBy(CredentialEntity, {
+      workspaceId,
+      id,
+      kind: "webhook",
+      revokedAt: IsNull(),
+    }))
+  )
+    throw Error("Inactive subscription credential.");
+}
+
 import { type PollPage, type ProviderEvent, validateEvent } from "./contracts";
 import { lockSubscription } from "./ingress";
 import type { TriggerRegistry } from "./registry";

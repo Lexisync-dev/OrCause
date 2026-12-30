@@ -12,6 +12,13 @@ export function configureHttp(
   access = accessConfig(),
 ) {
   app.use(traceRequest);
+  // Preserve the exact signed bytes only for integration deliveries.
+  app.useBodyParser("raw", {
+    limit: "64kb",
+    inflate: false,
+    type: (req) =>
+      req.method === "POST" && /^\/webhooks\/integration\//.test(req.url ?? ""),
+  });
   app.useBodyParser("json", { limit: "256kb" });
   app.useGlobalPipes(
     new ValidationPipe({

@@ -8,7 +8,11 @@ import {
 } from "@workflow/database";
 import { createLogger } from "@workflow/logger";
 import { RunPublisher } from "@workflow/queue";
-import { ErrorTriggers, Schedules } from "@workflow/triggers";
+import {
+  ErrorTriggers,
+  IntegrationTriggers,
+  Schedules,
+} from "@workflow/triggers";
 import { DataSource } from "typeorm";
 
 const log = createLogger("scheduler");
@@ -19,6 +23,8 @@ async function main() {
     migrationsRun: false,
   }).initialize();
   const publisher = new RunPublisher();
+  const integrations = new IntegrationTriggers(db);
+  let polling: Promise<void> | undefined;
   const schedules = new Schedules(db);
   const failures = new ErrorTriggers(db);
   const stop = new AbortController();
@@ -27,6 +33,19 @@ async function main() {
   try {
     log.info("scheduler.started");
     while (!stop.signal.aborted) {
+      polling ??= integrations
+        .pollDue()
+        .catch(() => {
+          log.error("integration.poll_failed");
+        })
+        .finally(() => {
+          polling = undefined;
+        });
+      await integrations
+        .dispatchPending(async (id) => {
+          if (!local) await publisher.dispatch(id);
+        })
+        .catch(() => log.error("integration.dispatch_failed"));
       if (!local)
         await dispatchPendingChildren(db, (id) => publisher.dispatch(id)).catch(
           () => log.error("sub_workflow.dispatch_failed"),
@@ -50,6 +69,7 @@ async function main() {
       await delay(5000, undefined, { signal: stop.signal }).catch(() => {});
     }
   } finally {
+    await polling;
     await Promise.all([publisher.close(), db.destroy()]);
   }
 }
