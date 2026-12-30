@@ -1,0 +1,16 @@
+{
+  "name": "@workflow/integrations",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "test": "bun test tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@workflow/sdk": "workspace:*",
+    "@workflow/errors": "workspace:*",
+    "@workflow/node-definitions": "workspace:*"
+  }
+}

@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workflow/integrations": "workspace:*",
     "@workflow/config": "workspace:*",
     "@workflow/credentials": "workspace:*",
     "@workflow/engine": "workspace:*",
