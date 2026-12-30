@@ -28,6 +28,37 @@ function estimate() {
     ],
   };
 }
+function notify(priority: boolean) {
+  const send = tile(
+    "slackSend",
+    "notify",
+    priority ? 790 : 270,
+    0,
+    "Notify Slack",
+  );
+  const graph = example();
+  const start = graph.nodes[0];
+  start.data.config.json = priority
+    ? '{"total":240,"order":"ORD-42"}'
+    : '{"message":"The daily report is ready."}';
+  Object.assign(send.data.config, {
+    valueMode: "expression",
+    value: priority
+      ? "Priority order {{ $json.order }} · total {{ $json.total }}"
+      : "{{ $json.message }}",
+  });
+  return priority
+    ? {
+        name: "Priority order alert",
+        nodes: [...graph.nodes, send],
+        edges: [...graph.edges, wire("priority", "notify")],
+      }
+    : {
+        name: "Slack notification",
+        nodes: [start, send],
+        edges: [wire("trigger", "notify")],
+      };
+}
 export const templates = [
   {
     ...starterIndex[0],
@@ -46,5 +77,17 @@ export const templates = [
     create: orderStarter,
     description:
       "Calculate shipping and gift wrap, merge branches and generate a receipt.",
+  },
+  {
+    ...starterIndex[3],
+    create: () => notify(false),
+    description:
+      "Send a message from sample JSON. Choose a Slack bot and channel in the builder.",
+  },
+  {
+    ...starterIndex[4],
+    create: () => notify(true),
+    description:
+      "Alert Slack only for priority orders. Choose a bot and channel before publishing.",
   },
 ];
