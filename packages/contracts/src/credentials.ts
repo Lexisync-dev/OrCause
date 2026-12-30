@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const CredentialKindSchema = z.enum(["apiKey", "bearer", "webhook"]);
+export const CredentialKindSchema = z.enum([
+  "apiKey",
+  "bearer",
+  "webhook",
+  "slackBot",
+]);
 export type CredentialKind = z.infer<typeof CredentialKindSchema>;
 export const CredentialIdSchema = z.uuid();
 export const CredentialReferenceSchema = z.strictObject({

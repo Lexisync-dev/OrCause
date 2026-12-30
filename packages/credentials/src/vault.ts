@@ -34,6 +34,13 @@ function metadata({
   };
 }
 
+function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
+  if (
+    (kind === "webhook" && secret.length < 32) ||
+    (kind === "slackBot" && !/^xoxb-[\w-]+$/.test(secret))
+  )
+    throw new InvalidCredential();
+}
 export class CredentialVault {
   readonly #keys?: Keyring;
   constructor(
@@ -84,7 +91,7 @@ export class CredentialVault {
     const result = CreateCredentialSchema.safeParse(body);
     if (!result.success) throw new InvalidCredential();
     const { name, kind, secret } = result.data;
-    if (kind === "webhook" && secret.length < 32) throw new InvalidCredential();
+    validateSecret(kind, secret);
     const row = {
       id: randomUUID(),
       workspaceId: this.workspaceId,
@@ -117,8 +124,7 @@ export class CredentialVault {
         lock: { mode: "pessimistic_write" },
       });
       if (!row) throw new CredentialConflict();
-      if (row.kind === "webhook" && secret !== null && secret.length < 32)
-        throw new InvalidCredential();
+      if (secret !== null) validateSecret(row.kind, secret);
       row.revision++;
       const changes =
         secret === null

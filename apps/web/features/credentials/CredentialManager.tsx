@@ -54,12 +54,18 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  slackBot: "Slack bot token",
   apiKey: "API key",
   bearer: "Bearer token",
   webhook: "Webhook secret",
 };
 
-const icons = { apiKey: KeyRound, bearer: Fingerprint, webhook: Webhook };
+const icons = {
+  slackBot: KeyRound,
+  apiKey: KeyRound,
+  bearer: Fingerprint,
+  webhook: Webhook,
+};
 const due = (row: CredentialMetadata) =>
   !row.revokedAt && Date.now() - Date.parse(row.updatedAt) > 90 * 86400000;
 export function CredentialManager({ selected = "" }: { selected?: string }) {
@@ -323,9 +329,9 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
-                    {row.kind !== "webhook" && query.data.enabled && (
-                      <ConnectionTest row={row} />
-                    )}
+                    {row.kind !== "webhook" &&
+                      row.kind !== "slackBot" &&
+                      query.data.enabled && <ConnectionTest row={row} />}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -435,6 +441,7 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
                   <small className="text-muted-foreground">
                     {
                       {
+                        slackBot: "Use a Slack bot token beginning with xoxb-.",
                         webhook:
                           "Use a dedicated random secret of at least 32 characters.",
                         bearer: "Paste the token without its Bearer prefix.",
