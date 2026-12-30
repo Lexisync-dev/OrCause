@@ -41,9 +41,12 @@ export type Params<D extends Definition> = {
       : string;
 };
 export type Results<D extends Definition> = Record<D["ports"][number], Json>;
-export type Context<D extends Definition> = ExecutionInput & {
-  readonly params: Params<D>;
-};
+
+import type { HttpClient } from "./http";
+export type Context<D extends Definition> = ExecutionInput &
+  (D extends { http: string } ? { readonly http: HttpClient } : unknown) & {
+    readonly params: Params<D>;
+  };
 export type Implementation<D extends Definition> = (
   ctx: Context<D>,
 ) => Results<D> | Promise<Results<D>>;

@@ -54,4 +54,5 @@ export interface HttpTarget {
   credentialId: string;
   kind: "bearer" | "apiKey" | null;
   response: "status" | "json";
+  requestsPerMinute?: number;
 }
