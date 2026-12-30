@@ -1,4 +1,5 @@
 import { Button, Choice, ChoiceOption, Input, Label } from "@workflow/ui";
+import Link from "next/link";
 import { useState } from "react";
 import { slackChannels } from "../../../lib/api/credentials";
 import { useCredentials } from "../../../lib/query/resources";
@@ -20,8 +21,29 @@ export function SlackSettings({
     : [];
   const selected = bots.find((c) => c.id === config.credentialId);
   return (
-    <div className="grid gap-3">
-      <Label htmlFor="setting-credentialId">Slack bot</Label>
+    <div className="grid min-w-0 gap-3">
+      <div className="flex items-center justify-between">
+        <Label htmlFor="setting-credentialId">Slack bot</Label>
+        <Link
+          href="/credentials"
+          target="_blank"
+          className="text-xs text-muted-foreground underline underline-offset-4"
+        >
+          Manage bots ↗
+        </Link>
+      </div>
+      {vault.isError ? (
+        <p role="alert">Could not load credentials.</p>
+      ) : (
+        vault.data &&
+        !bots.length && (
+          <p className="text-xs text-muted-foreground">
+            {vault.data.enabled
+              ? "Add a Slack bot with chat:write to send messages."
+              : "Enable credential encryption to connect Slack."}
+          </p>
+        )
+      )}
       <Choice
         className="w-full"
         id="setting-credentialId"
@@ -43,11 +65,17 @@ export function SlackSettings({
         ))}
       </Choice>
       <ChannelPicker
-        key={`${selected?.id}-${selected?.revision}`}
+        key={`${selected?.id}-$selected?.revision`}
         bot={selected?.id}
         value={config.channel}
         select={(channel) => change({ ...config, channel })}
       />
+      <p className="text-xs text-muted-foreground">
+        {config.valueMode === "expression"
+          ? "Message limit after evaluation"
+          : `Message length · ${config.value.length} /`}{" "}
+        4,000 characters
+      </p>
     </div>
   );
 }
@@ -88,7 +116,7 @@ function ChannelPicker({
         placeholder="C0123456789"
         onChange={(e) => select(e.target.value.trim())}
       />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Choice
           aria-label="Channel visibility"
           value={privateOnly ? "private" : "public"}
@@ -135,7 +163,7 @@ function ChannelPicker({
         {list.error?.message ??
           (list.data && !items.length
             ? "No joined channels on this page."
-            : "Only channels the bot has joined are listed.")}
+            : `Joined channels only. Listing requires $privateOnly?"groups:read":"channels:read". You can also enter an ID directly.`)}
       </span>
     </>
   );

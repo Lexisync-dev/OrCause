@@ -490,8 +490,10 @@ export function Editor({
       (slack || http || callsWorkflow) &&
       !window.confirm(
         callsWorkflow
-          ? "This run starts published sub-workflows that may send real HTTP requests. Continue?"
-          : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
+          ? "This run starts published sub-workflows that may send Slack messages or real HTTP requests. Continue?"
+          : slack
+            ? "This run can post real Slack messages and make external requests. Test fixtures and pins are ignored. Continue?"
+            : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
       )
     )
       return;
