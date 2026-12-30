@@ -102,6 +102,7 @@ const allowed = {
     "expressions",
   ],
   orchestrator: [
+    "types",
     "credentials",
     "logger",
     "observability",

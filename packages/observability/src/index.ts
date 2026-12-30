@@ -18,6 +18,7 @@ const kinds = {
   "queue.consume": SpanKind.CONSUMER,
   "workflow.execute": SpanKind.INTERNAL,
   "node.execute": SpanKind.INTERNAL,
+  "sandbox.execute": SpanKind.CLIENT,
 };
 type Operation = keyof typeof kinds;
 type Outcome =
@@ -80,6 +81,8 @@ export async function observe<T>(
           if (fields.runId) span.setAttribute("workflow.run.id", fields.runId);
           if (fields.attempt)
             span.setAttribute("workflow.node.attempt", fields.attempt);
+          if (operation === "sandbox.execute" && fields.mode)
+            span.setAttribute("workflow.code.mode", fields.mode);
           if (fields.nodeKind)
             span.setAttribute("workflow.node.kind", fields.nodeKind);
           const labels: Record<string, string> = { operation, status };

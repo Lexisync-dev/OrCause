@@ -50,6 +50,7 @@
         "LOG_LEVEL",
         "OTEL_EXPORTER_OTLP_ENDPOINT",
         "EXECUTION_MODE",
+        "WORKFLOW_RUNNER_SOCKET",
         "RUN_TIMEOUT_MS"
       ]
     },
@@ -76,6 +77,7 @@
         "LOG_LEVEL",
         "OTEL_EXPORTER_OTLP_ENDPOINT",
         "EXECUTION_MODE",
+        "WORKFLOW_RUNNER_SOCKET",
         "RUN_TIMEOUT_MS"
       ]
     }

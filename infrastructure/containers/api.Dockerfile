@@ -32,6 +32,7 @@ FROM bun AS server
 WORKDIR /app
 ENV NODE_ENV=production
 COPY tooling/typescript tooling/typescript
+RUN mkdir -p /run/workflow/ipc && chown bun:bun /run/workflow/ipc && chmod 700 /run/workflow/ipc
 USER bun
 
 FROM server AS api

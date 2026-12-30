@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --no-env-file src/main.ts",
-    "start": "bun --no-env-file src/main.ts",
+    "serve": "bun --no-env-file --no-install src/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test tests"
   },

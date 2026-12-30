@@ -345,6 +345,7 @@
         "@workflow/logger": "workspace:*",
         "@workflow/nodes": "workspace:*",
         "@workflow/observability": "workspace:*",
+        "@workflow/types": "workspace:*",
         "typeorm": "^1.1.4",
       },
       "devDependencies": {

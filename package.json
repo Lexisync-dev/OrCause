@@ -23,6 +23,7 @@
     "podman:ps": "./scripts/podman.sh ps",
     "podman:logs": "./scripts/podman.sh logs -f",
     "podman:down": "./scripts/podman.sh down",
+    "runner": "env -i PATH=\"$PATH\" WORKFLOW_RUNNER_SOCKET=\"$WORKFLOW_RUNNER_SOCKET\" bun --no-env-file --no-install apps/runner/src/main.ts",
     "worker": "bun run --cwd apps/worker dev"
   },
   "devDependencies": {
