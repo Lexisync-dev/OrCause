@@ -9,6 +9,34 @@ import g from "./gallery.module.css";
 import type { Template } from "./public-templates";
 
 const samples = {
+  "github-open-issues": {
+    label: "Page",
+    initial: 1,
+    min: 1,
+    max: 10,
+    step: 1,
+    unit: "",
+    result: "Example query",
+    trace: (v: number) => [
+      ["Page", String(v)],
+      ["Issue state", "Open"],
+      ["Page size", "30"],
+    ],
+  },
+  "github-report": {
+    label: "Incident",
+    initial: 1,
+    min: 1,
+    max: 100,
+    step: 1,
+    unit: "",
+    result: "Example issue",
+    trace: (v: number) => [
+      ["Incident", String(v)],
+      ["Issue preview", `Staging incident #${v}`],
+    ],
+  },
+
   "slack-message": {
     label: "Report number",
     initial: 1,

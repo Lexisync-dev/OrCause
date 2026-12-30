@@ -38,6 +38,7 @@ export {
 export { waitUntil } from "./flow-control/wait";
 export {
   githubNode,
+  githubOperations,
   githubWrites,
   validateGitHubBody,
 } from "./integrations/github";

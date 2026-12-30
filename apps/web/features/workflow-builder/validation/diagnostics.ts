@@ -26,6 +26,7 @@ export function diagnostics(
     if (!reachable.has(id))
       warn("Unreachable. Connect this branch to a trigger.");
     if (
+      kind !== "github" &&
       kind !== "slackSend" &&
       kind !== "httpRequest" &&
       kind !== "webhook" &&
@@ -41,11 +42,13 @@ export function diagnostics(
           (c) =>
             c.id === credential &&
             !c.revokedAt &&
-            (kind === "slackSend"
-              ? c.kind === "slackBot"
-              : kind === "httpRequest"
-                ? c.kind === "bearer" || c.kind === "apiKey"
-                : c.kind === "webhook"),
+            (kind === "github"
+              ? c.kind === "githubPat"
+              : kind === "slackSend"
+                ? c.kind === "slackBot"
+                : kind === "httpRequest"
+                  ? c.kind === "bearer" || c.kind === "apiKey"
+                  : c.kind === "webhook"),
         ))
     )
       warn("Missing or revoked credential. Choose an active replacement.");

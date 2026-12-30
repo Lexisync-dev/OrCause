@@ -7,7 +7,15 @@ for (const t of templates)
   test(`${t.create().name} creates independent valid manual graphs`, () => {
     const draft = t.create();
     for (const n of draft.nodes)
-      if (n.data.kind === "slackSend") {
+      if (n.data.kind === "github") {
+        expect(n.data.config.repository).toBe("");
+        expect(n.data.config.credentialId).toBe("");
+        expect(graphIssues(serialize(draft)).length).toBeGreaterThan(0);
+        Object.assign(n.data.config, {
+          credentialId: crypto.randomUUID(),
+          repository: "org/project",
+        });
+      } else if (n.data.kind === "slackSend") {
         expect(n.data.config.credentialId).toBe("");
         expect(n.data.config.channel).toBe("");
         expect(graphIssues(serialize(draft)).length).toBeGreaterThan(0);

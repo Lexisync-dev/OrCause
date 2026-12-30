@@ -59,6 +59,41 @@ function notify(priority: boolean) {
         edges: [wire("trigger", "notify")],
       };
 }
+function github(report: boolean) {
+  const start = tile(
+    "manual",
+    "start",
+    0,
+    0,
+    report ? "Incident report" : "Start",
+  );
+  start.data.config.json = report
+    ? '{"report":"Checkout smoke test failed on staging."}'
+    : "{}";
+  const action = tile(
+    "github",
+    "github",
+    270,
+    0,
+    report ? "Create issue" : "Read open issues",
+  );
+  Object.assign(
+    action.data.config,
+    report
+      ? {
+          operation: "createIssue",
+          title: "Staging incident",
+          valueMode: "expression",
+          value: "{{ $json.report }}",
+        }
+      : { operation: "listIssues" },
+  );
+  return {
+    name: starterIndex[report ? 6 : 5].name,
+    nodes: [start, action],
+    edges: [wire("start", "github")],
+  };
+}
 export const templates = [
   {
     ...starterIndex[0],
@@ -89,5 +124,17 @@ export const templates = [
     create: () => notify(true),
     description:
       "Alert Slack only for priority orders. Choose a bot and channel before publishing.",
+  },
+  {
+    ...starterIndex[5],
+    create: () => github(false),
+    description:
+      "Read the first page of open issues. Choose a GitHub account and repository.",
+  },
+  {
+    ...starterIndex[6],
+    create: () => github(true),
+    description:
+      "Turn a JSON report into a real issue. Choose a test repository and review the body before running.",
   },
 ];

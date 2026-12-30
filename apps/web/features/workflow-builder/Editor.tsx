@@ -493,9 +493,9 @@ export function Editor({
       (github || slack || http || callsWorkflow) &&
       !window.confirm(
         callsWorkflow
-          ? "This run starts published sub-workflows that may send Slack messages or real HTTP requests. Continue?"
+          ? "This run starts published sub-workflows that may change GitHub, post to Slack or make other HTTP requests. Continue?"
           : github
-            ? "This run accesses GitHub and can create issues or comments. Continue?"
+            ? "This run accesses GitHub. Write operations create real issues, pull requests or comments. Continue?"
             : slack
               ? "This run can post real Slack messages and make external requests. Test fixtures and pins are ignored. Continue?"
               : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
