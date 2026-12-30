@@ -14,7 +14,7 @@ export interface GitHubAccess {
 export async function requestGitHub(
   access: GitHubAccess,
   path: string,
-  body?: Record<string, string>,
+  body?: Record<string, unknown>,
   method = body ? "POST" : "GET",
 ) {
   const signal = providerSignal(access.signal);
@@ -40,7 +40,10 @@ export async function requestGitHub(
   if (!response.ok) await response.body?.cancel();
   limits.observe(access.credentialId, response, !access.transport);
   return {
-    data: await providerJson(response, access.token),
+    data:
+      response.status === 204
+        ? null
+        : await providerJson(response, access.token),
     headers: response.headers,
   };
 }
