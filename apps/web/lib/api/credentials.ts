@@ -5,6 +5,7 @@ import {
   type CredentialList,
   type CredentialMetadata,
   type CredentialUse,
+  type SlackChannelPage,
 } from "@workflow/contracts";
 import { request } from "./client";
 
@@ -26,6 +27,27 @@ export async function revokeCredential(id: string, revision: number) {
   return request<CredentialMetadata>(`credentials/${id}/revoke`, "POST", {
     revision,
   });
+}
+export async function slackChannels(
+  id: string,
+  privateOnly: boolean,
+  cursor: string,
+) {
+  if (!CredentialIdSchema.safeParse(id).success)
+    return { error: "Invalid credential ID." };
+  return request<SlackChannelPage>(`credentials/${id}/slack/channels`, "POST", {
+    privateOnly,
+    cursor,
+  });
+}
+export async function testSlackCredential(id: string) {
+  if (!CredentialIdSchema.safeParse(id).success)
+    return { error: "Invalid credential ID." };
+  return request<{ connected: boolean; workspaceId: string }>(
+    `credentials/${id}/slack/test`,
+    "POST",
+    {},
+  );
 }
 export async function credentialUsage() {
   return request<CredentialUse[]>("credentials/usage");

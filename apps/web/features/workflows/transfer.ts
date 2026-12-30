@@ -15,7 +15,9 @@ export function parseTransfer(text: string) {
     if (n.config.credentialId) {
       if (
         n.config.credentialId !== "@choose" ||
-        !["httpRequest", "webhook", "waitForWebhook"].includes(n.kind)
+        !["slackSend", "httpRequest", "webhook", "waitForWebhook"].includes(
+          n.kind,
+        )
       )
         throw Error("Unexpected credential");
       slots.push(n.id);

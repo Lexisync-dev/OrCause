@@ -34,6 +34,13 @@ function metadata({
   };
 }
 
+function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
+  if (
+    (kind === "webhook" && secret.length < 32) ||
+    (kind === "slackBot" && !/^xoxb-[\w-]+$/.test(secret))
+  )
+    throw new InvalidCredential();
+}
 export class CredentialVault {
   readonly #keys?: Keyring;
   constructor(
@@ -46,6 +53,31 @@ export class CredentialVault {
   private keys() {
     if (!this.#keys) throw new VaultDisabled();
     return this.#keys;
+  }
+  async withSlackBot<T>(
+    id: string,
+    operation: (token: string) => Promise<T>,
+  ): Promise<T> {
+    const row = await this.db
+      .getRepository(CredentialEntity)
+      .createQueryBuilder("c")
+      .addSelect(["c.keyId", "c.ciphertext"])
+      .where({
+        id,
+        workspaceId: this.workspaceId,
+        kind: "slackBot",
+        revokedAt: IsNull(),
+      })
+      .getOne();
+    if (!row) throw new InvalidCredential();
+    const keys = this.keys();
+    let token: string;
+    try {
+      token = keys.open(row);
+    } catch {
+      throw new InvalidCredential();
+    }
+    return operation(token);
   }
   async verifyWebhook(manager: EntityManager, id: string, provided: string) {
     if (!this.#keys || provided.length < 32 || provided.length > 4096)
@@ -84,7 +116,7 @@ export class CredentialVault {
     const result = CreateCredentialSchema.safeParse(body);
     if (!result.success) throw new InvalidCredential();
     const { name, kind, secret } = result.data;
-    if (kind === "webhook" && secret.length < 32) throw new InvalidCredential();
+    validateSecret(kind, secret);
     const row = {
       id: randomUUID(),
       workspaceId: this.workspaceId,
@@ -117,8 +149,7 @@ export class CredentialVault {
         lock: { mode: "pessimistic_write" },
       });
       if (!row) throw new CredentialConflict();
-      if (row.kind === "webhook" && secret !== null && secret.length < 32)
-        throw new InvalidCredential();
+      if (secret !== null) validateSecret(row.kind, secret);
       row.revision++;
       const changes =
         secret === null

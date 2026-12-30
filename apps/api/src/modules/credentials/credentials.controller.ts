@@ -13,7 +13,7 @@ import {
   Put,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import type { CredentialUse } from "@workflow/contracts";
+import { type CredentialUse, SlackChannelQuery } from "@workflow/contracts";
 import {
   CredentialConflict,
   CredentialVault,
@@ -21,6 +21,12 @@ import {
   VaultDisabled,
 } from "@workflow/credentials";
 import { LOCAL_WORKSPACE_ID } from "@workflow/database";
+import {
+  isSlackFailure,
+  listSlackChannels,
+  slackTransport,
+  testSlackBot,
+} from "@workflow/integrations";
 import { DataSource } from "typeorm";
 
 function handleError(error: unknown): never {
@@ -49,7 +55,7 @@ export class CredentialsController {
  FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id
  JOIN workflow_nodes n ON n.version_id=v.id
  JOIN credentials c ON c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId'
- WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('httpRequest','webhook','waitForWebhook')
+ WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('slackSend','httpRequest','webhook','waitForWebhook')
  GROUP BY c.id,w.id,w.name,v.version_no,v.published ORDER BY w.name,w.id,version DESC`,
       [LOCAL_WORKSPACE_ID],
     );
@@ -66,6 +72,46 @@ export class CredentialsController {
   @Put(":id")
   replace(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.vault.replace(id, body).catch(handleError);
+  }
+  @Post(":id/slack/channels")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async channels(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    const query = SlackChannelQuery.safeParse(body);
+    if (!query.success) throw new BadRequestException("Invalid channel query.");
+    try {
+      return await this.vault.withSlackBot(id, (token) =>
+        listSlackChannels(
+          token,
+          query.data.privateOnly,
+          query.data.cursor,
+          slackTransport(id),
+        ),
+      );
+    } catch (error) {
+      if (isSlackFailure(error)) throw new BadRequestException(error.message);
+      throw new BadRequestException(
+        "Could not list Slack channels. Check the bot permissions or enter a channel ID.",
+      );
+    }
+  }
+  @Post(":id/slack/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async testSlack(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      return await this.vault.withSlackBot(id, (token) =>
+        testSlackBot(token, slackTransport(id)),
+      );
+    } catch (error) {
+      if (isSlackFailure(error)) throw new BadRequestException(error.message);
+      throw new BadRequestException(
+        "Could not verify this Slack bot. Check the token and connection.",
+      );
+    }
   }
   @Post(":id/revoke")
   @HttpCode(200)

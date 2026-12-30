@@ -66,6 +66,19 @@ const icons = {
       </>
     ),
   },
+  slackSend: {
+    ink: "violet",
+    art: (
+      <g stroke="none">
+        {["#36c5f0", "#2eb67d", "#ecb22e", "#e01e5a"].map((fill, i) => (
+          <g key={fill} fill={fill} transform={`rotate(${90 * i} 16 16)`}>
+            <rect x="1" y="9" width="14" height="6" rx="3" />
+            <path d="M15 7h-3a3 3 0 1 1 3-3Z" />
+          </g>
+        ))}
+      </g>
+    ),
+  },
   httpRequest: {
     ink: "violet",
     art: (

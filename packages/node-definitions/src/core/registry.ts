@@ -22,6 +22,7 @@ import {
   httpRequestDefinition,
   validateHttpDraft,
 } from "../integrations/http-request";
+import { slackDefinition, validateSlackDraft } from "../integrations/slack";
 import { outputDefinition } from "../outputs/output";
 import { respondToWebhookDefinition } from "../outputs/respond-to-webhook";
 import { stopAndErrorDefinition } from "../outputs/stop-and-error";
@@ -50,6 +51,7 @@ export const definitions = indexDefinitions({
   errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
   httpRequest: httpRequestDefinition,
+  slackSend: slackDefinition,
   set: setDefinition,
   math: mathDefinition,
   code: codeDefinition,
@@ -167,6 +169,7 @@ export function validateNode(
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "waitForWebhook" && draft) validateCallback(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
+  if (kind === "slackSend" && draft) validateSlackDraft(config);
   if (draft) {
     if (kind === "append") appendDefinition.validate(config);
     if (kind === "filter") filterRules(config.rules);

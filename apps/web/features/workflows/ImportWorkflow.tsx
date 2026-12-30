@@ -71,13 +71,15 @@ export function Form({
               !c.revokedAt &&
               (n.kind === "webhook" || n.kind === "waitForWebhook"
                 ? c.kind === "webhook"
-                : policy.data?.targets.some(
-                    (t) =>
-                      t.method === n.config.method &&
-                      t.url === n.config.url &&
-                      t.credentialId === c.id &&
-                      t.kind === c.kind,
-                  )),
+                : n.kind === "slackSend"
+                  ? c.kind === "slackBot"
+                  : policy.data?.targets.some(
+                      (t) =>
+                        t.method === n.config.method &&
+                        t.url === n.config.url &&
+                        t.credentialId === c.id &&
+                        t.kind === c.kind,
+                    )),
           ) ?? [],
       })) ?? [];
   return (

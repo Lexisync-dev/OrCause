@@ -248,13 +248,15 @@ function Template({
           <h2 className="text-lg font-medium">{draft.name}</h2>
           <p className="text-muted-foreground">{description}</p>
         </div>
-        <Button
-          variant="outline"
-          disabled={preview.isPending}
-          onClick={() => preview.mutate([serialize(draft)])}
-        >
-          {preview.isPending ? "Testing…" : "Test sample"}
-        </Button>
+        {!draft.nodes.some((n) => n.data.kind === "slackSend") && (
+          <Button
+            variant="outline"
+            disabled={preview.isPending}
+            onClick={() => preview.mutate([serialize(draft)])}
+          >
+            {preview.isPending ? "Testing…" : "Test sample"}
+          </Button>
+        )}
         <Button
           disabled={save.isPending}
           onClick={() =>

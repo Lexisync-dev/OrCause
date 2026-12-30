@@ -1,4 +1,5 @@
 export const descriptions = {
+  slackSend: "Send a Slack channel message",
   httpRequest: "Call an approved API",
   manual: "Start with JSON",
   schedule: "Run on a schedule",

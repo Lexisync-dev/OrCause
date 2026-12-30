@@ -9,6 +9,33 @@ import g from "./gallery.module.css";
 import type { Template } from "./public-templates";
 
 const samples = {
+  "slack-message": {
+    label: "Report number",
+    initial: 1,
+    min: 1,
+    max: 20,
+    step: 1,
+    unit: "",
+    result: "Example message",
+    trace: (v: number) => [
+      ["Report", String(v)],
+      ["Slack preview", `Report #${v} ready`],
+    ],
+  },
+  "slack-priority": {
+    label: "Order total",
+    initial: 240,
+    min: 25,
+    max: 300,
+    step: 5,
+    unit: "$",
+    result: "Slack preview",
+    trace: (v: number) => [
+      ["Order", `$${v}`],
+      ["At least $150?", v >= 150 ? "Yes" : "No"],
+      ["Slack preview", v >= 150 ? "Notify" : "Skip"],
+    ],
+  },
   "project-cost": {
     label: "Hours",
     initial: 16,

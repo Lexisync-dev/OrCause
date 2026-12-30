@@ -42,6 +42,7 @@ export {
   httpRequestNode,
   validHttpUrl,
 } from "./integrations/http-request";
+export { slackNode, validateSlackText } from "./integrations/slack";
 export {
   responseBody,
   responseHeaders,

@@ -43,6 +43,7 @@ function* sources(dir) {
 const allowed = {
   types: [],
   sdk: ["types"],
+  integrations: ["sdk", "errors", "node-definitions"],
   sandbox: ["types", "errors"],
   runner: ["sandbox"],
   logger: [],
@@ -106,6 +107,7 @@ const allowed = {
     "expressions",
   ],
   orchestrator: [
+    "integrations",
     "types",
     "credentials",
     "logger",

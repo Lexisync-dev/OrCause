@@ -68,6 +68,16 @@ test("every insert choice works on an existing merge and keeps its other inputs 
       expect(pending.byNode.get("new")).toEqual(["Connect the Right input."]);
       next.edges.push(wire(edge.source, "new", edge.sourceHandle, "right"));
     }
+    if (kind === "slackSend") {
+      const pending = validateCanvas(next.nodes, next.edges);
+      expect(pending.canSave).toBe(true);
+      expect(pending.byNode.has("new")).toBe(true);
+      Object.assign(next.nodes.find((n) => n.id === "new").data.config, {
+        credentialId: crypto.randomUUID(),
+        channel: "C01234567",
+        value: "Ready",
+      });
+    }
     if (kind === "waitForWebhook") {
       const pending = validateCanvas(next.nodes, next.edges);
       expect(pending.canSave).toBe(true);

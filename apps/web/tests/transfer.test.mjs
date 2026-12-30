@@ -59,3 +59,15 @@ test("a portable callback keeps the timeout route and requires a local secret", 
     credentialId: local,
   });
 });
+
+test("Slack imports require a local bot", () => {
+  const node = tile("slackSend", "send", 0, 0);
+  node.data.config.credentialId = crypto.randomUUID();
+  const file = JSON.stringify(
+    portable(toDraft({ name: "Notify", nodes: [node], edges: [] })),
+  );
+  expect(file).not.toContain(node.data.config.credentialId);
+  const parsed = parseTransfer(file);
+  expect(parsed.slots).toEqual(["send"]);
+  expect(() => remap(parsed, new Map())).toThrow();
+});

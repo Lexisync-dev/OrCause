@@ -51,6 +51,8 @@ export function NodeParameters({
       )
         return false;
       // These composite editors own the other properties as well.
+      if (kind === "slackSend")
+        return !["channel", "credentialId"].includes(property.key);
       if (kind === "httpRequest") return !!property.when;
       if (kind === "aggregate") return property.collection === "metrics";
       return true;

@@ -26,6 +26,7 @@
         "@workflow/engine": "workspace:*",
         "@workflow/fsm": "workspace:*",
         "@workflow/graph": "workspace:*",
+        "@workflow/integrations": "workspace:*",
         "@workflow/logger": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
         "@workflow/nodes": "workspace:*",
@@ -252,6 +253,14 @@
     "packages/graph": {
       "name": "@workflow/graph",
     },
+    "packages/integrations": {
+      "name": "@workflow/integrations",
+      "dependencies": {
+        "@workflow/errors": "workspace:*",
+        "@workflow/node-definitions": "workspace:*",
+        "@workflow/sdk": "workspace:*",
+      },
+    },
     "packages/items": {
       "name": "@workflow/items",
       "dependencies": {
@@ -344,6 +353,7 @@
         "@workflow/credentials": "workspace:*",
         "@workflow/database": "workspace:*",
         "@workflow/engine": "workspace:*",
+        "@workflow/integrations": "workspace:*",
         "@workflow/logger": "workspace:*",
         "@workflow/nodes": "workspace:*",
         "@workflow/observability": "workspace:*",
@@ -1006,6 +1016,8 @@
     "@workflow/graph": ["@workflow/graph@workspace:packages/graph"],
 
     "@workflow/integration": ["@workflow/integration@workspace:tests/integration"],
+
+    "@workflow/integrations": ["@workflow/integrations@workspace:packages/integrations"],
 
     "@workflow/items": ["@workflow/items@workspace:packages/items"],
 

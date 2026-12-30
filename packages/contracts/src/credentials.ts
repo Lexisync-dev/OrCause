@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const CredentialKindSchema = z.enum(["apiKey", "bearer", "webhook"]);
+export const CredentialKindSchema = z.enum([
+  "apiKey",
+  "bearer",
+  "webhook",
+  "slackBot",
+]);
 export type CredentialKind = z.infer<typeof CredentialKindSchema>;
 export const CredentialIdSchema = z.uuid();
 export const CredentialReferenceSchema = z.strictObject({
@@ -36,12 +41,24 @@ export interface CredentialMetadata {
   updatedAt: string;
   revokedAt: string | null;
 }
+export const SlackChannelQuery = z.strictObject({
+  privateOnly: z.boolean(),
+  cursor: z.string().max(2048),
+});
+export interface SlackChannelPage {
+  channels: { id: string; name: string }[];
+  next: string;
+}
 export interface CredentialList {
   enabled: boolean;
   credentials: CredentialMetadata[];
 }
 export interface CredentialUse {
-  nodes: { key: string; label: string; kind: "httpRequest" | "webhook" }[];
+  nodes: {
+    key: string;
+    label: string;
+    kind: "httpRequest" | "webhook" | "waitForWebhook" | "slackSend";
+  }[];
   credentialId: string;
   workflowId: string;
   name: string;

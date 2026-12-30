@@ -43,6 +43,7 @@ import { NotificationReceipts1797620000000 } from "./migrations/1797620000000-no
 import { SubWorkflows1797630000000 } from "./migrations/1797630000000-sub-workflows";
 import { WebhookCallbacks1797640000000 } from "./migrations/1797640000000-webhook-callbacks";
 import { HumanApprovals1797650000000 } from "./migrations/1797650000000-human-approvals";
+import { Slack1797660000000 } from "./migrations/1797660000000-slack";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -96,6 +97,7 @@ export function databaseOptions() {
       SubWorkflows1797630000000,
       WebhookCallbacks1797640000000,
       HumanApprovals1797650000000,
+      Slack1797660000000,
     ],
     migrationsRun: true,
   };

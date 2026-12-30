@@ -6,7 +6,7 @@ export const builtIns = templates.map((t) => {
     ...t,
     name: draft.name,
     nodes: draft.nodes.length,
-    credentials: 0,
+    credentials: draft.nodes.filter((n) => n.data.kind === "slackSend").length,
     kinds: [...new Set(draft.nodes.map((n) => n.data.kind))],
   };
 });

@@ -317,11 +317,15 @@ export function Editor({
     () => validateCanvas(nodes, edges),
     [nodes, edges],
   );
+  const slack = nodes.some((n) => n.data.kind === "slackSend");
   const http = nodes.some((n) => n.data.kind === "httpRequest");
   const waitsForWebhook = nodes.some((n) => n.data.kind === "waitForWebhook");
   const vault = useCredentials({
     enabled:
-      http || waitsForWebhook || nodes.some((n) => n.data.kind === "webhook"),
+      slack ||
+      http ||
+      waitsForWebhook ||
+      nodes.some((n) => n.data.kind === "webhook"),
   });
   const targets = useHttpTargets({
     enabled: http,
@@ -355,7 +359,12 @@ export function Editor({
   const callsWorkflow = nodes.some((node) => node.data.kind === "subWorkflow");
   const needsApproval = nodes.some((n) => n.data.kind === "humanApproval");
   const requiresRun =
-    !!webhook || http || callsWorkflow || waitsForWebhook || needsApproval;
+    !!webhook ||
+    slack ||
+    http ||
+    callsWorkflow ||
+    waitsForWebhook ||
+    needsApproval;
   const bypasses = useMemo(() => {
     const eligible = new Set<string>();
     if (validation.valid && !requiresRun)
@@ -478,11 +487,13 @@ export function Editor({
       return;
     if (
       action === "run" &&
-      (http || callsWorkflow) &&
+      (slack || http || callsWorkflow) &&
       !window.confirm(
         callsWorkflow
-          ? "This run starts published sub-workflows that may send real HTTP requests. Continue?"
-          : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
+          ? "This run starts published sub-workflows that may send Slack messages or real HTTP requests. Continue?"
+          : slack
+            ? "This run can post real Slack messages and make external requests. Test fixtures and pins are ignored. Continue?"
+            : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
       )
     )
       return;
@@ -1225,7 +1236,9 @@ export function Editor({
                           ? "Publish and run to receive a webhook callback."
                           : callsWorkflow
                             ? "Publish and run to execute sub-workflows."
-                            : "Publish and run to send HTTP requests."
+                            : slack
+                              ? "Publish and run to send a Slack message."
+                              : "Publish and run to send HTTP requests."
                     : run.active
                       ? "Wait for the current run to finish."
                       : (validation.issues[0]?.message ??
