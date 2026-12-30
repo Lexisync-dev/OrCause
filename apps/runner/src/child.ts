@@ -11,6 +11,14 @@ import { program } from "./guest";
 async function execute(job: Job): Promise<Result> {
   const quick = await getQuickJS();
   const vm = quick.newContext();
+  vm.runtime.setMemoryLimit(16 * 1024 * 1024);
+  vm.runtime.setMaxStackSize(256 * 1024);
+  const deadline = performance.now() + 1000;
+  let interrupted = false;
+  vm.runtime.setInterruptHandler(() => {
+    interrupted ||= performance.now() >= deadline;
+    return interrupted;
+  });
   try {
     const payload = vm.newString(JSON.stringify(job));
     vm.setProp(vm.global, "job", payload);
@@ -18,9 +26,11 @@ async function execute(job: Job): Promise<Result> {
     const response = vm.evalCode(program, "code-node.js", { type: "global" });
     if (response.error) {
       response.error.dispose();
-      return failure("CODE_LIMIT");
+      return failure(interrupted ? "CODE_TIMEOUT" : "CODE_LIMIT");
     }
     try {
+      if (interrupted || performance.now() >= deadline)
+        return failure("CODE_TIMEOUT");
       if (vm.typeof(response.value) !== "string") return failure("CODE_OUTPUT");
       const encoded = vm.getString(response.value);
       if (

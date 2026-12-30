@@ -8,7 +8,8 @@ import {
   validJob,
 } from "@workflow/sandbox";
 
-async function isolate(job: Job): Promise<Result> {
+async function isolate(job: Job, signal: AbortSignal): Promise<Result> {
+  if (signal.aborted) return failure("CODE_CANCELLED");
   const child = Bun.spawn(
     [
       process.execPath,
@@ -24,15 +25,36 @@ async function isolate(job: Job): Promise<Result> {
       cwd: import.meta.dir,
     },
   );
-  const [status, raw] = await Promise.all([
-    child.exited,
-    new Response(child.stdout).text(),
-  ]);
-  if (status !== 0) return failure("CODE_LIMIT");
-  return readResult(JSON.parse(raw));
+  // The parent also stops code inside a long native guest operation where
+  // the VM interrupt callback may not run. Keep the slot until the child exits.
+  const kill = () => child.kill("SIGKILL");
+  let expired = false;
+  const timer = setTimeout(() => {
+    expired = true;
+    kill();
+  }, 2500);
+  signal.addEventListener("abort", kill, { once: true });
+  try {
+    const [status, raw] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+    ]);
+    if (signal.aborted) return failure("CODE_CANCELLED");
+    if (expired) return failure("CODE_TIMEOUT");
+    if (status !== 0) return failure("CODE_LIMIT");
+    return readResult(JSON.parse(raw));
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", kill);
+    if (child.exitCode === null) {
+      kill();
+      await child.exited;
+    }
+  }
 }
 
-export function startRunner(socket: string) {
+export function startRunner(socket: string, slots = 4) {
+  let active = 0;
   if (!socket.startsWith("/"))
     throw new Error("Use an absolute runner socket path.");
   const server = Bun.serve({
@@ -47,9 +69,17 @@ export function startRunner(socket: string) {
         return new Response(null, { status: 404 });
       const job = await req.json().catch(() => null);
       if (!validJob(job)) return Response.json(failure("CODE_INPUT"));
-      return Response.json(
-        await isolate(job).catch(() => failure("CODE_UNAVAILABLE")),
-      );
+      if (active >= slots) return Response.json(failure("CODE_BUSY"));
+      active++;
+      try {
+        return Response.json(
+          await isolate(job, req.signal).catch(() =>
+            failure("CODE_UNAVAILABLE"),
+          ),
+        );
+      } finally {
+        active--;
+      }
     },
     error() {
       return new Response(null, { status: 500 });

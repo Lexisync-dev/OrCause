@@ -17,6 +17,7 @@ export async function runCode(
 ): Promise<Result> {
   if (!("Bun" in globalThis) || !socket?.startsWith("/"))
     return failure("CODE_UNAVAILABLE");
+  if (signal?.aborted) return failure("CODE_CANCELLED");
   if (!validJob(job)) return failure("CODE_INPUT");
   const body = JSON.stringify(job);
   if (bytes(body) > maxRequestBytes) return failure("CODE_INPUT");

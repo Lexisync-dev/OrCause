@@ -7,7 +7,7 @@ import { startRunner } from "../src/server";
 
 const dir = mkdtempSync(join(tmpdir(), "code-runner-"));
 const socket = join(dir, "runner.sock");
-const server = startRunner(socket);
+const server = startRunner(socket, 1);
 afterAll(async () => {
   await server.stop(true);
   rmSync(dir, { recursive: true, force: true });
@@ -36,4 +36,21 @@ test("errors from guest code stay private", async () => {
   ]) {
     expect(await run(source)).toEqual({ ok: false, code });
   }
+});
+
+test("interrupt loops and bound allocation without losing the runner", async () => {
+  expect(await run("for(;;) {}")).toEqual({ ok: false, code: "CODE_TIMEOUT" });
+  const result = await run("return new ArrayBuffer(32*1024*1024).byteLength");
+  expect(result.ok).toBe(false);
+  expect(await run("return 42")).toEqual({ ok: true, value: 42 });
+});
+test("backpressure and client abort release the slot before the guest deadline", async () => {
+  const controller = new AbortController();
+  const task = run("while(true){}", null, controller.signal);
+  await Bun.sleep(120);
+  expect(await run("return 1")).toEqual({ ok: false, code: "CODE_BUSY" });
+  controller.abort();
+  expect(await task).toEqual({ ok: false, code: "CODE_CANCELLED" });
+  await Bun.sleep(160);
+  expect(await run("return 2")).toEqual({ ok: true, value: 2 });
 });
