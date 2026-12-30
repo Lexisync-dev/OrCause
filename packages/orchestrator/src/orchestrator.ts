@@ -11,7 +11,7 @@ import {
   type NodeExecutor,
   WorkflowRuntime,
 } from "@workflow/engine";
-import { executeCode } from "@workflow/nodes";
+import { checkNodeVersion, executeCode } from "@workflow/nodes";
 import { observe } from "@workflow/observability";
 import { codeExecutor } from "./code";
 import type { Runs } from "./lease";
@@ -76,7 +76,10 @@ export class WorkflowOrchestrator extends WorkflowRuntime<WorkflowRunEntity> {
           observe(
             "node.execute",
             { runId: id, nodeKind: kind, attempt: ctx.attempt },
-            async () => bounded(handler, deadline)(ctx),
+            async () => {
+              checkNodeVersion(kind, ctx.config);
+              return bounded(handler, deadline)(ctx);
+            },
           )) satisfies NodeExecutor,
       ]),
     );

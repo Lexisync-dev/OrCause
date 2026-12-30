@@ -1,5 +1,17 @@
 import { assertIdentity, type Identity } from "./contracts";
 
+export function readVersion(config: Record<string, unknown>) {
+  if (!Object.hasOwn(config, "definitionVersion")) return 1;
+  const pin = config.definitionVersion;
+  if (
+    typeof pin !== "string" ||
+    !/^[1-9]\d*$/.test(pin) ||
+    !Number.isSafeInteger(Number(pin))
+  )
+    throw new TypeError("Invalid node definition version.");
+  return Number(pin);
+}
+
 export function createRegistry<T extends Identity>(entries: readonly T[]) {
   const versions = new Map<string, Map<number, T>>();
   const latest = new Map<string, T>();
@@ -14,6 +26,13 @@ export function createRegistry<T extends Identity>(entries: readonly T[]) {
     if ((latest.get(type)?.version ?? 0) < version) latest.set(type, entry);
   }
   return Object.freeze({
+    // Unpinned published graphs always resolve to v1, never the newest version.
+    resolve(type: string, config: Record<string, unknown>) {
+      const version = readVersion(config);
+      const entry = versions.get(type)?.get(version);
+      if (!entry) throw new Error("Unsupported node definition version.");
+      return entry;
+    },
     list: () => Array.from(latest.values()),
     get: (type: string, version: number) => versions.get(type)?.get(version),
     latest: (type: string) => latest.get(type),

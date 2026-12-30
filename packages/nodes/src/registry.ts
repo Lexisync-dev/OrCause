@@ -1,5 +1,5 @@
 import type { NodeExecutor } from "@workflow/engine";
-import { definitions } from "@workflow/node-definitions";
+import { definitionFor, definitions } from "@workflow/node-definitions";
 import { bindExecutors } from "@workflow/sdk";
 import type { PlaygroundKind } from "@workflow/types";
 import { execute as append } from "./flow-control/append/execute";
@@ -29,6 +29,14 @@ import { transformation } from "./transformations/transform";
 import { execute as eventTrigger } from "./triggers/event/execute";
 import { execute as manual } from "./triggers/manual/execute";
 
+// Check pins again at the worker boundary, including for lease-bound handlers.
+export function checkNodeVersion(
+  kind: string,
+  config: Record<string, unknown>,
+) {
+  if (Object.hasOwn(definitions, kind))
+    definitionFor(kind as PlaygroundKind, config);
+}
 const groupBy = transformation("groupBy");
 const flatten = transformation("flatten");
 const dateTime = transformation("dateTime");
