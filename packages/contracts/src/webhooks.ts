@@ -9,6 +9,7 @@ export const WebhookActionSchema = z.strictObject({
   action: z.enum(["activate", "deactivate", "listen", "stop"]),
   integration: ProviderSelectionSchema.optional(),
   github: z.literal(true).optional(),
+  slack: z.literal(true).optional(),
   revision: z.int().positive(),
   activeVersionId: z.uuid().nullable(),
 });
@@ -24,6 +25,8 @@ export interface WebhookStatus {
   };
   githubCleanup?: number;
   githubReady?: boolean;
+  slackEventsUrl?: string | null;
+  slackBound?: boolean;
   integrations?: TriggerDescriptor[];
   subscription?: SubscriptionStatus;
   liveUrl: string | null;

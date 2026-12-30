@@ -215,6 +215,7 @@ test("documented schema inspection matches the fully migrated database", async (
       "pending_occurrences",
       "due_schedules",
       "due_trigger_polls",
+      "trigger_event_sources",
       "github_hooks_due",
       "github_hooks_trigger",
       "pending_integration_events",

@@ -52,6 +52,7 @@ import { Github1797670000000 } from "./migrations/1797670000000-github";
 import { OAuth1797680000000 } from "./migrations/1797680000000-oauth";
 import { IntegrationTriggers1797690000000 } from "./migrations/1797690000000-integration-triggers";
 import { GithubHooks1797700000000 } from "./migrations/1797700000000-github-hooks";
+import { SubscriptionSource1797710000000 } from "./migrations/1797710000000-subscription-source";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -112,6 +113,7 @@ export function databaseOptions() {
       OAuth1797680000000,
       IntegrationTriggers1797690000000,
       GithubHooks1797700000000,
+      SubscriptionSource1797710000000,
     ],
     migrationsRun: true,
   };

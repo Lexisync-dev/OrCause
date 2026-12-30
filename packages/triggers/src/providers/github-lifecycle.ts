@@ -8,18 +8,14 @@ import {
 import { validateGithubTrigger } from "@workflow/node-definitions";
 import { type EntityManager, IsNull } from "typeorm";
 import { WebhookError } from "../event";
-export function githubReady(base: string) {
-  if (!base.startsWith("https://")) return false;
-  const { hostname } = new URL(base);
-  return !["localhost", "127.0.0.1", "[::1]"].includes(hostname);
-}
+import { publicWebhookBase } from "./public-base";
 export async function registerGithub(
   manager: EntityManager,
   triggerId: string,
   base: string,
   config: Record<string, string>,
 ) {
-  if (!githubReady(base))
+  if (!publicWebhookBase(base))
     throw new WebhookError(
       400,
       "Set WORKFLOW_WEBHOOK_BASE_URL to a public HTTPS endpoint.",

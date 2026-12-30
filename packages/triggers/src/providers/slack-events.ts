@@ -120,3 +120,8 @@ export function slackEvent(input: JsonObject) {
     body: { ...body, channel, user, team: input.team_id },
   });
 }
+
+export function slackSource() {
+  const installation = slackInstallation();
+  return installation ? `${installation.app}:${installation.team}` : null;
+}
