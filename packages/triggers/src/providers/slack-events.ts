@@ -22,6 +22,7 @@ export function slackInstallation() {
   return { app, team, secret };
 }
 export function slackEnvelope({ raw, timestamp, signature }: SignedDelivery) {
+  if (raw.length > 65536) throw new TriggerError(413, "Slack event too large.");
   const installation = slackInstallation();
   if (!installation)
     throw new TriggerError(404, "Slack Events is not configured.");

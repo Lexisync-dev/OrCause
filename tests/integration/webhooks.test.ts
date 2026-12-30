@@ -774,6 +774,13 @@ test("Slack challenges, signed channel fan-out, scheduler recovery and workflow 
       ).toMatchObject({
         body: { provider: "slack", data: { text: "hello", channel } },
       });
+    // Same delivery identity with changed content must never start another run.
+    await send({ ...event, event: { ...event.event, text: "changed" } }, 409);
+    process.env.SLACK_EVENTS_TEAM_ID = "T123456789";
+    await send({ ...event, event_id: "EvOther", team_id: "T123456789" });
+    expect(await runs.countBy({ versionId: first.versionId })).toBe(1);
+    expect(await runs.countBy({ versionId: second.versionId })).toBe(1);
+    process.env.SLACK_EVENTS_TEAM_ID = env.SLACK_EVENTS_TEAM_ID;
     await first.stop();
     await send({ ...event, event_id: "Ev02" });
     expect(await runs.countBy({ versionId: first.versionId })).toBe(1);
