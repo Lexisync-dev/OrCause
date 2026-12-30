@@ -31,6 +31,26 @@ function json(v: unknown, level = 0): v is Json {
 export function validValue(v: unknown): v is Json {
   return json(v) && bytes(JSON.stringify(v)) <= maxValueBytes;
 }
+function validItems(input: unknown) {
+  if (!Array.isArray(input) || input.length > 1000) return false;
+  const seen = new Set<number>();
+  for (const item of input) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item) ||
+      Object.keys(item).length !== 2 ||
+      !Object.hasOwn(item, "json") ||
+      !Number.isInteger(item.index) ||
+      item.index < 0 ||
+      item.index >= 1000 ||
+      seen.has(item.index)
+    )
+      return false;
+    seen.add(item.index);
+  }
+  return true;
+}
 export function validJob(v: unknown): v is Job {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   const job = v as Partial<Job>;
@@ -39,7 +59,9 @@ export function validJob(v: unknown): v is Job {
     job.version === 1 &&
     isCodeMode(job.mode) &&
     (job.mode === "once" ||
-      (Array.isArray(job.input) && job.input.length <= 1000)) &&
+      (job.mode === "each"
+        ? validItems(job.input)
+        : Array.isArray(job.input) && job.input.length <= 1000)) &&
     typeof job.source === "string" &&
     validText(job.source) &&
     !!job.source.trim() &&

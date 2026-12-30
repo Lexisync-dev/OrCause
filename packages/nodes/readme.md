@@ -10,6 +10,10 @@ Register a new executor in `handlers`. Review the other lists separately.
 
 Pass the optional `signal` to asynchronous work. Test configuration errors, output shapes and inactive branches with `bun run --cwd packages/nodes test`.
 
+## Code
+
+The [Code handler](src/transformations/code/execute.ts) sends only the selected input, run mode and JavaScript source to a separate runner through `@workflow/sandbox`. Its client receives an abort signal. The preview registry allows explicit tests. Failed-node retry and lease replay are disabled because guest results may vary. See the [Code guide](../../docs/CODE_NODE.md) for the item contract, setup and limits.
+
 ## HTTP Request
 
 The HTTP Request node sends one request when a published execution reaches it. The API and worker require the same `WORKFLOW_HTTP_TARGETS` JSON array. By default no destinations are enabled. In local development anyone with API access can invoke approved requests. Only use trusted test endpoints and synthetic credentials.

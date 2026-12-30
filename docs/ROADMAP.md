@@ -6,16 +6,15 @@ See [progress](PROGRESS.md) through Phase 65. Profile very large execution histo
 
 ## Current node sequence
 
-[Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md), [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook), [Execute Sub-workflow](SUB_WORKFLOWS.md), [Wait for Webhook](WAIT_FOR_WEBHOOK.md) and [Human Approval](HUMAN_APPROVAL.md) cover priorities 1–8. Continue in the order below.
+[Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md), [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook), [Execute Sub-workflow](SUB_WORKFLOWS.md), [Wait for Webhook](WAIT_FOR_WEBHOOK.md), [Human Approval](HUMAN_APPROVAL.md) and [Code](CODE_NODE.md) cover priorities 1–9.
 
-9. **Code node** — isolate user code outside the worker with resource, network and filesystem limits. Keep expression evaluation separate.
 10. **Integration SDK** — version node registration, credentials, validation, capabilities and compatibility tests.
 
 ## 1. Evaluate further expression editing needs
 
 Quoted delimiters, reference insertion, live previews, field autocomplete and mapping from recorded outputs are [implemented](PROGRESS.md).
 
-**Open design question.** A local planning note proposed a sandboxed V8 isolate for backend expressions and asked whether browser evaluation needs a different implementation. There is no VM, engine selector or arbitrary JavaScript mode in this checkout. First establish use cases the current grammar cannot serve. Compare extending the parser with a separate isolated runtime. Define restricted capabilities, resource limits, cancellation, deterministic inputs, a versioned syntax, auditability and browser/server parity. Require a compatibility suite for existing workflows before changing evaluation. Do not infer safety from the word sandbox. Browser preview can use the existing evaluator on explicit samples or request a server preview.
+**Open design question.** A local planning note proposed a sandboxed V8 isolate for backend expressions and asked whether browser evaluation needs a different implementation. The separate Code runner is available only for explicit Code nodes. Expressions still use the restricted parser. First establish use cases the current grammar cannot serve. Compare extending the parser with a separate isolated runtime. Define restricted capabilities, resource limits, cancellation, deterministic inputs, a versioned syntax, auditability and browser/server parity. Require a compatibility suite for existing workflows before changing evaluation. Do not infer safety from the word sandbox. Browser preview can use the existing evaluator on explicit samples or request a server preview.
 
 ## 2. Extend external integrations
 

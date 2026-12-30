@@ -6,6 +6,8 @@ A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces an
 | ------------------------------------------------------------ | ---------------------------------------------------- |
 | `apps/web`                                                   | Next.js App Router frontend on port 3000             |
 | `apps/api`                                                   | NestJS HTTP API on port 3001                         |
+| [`apps/runner`](docs/CODE_NODE.md)                           | Private QuickJS service for JavaScript Code nodes    |
+| `packages/sandbox`                                           | Bounded job protocol and Unix socket client          |
 | `apps/worker`                                                | BullMQ processing and interrupted run recovery       |
 | `packages/types`                                             | Shared JSON, workflow and lifecycle types            |
 | `packages/contracts`                                         | HTTP validation and response types                   |
@@ -168,11 +170,13 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
+For Code nodes, Compose includes the isolated runner. For host development follow the [private socket setup](docs/CODE_NODE.md#operate-the-runner) before starting the API and worker. Import [Calculate order total](docs/examples/code-node.json) to try it.
+
 To run one app at a time, use `bun run dev --filter=@workflow/api` or `bun run dev --filter=@workflow/web`. If changing the local API port, set `API_URL` to match, for example `http://127.0.0.1:4001`. To use a different PostgreSQL instance, set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB` and `POSTGRES_PASSWORD`.
 
 ## Continuous integration
 
-[GitHub Actions](https://github.com/Lexisync-dev/workflow-engine/actions/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. The [CI workflow](.github/workflows/ci.yml) installs the frozen Bun lockfile, checks workspace boundaries, runs Biome, validates Compose, type-checks all workspaces, tests against fresh PostgreSQL 17 and Redis 7 services and builds all three apps and their container images. No repository secrets are required.
+[GitHub Actions](https://github.com/Lexisync-dev/workflow-engine/actions/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. The [CI workflow](.github/workflows/ci.yml) installs the frozen Bun lockfile, checks workspace boundaries, runs Biome, validates Compose, type-checks all workspaces, tests against fresh PostgreSQL 17 and Redis 7 services and builds production images for the API, worker, web and Code runner. No repository secrets are required.
 
 ## Git hooks
 
@@ -188,7 +192,8 @@ Run `bun install --frozen-lockfile` at the repository root to activate Husky. Be
 | `bun run typecheck`        | Check all workspaces                                 |
 | `bun run test`             | Test the engine, FSM, graph, UI, queue and API       |
 | `bun run build`            | Build the API, worker and web app                    |
-| `bun run start`            | Start all three apps after a successful build        |
+| `bun run start`            | Start the API, worker and web after a build          |
+| `bun run runner`           | Start the Code runner on a private local socket      |
 
 ## Data storage
 

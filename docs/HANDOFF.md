@@ -1,26 +1,26 @@
 # Session handoff
 
-**Snapshot taken 2026-12-30.** On `workflow-wait-for-webhook`, `1192e51` adds [Wait for Webhook](WAIT_FOR_WEBHOOK.md) and `d91b8c8` adds its [importable order template](examples/wait-for-webhook.json). [Human Approval](HUMAN_APPROVAL.md) follows `d91b8c8` on the same local branch. The branch has not been pushed. Preserve unrelated edits to `future.md`, the two pre-existing comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-30.** Local branch `workflow-code-node` starts at `2b334b0` on main, including [Wait for Webhook](WAIT_FOR_WEBHOOK.md) and [Human Approval](HUMAN_APPROVAL.md). The [Code node](CODE_NODE.md) spans nine commits, with the final cancellation fix, checks and guide following `6547460`. No push or replacement of the running stack. Preserve unrelated edits to `future.md`, the two pre-existing comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
 1. Read [AGENTS.md](../AGENTS.md) and [project context](PROJECT_CONTEXT.md). Run the read-only checks below. Compare HEAD with this snapshot. If the branch or files have changed, use current user intent and source first.
 2. Read [progress and defects](PROGRESS.md), [decisions](DECISIONS.md), [system contracts](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Existing in-depth guides live under [architecture](architecture/README.md), [development](development/README.md), [database](database/README.md) and [execution engine](execution-engine/README.md).
-3. For approvals, read the [node definition](../packages/node-definitions/src/flow-control/human-approval.ts), [suspension logic](../packages/engine/src/core/workflow-runtime.ts), [decision service](../apps/api/src/modules/executions/services/approval.service.ts), [review UI](../apps/web/features/workflow-builder/execution-panel/ApprovalWait.tsx) and [integration tests](../tests/integration/human-approval.test.ts).
+3. Read the [protocol](../packages/sandbox/src/protocol.ts), [runner](../apps/runner/src), [ownership checks](../packages/orchestrator/src/code.ts), [handler](../packages/nodes/src/transformations/code/execute.ts), [editor](../apps/web/features/workflow-builder/inspector/CodeEditor.tsx) and [worker browser tests](../apps/web/e2e/code-node.spec.ts).
 
 ```sh
 git status -sb
 git log -5 --oneline --decorate
 git diff --stat
 git diff --cached --stat
-git log --oneline e0f3215..HEAD
+git log --oneline 2b334b0..HEAD
 ```
 
 ## Exact stopping point
 
-The worker registers a Human Approval request after any debugger hold. Notifications link to the pending review. Execution results and History show the request and allow a reviewer to confirm a decision with an optional comment. The scheduler handles the original deadline or an accepted decision, and the worker routes the original input to one of three outputs. Production requires dedicated reviewer tokens and active membership. See [reviewer setup](HUMAN_APPROVAL.md#who-can-decide). Local mode uses a shared actor.
+Code accepts a single input or an item collection in each or all mode. JavaScript runs only in a QuickJS WebAssembly guest in the separate runner. The existing expression language is unchanged. Explicit tests use the preview API and leave no history. Published runs use the existing worker leases. The service has no network in Compose. Interrupted Code attempts require manual review, and retry from a failed Code node is disabled.
 
-The local Podman stack uses queue mode. The [Human Approval example](examples/human-approval.json) requires matching web, API, worker and scheduler builds. API startup applies migration `1797650000000`. Recreate the optional HTTP demo with the worker if enabled because they share a network. Keep existing volumes. The earlier callback template was also saved to the local workspace.
+The prior local queue stack was left in place. To test the new node interactively it needs a matching web, API, worker and runner build. No new migration. Preserve existing data volumes and the optional HTTP demo configuration. Keep the socket volume private.
 
 ## Previous public site and workspace work
 
@@ -113,6 +113,8 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use neutral foreground and surface tokens across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+On `6547460` plus phase 9.9, the full suite passed 512 tests including 71 integration tests using disposable PostgreSQL and Redis (50 Turbo tasks, 22 cached prerequisites). Typecheck and production build each passed 30 tasks, 27 cached. Boundary checks and Compose validation passed. Five isolated Chromium tests passed with the real preview API, worker, scheduler and runner, including the three Code cases, Human Approval and Wait for Webhook. The final API, worker and runner images passed a Podman smoke test on a disposable socket volume. The API transformed a value and the worker repeated it after a forced runner crash. Clients mounted the volume read-only and all three containers had networking disabled. A live stack upgrade and multi-tenant security review were not performed. Biome passed on repository files. The broad `bun run lint` command also scans local skill documents, an ignored demo sender and generated Playwright output. These produced 11 errors outside the change.
 
 On `d91b8c8` plus local approval changes, 28/28 typecheck tasks and 47/47 test tasks passed (25 cached in each). The suite includes 258 web, 38 node, 11 API and 71 integration tests. Disposable PostgreSQL and Redis covered migrations, OpenAPI routes and schemas, reviewer access, concurrent decisions, cancellation, timeout and recovery. The [approval browser test](../apps/web/e2e/human-approval.spec.ts) and [callback browser test](../apps/web/e2e/wait-for-webhook.spec.ts) passed in Chrome against an isolated API, scheduler and worker. The rest of the browser suite was not run. The order review example passed the web importer and graph validation.
 
@@ -211,7 +213,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-To verify Human Approval on a rebuilt stack, follow [Try an order review](HUMAN_APPROVAL.md#try-an-order-review). Use a new run for each outcome. The next [roadmap item](ROADMAP.md#current-node-sequence) is the Code node. Define execution isolation, limits and cancellation before allowing custom code.
+If asked to deploy locally, run `bun run podman:up`, check the runner health and follow [Try it](CODE_NODE.md#try-it). The next [roadmap item](ROADMAP.md#current-node-sequence) is the Integration SDK. Begin with a versioned interface for registration, credentials, validation and capabilities, plus compatibility tests against existing published graphs.
 
 ## Refresh this file at the next stopping point
 

@@ -1,8 +1,8 @@
 import type { NodeExecutor } from "@workflow/engine";
+import { createLogger } from "@workflow/logger";
 import { executeCode } from "@workflow/nodes";
 import { observe } from "@workflow/observability";
 import { isCodeMode } from "@workflow/types";
-import { Raw } from "typeorm";
 import type { Runs } from "./lease";
 
 export function codeExecutor(runs: Runs, workerToken?: string): NodeExecutor {
@@ -22,17 +22,17 @@ export function codeExecutor(runs: Runs, workerToken?: string): NodeExecutor {
     let finished = false;
     async function checkOwner() {
       if (finished || signal.aborted || !workerToken) return;
-      const current = await runs
-        .existsBy({
-          id: runId,
-          status: "running",
-          workerToken,
-          leaseUntil: Raw((column) => `${column}>clock_timestamp()`),
-        })
-        .catch(() => undefined);
-      if (finished || signal.aborted) return;
-      if (current === false) cancelled.abort();
-      else timer = setTimeout(checkOwner, 200);
+      try {
+        const rows = await runs.query(
+          `SELECT 1 FROM workflow_runs WHERE id=$1 AND worker_token=$2
+            AND status='running' AND lease_until>clock_timestamp()`,
+          [runId, workerToken],
+        );
+        if (!finished && !rows.length) cancelled.abort();
+      } catch {
+        createLogger("lease").warn("sandbox.ownership_check_failed", { runId });
+      }
+      if (!finished && !signal.aborted) timer = setTimeout(checkOwner, 200);
     }
     if (workerToken) timer = setTimeout(checkOwner, 200);
     try {

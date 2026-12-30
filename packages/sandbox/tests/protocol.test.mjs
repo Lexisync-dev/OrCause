@@ -12,6 +12,16 @@ test("accept only the versioned, data-only envelope", () => {
   for (const patch of [
     { version: 2 },
     { mode: "invalid" },
+    { mode: "each", input: [{ index: 2 }] },
+    {
+      mode: "each",
+      input: [
+        { index: 2, json: 1 },
+        { index: 2, json: 2 },
+      ],
+    },
+    { mode: "each", input: [{ index: 1000, json: null }] },
+    { mode: "all", input: {} },
     { token: "extra" },
     { source: " " },
     { source: "é".repeat(8300) },

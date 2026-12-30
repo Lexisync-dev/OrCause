@@ -28,6 +28,38 @@ test("isolated transformations over the private socket", async () => {
     value: "undefined",
   });
 });
+test("guest sees JSON without host globals, process credentials or network APIs", async () => {
+  const result =
+    await run(`return [typeof process, typeof Bun, typeof require, typeof fetch,
+    typeof WebSocket, typeof XMLHttpRequest, typeof Deno, typeof setTimeout, typeof job];`);
+  expect(result).toEqual({ ok: true, value: Array(9).fill("undefined") });
+});
+test("malformed envelopes never execute and errors stay bounded", async () => {
+  const url = "http://localhost/v1/execute";
+  for (const body of [
+    "{",
+    JSON.stringify({
+      source: "return true;",
+      version: 1,
+      input: null,
+      mode: "once",
+      extra: true,
+    }),
+  ]) {
+    const res = await fetch(url, { method: "POST", body, unix: socket });
+    expect(await res.json()).toEqual({ ok: false, code: "CODE_INPUT" });
+  }
+  for (const source of [
+    "return Promise.resolve(1);",
+    "return [NaN];",
+    "return 3n;",
+    "const v={};v.self=v;return v;",
+    "return 'x'.repeat(262144);",
+    "return {text:'\\u0000'};",
+  ]) {
+    expect(await run(source)).toEqual({ ok: false, code: "CODE_OUTPUT" });
+  }
+});
 test("errors from guest code stay private", async () => {
   for (const [source, code] of [
     ['throw Error("private")', "CODE_RUNTIME"],

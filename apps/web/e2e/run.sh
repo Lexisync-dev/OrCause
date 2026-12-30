@@ -38,10 +38,10 @@ start api bun --cwd ../api src/main.ts
 curl -fs --retry 20 --retry-all-errors --retry-delay 1 "$API_URL/health" -o /dev/null
 kill -0 "${pids[0]}"
 start scheduler bun --cwd ../api src/scheduler.ts
-start worker bun --cwd ../worker src/main.ts
+start worker env LOG_LEVEL=info bun --cwd ../worker src/main.ts
 start web node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 26302
 start runner env -i PATH="$PATH" WORKFLOW_RUNNER_SOCKET="$WORKFLOW_RUNNER_SOCKET" bun --no-env-file --no-install ../runner/src/main.ts
 curl --unix-socket "$WORKFLOW_RUNNER_SOCKET" -fs --retry 10 --retry-all-errors --retry-delay 1 http://localhost/health -o /dev/null
 curl -fs --retry 40 --retry-all-errors --retry-delay 1 http://127.0.0.1:26302/templates -o /dev/null
 kill -0 "${pids[3]}"
-node node_modules/@playwright/test/cli.js test "$@"
+WORKFLOW_E2E_WORKER_LOG="$tmp/worker.log" node node_modules/@playwright/test/cli.js test "$@"
