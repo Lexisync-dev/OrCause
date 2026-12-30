@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-30.** PR #45 merged into main at `b585823`. Branch `workflow-slack-integration` covers phases 11.1–11.10, verified at `f42ac15` plus the final tests, preview hint and docs. Local commits only. Preserve unrelated changes to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-30.** PR #46 merged into main at `e48de6a`. Branch `workflow-github-integration` covers phases 12.1–12.10. Verified at `628d98c` plus the final tests and documentation. Local commits only. Preserve unrelated changes to `future.md`, two comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 76812a6..HEAD
 
 ## Exact stopping point
 
-[Slack Send Message](SLACK.md) v1 extends the [SDK](INTEGRATION_SDK.md). API startup registers the new credential constraint migration. The API and worker need the same encryption keyring. The existing application stack was not rebuilt. The Podman user socket was started for isolated tests and disposable containers were removed. No Slack workspace was contacted. Rate limiting is process-local.
+[GitHub v1](GITHUB.md) extends the [SDK](INTEGRATION_SDK.md) with encrypted tokens, repository and branch discovery, published execution, two starter templates and process-local cooldowns. API startup applies the new credential constraint. The existing local application stack was left unchanged. Disposable database and browser stacks were removed. No live GitHub account or repository was used for integration testing.
 
 ## Previous public site and workspace work
 
@@ -112,7 +112,7 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
-32 build and typecheck tasks passed (7 cached build tasks on the initial build and 29 cached typechecks). Boundary checks passed. The isolated suite reported 542 passing tests including 72 integration tests, with 29 of 54 Turbo tasks cached. After the final test additions, the focused Slack integration passed 48 assertions. The final build passed with 31 cached tasks. Chromium passed both slack.spec.ts and integration-sdk.spec.ts against disposable services. The Slack browser test stops at publication. The integration test uses a mocked provider. Changed source files passed Biome. The full browser suite was not run.
+All 32 workspace builds and typechecks passed (7 and 29 cached respectively). Boundary checks passed. The full workspace suite passed 553 tests including 73 integration tests with disposable PostgreSQL and Redis (29 of 54 Turbo tasks cached). The [GitHub integration test](../tests/integration/github.test.ts) passed 60 assertions against a mock endpoint. Chromium passed 16 distinct tests across github, integration-sdk, slack and marketing specs in two runs. The full browser suite was not run.
 
 ### Previous SDK checks
 
@@ -221,7 +221,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the [Slack setup guide](SLACK.md). When authorized, rebuild the local stack, connect a test bot and verify a single message in a dedicated channel. Do not assume a timed-out send failed. Check the destination before rerunning.
+Review the [GitHub guide](GITHUB.md). When authorized, rebuild locally and verify the Open GitHub issues starter with a fine-grained token for a dedicated test repository. Check GitHub before rerunning a write. Next planned infrastructure is OAuth account authorization.
 
 ## Refresh this file at the next stopping point
 

@@ -291,3 +291,7 @@ Bind one approved HTTP operation to the current attempt. The transport injects a
 ## Slack delivery · 2026-12-30
 
 Keep [Slack](SLACK.md) transport server-only and separate from user-defined HTTP targets. The node receives a single-use capability bound to its published lease. Connection checks and channel discovery accept a credential ID and return only selected metadata. Reads may retry a short rate limit once. An ambiguous send can already have reached Slack, so the worker never retries it automatically. Local cooldowns do not guarantee a shared quota.
+
+## GitHub v1 · 2026-12-30
+
+Use a single [GitHub node](GITHUB.md) with a versioned operation selector and fixed API routes. Reuse the SDK and scoped lease resolver. Browser discovery returns only metadata. GitHub response payloads can contain patches and personal information, so each operation projects selected fields. Keep paginated reads explicit to bound worker time. Never follow provider pagination URLs or retry uncertain writes. Cooldowns remain process-local pending coordinated quotas.
