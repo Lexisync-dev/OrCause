@@ -1,0 +1,140 @@
+import {
+  assertIdentity,
+  assertKey,
+  type ExecutionInput,
+  type Identity,
+  type Json,
+} from "./contracts";
+
+export interface CredentialDefinition extends Identity {
+  readonly kind: "bearer" | "apiKey";
+}
+export type Property = {
+  readonly key: string;
+  readonly label: string;
+  readonly default: string;
+  readonly required?: boolean;
+  readonly help?: string;
+  readonly when?: { readonly key: string; readonly values: readonly string[] };
+} & (
+  | { readonly type: "string"; readonly multiline?: boolean }
+  | { readonly type: "integer" }
+  | {
+      readonly type: "select";
+      readonly options: Readonly<Record<string, string>>;
+    }
+);
+
+export interface Definition extends Identity {
+  readonly properties: readonly Property[];
+  readonly ports: readonly string[];
+  readonly credentials?: readonly CredentialDefinition[];
+}
+
+export type Params<D extends Definition> = {
+  readonly [P in D["properties"][number] as P["key"]]: P extends {
+    type: "integer";
+  }
+    ? number
+    : P extends { type: "select"; options: infer O }
+      ? keyof O & string
+      : string;
+};
+export type Results<D extends Definition> = Record<D["ports"][number], Json>;
+export type Context<D extends Definition> = ExecutionInput & {
+  readonly params: Params<D>;
+};
+export type Implementation<D extends Definition> = (
+  ctx: Context<D>,
+) => Results<D> | Promise<Results<D>>;
+
+// Keep executable code separate from metadata imported by the builder.
+export function implementNode<const D extends Definition>(
+  definition: D,
+  execute: Implementation<NoInfer<D>>,
+) {
+  return Object.freeze({ definition, execute });
+}
+
+export function defineCredential<const C extends CredentialDefinition>(
+  credential: C,
+): Readonly<C> {
+  assertIdentity(credential);
+  if (
+    !["apiKey", "bearer"].includes(credential.kind) ||
+    Object.keys(credential).some(
+      (k) => !["type", "kind", "version", "name"].includes(k),
+    )
+  )
+    throw new TypeError("Expected credential metadata only.");
+  return Object.freeze({ ...credential });
+}
+
+function unique(keys: readonly string[]) {
+  for (const key of keys) assertKey(key);
+  if (new Set(keys).size !== keys.length)
+    throw new TypeError("Duplicate SDK key.");
+}
+
+export function defineNode<const D extends Definition>(
+  definition: D,
+): Readonly<D> {
+  assertIdentity(definition);
+  if (!definition.ports.length) throw new TypeError("Declare an output port.");
+  unique(definition.ports);
+  const keys = definition.properties.map((p) => p.key);
+  unique(keys);
+  const properties = definition.properties.map((p) => {
+    if (
+      !p.label.trim() ||
+      typeof p.default !== "string" ||
+      !["select", "integer", "string"].includes(p.type) ||
+      p.key === "definitionVersion"
+    )
+      throw new TypeError("Invalid property.");
+    if (
+      p.when &&
+      (!keys.includes(p.when.key) ||
+        p.when.key === p.key ||
+        !p.when.values.length)
+    )
+      throw new TypeError("Invalid display condition.");
+    if (p.type === "select") {
+      unique(Object.keys(p.options));
+      if (
+        !Object.hasOwn(p.options, p.default) ||
+        Object.values(p.options).some(
+          (label) => typeof label !== "string" || !label.trim(),
+        )
+      )
+        throw new TypeError("Invalid select options.");
+    }
+    if (
+      p.type === "integer" &&
+      (!/^-?\d+$/.test(p.default) || !Number.isSafeInteger(Number(p.default)))
+    )
+      throw new TypeError("Invalid integer default.");
+    return Object.freeze({
+      ...p,
+      ...(p.type === "select" && { options: Object.freeze({ ...p.options }) }),
+      ...(p.when && {
+        when: Object.freeze({
+          ...p.when,
+          values: Object.freeze([...p.when.values]),
+        }),
+      }),
+    });
+  });
+  const credentials = definition.credentials?.map(defineCredential);
+  if (
+    credentials &&
+    new Set(credentials.map((c) => c.type)).size !== credentials.length
+  )
+    throw new TypeError("Duplicate credential.");
+  return Object.freeze({
+    ...definition,
+    properties: Object.freeze(properties),
+    ports: Object.freeze([...definition.ports]),
+    ...(credentials && { credentials: Object.freeze(credentials) }),
+  });
+}
