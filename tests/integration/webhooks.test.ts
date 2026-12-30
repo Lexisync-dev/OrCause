@@ -651,3 +651,139 @@ test("GitHub trigger sync, authenticated admission, worker and cleanup", async (
     await app.close();
   }
 }, 20000);
+
+test("Slack challenges, signed channel fan-out, scheduler recovery and workflow deactivation", async () => {
+  const env = {
+    WORKFLOW_WEBHOOK_BASE_URL: "https://events.example",
+    SLACK_EVENTS_APP_ID: "A012345678",
+    SLACK_EVENTS_TEAM_ID: "T012345678",
+    SLACK_SIGNING_SECRET: random(),
+  };
+  const saved = Object.keys(env).map((k) => [k, process.env[k]] as const);
+  Object.assign(process.env, env);
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    { bodyParser: false, logger: false, abortOnError: false },
+  );
+  try {
+    const write = random(),
+      read = random();
+    configureHttp(app, { production: true, write, read });
+    await app.listen(0, "127.0.0.1");
+    const db = app.get(DataSource),
+      runs = db.getRepository(WorkflowRunEntity);
+    const { api, request } = client(
+      await app.getUrl(),
+      env.SLACK_SIGNING_SECRET,
+      write,
+    );
+    const channel = "C012345678";
+    async function subscribe(name: string, filter: string) {
+      const { id, revision, versionId } = await api("workflows", 201, {
+        name,
+        nodes: [
+          {
+            id: "hook",
+            label: "Mention",
+            kind: "slackTrigger",
+            x: 0,
+            y: 0,
+            config: { event: "app_mention", channel: filter },
+          },
+          {
+            id: "end",
+            label: "Result",
+            kind: "output",
+            x: 300,
+            y: 0,
+            config: {},
+          },
+        ],
+        edges: [{ source: "hook", sourcePort: "out", target: "end" }],
+      });
+      const pub = await api(`workflows/${id}/publish`, 201, { revision });
+      const path = `workflows/${id}/webhook`;
+      const active = await api(path, 200, {
+        action: "activate",
+        slack: true,
+        revision: pub.revision,
+        activeVersionId: null,
+      });
+      expect(active.slackBound).toBe(true);
+      return {
+        versionId,
+        stop: () =>
+          api(path, 200, {
+            action: "deactivate",
+            revision: pub.revision,
+            activeVersionId: versionId,
+          }),
+      };
+    }
+    const first = await subscribe("Slack one", channel),
+      second = await subscribe("Slack two", ""),
+      other = await subscribe("Slack three", "C00000000");
+    function send(
+      payload: unknown,
+      status = 200,
+      key = env.SLACK_SIGNING_SECRET,
+    ) {
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const signature = createHmac("sha256", key)
+        .update(`v0:${timestamp}:${JSON.stringify(payload)}`)
+        .digest("hex");
+      return request("/webhooks/slack/events", status, payload, {
+        "x-slack-signature": `v0=${signature}`,
+        "x-slack-request-timestamp": timestamp,
+      });
+    }
+    expect(
+      await send({ type: "url_verification", challenge: "proof" }),
+    ).toEqual({ challenge: "proof" });
+    const event = {
+      type: "event_callback",
+      api_app_id: env.SLACK_EVENTS_APP_ID,
+      team_id: env.SLACK_EVENTS_TEAM_ID,
+      event_id: "Ev01",
+      event: {
+        type: "app_mention",
+        text: "hello",
+        user: "U123",
+        ts: "1.1",
+        channel,
+      },
+    };
+    await send(event, 401, random());
+    await send({ ...event, team_id: "T123456789" }, 401);
+    await Promise.all([send(event), send(event)]);
+    const service = new IntegrationTriggers(db);
+    const queued: string[] = [];
+    // Other scenarios in this file share the disposable database.
+    for (const { versionId } of [first, second]) {
+      expect(await runs.countBy({ versionId })).toBe(1);
+      const run = await runs.findOneByOrFail({ versionId });
+      await service.dispatchPending(async (id) => {
+        queued.push(id);
+      }, run.id);
+    }
+    expect(queued.length).toBe(2);
+    expect(await runs.countBy({ versionId: other.versionId })).toBe(0);
+    for (const runId of queued)
+      expect(
+        (await executeLeased(runs, runId, executors)).output?.end.out,
+      ).toMatchObject({
+        body: { provider: "slack", data: { text: "hello", channel } },
+      });
+    await first.stop();
+    await send({ ...event, event_id: "Ev02" });
+    expect(await runs.countBy({ versionId: first.versionId })).toBe(1);
+    expect(await runs.countBy({ versionId: second.versionId })).toBe(2);
+    await second.stop();
+    await other.stop();
+  } finally {
+    for (const [k, v] of saved)
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    await app.close();
+  }
+}, 20000);

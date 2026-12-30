@@ -12,6 +12,7 @@ import { receiveGithub } from "./github-ingress";
 import { authenticateDelivery } from "./ingress";
 import { pollDue } from "./polling";
 import { integrationTriggers } from "./registry";
+import { receiveSlack } from "./slack-ingress";
 
 export class IntegrationTriggers {
   private readonly vault: CredentialVault;
@@ -54,6 +55,9 @@ export class IntegrationTriggers {
   }
   pollDue() {
     return pollDue(this.db, this.registry, admitEvent);
+  }
+  receiveSlack(delivery: SignedDelivery) {
+    return receiveSlack(this.db, delivery);
   }
   receiveGithub(id: string, delivery: GithubDelivery) {
     return this.db.transaction((manager) =>
