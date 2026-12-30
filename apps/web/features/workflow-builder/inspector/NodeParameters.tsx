@@ -51,8 +51,7 @@ export function NodeParameters({
       )
         return false;
       // These composite editors own the other properties as well.
-      if (kind === "githubTrigger")
-        return !["credentialId", "repository"].includes(property.key);
+      if (kind === "githubTrigger") return false;
       if (kind === "github")
         return ![
           "credentialId",

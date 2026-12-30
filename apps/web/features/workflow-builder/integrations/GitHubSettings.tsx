@@ -1,4 +1,7 @@
 import {
+  branchEvents,
+  githubActions,
+  githubEvents,
   githubOperations,
   githubWrites,
   validRepository,
@@ -104,9 +107,57 @@ export function GitHubSettings({
           })
         }
       />
-      {!trigger && (
+      {trigger ? (
         <>
-          {" "}
+          <div className="grid gap-2">
+            <Label htmlFor="setting-event">Event</Label>
+            <Choice
+              id="setting-event"
+              className="w-full"
+              value={config.event}
+              onValueChange={(event) =>
+                change({ ...config, event, action: "", branch: "" })
+              }
+            >
+              {Object.entries(githubEvents).map(([key, label]) => (
+                <ChoiceOption key={key} value={key}>
+                  {label}
+                </ChoiceOption>
+              ))}
+            </Choice>
+          </div>
+          {Object.hasOwn(githubActions, config.event) && (
+            <div className="grid gap-2">
+              <Label htmlFor="setting-action">Action</Label>
+              <Choice
+                id="setting-action"
+                className="w-full"
+                value={config.action}
+                onValueChange={(action) => change({ ...config, action })}
+              >
+                <ChoiceOption value="">All actions</ChoiceOption>
+                {githubActions[config.event].map((value) => (
+                  <ChoiceOption key={value} value={value}>
+                    {value.replaceAll("_", " ")}
+                  </ChoiceOption>
+                ))}
+              </Choice>
+            </div>
+          )}
+          {branchEvents.includes(config.event) &&
+            branchPicker(
+              "branch",
+              config.event === "pull_request"
+                ? "Target branch (optional)"
+                : "Branch (optional)",
+            )}
+          <p className="text-xs text-muted-foreground">
+            Activation creates a repository webhook. You need permission to
+            manage hooks.
+          </p>
+        </>
+      ) : (
+        <>
           <div className="grid gap-2">
             <Label htmlFor="setting-operation">Operation</Label>
             <Choice

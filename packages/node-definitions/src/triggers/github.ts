@@ -14,14 +14,64 @@ export const githubEvents = {
   workflow_run: "Workflow run",
 };
 export const branchEvents = ["push", "pull_request", "create", "workflow_run"];
-export const actionEvents = [
-  "pull_request",
-  "issues",
-  "issue_comment",
-  "release",
-  "star",
-  "workflow_run",
-];
+export const githubActions: Record<string, string[]> = {
+  pull_request: [
+    "opened",
+    "reopened",
+    "closed",
+    "synchronize",
+    "edited",
+    "ready_for_review",
+    "converted_to_draft",
+    "review_requested",
+    "review_request_removed",
+    "assigned",
+    "unassigned",
+    "labeled",
+    "unlabeled",
+    "auto_merge_enabled",
+    "auto_merge_disabled",
+    "enqueued",
+    "dequeued",
+    "locked",
+    "unlocked",
+    "milestoned",
+    "demilestoned",
+  ],
+  issues: [
+    "opened",
+    "edited",
+    "closed",
+    "reopened",
+    "assigned",
+    "unassigned",
+    "labeled",
+    "unlabeled",
+    "deleted",
+    "transferred",
+    "pinned",
+    "unpinned",
+    "locked",
+    "unlocked",
+    "milestoned",
+    "demilestoned",
+    "typed",
+    "untyped",
+  ],
+  issue_comment: ["created", "edited", "deleted"],
+  release: [
+    "published",
+    "unpublished",
+    "created",
+    "edited",
+    "deleted",
+    "prereleased",
+    "released",
+  ],
+  star: ["created", "deleted"],
+  workflow_run: ["requested", "in_progress", "completed"],
+};
+export const actionEvents = Object.keys(githubActions);
 export function validateGithubTrigger(
   config: Record<string, string>,
   draft = false,
@@ -34,10 +84,7 @@ export function validateGithubTrigger(
   if (!Object.hasOwn(githubEvents, event)) invalid("Choose a GitHub event.");
   if (branch && (!branchEvents.includes(event) || !validRef(branch)))
     invalid("Choose a valid branch for this event.");
-  if (
-    action &&
-    (!actionEvents.includes(event) || !/^[a-z][a-z_]{0,63}$/.test(action))
-  )
+  if (action && !githubActions[event]?.includes(action))
     invalid("Choose a valid GitHub action.");
 }
 export const githubTriggerDefinition: NodeDefinition = {
