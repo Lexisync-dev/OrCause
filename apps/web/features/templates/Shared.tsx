@@ -89,6 +89,7 @@ export function TemplateDetail({
                   </p>
                   {file.draft.nodes.map((n) =>
                     n.kind === "github" ||
+                    n.kind === "githubTrigger" ||
                     n.kind === "slackSend" ||
                     n.kind === "httpRequest" ||
                     n.kind === "webhook" ||

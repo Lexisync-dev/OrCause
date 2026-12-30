@@ -26,6 +26,7 @@ export function diagnostics(
     if (!reachable.has(id))
       warn("Unreachable. Connect this branch to a trigger.");
     if (
+      kind !== "githubTrigger" &&
       kind !== "github" &&
       kind !== "slackSend" &&
       kind !== "httpRequest" &&
@@ -42,7 +43,7 @@ export function diagnostics(
           (c) =>
             c.id === credential &&
             !c.revokedAt &&
-            (kind === "github"
+            (kind === "githubTrigger" || kind === "github"
               ? c.kind === "githubPat"
               : kind === "slackSend"
                 ? c.kind === "slackBot"

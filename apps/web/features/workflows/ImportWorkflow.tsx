@@ -71,7 +71,7 @@ export function Form({
               !c.revokedAt &&
               (n.kind === "webhook" || n.kind === "waitForWebhook"
                 ? c.kind === "webhook"
-                : n.kind === "github"
+                : n.kind === "github" || n.kind === "githubTrigger"
                   ? c.kind === "githubPat"
                   : n.kind === "slackSend"
                     ? c.kind === "slackBot"

@@ -11,8 +11,10 @@ import { GitHubPicker } from "./GitHubPicker";
 type Config = Record<string, string>;
 export function GitHubSettings({
   config,
+  trigger = false,
   change,
 }: {
+  trigger?: boolean;
   config: Config;
   change: (next: Config) => void;
 }) {
@@ -59,9 +61,7 @@ export function GitHubSettings({
               credentialId,
               repository: "",
               branch: "",
-              base: "",
-              number: "",
-              page: "1",
+              ...(!trigger && { base: "", number: "", page: "1" }),
             })
           }
         >
@@ -84,7 +84,7 @@ export function GitHubSettings({
               : vault.isError
                 ? "Could not load credentials."
                 : vault.data?.enabled
-                  ? "Add a GitHub personal access token to get started."
+                  ? "Connect GitHub or add a personal access token."
                   : "Enable credential encryption first."}
           </p>
         )}
@@ -100,54 +100,57 @@ export function GitHubSettings({
             ...config,
             repository: v,
             branch: "",
-            base: "",
-            number: "",
-            page: "1",
+            ...(!trigger && { base: "", number: "", page: "1" }),
           })
         }
       />
-      <div className="grid gap-2">
-        <Label htmlFor="setting-operation">Operation</Label>
-        <Choice
-          id="setting-operation"
-          className="w-full"
-          value={operation}
-          onValueChange={(next) =>
-            change({
-              ...config,
-              operation: next,
-              page: "1",
-              valueMode: "fixed",
-              value: "",
-              title: "",
-              number: "",
-              branch: "",
-              base: "",
-            })
-          }
-        >
-          {Object.entries(githubOperations).map(([key, label]) => (
-            <ChoiceOption key={key} value={key}>
-              {label}
-            </ChoiceOption>
-          ))}
-        </Choice>
-        <p className="text-xs text-muted-foreground">
-          {githubWrites.includes(operation)
-            ? "Creates real GitHub content on Run. Review the destination before publishing."
-            : "Read only · Runs on a worker after publication."}
-        </p>
-      </div>
-      {operation === "createPull" && (
+      {!trigger && (
         <>
-          {branchPicker("branch", "Head branch")}
-          {branchPicker("base", "Base branch")}
+          {" "}
+          <div className="grid gap-2">
+            <Label htmlFor="setting-operation">Operation</Label>
+            <Choice
+              id="setting-operation"
+              className="w-full"
+              value={operation}
+              onValueChange={(next) =>
+                change({
+                  ...config,
+                  operation: next,
+                  page: "1",
+                  valueMode: "fixed",
+                  value: "",
+                  title: "",
+                  number: "",
+                  branch: "",
+                  base: "",
+                })
+              }
+            >
+              {Object.entries(githubOperations).map(([key, label]) => (
+                <ChoiceOption key={key} value={key}>
+                  {label}
+                </ChoiceOption>
+              ))}
+            </Choice>
+            <p className="text-xs text-muted-foreground">
+              {githubWrites.includes(operation)
+                ? "Creates real GitHub content on Run. Review the destination before publishing."
+                : "Read only · Runs on a worker after publication."}
+            </p>
+          </div>
+          {operation === "createPull" && (
+            <>
+              {branchPicker("branch", "Head branch")}
+              {branchPicker("base", "Base branch")}
+            </>
+          )}
+          {operation === "getBranch" && branchPicker("branch", "Branch")}
+          {operation === "listCommits" &&
+            branchPicker("branch", "Branch or SHA (optional)")}
+          {operation === "getCommit" && branchPicker("branch", "Branch or SHA")}
         </>
       )}
-      {operation === "getBranch" && branchPicker("branch", "Branch")}
-      {operation === "listCommits" &&
-        branchPicker("branch", "Branch or SHA (optional)")}
-      {operation === "getCommit" && branchPicker("branch", "Branch or SHA")}
     </div>
   );
 }
