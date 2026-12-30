@@ -1,0 +1,203 @@
+"use client";
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from "@codemirror/autocomplete";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { javascript } from "@codemirror/lang-javascript";
+import {
+  bracketMatching,
+  HighlightStyle,
+  syntaxHighlighting,
+} from "@codemirror/language";
+import { Transaction } from "@codemirror/state";
+import {
+  EditorView,
+  highlightActiveLine,
+  keymap,
+  lineNumbers,
+} from "@codemirror/view";
+import { tags } from "@lezer/highlight";
+import { maxCodeBytes } from "@workflow/node-definitions";
+import { Button } from "@workflow/ui";
+import { useLayoutEffect, useRef } from "react";
+
+const highlight = HighlightStyle.define([
+  { tag: tags.keyword, color: "light-dark(#7437b7, #c6a0ff)" },
+  { tag: [tags.string, tags.regexp], color: "light-dark(#0f694c, #7cdbad)" },
+  {
+    tag: [tags.number, tags.bool, tags.null],
+    color: "light-dark(#9c4b00, #ffb46e)",
+  },
+  { tag: tags.variableName, color: "light-dark(#215ca1,#96bcff)" },
+  { tag: tags.comment, color: "var(--muted-foreground)", fontStyle: "italic" },
+]);
+const theme = EditorView.theme({
+  "&": {
+    fontSize: "13px",
+    background: "var(--background)",
+    color: "var(--foreground)",
+  },
+  "&.cm-focused": { outline: "none" },
+  ".cm-scroller": {
+    fontFamily: "var(--font-data)",
+    lineHeight: "1.7",
+    overflow: "auto",
+    maxHeight: "min(42dvh,28rem)",
+    minHeight: "9rem",
+  },
+  ".cm-content": { padding: "10px 0", caretColor: "var(--foreground)" },
+  ".cm-line": { padding: "0 10px" },
+  ".cm-gutters": {
+    background: "transparent",
+    borderRight: "1px solid var(--border-subtle)",
+    color: "var(--muted-foreground)",
+  },
+  ".cm-lineNumbers .cm-gutterElement": {
+    minWidth: "2.4em",
+    paddingRight: "8px",
+  },
+  "&.cm-focused .cm-activeLine": { background: "var(--muted)" },
+  ".cm-activeLine": { background: "transparent" },
+  ".cm-tooltip": {
+    background: "var(--popover)",
+    color: "var(--foreground)",
+    border: "1px solid var(--border)",
+  },
+  ".cm-tooltip-autocomplete ul li[aria-selected]": {
+    background: "var(--muted)",
+    color: "var(--foreground)",
+  },
+});
+function variables(mode: string) {
+  if (mode === "all") return [{ label: "$items", detail: "All item values" }];
+  if (mode === "each")
+    return [
+      { label: "$json", detail: "Current item" },
+      { label: "$index", detail: "Source index" },
+    ];
+  return [{ label: "$json", detail: "Input value" }];
+}
+type Props = {
+  id: string;
+  mode: string;
+  value: string;
+  change: (source: string) => void;
+};
+export default function CodeEditor({ id, mode, value, change }: Props) {
+  const root = useRef<HTMLDivElement>(null);
+  const editor = useRef<EditorView | null>(null);
+  const live = useRef({ value, change });
+  useLayoutEffect(() => {
+    live.current = { value, change };
+  }, [value, change]);
+  useLayoutEffect(() => {
+    if (!root.current) return;
+    const view = new EditorView({
+      parent: root.current,
+      doc: live.current.value,
+      extensions: [
+        javascript(),
+        lineNumbers(),
+        highlightActiveLine(),
+        bracketMatching(),
+        closeBrackets(),
+        history(),
+        syntaxHighlighting(highlight),
+        theme,
+        EditorView.lineWrapping,
+        EditorView.contentAttributes.of({
+          id,
+          "aria-label": "JavaScript",
+          "aria-multiline": "true",
+          spellcheck: "false",
+        }),
+        autocompletion({
+          override: [
+            (context) => {
+              const token = context.matchBefore(/\$\w*/);
+              return token || context.explicit
+                ? {
+                    from: token?.from ?? context.pos,
+                    options: variables(mode).map((v) => ({
+                      ...v,
+                      type: "variable",
+                    })),
+                  }
+                : null;
+            },
+          ],
+        }),
+        keymap.of([
+          ...completionKeymap,
+          ...closeBracketsKeymap,
+          ...historyKeymap,
+          ...defaultKeymap,
+        ]),
+        EditorView.updateListener.of((update) => {
+          if (
+            !update.docChanged ||
+            update.transactions.some((t) => t.annotation(Transaction.remote))
+          )
+            return;
+          live.current.change(update.state.doc.toString());
+        }),
+      ],
+    });
+    editor.current = view;
+    return () => {
+      editor.current = null;
+      view.destroy();
+    };
+  }, [id, mode]);
+  useLayoutEffect(() => {
+    const view = editor.current;
+    if (view && view.state.doc.toString() !== value)
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: value },
+        annotations: [
+          Transaction.remote.of(true),
+          Transaction.addToHistory.of(false),
+        ],
+      });
+  }, [value]);
+  const size = new TextEncoder().encode(value).length;
+  return (
+    <div className="min-w-0 rounded-md border border-border bg-background focus-within:border-ring">
+      <div ref={root} className="overflow-hidden rounded-t-md" />
+      <div className="flex flex-wrap items-center gap-1 border-t border-border-subtle px-2 py-1 text-xs text-muted-foreground">
+        {variables(mode).map(({ label, detail }) => (
+          <Button
+            key={label}
+            type="button"
+            size="xs"
+            variant="ghost"
+            title={detail}
+            aria-label={`Insert ${label}`}
+            className="font-mono text-xs text-foreground"
+            onClick={() => {
+              const view = editor.current;
+              if (!view) return;
+              view.dispatch(view.state.replaceSelection(label));
+              view.focus();
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+        <span
+          className="ml-auto pr-1 tabular-nums"
+          title="Maximum 16 KiB"
+          data-invalid={size > maxCodeBytes}
+          style={{
+            color: size > maxCodeBytes ? "var(--destructive)" : undefined,
+          }}
+        >
+          {size} B
+        </span>
+      </div>
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ import {
   supportsMapping,
 } from "@workflow/node-definitions";
 import { NodeForm } from "@workflow/node-forms";
+import dynamic from "next/dynamic";
 import { ExpressionField } from "../expressions/ExpressionField";
 import { WebhookCredential } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
@@ -18,6 +19,14 @@ import { ResponseHeaders } from "./ResponseHeaders";
 import { SortRules } from "./SortRules";
 import { SwitchRules } from "./SwitchRules";
 
+const CodeEditor = dynamic(() => import("./CodeEditor"), {
+  ssr: false,
+  loading: () => (
+    <div role="status" className="min-h-40 p-3 text-xs text-muted-foreground">
+      Loading editor…
+    </div>
+  ),
+});
 export function NodeParameters({
   node,
   baseline,
@@ -78,6 +87,15 @@ export function NodeParameters({
         config={config}
         onChange={change}
         slots={{
+          javascript: ({ id, value, change }) => (
+            <CodeEditor
+              key={node.id}
+              id={id}
+              mode={config.mode}
+              value={value}
+              change={change}
+            />
+          ),
           expression: ({ value, change }) => (
             <ExpressionField
               nodeId={node.id}

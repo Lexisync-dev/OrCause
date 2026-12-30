@@ -14,8 +14,8 @@ export const codeDefinition: NodeDefinition = {
     {
       key: "source",
       label: "JavaScript",
+      control: "javascript",
       multiline: true,
-      help: "Return a JSON value. $json contains the input.",
     },
   ],
   hint: "Run JavaScript in an isolated runner. No network, files or credentials.",
