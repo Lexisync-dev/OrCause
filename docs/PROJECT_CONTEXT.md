@@ -93,3 +93,5 @@ Mirror [CI](../.github/workflows/ci.yml) for code changes. It runs on main pushe
 4. Run `bun run build` and, for packaging changes, `docker compose build api worker runner web` or validate rebuilt Podman services. Turbo can replay cached output. For critical failures rerun the affected suite directly.
 5. For dispatch or engine changes test preview, publish, worker completion, inactive branches, failure, cancellation, retries, rerun and recovery as relevant. Use synthetic data. Preview rolls back, while publishing a test workflow persists it. Check local telemetry with `bun scripts/check-observability.mjs` and optionally a recent run UUID. Never paste unrestricted logs into handoff notes.
 6. For documentation-only work, verify relative links, cited source paths, commands, migration counts and routes, run Biome on changed files and check the Git diff. State explicitly if runtime tests were historical.
+
+[Slack Trigger](SLACK_TRIGGER.md) uses the indexed subscription source ID to isolate installations. Deactivate source-bound subscriptions before reverting migration 1797710000000.

@@ -311,3 +311,7 @@ Bind the signature to the subscription ID so rotating the endpoint invalidates o
 ## Durable GitHub hook management · 2026-12-31
 
 Keep remote writes outside publication and activation transactions. The scheduler claims a separate job that survives subscription deletion. Verify callback ownership before cleanup. Reuse credential encryption with a distinct hook binding and one random key per subscription. The scheduler now requires access to the GitHub credential keyring.
+
+## Slack installation scope · 2026-12-31
+
+Use one signed endpoint per deployment. Bind subscriptions to the configured app and team so changing installation cannot silently reassign workflows. Keep provider app setup separate from outbound OAuth grants. Defer queue publication to the scheduler to avoid waiting for Redis in the callback.

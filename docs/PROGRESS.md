@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-31 on `workflow-github-trigger` following `ac10290`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Slack Trigger · 2026-12-31
+
+Phases 17.1–17.10 add [Slack Trigger](SLACK_TRIGGER.md), signed verification, channel filtering, multi-workflow delivery, activation and browser coverage. Live Slack registration remains untested.
+
 ## GitHub Trigger · 2026-12-31
 
 Phases 16.1–16.10 add [GitHub Trigger](GITHUB_TRIGGER.md) with repository discovery, nine events, branch and action filters, signed admission, scheduler-managed registration, cleanup and builder health. Live repository registration remains untested.

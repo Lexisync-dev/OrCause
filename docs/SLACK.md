@@ -26,3 +26,5 @@ Send one plain text message from a published workflow to a public or private Sla
 ## Verification
 
 The [integration test](../tests/integration/slack.test.ts) runs the API and worker processor against isolated storage and intercepts Slack requests. The [browser test](../apps/web/e2e/slack.spec.ts) publishes a synthetic draft without running it. Use the [verification matrix](PROJECT_CONTEXT.md#verification-matrix). Neither test needs a live token.
+
+[Slack Trigger](SLACK_TRIGGER.md) uses the indexed subscription source ID to isolate installations. Deactivate source-bound subscriptions before reverting migration 1797710000000.

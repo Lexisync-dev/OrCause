@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-31.** Local `workflow-github-trigger` from main `42e48bc` (PR #50). Verified through `ac10290` plus Phase 16.10. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-31.** Local `workflow-slack-trigger` from `workflow-github-trigger` at `34a0e34`. Verified through `e811353` plus Phase 17.10. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline 42e48bc..HEAD
 ```
 
 ## Exact stopping point
+
+[Slack Trigger](SLACK_TRIGGER.md) is ready for review with migration 1797710000000. Passed 355 package, API and web tests, eight isolated PostgreSQL tests, five browser cases plus configured Slack redelivery with a worker, workspace type checks, Next build, boundaries and Compose. No live Slack app was used.
 
 [GitHub Trigger](GITHUB_TRIGGER.md) is ready for review. Migration 1797700000000 runs before the scheduler. No live hook was provisioned. Podman remains on main. Workspace type checks, the Next production build, boundaries, Compose validation, 342 package and web tests, nine isolated PostgreSQL tests and four Chrome scenarios passed. Registration and cleanup used simulated GitHub access. The browser check covered publication and an unavailable HTTPS endpoint.
 
@@ -225,7 +227,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Build Slack event subscriptions using a separate branch. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
+Build credential-aware polling using a separate branch. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
 
 ## Refresh this file at the next stopping point
 
