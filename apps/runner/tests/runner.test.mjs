@@ -54,3 +54,27 @@ test("backpressure and client abort release the slot before the guest deadline",
   await Bun.sleep(160);
   expect(await run("return 2")).toEqual({ ok: true, value: 2 });
 });
+
+test("collection input is processed in order with one budget per job", async () => {
+  const send = (mode, source, input) =>
+    runCode({ version: 1, mode, source, input }, socket);
+  expect(
+    await send("each", "return $json * $index;", [
+      { index: 4, json: 3 },
+      { index: 1, json: 10 },
+    ]),
+  ).toEqual({ ok: true, value: [12, 10] });
+  expect(await send("all", "return $items.filter(n=>n>1);", [1, 2, 3])).toEqual(
+    { ok: true, value: [2, 3] },
+  );
+  expect(await send("each", "return $json;", [])).toEqual({
+    ok: true,
+    value: [],
+  });
+  expect(
+    await send("each", "if ($index) throw 1; return 1;", [
+      { index: 0, json: 1 },
+      { index: 1, json: 1 },
+    ]),
+  ).toEqual({ ok: false, code: "CODE_RUNTIME" });
+});

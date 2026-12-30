@@ -1,5 +1,10 @@
 import { codeMessages as messages } from "@workflow/errors";
-import { type CodeMode, type Json, maxCodeBytes } from "@workflow/types";
+import {
+  type CodeMode,
+  isCodeMode,
+  type Json,
+  maxCodeBytes,
+} from "@workflow/types";
 
 export type Job = { version: 1; mode: CodeMode; source: string; input: Json };
 export type Failure = keyof typeof messages;
@@ -32,7 +37,9 @@ export function validJob(v: unknown): v is Job {
   return (
     Object.keys(job).length === 4 &&
     job.version === 1 &&
-    job.mode === "once" &&
+    isCodeMode(job.mode) &&
+    (job.mode === "once" ||
+      (Array.isArray(job.input) && job.input.length <= 1000)) &&
     typeof job.source === "string" &&
     validText(job.source) &&
     !!job.source.trim() &&

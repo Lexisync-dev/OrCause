@@ -1,4 +1,4 @@
-import { maxCodeBytes } from "@workflow/types";
+import { codeModes, isCodeMode, maxCodeBytes } from "@workflow/types";
 import type { NodeDefinition } from "../core/node-definition";
 import { invalid } from "../core/validation";
 export const codeDefinition: NodeDefinition = {
@@ -10,7 +10,7 @@ export const codeDefinition: NodeDefinition = {
   ports: ["out"],
   defaults: { mode: "once", source: "return $json;" },
   properties: [
-    { key: "mode", label: "Run mode", options: { once: "Once for input" } },
+    { key: "mode", label: "Run mode", options: codeModes },
     {
       key: "source",
       label: "JavaScript",
@@ -20,7 +20,7 @@ export const codeDefinition: NodeDefinition = {
   ],
   hint: "Run JavaScript in an isolated runner. No network, files or credentials.",
   validate({ source, mode }) {
-    if (mode !== "once") invalid("Choose a supported Code execution mode.");
+    if (!isCodeMode(mode)) invalid("Choose a supported Code execution mode.");
     if (
       !source.trim() ||
       new TextEncoder().encode(source).length > maxCodeBytes

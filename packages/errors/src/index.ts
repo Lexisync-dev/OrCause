@@ -85,6 +85,10 @@ export function readPolicy(kind: string, config: Record<string, unknown>) {
 }
 
 export const codeMessages = {
+  CODE_COLLECTION:
+    "Connect a collection from Split Out or another collection node.",
+  CODE_ARRAY:
+    "Return an array of up to 1,000 items within the collection size limit.",
   CODE_INPUT: "Use valid JSON input up to 256 KiB and code up to 16 KiB.",
   CODE_SYNTAX: "Check the JavaScript syntax in the Code node.",
   CODE_RUNTIME: "JavaScript threw an error. Check the input and field names.",
