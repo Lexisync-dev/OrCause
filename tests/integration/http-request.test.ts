@@ -168,6 +168,13 @@ test("published HTTP node binds credentials to the approved target and active le
       executeLeased(runs, held.id, executors, limiter),
     ).rejects.toThrow();
     expect(held.status).toBe("waiting");
+    const info = await (
+      await fetch(`${root}/playground/runs/${held.id}`)
+    ).json();
+    expect(info.wait).toMatchObject({
+      nodeKey: "send",
+      rateLimit: { provider: "http", scope: "resource", retryAfterMs: 60000 },
+    });
     expect(held.workerToken).toBeNull();
     expect(held.waitNode).toBe("send");
     expect(calls).toBe(1);

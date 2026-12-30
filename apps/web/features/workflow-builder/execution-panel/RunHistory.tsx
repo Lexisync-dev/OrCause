@@ -50,6 +50,7 @@ import { useBuilderStore } from "../stores/useBuilderStore";
 import { ApprovalRecord, ApprovalWait } from "./ApprovalWait";
 import { CallbackWait } from "./CallbackWait";
 import s from "./history.module.css";
+import { QuotaWait } from "./QuotaWait";
 import { RerunForm } from "./RerunForm";
 import { type Diagnostic, RunDiagnostics } from "./RunDiagnostics";
 
@@ -559,12 +560,23 @@ export function RunInspector({
         {run.wait?.childRunId &&
           ` · Waiting for sub-workflow run ${run.wait.childRunId.slice(0, 8)}`}
         {run.wait?.resumeAt &&
+          !run.wait.rateLimit &&
           !run.wait.callback &&
           !run.wait.approval &&
           !run.wait.breakpoint &&
           ` · Waiting until ${timestamp(run.wait.resumeAt)}`}
         {run.finishedAt && ` · ${duration(run.queuedAt, run.finishedAt)} total`}
       </p>
+      {run.wait?.rateLimit && (
+        <QuotaWait
+          quota={run.wait.rateLimit}
+          node={
+            run.nodes.find((n) => n.id === run.wait?.nodeKey)?.label ??
+            run.wait.nodeKey
+          }
+          resumeAt={run.wait.resumeAt}
+        />
+      )}
       {run.wait?.approval && (
         <ApprovalWait
           key={run.wait.approval.id}
