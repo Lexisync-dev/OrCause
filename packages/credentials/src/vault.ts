@@ -3,18 +3,31 @@ import {
   CreateCredentialSchema,
   type CredentialList,
   type CredentialMetadata,
+  FinishOAuthSchema,
   ReplaceCredentialSchema,
   RevokeCredentialSchema,
+  StartOAuthSchema,
 } from "@workflow/contracts";
 import { CredentialEntity } from "@workflow/database";
+import {
+  availableProviders,
+  beginAuthorization,
+  configuration,
+  exchange,
+  finishAuthorization,
+  identifyAccount,
+} from "@workflow/oauth";
 import { type DataSource, type EntityManager, IsNull } from "typeorm";
+import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
+import { accessToken, sealGrant } from "./oauth-tokens";
 
 export class InvalidCredential extends Error {}
 export class CredentialConflict extends Error {}
 export class VaultDisabled extends Error {}
 
 function metadata({
+  oauth,
   id,
   name,
   kind,
@@ -28,6 +41,7 @@ function metadata({
     name,
     kind,
     revision,
+    ...(oauth ? { oauth } : {}),
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
     revokedAt: revokedAt?.toISOString() ?? null,
@@ -82,7 +96,7 @@ export class CredentialVault {
     const keys = this.keys();
     let token: string;
     try {
-      token = keys.open(row);
+      token = await accessToken(this.db, keys, row);
     } catch {
       throw new InvalidCredential();
     }
@@ -113,6 +127,109 @@ export class CredentialVault {
     } catch {
       return false;
     }
+  }
+  providers() {
+    return this.#keys ? availableProviders() : [];
+  }
+  async startOAuth(body: unknown) {
+    this.keys();
+    const {
+      provider: id,
+      binding,
+      origin,
+      reconnect,
+    } = StartOAuthSchema.parse(body);
+    const provider = configuration(id);
+    if (origin !== provider.origin) throw new InvalidCredential();
+    if (reconnect) {
+      const row = await this.db.getRepository(CredentialEntity).findOneBy({
+        id: reconnect.credentialId,
+        workspaceId: this.workspaceId,
+        revision: reconnect.revision,
+        kind: provider.kind,
+        revokedAt: IsNull(),
+      });
+      if (row?.oauth?.provider !== id) throw new CredentialConflict();
+    }
+    const { url, digest } = beginAuthorization(provider, binding);
+    await new Authorizations(this.db, this.workspaceId).save(
+      digest,
+      id,
+      reconnect ?? { credentialId: null, revision: null },
+    );
+    return { url };
+  }
+  async finishOAuth(body: unknown) {
+    const keys = this.keys();
+    const {
+      provider: id,
+      state,
+      binding,
+      code,
+    } = FinishOAuthSchema.parse(body);
+    const provider = configuration(id);
+    const attempts = new Authorizations(this.db, this.workspaceId);
+    const { pending, fields } = await finishAuthorization(
+      provider,
+      state,
+      binding,
+      code,
+      (digest) => attempts.take(digest, id),
+    );
+    const tokens = await exchange(provider, fields);
+    const { subject, account } = await identifyAccount(id, tokens);
+    if (
+      !subject ||
+      !account ||
+      account.length > 160 ||
+      /[\p{Cc}\p{Cf}]/u.test(account) ||
+      [tokens.access, tokens.refresh, provider.secret].some(
+        (secret) =>
+          secret &&
+          JSON.stringify([account, subject, tokens.scopes]).includes(secret),
+      )
+    )
+      throw new InvalidCredential();
+    return this.db.transaction(async (manager) => {
+      const repo = manager.getRepository(CredentialEntity);
+      const identity = { provider: id, account, subject };
+      if (pending.credentialId) {
+        const row = await repo.findOne({
+          where: {
+            id: pending.credentialId,
+            workspaceId: this.workspaceId,
+            kind: provider.kind,
+            revokedAt: IsNull(),
+          },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (
+          !row ||
+          row.revision !== pending.revision ||
+          row.oauth?.provider !== id ||
+          row.oauth.subject !== subject
+        )
+          throw new CredentialConflict();
+        row.revision++;
+        await repo.update(row.id, {
+          ...sealGrant(keys, row, identity, tokens),
+          revision: row.revision,
+        });
+        return { id: row.id };
+      }
+      const row = {
+        id: randomUUID(),
+        workspaceId: this.workspaceId,
+        revision: 1,
+        kind: provider.kind,
+        name: `${id === "github" ? "GitHub" : "Slack"} · ${account}`.slice(
+          0,
+          80,
+        ),
+      };
+      await repo.insert({ ...row, ...sealGrant(keys, row, identity, tokens) });
+      return { id: row.id };
+    });
   }
   async list(): Promise<CredentialList> {
     const rows = await this.db.getRepository(CredentialEntity).find({
@@ -158,6 +275,7 @@ export class CredentialVault {
         lock: { mode: "pessimistic_write" },
       });
       if (!row) throw new CredentialConflict();
+      if (secret !== null && row.oauth) throw new InvalidCredential();
       if (secret !== null) validateSecret(row.kind, secret);
       row.revision++;
       const changes =

@@ -1,5 +1,7 @@
 # Slack Send Message
 
+Use [OAuth account connection](OAUTH.md) as an alternative to manual token setup below. Both use the same workflow node.
+
 Send one plain text message from a published workflow to a public or private Slack channel. The Slack notification and Priority order alert templates both start as disconnected drafts.
 
 ## Connect a bot

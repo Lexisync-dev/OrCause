@@ -149,6 +149,7 @@
       "dependencies": {
         "@workflow/contracts": "workspace:*",
         "@workflow/database": "workspace:*",
+        "@workflow/oauth": "workspace:*",
         "typeorm": "^1.1.4",
       },
       "devDependencies": {
@@ -323,6 +324,13 @@
         "@workflow/sandbox": "workspace:*",
         "@workflow/sdk": "workspace:*",
         "@workflow/types": "workspace:*",
+      },
+    },
+    "packages/oauth": {
+      "name": "@workflow/oauth",
+      "devDependencies": {
+        "@types/bun": "^1",
+        "@types/node": "^24",
       },
     },
     "packages/observability": {
@@ -1028,6 +1036,8 @@
     "@workflow/node-forms": ["@workflow/node-forms@workspace:packages/node-forms"],
 
     "@workflow/nodes": ["@workflow/nodes@workspace:packages/nodes"],
+
+    "@workflow/oauth": ["@workflow/oauth@workspace:packages/oauth"],
 
     "@workflow/observability": ["@workflow/observability@workspace:packages/observability"],
 

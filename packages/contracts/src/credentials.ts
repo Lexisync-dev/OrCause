@@ -1,3 +1,4 @@
+import type { OAuthMetadata } from "@workflow/types";
 import { z } from "zod";
 
 export const CredentialKindSchema = z.enum([
@@ -34,6 +35,7 @@ export const ReplaceCredentialSchema = RevokeCredentialSchema.extend({
   secret,
 });
 export interface CredentialMetadata {
+  oauth?: OAuthMetadata;
   id: string;
   name: string;
   kind: CredentialKind;
@@ -70,3 +72,28 @@ export interface CredentialUse {
   version: number;
   published: boolean;
 }
+export const OAuthProviderSchema = z.enum(["github", "slack"]);
+export type OAuthProvider = z.infer<typeof OAuthProviderSchema>;
+export interface OAuthOption {
+  id: OAuthProvider;
+  scopes: string[];
+  origin: string;
+}
+const proof = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const StartOAuthSchema = z.strictObject({
+  provider: OAuthProviderSchema,
+  binding: proof,
+  origin: z.string().max(2048),
+  reconnect: z
+    .strictObject({
+      credentialId: CredentialIdSchema,
+      revision: z.int().positive(),
+    })
+    .optional(),
+});
+export const FinishOAuthSchema = z.strictObject({
+  provider: OAuthProviderSchema,
+  binding: proof,
+  state: proof,
+  code: z.string().max(1024),
+});

@@ -1,5 +1,7 @@
 # GitHub integration
 
+Use [OAuth account connection](OAUTH.md) as an alternative to manual token setup below. Both use the same workflow node.
+
 The GitHub v1 action connects a published workflow to GitHub.com with a saved personal access token. Start with **Open GitHub issues** for a read-only test. **File a GitHub issue** creates real content when run.
 
 ## Set up

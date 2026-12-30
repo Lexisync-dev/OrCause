@@ -1,0 +1,5 @@
+{
+  "extends": "../../tooling/typescript/library.json",
+  "compilerOptions": { "types": ["bun", "node"] },
+  "include": ["src"]
+}

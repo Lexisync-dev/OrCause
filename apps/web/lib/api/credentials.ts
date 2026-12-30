@@ -5,10 +5,14 @@ import {
   type CredentialList,
   type CredentialMetadata,
   type CredentialUse,
+  type OAuthOption,
   type SlackChannelPage,
 } from "@workflow/contracts";
 import { request } from "./client";
 
+export async function oauthProviders() {
+  return request<OAuthOption[]>("credentials/oauth/providers");
+}
 export async function listCredentials() {
   return request<CredentialList>("credentials");
 }

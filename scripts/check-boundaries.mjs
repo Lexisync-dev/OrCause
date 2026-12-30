@@ -43,6 +43,7 @@ function* sources(dir) {
 const allowed = {
   types: [],
   sdk: ["types"],
+  oauth: [],
   integrations: ["sdk", "errors", "node-definitions"],
   sandbox: ["types", "errors"],
   runner: ["sandbox"],
@@ -80,7 +81,7 @@ const allowed = {
     "expressions",
   ],
   database: ["types", "engine", "fsm", "config"],
-  credentials: ["contracts", "database"],
+  credentials: ["contracts", "database", "oauth"],
   triggers: [
     "contracts",
     "credentials",

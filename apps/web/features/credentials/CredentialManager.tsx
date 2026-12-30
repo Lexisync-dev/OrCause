@@ -1,6 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import type { CredentialMetadata } from "@workflow/contracts";
+import type { CredentialMetadata, OAuthOption } from "@workflow/contracts";
 import {
   ActionToolbar,
   Button,
@@ -37,6 +37,7 @@ import { useContentTransition } from "../../components/shared/useContentTransiti
 import { WorkspaceDetails } from "../../components/shared/WorkspaceDetails";
 import {
   credentialUsage,
+  oauthProviders,
   revokeCredential,
   saveCredential,
 } from "../../lib/api/credentials";
@@ -71,7 +72,42 @@ const icons = {
 };
 const due = (row: CredentialMetadata) =>
   !row.revokedAt && Date.now() - Date.parse(row.updatedAt) > 90 * 86400000;
-export function CredentialManager({ selected = "" }: { selected?: string }) {
+const providerNames = { github: "GitHub", slack: "Slack" };
+function Connect({
+  option,
+  row,
+}: {
+  option: OAuthOption;
+  row?: CredentialMetadata;
+}) {
+  if (typeof window !== "undefined" && window.location.origin !== option.origin)
+    return (
+      <a className="text-xs underline" href={`${option.origin}/credentials`}>
+        Open {providerNames[option.id]} setup at {option.origin}
+      </a>
+    );
+  return (
+    <form method="post" action={`/oauth/start/${option.id}`}>
+      {row && (
+        <>
+          <input type="hidden" name="credentialId" value={row.id} />
+          <input type="hidden" name="revision" value={row.revision} />
+        </>
+      )}
+      <Button type="submit" variant="outline" size="sm">
+        {row ? "Reconnect" : "Connect"} {providerNames[option.id]}
+      </Button>
+    </form>
+  );
+}
+export function CredentialManager({
+  selected = "",
+  result,
+}: {
+  selected?: string;
+  result?: "connected" | "failed";
+}) {
+  const providers = useApiQuery(["oauth-providers"], oauthProviders);
   const client = useQueryClient();
   const query = useCredentials();
   const [type, filterType] = useState("");
@@ -98,7 +134,14 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
           : state === "revoked"
             ? !!r.revokedAt
             : !r.revokedAt)) &&
-      [r.name, r.id, kinds[r.kind], r.revokedAt ? "revoked" : "active"]
+      [
+        r.name,
+        r.id,
+        r.oauth?.account,
+        r.oauth ? "OAuth" : "",
+        kinds[r.kind],
+        r.revokedAt ? "revoked" : "active",
+      ]
         .join(" ")
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
@@ -178,6 +221,52 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
           Add credential
         </Button>
       </PageHeader>
+      {result && (
+        <p
+          role="status"
+          className={
+            result === "connected"
+              ? "text-sm text-success"
+              : "text-sm text-destructive"
+          }
+        >
+          {result === "connected"
+            ? "Account connected. You can now use it in workflows."
+            : "Could not connect the account. Check permissions and try again from this page."}
+        </p>
+      )}
+      {providers.error && <p role="alert">Could not load OAuth providers.</p>}
+      {providers.data?.length ? (
+        <section
+          aria-label="Connected apps"
+          className="grid gap-3 sm:grid-cols-2"
+        >
+          {providers.data.map((option) => (
+            <div
+              key={option.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+            >
+              <div>
+                <h2 className="text-sm font-medium">
+                  {providerNames[option.id]} OAuth
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Requests {option.scopes.join(", ")}
+                </p>
+              </div>
+              <Connect option={option} />
+            </div>
+          ))}
+        </section>
+      ) : (
+        providers.data && (
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer">Set up OAuth</summary>Configure
+            a workspace origin, credential encryption and GitHub or Slack app
+            credentials on the server.
+          </details>
+        )
+      )}
       <ActionToolbar variant="filters" aria-label="Credential filters">
         <SearchField
           label="Search credentials"
@@ -290,12 +379,31 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {kinds[row.kind]} · Revision {row.revision} ·{" "}
+                    {row.oauth
+                      ? `${providerNames[row.oauth.provider]} OAuth · ${row.oauth.account}`
+                      : kinds[row.kind]}{" "}
+                    · Revision {row.revision} ·{" "}
                     {row.revokedAt ? "Revoked" : "Updated"}{" "}
                     {new Date(
                       row.revokedAt ?? row.updatedAt,
                     ).toLocaleDateString()}
                   </p>
+                  {row.oauth && !row.revokedAt && (
+                    <p className="mt-2 break-words text-xs text-muted-foreground">
+                      Granted permissions ·{" "}
+                      {row.oauth.scopes.join(", ") || "None reported"}
+                      {row.oauth.expiresAt && (
+                        <>
+                          <br />
+                          Access expires{" "}
+                          {new Date(row.oauth.expiresAt).toLocaleString()} ·{" "}
+                          {row.oauth.refreshable
+                            ? "Refreshes on use"
+                            : "Reconnect to renew"}
+                        </>
+                      )}
+                    </p>
+                  )}
                   {due(row) && (
                     <p className="mt-2 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
                       <ShieldAlert size={14} /> Review rotation · updated over
@@ -344,23 +452,33 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
                       row.kind !== "githubPat" &&
                       row.kind !== "slackBot" &&
                       query.data.enabled && <ConnectionTest row={row} />}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!query.data.enabled}
-                      onClick={() => {
-                        setEdit({ mode: "replace", row });
-                        void usage.refetch();
-                      }}
-                    >
-                      <RotateCw />
-                      Replace secret
-                    </Button>
+                    {row.oauth ? (
+                      providers.data?.map((option) =>
+                        option.id === row.oauth?.provider ? (
+                          <Connect key={option.id} option={option} row={row} />
+                        ) : null,
+                      )
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={!query.data.enabled}
+                        onClick={() => {
+                          setEdit({ mode: "replace", row });
+                          void usage.refetch();
+                        }}
+                      >
+                        <RotateCw />
+                        Replace secret
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      title="Revoke credential"
-                      aria-label={`Revoke ${row.name}`}
+                      title={
+                        row.oauth ? "Disconnect account" : "Revoke credential"
+                      }
+                      aria-label={`${row.oauth ? "Disconnect" : "Revoke"} ${row.name}`}
                       className="text-destructive"
                       onClick={() => {
                         setEdit({ mode: "revoke", row });
@@ -388,13 +506,20 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
             className="gap-0 overflow-y-auto sm:max-w-md"
           >
             <SheetHeader className="border-b p-5 pr-10">
-              <SheetTitle>{titles[edit.mode]}</SheetTitle>
+              <SheetTitle>
+                {edit.mode === "revoke" && edit.row.oauth
+                  ? "Disconnect account"
+                  : titles[edit.mode]}
+              </SheetTitle>
               <SheetDescription className="break-words">
                 {edit.mode === "add"
                   ? "Choose a recognizable name. Keep sensitive information out of the name."
                   : edit.mode === "replace"
                     ? `Future uses of ${edit.row.name} will use the new secret.`
                     : `This permanently removes the stored secret for ${edit.row.name}. Workflows using it will lose access.`}
+                {edit.mode === "revoke" &&
+                  edit.row.oauth &&
+                  " Disconnecting removes local access only. To withdraw the app grant, revoke it in your provider settings."}
               </SheetDescription>
             </SheetHeader>
             <form
@@ -508,7 +633,11 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
                   disabled={busy || (edit.mode !== "add" && usage.isFetching)}
                   variant={edit.mode === "revoke" ? "destructive" : "default"}
                 >
-                  {busy ? "Saving…" : titles[edit.mode]}
+                  {busy
+                    ? "Saving…"
+                    : edit.mode === "revoke" && edit.row.oauth
+                      ? "Disconnect account"
+                      : titles[edit.mode]}
                 </Button>
               </SheetFooter>
             </form>

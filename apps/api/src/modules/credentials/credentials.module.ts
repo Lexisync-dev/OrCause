@@ -4,8 +4,9 @@ import { LOCAL_WORKSPACE_ID } from "@workflow/database";
 import { DataSource } from "typeorm";
 import { CredentialsController } from "./credentials.controller";
 
+import { OAuthController } from "./oauth.controller";
 @Module({
-  controllers: [CredentialsController],
+  controllers: [CredentialsController, OAuthController],
   providers: [
     {
       provide: CredentialVault,

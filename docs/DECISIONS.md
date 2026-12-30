@@ -295,3 +295,7 @@ Keep [Slack](SLACK.md) transport server-only and separate from user-defined HTTP
 ## GitHub v1 · 2026-12-30
 
 Use a single [GitHub node](GITHUB.md) with a versioned operation selector and fixed API routes. Reuse the SDK and scoped lease resolver. Browser discovery returns only metadata. GitHub response payloads can contain patches and personal information, so each operation projects selected fields. Keep paginated reads explicit to bound worker time. Never follow provider pagination URLs or retry uncertain writes. Cooldowns remain process-local pending coordinated quotas.
+
+## Provider OAuth · 2026-12-30
+
+Keep provider authorization separate from workspace authentication. Reuse existing credential kinds so published nodes and manual tokens remain valid. Bind state to the browser and persist a short-lived digest so multiple API processes can reject callback replay. Serialize refresh with the credential row lock to protect rotating tokens. Recheck worker ownership after waiting. Preserve references only for the same provider subject. Disconnect locally to avoid silently revoking a shared installation. See [OAuth](OAUTH.md).

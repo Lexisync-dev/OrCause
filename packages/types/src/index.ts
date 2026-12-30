@@ -8,6 +8,7 @@ export * from "./execution/event";
 export * from "./execution/output";
 export * from "./execution/run";
 export * from "./execution/status";
+export type { OAuthMetadata } from "./oauth";
 export * from "./workflow/annotation";
 export * from "./workflow/definition";
 export * from "./workflow/edge";

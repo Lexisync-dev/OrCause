@@ -17,6 +17,7 @@ cleanup(){
 trap cleanup EXIT
 export OTEL_EXPORTER_OTLP_ENDPOINT="" WORKFLOW_E2E=1 WORKFLOW_ENV=local API_HOST=127.0.0.1 API_PORT=26301 API_URL=http://127.0.0.1:26301 EXECUTION_MODE=queue
 export POSTGRES_USER=workflow POSTGRES_DB=workflow_e2e POSTGRES_HOST=127.0.0.1 REDIS_HOST=127.0.0.1 REDIS_PASSWORD="" WORKFLOW_HTTP_TARGETS="[]" WORKFLOW_CREDENTIAL_KEYS="test:$(openssl rand -hex 32)" NEXT_TELEMETRY_DISABLED=1
+export OAUTH_WEB_ORIGIN=http://127.0.0.1:26302 OAUTH_GITHUB_CLIENT_ID=e2e-test OAUTH_GITHUB_CLIENT_SECRET="$(openssl rand -hex 24)" OAUTH_GITHUB_SCOPE=public_repo OAUTH_SLACK_CLIENT_ID="" OAUTH_SLACK_CLIENT_SECRET=""
 export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 if [[ ! -f .next/BUILD_ID ]]; then echo "Build @workflow/web before running browser tests.";exit 1;fi
 node -e 'for(const port of [26301,26302])require("node:net").createServer().listen(port,"127.0.0.1",function(){this.close()})'

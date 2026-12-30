@@ -5,10 +5,16 @@ export const metadata = { title: "Credentials" };
 export default async function CredentialsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string }>;
+  searchParams: Promise<{ id?: string; oauth?: string }>;
 }) {
-  const { id } = await searchParams;
+  const { id, oauth } = await searchParams;
   const selected =
     typeof id === "string" && /^[a-f0-9-]{36}$/i.test(id) ? id : "";
-  return <CredentialManager key={selected} selected={selected} />;
+  return (
+    <CredentialManager
+      result={oauth === "connected" || oauth === "failed" ? oauth : undefined}
+      key={selected}
+      selected={selected}
+    />
+  );
 }
