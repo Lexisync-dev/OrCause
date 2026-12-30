@@ -44,6 +44,7 @@ const allowed = {
   types: [],
   sdk: ["types"],
   oauth: [],
+  "rate-limiter": ["config"],
   integrations: ["sdk", "errors", "node-definitions"],
   sandbox: ["types", "errors"],
   runner: ["sandbox"],

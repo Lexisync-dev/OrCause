@@ -386,6 +386,17 @@
         "@types/node": "^24",
       },
     },
+    "packages/rate-limiter": {
+      "name": "@workflow/rate-limiter",
+      "dependencies": {
+        "@workflow/config": "workspace:*",
+        "ioredis": "5.11.1",
+      },
+      "devDependencies": {
+        "@types/bun": "^1",
+        "@types/node": "^24",
+      },
+    },
     "packages/sandbox": {
       "name": "@workflow/sandbox",
       "dependencies": {
@@ -1044,6 +1055,8 @@
     "@workflow/orchestrator": ["@workflow/orchestrator@workspace:packages/orchestrator"],
 
     "@workflow/queue": ["@workflow/queue@workspace:packages/queue"],
+
+    "@workflow/rate-limiter": ["@workflow/rate-limiter@workspace:packages/rate-limiter"],
 
     "@workflow/runner": ["@workflow/runner@workspace:apps/runner"],
 
