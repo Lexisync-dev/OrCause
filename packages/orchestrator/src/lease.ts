@@ -1,7 +1,7 @@
 import { createCredentialResolver } from "@workflow/credentials";
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
-import { slackDelivery } from "@workflow/integrations";
+import { slackDelivery, slackTransport } from "@workflow/integrations";
 import { createLogger } from "@workflow/logger";
 import {
   acceptsChildInput,
@@ -67,6 +67,7 @@ export async function executeLeased(
                 send,
               ),
             ctx.signal,
+            slackTransport(String(ctx.config.credentialId)),
           ),
         );
     if (handlers.httpRequest === executeHttpRequest)

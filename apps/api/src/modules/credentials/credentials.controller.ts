@@ -24,6 +24,7 @@ import { LOCAL_WORKSPACE_ID } from "@workflow/database";
 import {
   isSlackFailure,
   listSlackChannels,
+  slackTransport,
   testSlackBot,
 } from "@workflow/integrations";
 import { DataSource } from "typeorm";
@@ -83,7 +84,12 @@ export class CredentialsController {
     if (!query.success) throw new BadRequestException("Invalid channel query.");
     try {
       return await this.vault.withSlackBot(id, (token) =>
-        listSlackChannels(token, query.data.privateOnly, query.data.cursor),
+        listSlackChannels(
+          token,
+          query.data.privateOnly,
+          query.data.cursor,
+          slackTransport(id),
+        ),
       );
     } catch (error) {
       if (isSlackFailure(error)) throw new BadRequestException(error.message);
@@ -97,7 +103,9 @@ export class CredentialsController {
   @Header("Cache-Control", "no-store")
   async testSlack(@Param("id", ParseUUIDPipe) id: string) {
     try {
-      return await this.vault.withSlackBot(id, (token) => testSlackBot(token));
+      return await this.vault.withSlackBot(id, (token) =>
+        testSlackBot(token, slackTransport(id)),
+      );
     } catch (error) {
       if (isSlackFailure(error)) throw new BadRequestException(error.message);
       throw new BadRequestException(
