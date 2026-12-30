@@ -37,6 +37,7 @@ import {
   FailureSource,
 } from "../integrations/ErrorTriggerPanel";
 import { GitHubSettings } from "../integrations/GitHubSettings";
+import { githubExample } from "../integrations/GithubTriggerPanel";
 import { HttpSettings } from "../integrations/HttpSettings";
 import { SchedulePanel, ScheduleSettings } from "../integrations/SchedulePanel";
 import { SlackSettings } from "../integrations/SlackSettings";
@@ -253,6 +254,14 @@ export function Inspector({
                     change={(config) => update({ ...data, config })}
                   />
                 )}
+                {data.kind === "githubTrigger" && onUseSample && (
+                  <Button
+                    variant="outline"
+                    onClick={() => onUseSample(githubExample(data.config))}
+                  >
+                    Use example event for previews
+                  </Button>
+                )}
                 {data.kind === "slackSend" && (
                   <SlackSettings
                     config={data.config}
@@ -357,6 +366,9 @@ export function Inspector({
                       key={version.id}
                       version={version}
                       saved={!!savedCurrent}
+                      github={
+                        data.kind === "githubTrigger" ? data.config : undefined
+                      }
                       webhook={data.kind === "webhook"}
                       onUseSample={onUseSample}
                     />

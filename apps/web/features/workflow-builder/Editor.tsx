@@ -1238,7 +1238,9 @@ export function Editor({
                   ? "Testing workflow…"
                   : requiresRun
                     ? webhook
-                      ? "Listen for a test event in the trigger inspector."
+                      ? webhook.data.kind === "githubTrigger"
+                        ? "Activate GitHub in the trigger settings."
+                        : "Listen for a test event in the trigger inspector."
                       : needsApproval
                         ? "Publish and run to request human approval."
                         : waitsForWebhook

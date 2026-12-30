@@ -18,6 +18,7 @@ import { changeWebhook, webhookStatus } from "../../../lib/api/actions";
 import { useCredentials } from "../../../lib/query/resources";
 import { useApiMutation, useApiQuery } from "../../../lib/query/useApi";
 import s from "../builder.module.css";
+import { GithubTriggerPanel } from "./GithubTriggerPanel";
 import { ProviderSubscription } from "./ProviderSubscription";
 
 export function WebhookCredential({
@@ -107,11 +108,13 @@ export function WebhookPanel({
   version,
   saved,
   webhook,
+  github,
   onUseSample,
 }: {
   version: PlaygroundVersion;
   saved: boolean;
   webhook: boolean;
+  github?: Record<string, string>;
   onUseSample?: (sample: string) => void;
 }) {
   const [selection, setSelection] = useState<ProviderSelection>();
@@ -120,19 +123,31 @@ export function WebhookPanel({
     gcTime: 0,
     refetchOnWindowFocus: true,
     refetchInterval: (q) =>
-      q.state.data?.testUrl
-        ? q.state.data.sample
-          ? 5000
-          : 1500
-        : q.state.data?.subscription
-          ? 15000
-          : false,
+      q.state.data?.githubCleanup ||
+      q.state.data?.github?.state === "registering"
+        ? 3000
+        : q.state.data?.testUrl
+          ? q.state.data.sample
+            ? 5000
+            : 1500
+          : q.state.data?.subscription
+            ? 15000
+            : false,
   });
   const mutation = useApiMutation(changeWebhook, [key]);
   const state = query.data;
   if (!state && !query.error)
-    return webhook ? <p role="status">Loading webhook settings…</p> : null;
-  if (!webhook && !state?.activeVersionId && !state?.testUrl) return null;
+    return webhook || github ? (
+      <p role="status">Loading webhook settings…</p>
+    ) : null;
+  if (
+    !webhook &&
+    !github &&
+    !state?.githubCleanup &&
+    !state?.activeVersionId &&
+    !state?.testUrl
+  )
+    return null;
   const integration = state?.activeVersionId ? state.subscription : selection;
   const locked = mutation.isPending || !state;
   function change(action: WebhookAction["action"]) {
@@ -142,8 +157,9 @@ export function WebhookPanel({
         version.id,
         {
           action,
+          github: github && action === "activate" ? true : undefined,
           integration:
-            action === "activate" && integration
+            action === "activate" && !github && integration
               ? { provider: integration.provider, event: integration.event }
               : undefined,
           revision: version.revision,
@@ -158,7 +174,7 @@ export function WebhookPanel({
       <div className="flex items-center justify-between">
         <strong className="text-sm">
           {state?.activeVersionNo
-            ? `Active · v${state.activeVersionNo}`
+            ? `${state.github ? "Pinned" : "Active"} · v${state.activeVersionNo}`
             : "Inactive"}
         </strong>
         <Button
@@ -175,7 +191,16 @@ export function WebhookPanel({
           {query.error?.message ?? mutation.error?.message}
         </p>
       )}
-      {state && (webhook || state.subscription) && (
+      {state && (github || state.github || !!state.githubCleanup) && (
+        <GithubTriggerPanel
+          config={github}
+          status={state}
+          activate={() => change("activate")}
+          disabled={locked || !saved || !version.published}
+          version={version.versionNo}
+        />
+      )}
+      {state && !github && !state.github && (webhook || state.subscription) && (
         <ProviderSubscription
           status={state}
           value={integration}
@@ -184,7 +209,7 @@ export function WebhookPanel({
           onUseSample={onUseSample}
         />
       )}
-      {state?.liveUrl && (!integration || state.subscription) && (
+      {!github && state?.liveUrl && (!integration || state.subscription) && (
         <Endpoint label="Production" url={state.liveUrl} />
       )}
       {state?.activeVersionId && (
@@ -196,14 +221,16 @@ export function WebhookPanel({
           Deactivate v{state.activeVersionNo}
         </Button>
       )}
-      {webhook && state?.activeVersionId !== version.versionId && (
-        <Button
-          disabled={locked || !saved || !version.published}
-          onClick={() => change("activate")}
-        >
-          Activate v{version.versionNo}
-        </Button>
-      )}
+      {webhook &&
+        !state?.github &&
+        state?.activeVersionId !== version.versionId && (
+          <Button
+            disabled={locked || !saved || !version.published}
+            onClick={() => change("activate")}
+          >
+            Activate v{version.versionNo}
+          </Button>
+        )}
       {webhook && (!saved || !version.published) && (
         <p className={s.hint}>
           Save to test. Publish before activating. An earlier active version

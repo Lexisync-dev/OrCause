@@ -74,6 +74,7 @@ function Settings({ id }: { id: string }) {
         <WebhookPanel
           version={data}
           saved
+          github={data.nodes.find((n) => n.kind === "githubTrigger")?.config}
           webhook={data.nodes.some((n) => n.kind === "webhook")}
         />
         <ErrorTriggerPanel
