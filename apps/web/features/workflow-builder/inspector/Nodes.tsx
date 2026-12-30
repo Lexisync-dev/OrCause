@@ -38,6 +38,7 @@ import {
 } from "../integrations/ErrorTriggerPanel";
 import { HttpSettings } from "../integrations/HttpSettings";
 import { SchedulePanel, ScheduleSettings } from "../integrations/SchedulePanel";
+import { SlackSettings } from "../integrations/SlackSettings";
 import { SubWorkflowSettings } from "../integrations/SubWorkflowSettings";
 import { WebhookPanel } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
@@ -237,6 +238,12 @@ export function Inspector({
                     change={(versionId) =>
                       update({ ...data, config: { ...data.config, versionId } })
                     }
+                  />
+                )}
+                {data.kind === "slackSend" && (
+                  <SlackSettings
+                    config={data.config}
+                    change={(config) => update({ ...data, config })}
                   />
                 )}
                 {data.kind === "httpRequest" && (

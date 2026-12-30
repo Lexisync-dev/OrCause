@@ -41,6 +41,14 @@ export interface CredentialMetadata {
   updatedAt: string;
   revokedAt: string | null;
 }
+export const SlackChannelQuery = z.strictObject({
+  privateOnly: z.boolean(),
+  cursor: z.string().max(2048),
+});
+export interface SlackChannelPage {
+  channels: { id: string; name: string }[];
+  next: string;
+}
 export interface CredentialList {
   enabled: boolean;
   credentials: CredentialMetadata[];

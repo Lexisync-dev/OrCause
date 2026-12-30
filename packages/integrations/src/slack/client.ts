@@ -19,8 +19,13 @@ export function slackClient(token: string, transport: Transport = fetch) {
     const abort = signal ? AbortSignal.any([signal, deadline]) : deadline;
     try {
       abort.throwIfAborted();
-      const response = await transport(`https://slack.com/api/${method}`, {
-        method: "POST",
+      const list = method === "conversations.list";
+      const url = new URL(`https://slack.com/api/${method}`);
+      if (list)
+        for (const [key, value] of Object.entries(body ?? {}))
+          url.searchParams.set(key, String(value));
+      const response = await transport(url.href, {
+        method: list ? "GET" : "POST",
         redirect: "error",
         credentials: "omit",
         signal: abort,
@@ -28,7 +33,7 @@ export function slackClient(token: string, transport: Transport = fetch) {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json; charset=utf-8",
         },
-        body: JSON.stringify(body ?? {}),
+        body: list ? undefined : JSON.stringify(body ?? {}),
       });
       if (!response.ok || !response.body) {
         await response.body?.cancel();

@@ -13,7 +13,7 @@ import {
   Put,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import type { CredentialUse } from "@workflow/contracts";
+import { type CredentialUse, SlackChannelQuery } from "@workflow/contracts";
 import {
   CredentialConflict,
   CredentialVault,
@@ -21,7 +21,7 @@ import {
   VaultDisabled,
 } from "@workflow/credentials";
 import { LOCAL_WORKSPACE_ID } from "@workflow/database";
-import { testSlackBot } from "@workflow/integrations";
+import { listSlackChannels, testSlackBot } from "@workflow/integrations";
 import { DataSource } from "typeorm";
 
 function handleError(error: unknown): never {
@@ -67,6 +67,25 @@ export class CredentialsController {
   @Put(":id")
   replace(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.vault.replace(id, body).catch(handleError);
+  }
+  @Post(":id/slack/channels")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async channels(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    const query = SlackChannelQuery.safeParse(body);
+    if (!query.success) throw new BadRequestException("Invalid channel query.");
+    try {
+      return await this.vault.withSlackBot(id, (token) =>
+        listSlackChannels(token, query.data.privateOnly, query.data.cursor),
+      );
+    } catch {
+      throw new BadRequestException(
+        "Could not list Slack channels. Check the bot permissions or enter a channel ID.",
+      );
+    }
   }
   @Post(":id/slack/test")
   @HttpCode(200)
