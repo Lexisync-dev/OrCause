@@ -105,7 +105,7 @@ export class WebhooksController {
     const requestId = req.get("x-request-id") ?? "";
     const type = req.get("content-type") ?? "";
     const { query, body } = req;
-    if (scope === "integration") {
+    if (scope === "integration" || scope === "github") {
       if (
         req.method !== "POST" ||
         !Buffer.isBuffer(body) ||
@@ -114,13 +114,21 @@ export class WebhooksController {
         throw new HttpException("Use POST with application/json.", 415);
       const result = await observe(
         "integration.receive",
-        { mode: "webhook" },
+        { mode: scope === "github" ? "github" : "webhook" },
         () =>
-          this.integrations.receive(id, {
-            raw: body,
-            signature: req.get("x-trigger-signature") ?? "",
-            timestamp: req.get("x-trigger-timestamp") ?? "",
-          }),
+          scope === "github"
+            ? this.integrations.receiveGithub(id, {
+                raw: body,
+                deliveryId: req.get("x-github-delivery") ?? "",
+                hookId: req.get("x-github-hook-id") ?? "",
+                event: req.get("x-github-event") ?? "",
+                signature: req.get("x-hub-signature-256") ?? "",
+              })
+            : this.integrations.receive(id, {
+                raw: body,
+                signature: req.get("x-trigger-signature") ?? "",
+                timestamp: req.get("x-trigger-timestamp") ?? "",
+              }),
         {
           outcome: (admission) =>
             !admission
