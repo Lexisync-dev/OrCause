@@ -13,7 +13,11 @@ import {
   Put,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { type CredentialUse, SlackChannelQuery } from "@workflow/contracts";
+import {
+  type CredentialUse,
+  GitHubDiscoveryQuery,
+  SlackChannelQuery,
+} from "@workflow/contracts";
 import {
   CredentialConflict,
   CredentialVault,
@@ -24,6 +28,7 @@ import { LOCAL_WORKSPACE_ID } from "@workflow/database";
 import {
   checkGitHub,
   isSlackFailure,
+  listGitHub,
   listSlackChannels,
   slackTransport,
   testSlackBot,
@@ -96,6 +101,27 @@ export class CredentialsController {
       if (isSlackFailure(error)) throw new BadRequestException(error.message);
       throw new BadRequestException(
         "Could not list Slack channels. Check the bot permissions or enter a channel ID.",
+      );
+    }
+  }
+  @Post(":id/github/options")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async options(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
+    const query = GitHubDiscoveryQuery.safeParse(body);
+    if (!query.success)
+      throw new BadRequestException("Invalid GitHub options.");
+    try {
+      return await this.vault.withGitHub(id, (token) =>
+        listGitHub(
+          { token, credentialId: id },
+          query.data.repository,
+          query.data.page,
+        ),
+      );
+    } catch {
+      throw new BadRequestException(
+        "Could not list GitHub options. Check repository access or enter a value manually.",
       );
     }
   }

@@ -36,6 +36,7 @@ export {
   switchRules,
 } from "./flow-control/switch";
 export { waitUntil } from "./flow-control/wait";
+export { validRef, validRepository } from "./integrations/github-path";
 export {
   hasRequestBody,
   httpMethods,

@@ -61,3 +61,16 @@ export async function testSlackCredential(id: string) {
 export async function credentialUsage() {
   return request<CredentialUse[]>("credentials/usage");
 }
+export async function githubOptions(
+  id: string,
+  repository: string,
+  page: number,
+) {
+  if (!CredentialIdSchema.safeParse(id).success)
+    return { error: "Invalid credential ID." };
+  return request<{ items: string[]; next: number | null }>(
+    `credentials/${id}/github/options`,
+    "POST",
+    { repository, page },
+  );
+}

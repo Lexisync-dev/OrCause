@@ -42,6 +42,10 @@ export interface CredentialMetadata {
   updatedAt: string;
   revokedAt: string | null;
 }
+export const GitHubDiscoveryQuery = z.strictObject({
+  repository: z.string().max(140),
+  page: z.int().min(1).max(1000),
+});
 export const SlackChannelQuery = z.strictObject({
   privateOnly: z.boolean(),
   cursor: z.string().max(2048),
