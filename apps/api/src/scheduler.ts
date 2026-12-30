@@ -8,12 +8,14 @@ import {
 } from "@workflow/database";
 import { createLogger } from "@workflow/logger";
 import { RunPublisher } from "@workflow/queue";
+import { createRedisLimiter } from "@workflow/rate-limiter";
 import {
   ErrorTriggers,
   IntegrationTriggers,
   Schedules,
 } from "@workflow/triggers";
 import { DataSource } from "typeorm";
+import { GithubHooksService } from "./modules/webhooks/github-hooks.service";
 
 const log = createLogger("scheduler");
 async function main() {
@@ -23,6 +25,9 @@ async function main() {
     migrationsRun: false,
   }).initialize();
   const publisher = new RunPublisher();
+  const limiter = local ? undefined : createRedisLimiter();
+  const hooks = new GithubHooksService(db, limiter);
+  let syncing: Promise<void> | undefined;
   const integrations = new IntegrationTriggers(db);
   let polling: Promise<void> | undefined;
   const schedules = new Schedules(db);
@@ -33,6 +38,12 @@ async function main() {
   try {
     log.info("scheduler.started");
     while (!stop.signal.aborted) {
+      syncing ??= hooks
+        .syncDue()
+        .catch(() => log.error("github.hook_failed"))
+        .finally(() => {
+          syncing = undefined;
+        });
       polling ??= integrations
         .pollDue()
         .catch(() => {
@@ -69,7 +80,8 @@ async function main() {
       await delay(5000, undefined, { signal: stop.signal }).catch(() => {});
     }
   } finally {
-    await polling;
+    await Promise.all([polling, syncing]);
+    limiter?.close();
     await Promise.all([publisher.close(), db.destroy()]);
   }
 }

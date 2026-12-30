@@ -19,6 +19,7 @@ const kinds = {
   "workflow.execute": SpanKind.INTERNAL,
   "node.execute": SpanKind.INTERNAL,
   "sandbox.execute": SpanKind.CLIENT,
+  "github.hook_sync": SpanKind.CLIENT,
   "integration.receive": SpanKind.INTERNAL,
   "quota.acquire": SpanKind.CLIENT,
   "quota.cooldown": SpanKind.CLIENT,

@@ -18,6 +18,7 @@ import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
 import { RunQueueService } from "../../apps/api/src/infrastructure/queue/run-queue.service";
+import { GithubHooksService } from "../../apps/api/src/modules/webhooks/github-hooks.service";
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();
@@ -511,6 +512,142 @@ test("integration admission pins a version, recovers dispatch and fences polling
   } finally {
     if (original === undefined) delete process.env.WORKFLOW_CREDENTIAL_KEYS;
     else process.env.WORKFLOW_CREDENTIAL_KEYS = original;
+    await app.close();
+  }
+}, 20000);
+
+test("GitHub trigger sync, authenticated admission, worker and cleanup", async () => {
+  const original = process.env.WORKFLOW_CREDENTIAL_KEYS,
+    base = process.env.WORKFLOW_WEBHOOK_BASE_URL;
+  process.env.WORKFLOW_CREDENTIAL_KEYS = `test:${random()}`;
+  process.env.WORKFLOW_WEBHOOK_BASE_URL = "https://events.example";
+  const secret = `github_pat_${random()}`,
+    write = random(),
+    read = random();
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    { bodyParser: false, logger: false, abortOnError: false },
+  );
+  try {
+    configureHttp(app, { production: true, write, read });
+    await app.listen(0, "127.0.0.1");
+    const db = app.get(DataSource),
+      runs = db.getRepository(WorkflowRunEntity);
+    const { api, request } = client(await app.getUrl(), secret, write);
+    app.get(RunQueueService).dispatch = async () => {};
+    const { id: credentialId } = await api("credentials", 201, {
+      name: "GitHub trigger test",
+      secret,
+      kind: "githubPat",
+    });
+    const repository = "owner/demo";
+    const { id, revision, versionId } = await api("workflows", 201, {
+      name: "Github events",
+      nodes: [
+        {
+          id: "hook",
+          kind: "githubTrigger",
+          config: {
+            credentialId,
+            repository,
+            event: "push",
+            branch: "main",
+            action: "",
+          },
+          label: "Push",
+          x: 0,
+          y: 0,
+        },
+        {
+          id: "receipt",
+          kind: "output",
+          config: {},
+          label: "Output",
+          x: 300,
+          y: 0,
+        },
+      ],
+      edges: [{ source: "hook", target: "receipt", sourcePort: "out" }],
+    });
+    const pub = await api(`workflows/${id}/publish`, 201, { revision });
+    const path = `workflows/${id}/webhook`;
+    const activate = {
+      action: "activate",
+      github: true,
+      revision: pub.revision,
+      activeVersionId: null,
+    };
+    await api(path, 403, activate, read);
+    expect((await api(path, 200, activate)).github.state).toBe("registering");
+    await api(`versions/${versionId}/runs`, 409, {});
+    let calls = 0,
+      key = "",
+      url = "";
+    const service = new GithubHooksService(
+      db,
+      undefined,
+      async (access, hook) => {
+        calls++;
+        if (calls === 1) throw Error("offline");
+        if (access.token !== secret) throw Error("wrong credential");
+        key = hook.secret;
+        url = new URL(hook.url).pathname;
+        return hook.remove ? null : "123";
+      },
+    );
+    await expect(service.syncDue()).rejects.toThrow();
+    expect((await api(path, 200)).github.state).toBe("retrying");
+    await db.query("UPDATE github_hooks SET next_at=now()");
+    await Promise.all([service.syncDue(), service.syncDue()]);
+    expect(calls).toBe(2);
+    expect((await api(path, 200)).github.state).toBe("active");
+    const deliveryId = crypto.randomUUID();
+    function send(status: number, ref = "main", signatureKey = key) {
+      const payload = {
+        repository: { full_name: repository },
+        sender: { login: "dev" },
+        ref: `refs/heads/${ref}`,
+        after: "abc",
+      };
+      const signature = createHmac("sha256", signatureKey)
+        .update(JSON.stringify(payload))
+        .digest("hex");
+      return request(url, status, payload, {
+        "x-hub-signature-256": `sha256=${signature}`,
+        "x-github-event": "push",
+        "x-github-hook-id": "123",
+        "x-github-delivery": deliveryId,
+      });
+    }
+    await send(401, "main", random());
+    await send(202, "dev");
+    expect(await runs.countBy({ versionId })).toBe(0);
+    await Promise.all([send(202), send(202)]);
+    expect(await runs.countBy({ versionId })).toBe(1);
+    const run = await runs.findOneByOrFail({ versionId });
+    expect(
+      (await executeLeased(runs, run.id, executors)).output?.receipt.out,
+    ).toMatchObject({
+      body: {
+        provider: "github",
+        type: "push",
+        data: { branch: "main", after: "abc" },
+      },
+    });
+    await api(path, 200, {
+      action: "deactivate",
+      revision: pub.revision,
+      activeVersionId: versionId,
+    });
+    await send(404);
+    await service.syncDue();
+    expect(calls).toBe(3);
+    expect((await api(path, 200)).githubCleanup).toBe(0);
+  } finally {
+    if (original === undefined) delete process.env.WORKFLOW_CREDENTIAL_KEYS;
+    else process.env.WORKFLOW_CREDENTIAL_KEYS = original;
+    if (base === undefined) delete process.env.WORKFLOW_WEBHOOK_BASE_URL;
+    else process.env.WORKFLOW_WEBHOOK_BASE_URL = base;
     await app.close();
   }
 }, 20000);

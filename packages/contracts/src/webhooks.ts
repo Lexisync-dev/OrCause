@@ -8,11 +8,22 @@ import {
 export const WebhookActionSchema = z.strictObject({
   action: z.enum(["activate", "deactivate", "listen", "stop"]),
   integration: ProviderSelectionSchema.optional(),
+  github: z.literal(true).optional(),
   revision: z.int().positive(),
   activeVersionId: z.uuid().nullable(),
 });
 export type WebhookAction = z.infer<typeof WebhookActionSchema>;
 export interface WebhookStatus {
+  github?: {
+    repository: string;
+    event: string;
+    state: "registering" | "active" | "retrying";
+    checkedAt: string | null;
+    nextAt: string;
+    failures: number;
+  };
+  githubCleanup?: number;
+  githubReady?: boolean;
   integrations?: TriggerDescriptor[];
   subscription?: SubscriptionStatus;
   liveUrl: string | null;

@@ -23,7 +23,7 @@ export async function reconcileGithubHook(
   access: GitHubAccess,
   hook: DesiredHook,
 ) {
-  const path = repoPath(hook.repository) + "/hooks";
+  const path = `${repoPath(hook.repository)}/hooks`;
   const url = new URL(hook.url);
   if (
     url.protocol !== "https:" ||
@@ -48,7 +48,7 @@ export async function reconcileGithubHook(
   for (let page = 1; page <= 10; page++) {
     const { data, headers } = await requestGitHub(
       access,
-      path + "?per_page=100&page=" + page,
+      `${path}?per_page=100&page=${page}`,
     );
     if (!Array.isArray(data)) throw Error("Invalid hook list.");
     for (const entry of data) {
@@ -58,7 +58,7 @@ export async function reconcileGithubHook(
       if (hook.remoteId && hook.remoteId !== id)
         throw Error("Hook identity changed.");
       if (hook.remove) {
-        await requestGitHub(access, path + "/" + id, undefined, "DELETE");
+        await requestGitHub(access, `${path}/${id}`, undefined, "DELETE");
         return null;
       }
       const config = record(row.config);
@@ -71,7 +71,7 @@ export async function reconcileGithubHook(
         row.events.length !== 1 ||
         row.events[0] !== hook.event
       )
-        await requestGitHub(access, path + "/" + id, settings, "PATCH");
+        await requestGitHub(access, `${path}/${id}`, settings, "PATCH");
       return id;
     }
     if (!headers.get("link")?.includes('rel="next"')) {
