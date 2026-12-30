@@ -2,7 +2,7 @@
 
 The [server registry](src/registry.ts) maps node kinds to executors. A handler receives the original run input, configuration, attempt number and ordered incoming values. Return JSON keyed by the output ports declared in [node definitions](../node-definitions/readme.md). An omitted port leaves its branch inactive.
 
-Register a new executor in `handlers`. Review the other lists separately.
+Register a new executor in the [server bindings](src/registry.ts). Review each opt-in separately. See [the SDK guide](../../docs/INTEGRATION_SDK.md) for typed adapters and mock tests.
 
 - `previewHandlers` allows execution in a transaction that rolls back. External effects survive database rollback.
 - `retryableKinds` controls manual retry eligibility.
@@ -17,6 +17,8 @@ The [Code handler](src/transformations/code/execute.ts) sends only the selected 
 ## HTTP Request
 
 The HTTP Request node sends one request when a published execution reaches it. The API and worker require the same `WORKFLOW_HTTP_TARGETS` JSON array. By default no destinations are enabled. In local development anyone with API access can invoke approved requests. Only use trusted test endpoints and synthetic credentials.
+
+The shared [HTTP client](src/integrations/http-client.ts) accepts an optional `requestsPerMinute` on each target. Use an integer from 1 to 10000. Excess attempts in a rolling minute fail before sending. Quotas are local to each worker process, reset on restart and disabled when omitted.
 
 ### Configure an endpoint
 

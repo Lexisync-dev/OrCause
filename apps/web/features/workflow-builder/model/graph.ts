@@ -9,6 +9,7 @@ import { remapSources } from "@workflow/data-mapping";
 import { remapExpression } from "@workflow/expressions";
 import {
   definitions,
+  initialConfig,
   inputPorts,
   isTrigger,
   ports,
@@ -45,7 +46,7 @@ export function tile(
     id,
     type: "workflow",
     position: { x, y },
-    data: { kind, label, config: { ...definitions[kind].defaults } },
+    data: { kind, label, config: initialConfig(kind) },
   };
 }
 

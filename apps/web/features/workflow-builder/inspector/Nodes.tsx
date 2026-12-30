@@ -1,6 +1,7 @@
 import type { PlaygroundVersion } from "@workflow/contracts";
 import {
   definitions,
+  initialConfig,
   isTransform,
   isTrigger,
   type NodeDefinition,
@@ -190,7 +191,7 @@ export function Inspector({
                             data.label === definition.name
                               ? definitions[kind].name
                               : data.label,
-                          config: { ...definitions[kind].defaults },
+                          config: initialConfig(kind),
                         });
                       }}
                     >

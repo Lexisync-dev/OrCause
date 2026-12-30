@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { definitions } from "@workflow/node-definitions";
+import { definitions, integrationDefinition } from "@workflow/node-definitions";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NodeForm } from "../src";
@@ -76,4 +76,53 @@ test("invalid integer values are described and JSON fields offer formatting", ()
   expect(form("manual")).toContain("Format");
   expect(form("httpRequest", { method: "GET" })).not.toContain("JSON body");
   expect(form("httpRequest", { method: "POST" })).toContain("JSON body");
+});
+
+test("SDK fields generate conditional controls with no version or execution data in the form", () => {
+  const definition = integrationDefinition(
+    {
+      type: "limit",
+      version: 1,
+      name: "Limit",
+      ports: ["out"],
+      properties: [
+        {
+          key: "scope",
+          label: "Scope",
+          type: "select",
+          options: { all: "All", custom: "Custom" },
+          default: "all",
+        },
+        {
+          key: "count",
+          label: "How many",
+          type: "integer",
+          default: "1",
+          help: "Whole items",
+          when: { key: "scope", values: ["custom"] },
+        },
+      ],
+    },
+    { category: "transformations", color: "#000", hint: "" },
+  );
+  const render = (scope) =>
+    renderToStaticMarkup(
+      createElement(NodeForm, {
+        properties: definition.properties,
+        config: { ...definition.defaults, scope },
+        onChange: () => {},
+      }),
+    );
+  expect(render("all")).toContain('role="combobox"');
+  expect(render("all")).not.toContain("How many");
+  expect(render("custom")).toContain("How many");
+  expect(render("custom")).toContain("Whole items");
+  expect(render("custom")).not.toContain("definitionVersion");
+  expect(() =>
+    definition.validate({
+      ...definition.defaults,
+      scope: "custom",
+      count: "NaN",
+    }),
+  ).toThrow();
 });

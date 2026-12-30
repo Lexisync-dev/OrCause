@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workflow/sdk": "workspace:*",
     "@workflow/sandbox": "workspace:*",
     "@workflow/errors": "workspace:*",
     "@workflow/conditions": "workspace:*",

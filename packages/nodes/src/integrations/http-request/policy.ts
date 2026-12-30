@@ -18,12 +18,24 @@ export function parseHttpTargets(raw: string, local: boolean): HttpTarget[] {
         credentialId = "",
         kind = null,
         response = "status",
+        requestsPerMinute,
       } = entry;
       if (
         Object.keys(entry).some(
           (k) =>
-            !["url", "method", "credentialId", "kind", "response"].includes(k),
+            ![
+              "url",
+              "method",
+              "credentialId",
+              "kind",
+              "response",
+              "requestsPerMinute",
+            ].includes(k),
         ) ||
+        (requestsPerMinute !== undefined &&
+          (!Number.isSafeInteger(requestsPerMinute) ||
+            requestsPerMinute < 1 ||
+            requestsPerMinute > 10000)) ||
         typeof url !== "string" ||
         !validHttpUrl(url) ||
         (!local && !url.startsWith("https://")) ||
@@ -37,7 +49,14 @@ export function parseHttpTargets(raw: string, local: boolean): HttpTarget[] {
         approvedTarget(targets, { url, method, credentialId })
       )
         throw new Error();
-      targets.push({ url, method, credentialId, kind, response });
+      targets.push({
+        url,
+        method,
+        credentialId,
+        kind,
+        response,
+        ...(requestsPerMinute !== undefined && { requestsPerMinute }),
+      });
     }
     return targets;
   } catch {

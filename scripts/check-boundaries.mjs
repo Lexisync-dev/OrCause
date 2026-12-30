@@ -6,6 +6,7 @@ import { dependencies, workspaces } from "./workspaces.mjs";
 
 const browserSafe = new Set(
   [
+    "sdk",
     "types",
     "contracts",
     "graph",
@@ -41,6 +42,7 @@ function* sources(dir) {
 
 const allowed = {
   types: [],
+  sdk: ["types"],
   sandbox: ["types", "errors"],
   runner: ["sandbox"],
   logger: [],
@@ -55,6 +57,7 @@ const allowed = {
   expressions: ["types"],
   "data-mapping": ["types", "expressions"],
   "node-definitions": [
+    "sdk",
     "data-mapping",
     "errors",
     "items",
@@ -64,6 +67,7 @@ const allowed = {
   ],
   engine: ["errors", "types", "graph", "fsm"],
   nodes: [
+    "sdk",
     "sandbox",
     "data-mapping",
     "conditions",

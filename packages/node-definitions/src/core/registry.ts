@@ -1,4 +1,5 @@
 import { policyDefaults, readPolicy, supportsPolicy } from "@workflow/errors";
+import { createRegistry, indexDefinitions } from "@workflow/sdk";
 import type {
   OutputPort,
   PlaygroundKind,
@@ -43,7 +44,7 @@ import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
 import type { InputPort, NodeDefinition } from "./node-definition";
 import { checkJson, invalid, object } from "./validation";
-export const definitions = {
+export const definitions = indexDefinitions({
   manual: manualDefinition,
   schedule: scheduleDefinition,
   errorTrigger: errorTriggerDefinition,
@@ -75,7 +76,31 @@ export const definitions = {
   stopAndError: stopAndErrorDefinition,
   respondToWebhook: respondToWebhookDefinition,
   output: outputDefinition,
-} satisfies Record<PlaygroundKind, NodeDefinition>;
+} satisfies Record<PlaygroundKind, NodeDefinition>);
+// Keep earlier schemas here as new versions become the authoring defaults.
+const versions = createRegistry<NodeDefinition>(Object.values(definitions));
+
+export function initialConfig(kind: PlaygroundKind): Record<string, string> {
+  const definition: NodeDefinition = definitions[kind];
+  return {
+    ...definition.defaults,
+    ...(definition.versioned && {
+      definitionVersion: String(definition.version),
+    }),
+  };
+}
+
+export function definitionFor(
+  kind: PlaygroundKind,
+  config: Record<string, unknown>,
+) {
+  try {
+    return versions.resolve(kind, config);
+  } catch {
+    return invalid(`Unsupported definition version for ${kind}.`);
+  }
+}
+
 export function inputPorts(kind: PlaygroundKind): readonly InputPort[] {
   if (isTrigger(kind)) return [];
   const definition: NodeDefinition = definitions[kind];
@@ -83,9 +108,9 @@ export function inputPorts(kind: PlaygroundKind): readonly InputPort[] {
 }
 export function outputPorts(
   kind: PlaygroundKind,
-  config: Record<string, string> = definitions[kind].defaults,
+  config: Record<string, string> = initialConfig(kind),
 ): OutputPort[] {
-  const definition: NodeDefinition = definitions[kind];
+  const definition = definitionFor(kind, config);
   if (supportsPolicy(kind) && config.onError === "route")
     return [
       { id: "out", label: "Success" },
@@ -117,23 +142,19 @@ export function validateNode(
     !Object.hasOwn(definitions, kind)
   )
     invalid("Invalid node ID or unsupported node type.");
+  if (!object(config)) invalid(`Invalid settings for ${kind}.`);
+  const definition = definitionFor(kind, config);
   // Versions saved before expression support always use literal values.
-  if (
-    "valueMode" in definitions[kind].defaults &&
-    object(config) &&
-    !Object.hasOwn(config, "valueMode")
-  )
+  if ("valueMode" in definition.defaults && !Object.hasOwn(config, "valueMode"))
     config = { ...config, valueMode: "fixed" };
   if (
-    !object(config) ||
     Object.keys(config).some(
       (k) =>
-        !Object.hasOwn(definitions[kind].defaults, k) &&
+        k !== "definitionVersion" &&
+        !Object.hasOwn(definition.defaults, k) &&
         !(supportsPolicy(kind) && Object.hasOwn(policyDefaults, k)),
     ) ||
-    Object.keys(definitions[kind].defaults).some(
-      (k) => typeof config[k] !== "string",
-    )
+    Object.keys(definition.defaults).some((k) => typeof config[k] !== "string")
   )
     invalid(`Invalid settings for ${kind}.`);
   if (supportsPolicy(kind) && !readPolicy(kind, config))
@@ -156,7 +177,7 @@ export function validateNode(
     outputPorts(kind, config);
     return;
   }
-  definitions[kind].validate(config);
+  definition.validate(config);
 }
 
 export function isTrigger(kind: string) {

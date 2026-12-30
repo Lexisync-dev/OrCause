@@ -4,6 +4,7 @@ export {
   supportsRetry,
 } from "@workflow/errors";
 export { maxCodeBytes } from "@workflow/types";
+export { integrationDefinition } from "./core/integration-definition";
 export type { InputPort, NodeDefinition } from "./core/node-definition";
 export type { NodePort } from "./core/node-port";
 export type { NodeProperty } from "./core/node-property";
@@ -38,6 +39,7 @@ export { waitUntil } from "./flow-control/wait";
 export {
   hasRequestBody,
   httpMethods,
+  httpRequestNode,
   validHttpUrl,
 } from "./integrations/http-request";
 export {
@@ -61,7 +63,7 @@ export {
   maxFilterRules,
 } from "./transformations/filter";
 export { groupKeys } from "./transformations/group-by";
-export { limitOptions } from "./transformations/limit";
+export { limitNode, limitOptions } from "./transformations/limit";
 export {
   duplicateOptions,
   maxDuplicateFields,
@@ -73,6 +75,7 @@ export {
   type SortRule,
   sortRules,
 } from "./transformations/sort";
+export { splitOutNode } from "./transformations/split-out";
 export {
   isTransform,
   type TransformKind,

@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workflow/sdk": "workspace:*",
     "@workflow/errors": "workspace:*",
     "@workflow/conditions": "workspace:*",
     "@workflow/data-mapping": "workspace:*",

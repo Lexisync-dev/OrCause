@@ -8,7 +8,7 @@ See [progress](PROGRESS.md) through Phase 65. Profile very large execution histo
 
 [Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md), [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook), [Execute Sub-workflow](SUB_WORKFLOWS.md), [Wait for Webhook](WAIT_FOR_WEBHOOK.md), [Human Approval](HUMAN_APPROVAL.md) and [Code](CODE_NODE.md) cover priorities 1–9.
 
-10. **Integration SDK** — version node registration, credentials, validation, capabilities and compatibility tests.
+Priority 10 introduced the [Integration SDK](INTEGRATION_SDK.md). Limit, Split Out and HTTP Request are the first three migrations. Next, exercise the SDK with a provider-specific action and keep external retries off until the provider supports safe deduplication.
 
 ## 1. Evaluate further expression editing needs
 
@@ -20,8 +20,8 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 
 [Credential management](../packages/credentials/README.md) and [HTTP Request](../packages/nodes/readme.md#http-request) are implemented.
 
-1. **External delivery.** Add provider-specific idempotency support before permitting external retries. Review operator controls and outbound network restrictions before expanding dynamic request settings. Extract a shared client when another handler needs it.
-2. **Versioning.** Before changing existing node behavior incompatibly, persist a node implementation version and resolve old handlers. Add migration and replay fixtures. Provide a migration path for existing published graphs.
+1. **External delivery.** Add provider-specific idempotency support before permitting external retries. Review operator controls and outbound network restrictions before expanding dynamic request settings. Reuse the scoped HTTP client and verify the chosen provider’s response policy with synthetic data.
+2. **Versioning.** Keep the current v1 schemas and executors when adding a second shipped version. Test old editor controls, port routing and replay against each pin. Offer explicit migration on a new draft.
 
 ## 3. Extend trigger operations
 
@@ -41,6 +41,6 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 
 ## 6. Longer-term extensions
 
-Consider a node SDK, binary storage, reusable testing utilities and AI provider abstractions when concrete integrations need them. Reuse the shared node registry and shared contracts. AI agents remain optional nodes. Defer new scale-oriented caching, distributed search and infrastructure changes unless explicitly reprioritized.
+Consider binary storage and AI provider abstractions when concrete integrations need them. Reuse the shared node registry and shared contracts. AI agents remain optional nodes. Defer new scale-oriented caching, distributed search and infrastructure changes unless explicitly reprioritized.
 
 For each phase, document the decision and compatibility impact, keep the implementation reviewable, verify it using [the matrix](PROJECT_CONTEXT.md#verification-matrix) and refresh the handoff with the exact point reached. Do not mark a proposal complete solely because a package directory exists.

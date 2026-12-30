@@ -1,26 +1,26 @@
 # Session handoff
 
-**Snapshot taken 2026-12-30.** Local branch `workflow-code-node` starts at `2b334b0` on main, including [Wait for Webhook](WAIT_FOR_WEBHOOK.md) and [Human Approval](HUMAN_APPROVAL.md). The [Code node](CODE_NODE.md) spans nine commits, with the final cancellation fix, checks and guide following `6547460`. No push or replacement of the running stack. Preserve unrelated edits to `future.md`, the two pre-existing comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-30.** Branch `workflow-integration-sdk` starts at `76812a6` on main. Ten local commits cover phases 10.1–10.10. The final migration and verification follow `54b9352`. No push or replacement of the running stack. Preserve unrelated edits to `future.md`, the two pre-existing comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
 
 ## Resume in five minutes
 
 1. Read [AGENTS.md](../AGENTS.md) and [project context](PROJECT_CONTEXT.md). Run the read-only checks below. Compare HEAD with this snapshot. If the branch or files have changed, use current user intent and source first.
 2. Read [progress and defects](PROGRESS.md), [decisions](DECISIONS.md), [system contracts](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Existing in-depth guides live under [architecture](architecture/README.md), [development](development/README.md), [database](database/README.md) and [execution engine](execution-engine/README.md).
-3. Read the [protocol](../packages/sandbox/src/protocol.ts), [runner](../apps/runner/src), [ownership checks](../packages/orchestrator/src/code.ts), [handler](../packages/nodes/src/transformations/code/execute.ts), [editor](../apps/web/features/workflow-builder/inspector/CodeEditor.tsx) and [worker browser tests](../apps/web/e2e/code-node.spec.ts).
+3. Read the [SDK guide](INTEGRATION_SDK.md), [catalog](../packages/node-definitions/src/core/registry.ts), [bindings](../packages/nodes/src/registry.ts), [transport](../packages/nodes/src/integrations/http-client.ts) and [worker test](../apps/web/e2e/integration-sdk.spec.ts).
 
 ```sh
 git status -sb
 git log -5 --oneline --decorate
 git diff --stat
 git diff --cached --stat
-git log --oneline 2b334b0..HEAD
+git log --oneline 76812a6..HEAD
 ```
 
 ## Exact stopping point
 
-Code accepts a single input or an item collection in each or all mode. JavaScript runs only in a QuickJS WebAssembly guest in the separate runner. The existing expression language is unchanged. Explicit tests use the preview API and leave no history. Published runs use the existing worker leases. The service has no network in Compose. Interrupted Code attempts require manual review, and retry from a failed Code node is disabled.
+The SDK ships with three migrated v1 nodes. Limit and Split Out remain local transformations. HTTP Request keeps its existing publish-only credential checks and gains optional per-process throttling. New SDK tiles store a definition pin. Old graphs retain their original JSON and use v1. The SDK handles trusted compiled modules only. User-authored JavaScript still runs in the isolated [Code runner](CODE_NODE.md).
 
-The prior local queue stack was left in place. To test the new node interactively it needs a matching web, API, worker and runner build. No new migration. Preserve existing data volumes and the optional HTTP demo configuration. Keep the socket volume private.
+The existing local queue stack was left in place. Rebuild only when requested to expose the changes on that stack. Keep the optional HTTP demo configuration, named volumes and runner socket. No migration or required environment change.
 
 ## Previous public site and workspace work
 
@@ -113,6 +113,12 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use neutral foreground and surface tokens across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+At `54b9352` plus the phase 10.10 changes, all 31 typecheck and 31 build tasks passed (18 and 17 cached respectively). The full suite passed 529 tests across 52 Turbo tasks with 21 cached prerequisites. That includes 71 integration tests with disposable PostgreSQL and Redis. The boundary check covered 31 workspaces and ran three script tests including the generated CLI fixture. Four targeted Chrome tests passed using an isolated stack with the worker and runner. The SDK scenario edited a generated control, published a mixed legacy and pinned graph and verified the final collection. The full browser suite was not run. Temporary services were stopped.
+
+Biome passed on repository files. The unfiltered lint command still reports the 11 unrelated errors in local Motion skills, the ignored webhook demo and generated Playwright results.
+
+### Earlier Code checks
 
 On `6547460` plus phase 9.9, the full suite passed 512 tests including 71 integration tests using disposable PostgreSQL and Redis (50 Turbo tasks, 22 cached prerequisites). Typecheck and production build each passed 30 tasks, 27 cached. Boundary checks and Compose validation passed. Five isolated Chromium tests passed with the real preview API, worker, scheduler and runner, including the three Code cases, Human Approval and Wait for Webhook. The final API, worker and runner images passed a Podman smoke test on a disposable socket volume. The API transformed a value and the worker repeated it after a forced runner crash. Clients mounted the volume read-only and all three containers had networking disabled. A live stack upgrade and multi-tenant security review were not performed. Biome passed on repository files. The broad `bun run lint` command also scans local skill documents, an ignored demo sender and generated Playwright output. These produced 11 errors outside the change.
 
@@ -213,7 +219,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-If asked to deploy locally, run `bun run podman:up`, check the runner health and follow [Try it](CODE_NODE.md#try-it). The next [roadmap item](ROADMAP.md#current-node-sequence) is the Integration SDK. Begin with a versioned interface for registration, credentials, validation and capabilities, plus compatibility tests against existing published graphs.
+The next [integration task](ROADMAP.md#2-extend-external-integrations) is to build a provider-specific action using the scaffold, with a synthetic mock fixture and an approved local endpoint. Keep preview, manual retry and replay disabled for external effects. Before any v2 change, test the original schema, executor and editor against a saved v1 graph.
 
 ## Refresh this file at the next stopping point
 

@@ -4,6 +4,8 @@ Browser-safe metadata and validation for API consumers. The [registry](src/core/
 
 When adding a node, extend `PlaygroundKind` in [types](../types/src), add its definition alongside the existing trigger, transformation, flow-control or output definitions, then register it. Match the output port names to the keys emitted by the [handler](../nodes/readme.md). Check invalid settings and edge ports as well as defaults. Drafts may be incomplete until publication.
 
+For [SDK definitions](../../docs/INTEGRATION_SDK.md), `initialConfig(kind)` adds the pin to new tiles. Saved configs retain their original version. `definitionFor(kind, config)` resolves an exact version and rejects unavailable pins. An omitted `definitionVersion` selects v1.
+
 ## Output ports
 
 Use `outputPorts(kind, config)` for ordered descriptors with a stable `id`, display `label` and optional `color`. Use `ports(kind, config)` for just the IDs. Omit config only when creating a new node from defaults. Existing static definitions continue to use their `ports` array.

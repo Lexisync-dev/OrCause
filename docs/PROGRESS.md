@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-30 on `workflow-code-node` with the isolation and browser checks following `6547460`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-30 on `workflow-integration-sdk` with the migration and compatibility checks following `54b9352`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Integration SDK · 2026-12-30
+
+[The SDK](INTEGRATION_SDK.md) covers all ten Phase 10 steps. The package and typed definitions landed in `ea41bfd` and `d896649`. Registry and version resolution followed in `7b963ca` and `fdee860`. Credential scoping and shared HTTP transport landed in `2978ff6` and `4abf25e`. Generated forms, mock execution and the CLI followed in `f277c44`, `2d11b1a` and `54b9352`. Phase 10.10 migrates Limit, Split Out and HTTP Request. [The browser test](../apps/web/e2e/integration-sdk.spec.ts) verifies that a legacy node and a newly pinned node survive an edit, publication and execution on a worker. Other nodes retain their existing adapters.
 
 ## Code node · 2026-12-30
 

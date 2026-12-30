@@ -13,6 +13,7 @@ export interface NodeDefinition {
   properties: NodeProperty[];
   validate(config: Record<string, string>): void;
   version: number;
+  versioned?: boolean;
   ports: NodePort[];
   resolvePorts?(config: Record<string, string>): OutputPort[];
   name: string;

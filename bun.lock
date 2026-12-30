@@ -277,6 +277,7 @@
         "@workflow/errors": "workspace:*",
         "@workflow/expressions": "workspace:*",
         "@workflow/items": "workspace:*",
+        "@workflow/sdk": "workspace:*",
         "@workflow/types": "workspace:*",
         "croner": "9.1.0",
       },
@@ -311,6 +312,7 @@
         "@workflow/items": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
         "@workflow/sandbox": "workspace:*",
+        "@workflow/sdk": "workspace:*",
         "@workflow/types": "workspace:*",
       },
     },
@@ -370,6 +372,12 @@
       "name": "@workflow/sandbox",
       "dependencies": {
         "@workflow/errors": "workspace:*",
+        "@workflow/types": "workspace:*",
+      },
+    },
+    "packages/sdk": {
+      "name": "@workflow/sdk",
+      "dependencies": {
         "@workflow/types": "workspace:*",
       },
     },
@@ -1018,6 +1026,8 @@
     "@workflow/runner": ["@workflow/runner@workspace:apps/runner"],
 
     "@workflow/sandbox": ["@workflow/sandbox@workspace:packages/sandbox"],
+
+    "@workflow/sdk": ["@workflow/sdk@workspace:packages/sdk"],
 
     "@workflow/triggers": ["@workflow/triggers@workspace:packages/triggers"],
 

@@ -1,4 +1,6 @@
 import type { NodeExecutor } from "@workflow/engine";
+import { definitionFor, definitions } from "@workflow/node-definitions";
+import { bindExecutors } from "@workflow/sdk";
 import type { PlaygroundKind } from "@workflow/types";
 import { execute as append } from "./flow-control/append/execute";
 import { execute as condition } from "./flow-control/condition/execute";
@@ -27,126 +29,50 @@ import { transformation } from "./transformations/transform";
 import { execute as eventTrigger } from "./triggers/event/execute";
 import { execute as manual } from "./triggers/manual/execute";
 
+// Check pins again at the worker boundary, including for lease-bound handlers.
+export function checkNodeVersion(
+  kind: string,
+  config: Record<string, unknown>,
+) {
+  if (Object.hasOwn(definitions, kind))
+    definitionFor(kind as PlaygroundKind, config);
+}
 const groupBy = transformation("groupBy");
 const flatten = transformation("flatten");
 const dateTime = transformation("dateTime");
 const text = transformation("text");
-export const handlers: Record<PlaygroundKind, NodeExecutor> = {
-  manual,
-  webhook: eventTrigger,
-  schedule: eventTrigger,
-  errorTrigger: eventTrigger,
-  httpRequest,
-  code,
-  set,
-  math,
-  splitOut,
-  filter,
-  sort,
-  limit,
-  removeDuplicates,
-  groupBy,
-  flatten,
-  dateTime,
-  text,
-  aggregate,
-  loopOverItems,
-  wait,
-  waitForWebhook,
-  humanApproval,
-  subWorkflow,
-  condition,
-  switch: routeSwitch,
-  join,
-  append,
-  merge,
-  respondToWebhook,
-  stopAndError,
-  output,
-};
-// Each capability requires explicit opt-in, even for newly registered handlers.
-export const previewHandlers = {
-  code,
-  manual,
-  schedule: eventTrigger,
-  errorTrigger: eventTrigger,
-  set,
-  math,
-  splitOut,
-  filter,
-  sort,
-  limit,
-  removeDuplicates,
-  groupBy,
-  flatten,
-  dateTime,
-  text,
-  aggregate,
-  loopOverItems,
-  wait,
-  condition,
-  switch: routeSwitch,
-  join,
-  append,
-  merge,
-  stopAndError,
-  output,
-};
-export const retryableKinds: ReadonlySet<string> = new Set([
-  "manual",
-  "webhook",
-  "schedule",
-  "errorTrigger",
-  "set",
-  "math",
-  "splitOut",
-  "filter",
-  "sort",
-  "limit",
-  "removeDuplicates",
-  "groupBy",
-  "flatten",
-  "dateTime",
-  "text",
-  "aggregate",
-  "loopOverItems",
-  "wait",
-  "condition",
-  "switch",
-  "join",
-  "append",
-  "merge",
-  "output",
-]);
-// Replay is opt-in, independently of executor registration.
-export const replayableKinds: readonly PlaygroundKind[] = [
-  "manual",
-  "webhook",
-  "schedule",
-  "errorTrigger",
-  "math",
-  "splitOut",
-  "filter",
-  "sort",
-  "limit",
-  "removeDuplicates",
-  "groupBy",
-  "flatten",
-  "dateTime",
-  "text",
-  "aggregate",
-  "loopOverItems",
-  "set",
-  "wait",
-  "waitForWebhook",
-  "humanApproval",
-  "subWorkflow",
-  "condition",
-  "switch",
-  "join",
-  "append",
-  "merge",
-  "respondToWebhook",
-  "stopAndError",
-  "output",
-];
+// Keep all three permissions independent and opt-in.
+export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
+  bindExecutors<PlaygroundKind, NodeExecutor>(definitions, {
+    manual: [manual, "preview", "retry", "replay"],
+    webhook: [eventTrigger, "retry", "replay"],
+    schedule: [eventTrigger, "preview", "retry", "replay"],
+    errorTrigger: [eventTrigger, "preview", "retry", "replay"],
+    httpRequest: [httpRequest],
+    code: [code, "preview"],
+    set: [set, "preview", "retry", "replay"],
+    math: [math, "preview", "retry", "replay"],
+    splitOut: [splitOut, "preview", "retry", "replay"],
+    filter: [filter, "preview", "retry", "replay"],
+    sort: [sort, "preview", "retry", "replay"],
+    limit: [limit, "preview", "retry", "replay"],
+    removeDuplicates: [removeDuplicates, "preview", "retry", "replay"],
+    groupBy: [groupBy, "preview", "retry", "replay"],
+    flatten: [flatten, "preview", "retry", "replay"],
+    dateTime: [dateTime, "preview", "retry", "replay"],
+    text: [text, "preview", "retry", "replay"],
+    aggregate: [aggregate, "preview", "retry", "replay"],
+    loopOverItems: [loopOverItems, "preview", "retry", "replay"],
+    wait: [wait, "preview", "retry", "replay"],
+    waitForWebhook: [waitForWebhook, "replay"],
+    humanApproval: [humanApproval, "replay"],
+    subWorkflow: [subWorkflow, "replay"],
+    condition: [condition, "preview", "retry", "replay"],
+    switch: [routeSwitch, "preview", "retry", "replay"],
+    join: [join, "preview", "retry", "replay"],
+    append: [append, "preview", "retry", "replay"],
+    merge: [merge, "preview", "retry", "replay"],
+    respondToWebhook: [respondToWebhook, "replay"],
+    stopAndError: [stopAndError, "preview", "replay"],
+    output: [output, "preview", "retry", "replay"],
+  });
