@@ -373,6 +373,12 @@
         "@workflow/types": "workspace:*",
       },
     },
+    "packages/sdk": {
+      "name": "@workflow/sdk",
+      "dependencies": {
+        "@workflow/types": "workspace:*",
+      },
+    },
     "packages/triggers": {
       "name": "@workflow/triggers",
       "dependencies": {
@@ -1018,6 +1024,8 @@
     "@workflow/runner": ["@workflow/runner@workspace:apps/runner"],
 
     "@workflow/sandbox": ["@workflow/sandbox@workspace:packages/sandbox"],
+
+    "@workflow/sdk": ["@workflow/sdk@workspace:packages/sdk"],
 
     "@workflow/triggers": ["@workflow/triggers@workspace:packages/triggers"],
 
