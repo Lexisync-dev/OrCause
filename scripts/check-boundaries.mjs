@@ -42,6 +42,7 @@ function* sources(dir) {
 const allowed = {
   types: [],
   sandbox: ["types"],
+  runner: ["sandbox"],
   logger: [],
   observability: ["logger"],
   config: ["types"],
