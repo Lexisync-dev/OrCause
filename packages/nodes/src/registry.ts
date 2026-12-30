@@ -12,6 +12,7 @@ import { execute as subWorkflow } from "./flow-control/sub-workflow/execute";
 import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as wait } from "./flow-control/wait/execute";
 import { execute as waitForWebhook } from "./flow-control/wait-for-webhook/execute";
+import { execute as github } from "./integrations/github/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as slackSend } from "./integrations/slack/execute";
 import { execute as output } from "./outputs/output/execute";
@@ -50,6 +51,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
     schedule: [eventTrigger, "preview", "retry", "replay"],
     errorTrigger: [eventTrigger, "preview", "retry", "replay"],
     httpRequest: [httpRequest],
+    github: [github],
     slackSend: [slackSend],
     code: [code, "preview"],
     set: [set, "preview", "retry", "replay"],

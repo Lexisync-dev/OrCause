@@ -18,6 +18,7 @@ import {
   validateCallback,
   waitForWebhookDefinition,
 } from "../flow-control/wait-for-webhook";
+import { githubDefinition, validateGitHubDraft } from "../integrations/github";
 import {
   httpRequestDefinition,
   validateHttpDraft,
@@ -51,6 +52,7 @@ export const definitions = indexDefinitions({
   errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
   httpRequest: httpRequestDefinition,
+  github: githubDefinition,
   slackSend: slackDefinition,
   set: setDefinition,
   math: mathDefinition,
@@ -169,6 +171,7 @@ export function validateNode(
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "waitForWebhook" && draft) validateCallback(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
+  if (kind === "github" && draft) validateGitHubDraft(config);
   if (kind === "slackSend" && draft) validateSlackDraft(config);
   if (draft) {
     if (kind === "append") appendDefinition.validate(config);

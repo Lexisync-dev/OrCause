@@ -1,4 +1,5 @@
 export { isSlackFailure } from "@workflow/errors";
+export { githubDelivery } from "./github/actions";
 export { checkGitHub } from "./github/client";
 export { listGitHub } from "./github/discovery";
 export * from "./slack/auth";

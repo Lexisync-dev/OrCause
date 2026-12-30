@@ -29,6 +29,7 @@ export type PlaygroundKind =
   | "stopAndError"
   | "respondToWebhook"
   | "output"
+  | "github"
   | "slackSend"
   | "httpRequest";
 

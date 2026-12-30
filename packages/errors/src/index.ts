@@ -43,6 +43,7 @@ export function supportsPolicy(kind: string) {
     local.has(kind) ||
     kind === "code" ||
     kind === "httpRequest" ||
+    kind === "github" ||
     kind === "slackSend" ||
     kind === "subWorkflow"
   );

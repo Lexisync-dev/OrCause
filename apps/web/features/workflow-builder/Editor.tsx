@@ -317,11 +317,13 @@ export function Editor({
     () => validateCanvas(nodes, edges),
     [nodes, edges],
   );
+  const github = nodes.some((n) => n.data.kind === "github");
   const slack = nodes.some((n) => n.data.kind === "slackSend");
   const http = nodes.some((n) => n.data.kind === "httpRequest");
   const waitsForWebhook = nodes.some((n) => n.data.kind === "waitForWebhook");
   const vault = useCredentials({
     enabled:
+      github ||
       slack ||
       http ||
       waitsForWebhook ||
@@ -360,6 +362,7 @@ export function Editor({
   const needsApproval = nodes.some((n) => n.data.kind === "humanApproval");
   const requiresRun =
     !!webhook ||
+    github ||
     slack ||
     http ||
     callsWorkflow ||
@@ -487,13 +490,15 @@ export function Editor({
       return;
     if (
       action === "run" &&
-      (slack || http || callsWorkflow) &&
+      (github || slack || http || callsWorkflow) &&
       !window.confirm(
         callsWorkflow
           ? "This run starts published sub-workflows that may send Slack messages or real HTTP requests. Continue?"
-          : slack
-            ? "This run can post real Slack messages and make external requests. Test fixtures and pins are ignored. Continue?"
-            : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
+          : github
+            ? "This run accesses GitHub and can create issues or comments. Continue?"
+            : slack
+              ? "This run can post real Slack messages and make external requests. Test fixtures and pins are ignored. Continue?"
+              : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
       )
     )
       return;
@@ -1236,9 +1241,11 @@ export function Editor({
                           ? "Publish and run to receive a webhook callback."
                           : callsWorkflow
                             ? "Publish and run to execute sub-workflows."
-                            : slack
-                              ? "Publish and run to send a Slack message."
-                              : "Publish and run to send HTTP requests."
+                            : github
+                              ? "Publish and run to access GitHub."
+                              : slack
+                                ? "Publish and run to send a Slack message."
+                                : "Publish and run to send HTTP requests."
                     : run.active
                       ? "Wait for the current run to finish."
                       : (validation.issues[0]?.message ??

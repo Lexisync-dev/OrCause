@@ -1,10 +1,15 @@
 import { createCredentialResolver } from "@workflow/credentials";
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
-import { slackDelivery, slackTransport } from "@workflow/integrations";
+import {
+  githubDelivery,
+  slackDelivery,
+  slackTransport,
+} from "@workflow/integrations";
 import { createLogger } from "@workflow/logger";
 import {
   acceptsChildInput,
+  executeGitHub,
   executeHttpRequest,
   executeLoop,
   executeSlack,
@@ -49,6 +54,27 @@ export async function executeLeased(
   }, lease.durationMs / 3);
   try {
     const leased = { ...handlers };
+    if (handlers.github === executeGitHub)
+      leased.github = (ctx) =>
+        executeGitHub(
+          ctx,
+          githubDelivery(
+            String(ctx.config.credentialId),
+            (send) =>
+              createCredentialResolver(runs.manager.dataSource)(
+                {
+                  runId: ctx.runId,
+                  nodeKey: ctx.nodeKey,
+                  workerToken: lease.token,
+                  nodeKind: "github",
+                  credentialKind: "githubPat",
+                  credentialId: String(ctx.config.credentialId),
+                },
+                send,
+              ),
+            ctx.signal,
+          ),
+        );
     if (handlers.slackSend === executeSlack)
       leased.slackSend = (ctx) =>
         executeSlack(

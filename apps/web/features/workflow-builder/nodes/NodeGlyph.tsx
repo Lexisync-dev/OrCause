@@ -66,6 +66,17 @@ const icons = {
       </>
     ),
   },
+  github: {
+    ink: "blue",
+    art: (
+      <>
+        <circle cx="8" cy="6" r="4" />
+        <circle cx="24" cy="10" r="4" />
+        <circle cx="8" cy="26" r="4" />
+        <path d="M8 10v12M24 14q0 6-16 6" />
+      </>
+    ),
+  },
   slackSend: {
     ink: "violet",
     art: (

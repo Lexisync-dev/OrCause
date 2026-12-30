@@ -4,6 +4,7 @@ export {
   type LoopJournal,
 } from "./flow-control/loop-over-items/execute";
 export { acceptsChildInput } from "./flow-control/sub-workflow/execute";
+export { execute as executeGitHub } from "./integrations/github/execute";
 export { createHttpClient, type HttpAccess } from "./integrations/http-client";
 export { execute as executeHttpRequest } from "./integrations/http-request/execute";
 export * from "./integrations/http-request/policy";
