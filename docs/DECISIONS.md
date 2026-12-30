@@ -287,3 +287,7 @@ The [integration SDK](INTEGRATION_SDK.md) keeps browser metadata and executable 
 Store the optional definition pin in the existing string config. This preserves the wire format, copies pins through graph operations and avoids rewriting immutable published rows. Resolve missing pins to v1 regardless of future releases. Keep the pin outside editable defaults so the form and catalog agree.
 
 Bind one approved HTTP operation to the current attempt. The transport injects authorization after lease and credential checks so integrations never need plaintext key access. The optional rate limit is process-local. A provider-wide quota across workers would require coordination beyond the current single-workspace deployment.
+
+## Slack delivery · 2026-12-30
+
+Keep [Slack](SLACK.md) transport server-only and separate from user-defined HTTP targets. The node receives a single-use capability bound to its published lease. Connection checks and channel discovery accept a credential ID and return only selected metadata. Reads may retry a short rate limit once. An ambiguous send can already have reached Slack, so the worker never retries it automatically. Local cooldowns do not guarantee a shared quota.

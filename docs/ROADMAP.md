@@ -8,7 +8,7 @@ See [progress](PROGRESS.md) through Phase 65. Profile very large execution histo
 
 [Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md), [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook), [Execute Sub-workflow](SUB_WORKFLOWS.md), [Wait for Webhook](WAIT_FOR_WEBHOOK.md), [Human Approval](HUMAN_APPROVAL.md) and [Code](CODE_NODE.md) cover priorities 1–9.
 
-Priority 10 introduced the [Integration SDK](INTEGRATION_SDK.md). Limit, Split Out and HTTP Request are the first three migrations. Next, exercise the SDK with a provider-specific action and keep external retries off until the provider supports safe deduplication.
+Priority 10 introduced the [Integration SDK](INTEGRATION_SDK.md). Limit, Split Out and HTTP Request are the first three migrations. Priority 11 added [Slack Send Message](SLACK.md). Next, verify with an approved disposable Slack workspace and evaluate shared quota handling before increasing worker concurrency.
 
 ## 1. Evaluate further expression editing needs
 

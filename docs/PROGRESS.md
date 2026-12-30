@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-30 on `workflow-integration-sdk` with the migration and compatibility checks following `54b9352`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-30 on `workflow-slack-integration` following `f42ac15`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Slack integration · 2026-12-30
+
+PR #45 merged at `b585823`. Phases 11.1–11.10 add [Slack Send Message](SLACK.md), encrypted bot credentials, connection checks, joined channel discovery, redacted failures, bounded read retries, builder and import support, two templates and isolated API, worker and browser tests. Live delivery remains unverified.
 
 ## Integration SDK · 2026-12-30
 

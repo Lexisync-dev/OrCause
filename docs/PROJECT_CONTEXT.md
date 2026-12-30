@@ -39,6 +39,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Slack Send Message](SLACK.md) uses encrypted bot credentials, optional channel discovery and published worker execution. Use synthetic fixtures for tests.
 - [Integration SDK](INTEGRATION_SDK.md) provides typed definitions and fixtures for trusted integrations. Use `bun run integration:new sample-message` to create an unregistered example. No migration is required. New Limit, Split Out and HTTP Request nodes pin their version in the existing config JSONB.
 
 - [Code](CODE_NODE.md) runs synchronous JavaScript in a separate QuickJS process. Try the [order example](examples/code-node.json). Compose provides the runner and a private socket. For host development set `WORKFLOW_RUNNER_SOCKET` for the API, worker and `bun run runner`. See [runner setup](CODE_NODE.md#operate-the-runner).

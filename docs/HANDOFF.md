@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-30.** Branch `workflow-integration-sdk` starts at `76812a6` on main. Ten local commits cover phases 10.1–10.10. The final migration and verification follow `54b9352`. No push or replacement of the running stack. Preserve unrelated edits to `future.md`, the two pre-existing comments in `packages/database/src/options.ts` and untracked `.agents/` and `.codex/`.
+**Snapshot taken 2026-12-30.** PR #45 merged into main at `b585823`. Branch `workflow-slack-integration` covers phases 11.1–11.10, verified at `f42ac15` plus the final tests, preview hint and docs. Local commits only. Preserve unrelated changes to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -18,9 +18,7 @@ git log --oneline 76812a6..HEAD
 
 ## Exact stopping point
 
-The SDK ships with three migrated v1 nodes. Limit and Split Out remain local transformations. HTTP Request keeps its existing publish-only credential checks and gains optional per-process throttling. New SDK tiles store a definition pin. Old graphs retain their original JSON and use v1. The SDK handles trusted compiled modules only. User-authored JavaScript still runs in the isolated [Code runner](CODE_NODE.md).
-
-The existing local queue stack was left in place. Rebuild only when requested to expose the changes on that stack. Keep the optional HTTP demo configuration, named volumes and runner socket. No migration or required environment change.
+[Slack Send Message](SLACK.md) v1 extends the [SDK](INTEGRATION_SDK.md). API startup registers the new credential constraint migration. The API and worker need the same encryption keyring. The existing application stack was not rebuilt. The Podman user socket was started for isolated tests and disposable containers were removed. No Slack workspace was contacted. Rate limiting is process-local.
 
 ## Previous public site and workspace work
 
@@ -113,6 +111,10 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use neutral foreground and surface tokens across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+32 build and typecheck tasks passed (7 cached build tasks on the initial build and 29 cached typechecks). Boundary checks passed. The isolated suite reported 542 passing tests including 72 integration tests, with 29 of 54 Turbo tasks cached. After the final test additions, the focused Slack integration passed 48 assertions. The final build passed with 31 cached tasks. Chromium passed both slack.spec.ts and integration-sdk.spec.ts against disposable services. The Slack browser test stops at publication. The integration test uses a mocked provider. Changed source files passed Biome. The full browser suite was not run.
+
+### Previous SDK checks
 
 At `54b9352` plus the phase 10.10 changes, all 31 typecheck and 31 build tasks passed (18 and 17 cached respectively). The full suite passed 529 tests across 52 Turbo tasks with 21 cached prerequisites. That includes 71 integration tests with disposable PostgreSQL and Redis. The boundary check covered 31 workspaces and ran three script tests including the generated CLI fixture. Four targeted Chrome tests passed using an isolated stack with the worker and runner. The SDK scenario edited a generated control, published a mixed legacy and pinned graph and verified the final collection. The full browser suite was not run. Temporary services were stopped.
 
@@ -219,7 +221,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-The next [integration task](ROADMAP.md#2-extend-external-integrations) is to build a provider-specific action using the scaffold, with a synthetic mock fixture and an approved local endpoint. Keep preview, manual retry and replay disabled for external effects. Before any v2 change, test the original schema, executor and editor against a saved v1 graph.
+Review the [Slack setup guide](SLACK.md). When authorized, rebuild the local stack, connect a test bot and verify a single message in a dedicated channel. Do not assume a timed-out send failed. Check the destination before rerunning.
 
 ## Refresh this file at the next stopping point
 

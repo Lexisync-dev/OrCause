@@ -1236,7 +1236,9 @@ export function Editor({
                           ? "Publish and run to receive a webhook callback."
                           : callsWorkflow
                             ? "Publish and run to execute sub-workflows."
-                            : "Publish and run to send HTTP requests."
+                            : slack
+                              ? "Publish and run to send a Slack message."
+                              : "Publish and run to send HTTP requests."
                     : run.active
                       ? "Wait for the current run to finish."
                       : (validation.issues[0]?.message ??
