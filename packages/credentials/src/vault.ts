@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
   CreateCredentialSchema,
   type CredentialList,
@@ -111,6 +111,47 @@ export class CredentialVault {
   async verifyWebhook(manager: EntityManager, id: string, provided: string) {
     if (!this.#keys || provided.length < 32 || provided.length > 4096)
       return false;
+    return this.checkWebhook(manager, id, (secret) => {
+      const expected = Buffer.from(secret),
+        actual = Buffer.from(provided);
+      return (
+        expected.length === actual.length && timingSafeEqual(expected, actual)
+      );
+    });
+  }
+  async verifySignedDelivery(
+    manager: EntityManager,
+    id: string,
+    subscriptionId: string,
+    timestamp: string,
+    raw: Buffer,
+    signature: string,
+  ) {
+    if (
+      !/^[0-9a-f]{64}$/.test(signature) ||
+      !/^\d{10}$/.test(timestamp) ||
+      Math.abs(Date.now() - Number(timestamp) * 1000) > 300000
+    )
+      return false;
+    return this.checkWebhook(manager, id, (secret) => {
+      const digest = createHmac("sha256", secret)
+        .update(subscriptionId + "." + timestamp + ".")
+        .update(raw)
+        .digest();
+      return (
+        timingSafeEqual(digest, Buffer.from(signature, "hex")) &&
+        !JSON.stringify(JSON.parse(raw.toString("utf8"))).includes(
+          JSON.stringify(secret).slice(1, -1),
+        )
+      );
+    });
+  }
+  private async checkWebhook(
+    manager: EntityManager,
+    id: string,
+    check: (secret: string) => boolean,
+  ) {
+    if (!this.#keys) return false;
     const row = await manager
       .getRepository(CredentialEntity)
       .createQueryBuilder("c")
@@ -125,11 +166,7 @@ export class CredentialVault {
       .getOne();
     if (!row) return false;
     try {
-      const expected = Buffer.from(this.#keys.open(row));
-      const actual = Buffer.from(provided);
-      return (
-        expected.length === actual.length && timingSafeEqual(expected, actual)
-      );
+      return check(this.#keys.open(row));
     } catch {
       return false;
     }
