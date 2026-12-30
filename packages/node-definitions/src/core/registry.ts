@@ -1,4 +1,5 @@
 import { policyDefaults, readPolicy, supportsPolicy } from "@workflow/errors";
+import { indexDefinitions } from "@workflow/sdk";
 import type {
   OutputPort,
   PlaygroundKind,
@@ -43,7 +44,7 @@ import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
 import type { InputPort, NodeDefinition } from "./node-definition";
 import { checkJson, invalid, object } from "./validation";
-export const definitions = {
+export const definitions = indexDefinitions({
   manual: manualDefinition,
   schedule: scheduleDefinition,
   errorTrigger: errorTriggerDefinition,
@@ -75,7 +76,7 @@ export const definitions = {
   stopAndError: stopAndErrorDefinition,
   respondToWebhook: respondToWebhookDefinition,
   output: outputDefinition,
-} satisfies Record<PlaygroundKind, NodeDefinition>;
+} satisfies Record<PlaygroundKind, NodeDefinition>);
 export function inputPorts(kind: PlaygroundKind): readonly InputPort[] {
   if (isTrigger(kind)) return [];
   const definition: NodeDefinition = definitions[kind];

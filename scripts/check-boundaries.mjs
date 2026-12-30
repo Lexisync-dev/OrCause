@@ -57,6 +57,7 @@ const allowed = {
   expressions: ["types"],
   "data-mapping": ["types", "expressions"],
   "node-definitions": [
+    "sdk",
     "data-mapping",
     "errors",
     "items",
@@ -66,6 +67,7 @@ const allowed = {
   ],
   engine: ["errors", "types", "graph", "fsm"],
   nodes: [
+    "sdk",
     "sandbox",
     "data-mapping",
     "conditions",
