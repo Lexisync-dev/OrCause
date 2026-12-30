@@ -147,7 +147,26 @@ test("published HTTP node binds credentials to the approved target and active le
       },
       async cool() {},
     };
+    const outage = await run({
+      ...limiter,
+      acquire: async () => {
+        throw Error("private redis error");
+      },
+    });
+    expect(outage.status).toBe("waiting");
+    expect(outage.errorMessage).toBeNull();
+    await post(`runs/${outage.id}/continue`, { nodeKey: "send" }, 409);
+    await post(`workflows/${id}/runs/${outage.id}/cancel`, {}, 200);
+    await expect(
+      executeLeased(runs, outage.id, executors, limiter),
+    ).rejects.toThrow();
+    expect((await runs.findOneByOrFail({ id: outage.id })).status).toBe(
+      "cancelled",
+    );
     const held = await run(limiter);
+    await expect(
+      executeLeased(runs, held.id, executors, limiter),
+    ).rejects.toThrow();
     expect(held.status).toBe("waiting");
     expect(held.workerToken).toBeNull();
     expect(held.waitNode).toBe("send");
@@ -165,6 +184,9 @@ test("published HTTP node binds credentials to the approved target and active le
     expect(
       (await executeLeased(runs, held.id, executors, limiter)).status,
     ).toBe("succeeded");
+    await expect(
+      executeLeased(runs, held.id, executors, limiter),
+    ).rejects.toThrow();
     expect(await attempts.countBy({ runId: held.id })).toBe(2);
     expect(calls).toBe(2);
     process.env.WORKFLOW_HTTP_TARGETS = "[]";

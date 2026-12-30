@@ -30,7 +30,7 @@ export interface ExecutionOptions {
     node: WorkflowNode,
     subject: RunTransaction<RunRecord>["credentialSubject"],
   ) => Promise<
-    undefined | { provider: string; scope: string; retryAfterMs: number }
+    undefined | true | { provider: string; scope: string; retryAfterMs: number }
   >;
   /** Opt into durable child calls only for workers with an input validator. */
   acceptsChildInput?: (input: Json) => boolean;
@@ -376,8 +376,9 @@ export async function* runSteps<R extends RunRecord>(
         }
         if (admit) {
           const rateLimit = await admit(step.node, tx.credentialSubject);
-          if (rateLimit) {
-            const now = tx.lockedAt ?? new Date();
+          const checkedAt = rateLimit ? await tx.confirmLease?.() : undefined;
+          if (rateLimit && rateLimit !== true) {
+            const now = checkedAt ?? tx.lockedAt ?? new Date();
             run.waitNode = nodeKey;
             run.resumeAt = new Date(now.getTime() + rateLimit.retryAfterMs);
             await change(

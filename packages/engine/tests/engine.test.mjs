@@ -584,3 +584,46 @@ test("restored ancestors are readable in isolation while skipped nodes and sibli
   });
   expect(saved.get("root").out.id).toBe(1);
 });
+
+test("lease expiry during quota checks cannot record a wait or start an attempt", async () => {
+  for (const result of [
+    true,
+    { provider: "http", scope: "resource", retryAfterMs: 5000 },
+  ]) {
+    let run;
+    const events = [];
+    let sent = 0;
+    const runtime = new WorkflowRuntime({
+      async create(row) {
+        run = { ...row, id: "r" };
+        return run;
+      },
+      async withRun(_, work) {
+        return work({
+          run,
+          nodes: async () => [node("send")],
+          saveRun: async (change) => events.push(change.event),
+          confirmLease: async () => {
+            throw Error("lost lease");
+          },
+          saveAttempt: async () => events.push("attempt"),
+        });
+      },
+    });
+    await runtime.enqueue("v");
+    await expect(
+      runtime.execute(
+        "r",
+        {
+          send: () => {
+            sent++;
+            return { out: 1 };
+          },
+        },
+        { admit: async () => result },
+      ),
+    ).rejects.toThrow("lost lease");
+    expect(events).toEqual(["start"]);
+    expect(sent).toBe(0);
+  }
+});

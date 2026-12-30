@@ -6,6 +6,7 @@ import {
   integrationTarget,
 } from "@workflow/nodes";
 import {
+  type Admission,
   githubPolicy,
   httpPolicy,
   type Limiter,
@@ -40,7 +41,17 @@ export function admission(handlers: Executors, limiter: Limiter) {
           ? githubPolicy(account, String(config.operation))
           : slackPolicy(account, "chat.postMessage", String(config.channel));
     } else return;
-    const decision = await limiter.acquire(policy);
+    let decision: Admission;
+    try {
+      decision = await limiter.acquire(policy);
+    } catch {
+      // A lost Redis reply may have consumed quota, but no provider request has started.
+      return {
+        provider: policy.provider,
+        scope: "unavailable",
+        retryAfterMs: 15000,
+      };
+    }
     if (!decision.allowed)
       return {
         provider: policy.provider,
@@ -48,6 +59,7 @@ export function admission(handlers: Executors, limiter: Limiter) {
         retryAfterMs: decision.retryAfterMs,
       };
     reserved = { nodeKey, policy };
+    return true;
   };
   function transport(nodeKey: string): QuotaTransport {
     return async (url, init) => {

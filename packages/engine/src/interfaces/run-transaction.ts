@@ -70,6 +70,8 @@ export interface RunTransaction<R extends RunRecord> {
   >;
   /** Database clock sampled under the run lock. */
   lockedAt?: Date;
+  /** Re-check a locked run after external admission I/O, using the database clock. */
+  confirmLease?: () => Promise<Date>;
   credentialSubject?: (id: string) => Promise<string>;
   resuming?: boolean;
   /** Outputs inherited from a failed run of the same immutable version. */
