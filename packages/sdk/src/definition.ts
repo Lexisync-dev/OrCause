@@ -25,10 +25,10 @@ export type Property = {
     }
 );
 
-export interface Definition extends Identity {
+import { checkPermissions, type Permissions } from "./permissions";
+export interface Definition extends Identity, Permissions {
   readonly properties: readonly Property[];
   readonly ports: readonly string[];
-  readonly credentials?: readonly CredentialDefinition[];
 }
 
 export type Params<D extends Definition> = {
@@ -80,6 +80,7 @@ export function defineNode<const D extends Definition>(
   definition: D,
 ): Readonly<D> {
   assertIdentity(definition);
+  checkPermissions(definition);
   if (!definition.ports.length) throw new TypeError("Declare an output port.");
   unique(definition.ports);
   const keys = definition.properties.map((p) => p.key);

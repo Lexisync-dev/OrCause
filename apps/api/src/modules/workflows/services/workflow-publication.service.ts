@@ -11,7 +11,7 @@ import {
   readGraph,
   WorkflowVersionEntity,
 } from "@workflow/database";
-import { approvedTarget } from "@workflow/nodes";
+import { integrationTarget, isHttpKind } from "@workflow/nodes";
 import { httpTargets } from "@workflow/orchestrator";
 import { requireWebhookCredential } from "@workflow/triggers";
 import { DataSource, IsNull } from "typeorm";
@@ -62,13 +62,13 @@ export class WorkflowPublicationService {
           workflow.workspaceId,
           credentialId,
         );
-      const requests = graph.nodes.filter(
-        (node) => node.kind === "httpRequest",
-      );
+      const requests = graph.nodes.filter((node) => isHttpKind(node.kind));
       if (requests.length) {
         const targets = httpTargets();
         for (const node of requests) {
-          const target = approvedTarget(targets, node.config);
+          const target =
+            isHttpKind(node.kind) &&
+            integrationTarget(node.kind, targets, node.config);
           if (!target)
             throw new BadRequestException(
               "Choose an approved HTTP method, endpoint and credential.",

@@ -10,6 +10,7 @@ const node = defineNode({
   type: "chat.send",
   version: 1,
   name: "Send",
+  http: "authenticated",
   credentials: [auth],
   ports: ["out"],
   properties: [

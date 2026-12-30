@@ -6,7 +6,7 @@ import {
 } from "@workflow/node-definitions";
 import type { HttpTarget, Json } from "@workflow/types";
 import { resolveValue } from "../../input";
-import { approvedTarget } from "./policy";
+import { integrationTarget } from "../permissions";
 
 export interface HttpAccess {
   targets: HttpTarget[];
@@ -72,7 +72,7 @@ async function readJson(response: Response, secret?: string): Promise<Json> {
 
 export async function execute(ctx: NodeContext, access?: HttpAccess) {
   if (!access || ctx.attempt !== 1) rejectRequest();
-  const target = approvedTarget(access.targets, ctx.config);
+  const target = integrationTarget("httpRequest", access.targets, ctx.config);
   if (!target) rejectRequest();
   validateNode(
     {
