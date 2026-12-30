@@ -7,3 +7,5 @@ export function bucketKey(parts: readonly string[]) {
 }
 
 export * from "./policy";
+
+export * from "./redis";
