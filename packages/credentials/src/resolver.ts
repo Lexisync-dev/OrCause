@@ -2,6 +2,7 @@ import type { CredentialKind } from "@workflow/contracts";
 import type { CredentialEntity } from "@workflow/database";
 import type { DataSource } from "typeorm";
 import { Keyring } from "./keyring";
+import { accessToken } from "./oauth-tokens";
 
 interface LeasedNode {
   runId: string;
@@ -24,9 +25,10 @@ export function createCredentialResolver(
   ): Promise<void> {
     try {
       if (!keys) throw new Error();
-      const [row] = await db.query<CredentialEntity[]>(
-        `
- SELECT c.id,c.workspace_id AS "workspaceId",c.kind,c.revision,c.key_id AS "keyId",c.ciphertext
+      const lookup = () =>
+        db.query<CredentialEntity[]>(
+          `
+ SELECT c.id,c.workspace_id AS "workspaceId",c.kind,c.revision,c.oauth,c.key_id AS "keyId",c.ciphertext
  FROM workflow_runs r
  JOIN workflow_versions v ON v.id=r.version_id AND v.published
  JOIN workflows w ON w.id=v.workflow_id
@@ -35,17 +37,29 @@ export function createCredentialResolver(
  WHERE r.id=$1 AND r.worker_token=$2 AND r.status='running' AND r.lease_until>clock_timestamp()
  AND c.kind=$5 AND c.revoked_at IS NULL AND ($6::uuid IS NULL OR c.id=$6)
  `,
-        [
-          node.runId,
-          node.workerToken,
-          node.nodeKey,
-          node.nodeKind,
-          node.credentialKind,
-          node.credentialId ?? null,
-        ],
-      );
+          [
+            node.runId,
+            node.workerToken,
+            node.nodeKey,
+            node.nodeKind,
+            node.credentialKind,
+            node.credentialId ?? null,
+          ],
+        );
+      const [row] = await lookup();
       if (!row) throw new Error();
-      await consume(keys.open(row));
+      const token = await accessToken(db, keys, row);
+      if (row.oauth) {
+        // A worker can lose its lease while waiting for a token rotation.
+        const [current] = await lookup();
+        if (
+          !current ||
+          current.id !== row.id ||
+          current.revision !== row.revision
+        )
+          throw new Error();
+      }
+      await consume(token);
     } catch {
       // Driver exceptions and provider errors can contain sensitive request data.
       throw new Error("Credential operation failed");
