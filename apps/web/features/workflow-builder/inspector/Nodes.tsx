@@ -41,6 +41,7 @@ import { githubExample } from "../integrations/GithubTriggerPanel";
 import { HttpSettings } from "../integrations/HttpSettings";
 import { SchedulePanel, ScheduleSettings } from "../integrations/SchedulePanel";
 import { SlackSettings } from "../integrations/SlackSettings";
+import { SlackTriggerPreview } from "../integrations/SlackTriggerPreview";
 import { SubWorkflowSettings } from "../integrations/SubWorkflowSettings";
 import { WebhookPanel } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
@@ -267,6 +268,12 @@ export function Inspector({
                     Use example event for previews
                   </Button>
                 )}
+                {data.kind === "slackTrigger" && (
+                  <SlackTriggerPreview
+                    config={data.config}
+                    useSample={onUseSample}
+                  />
+                )}
                 {data.kind === "slackSend" && (
                   <SlackSettings
                     config={data.config}
@@ -371,6 +378,7 @@ export function Inspector({
                       key={version.id}
                       version={version}
                       saved={!!savedCurrent}
+                      slack={data.kind === "slackTrigger"}
                       github={
                         data.kind === "githubTrigger" ? data.config : undefined
                       }
