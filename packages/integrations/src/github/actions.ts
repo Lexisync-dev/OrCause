@@ -1,8 +1,10 @@
+import { githubFailures, isGithubFailure } from "@workflow/errors";
 import { validRef } from "@workflow/node-definitions";
 import type { HttpClient, Json } from "@workflow/sdk";
 import { record } from "../core/json";
 import { type GitHubAccess, requestGitHub } from "./client";
 import { repoPath } from "./discovery";
+import { nextPage } from "./limits";
 
 function summary(item: unknown): Json {
   const data = record(item);
@@ -107,9 +109,7 @@ export async function githubAction(
       if (!Array.isArray(data)) throw Error("Expected issue list.");
       return {
         items: data.filter((i) => !record(i).pull_request).map(summary),
-        nextPage: headers.get("link")?.includes('rel="next"')
-          ? Number(page) + 1
-          : null,
+        nextPage: nextPage(headers, Number(page)),
       };
     }
     default:
@@ -133,9 +133,22 @@ export function githubDelivery(
         throw Error("Invalid GitHub request.");
       used = true;
       let result: Json | undefined;
-      await authorize(async (token) => {
-        result = await githubAction({ token, credentialId, signal }, params);
-      });
+      let failure = githubFailures.auth;
+      try {
+        await authorize(async (token) => {
+          try {
+            result = await githubAction(
+              { token, credentialId, signal },
+              params,
+            );
+          } catch (error) {
+            failure = isGithubFailure(error) ? error : githubFailures.failed;
+            throw failure;
+          }
+        });
+      } catch {
+        throw failure;
+      }
       if (result === undefined) throw Error("Missing GitHub receipt.");
       return { status: 200, body: result };
     },
@@ -203,9 +216,6 @@ async function repositoryAction(
   if (!Array.isArray(data)) throw Error("Invalid list.");
   return {
     items: data.map(project),
-    nextPage:
-      page < 1000 && headers.get("link")?.includes('rel="next"')
-        ? page + 1
-        : null,
+    nextPage: nextPage(headers, Number(page)),
   };
 }

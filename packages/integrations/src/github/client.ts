@@ -4,6 +4,7 @@ import {
   record,
   type Transport,
 } from "../core/json";
+import { limits } from "./limits";
 export interface GitHubAccess {
   token: string;
   credentialId: string;
@@ -18,6 +19,7 @@ export async function requestGitHub(
 ) {
   const signal = providerSignal(access.signal);
   signal.throwIfAborted();
+  limits.check(access.credentialId);
   const response = await (access.transport ?? fetch)(
     `https://api.github.com${path}`,
     {
@@ -35,10 +37,8 @@ export async function requestGitHub(
       body: body ? JSON.stringify(body) : undefined,
     },
   );
-  if (!response.ok) {
-    await response.body?.cancel();
-    throw Error("GitHub request failed.");
-  }
+  if (!response.ok) await response.body?.cancel();
+  limits.observe(access.credentialId, response);
   return {
     data: await providerJson(response, access.token),
     headers: response.headers,

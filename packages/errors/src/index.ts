@@ -86,6 +86,50 @@ export function readPolicy(kind: string, config: Record<string, unknown>) {
   };
 }
 
+export const githubFailures = {
+  auth: Object.freeze(
+    new WorkflowStop(
+      "GITHUB_AUTH",
+      "Reconnect the GitHub personal access token.",
+    ),
+  ),
+  scope: Object.freeze(
+    new WorkflowStop(
+      "GITHUB_SCOPE",
+      "Check GitHub permissions and organization access.",
+    ),
+  ),
+  missing: Object.freeze(
+    new WorkflowStop(
+      "GITHUB_NOT_FOUND",
+      "Check the GitHub repository, resource and token access.",
+    ),
+  ),
+  invalid: Object.freeze(
+    new WorkflowStop(
+      "GITHUB_INVALID",
+      "Check GitHub parameters, branches and existing pull requests.",
+    ),
+  ),
+  limit: Object.freeze(
+    new WorkflowStop(
+      "GITHUB_RATE_LIMIT",
+      "GitHub rate limit reached. Wait before running again.",
+    ),
+  ),
+  failed: Object.freeze(
+    new WorkflowStop(
+      "GITHUB_FAILED",
+      "GitHub request failed. Check for existing changes before rerunning.",
+    ),
+  ),
+};
+export function isGithubFailure(error: unknown): error is WorkflowStop {
+  return (
+    error instanceof WorkflowStop &&
+    Object.values(githubFailures).some((f) => f === error)
+  );
+}
 const slackMessages = {
   SLACK_AUTH: "Check the Slack bot token and reconnect the credential.",
   SLACK_SCOPE: "Grant the Slack app the required scope and reinstall it.",
@@ -109,7 +153,9 @@ export function isSlackFailure(error: unknown): error is WorkflowStop {
   return error instanceof WorkflowStop && slackStops.get(error.code) === error;
 }
 export function isPublicFailure(error: unknown): error is WorkflowStop {
-  return isCodeFailure(error) || isSlackFailure(error);
+  return (
+    isCodeFailure(error) || isSlackFailure(error) || isGithubFailure(error)
+  );
 }
 
 export const codeMessages = {

@@ -1,6 +1,7 @@
 import { validRef, validRepository } from "@workflow/node-definitions";
 import { record } from "../core/json";
 import { type GitHubAccess, requestGitHub } from "./client";
+import { nextPage } from "./limits";
 export function repoPath(repository: string) {
   if (!validRepository(repository)) throw Error("Invalid repository.");
   return `/repos/${repository}`;
@@ -31,9 +32,6 @@ export async function listGitHub(
   }
   return {
     items,
-    next:
-      page < 1000 && headers.get("link")?.includes('rel="next"')
-        ? page + 1
-        : null,
+    next: nextPage(headers, Number(page)),
   };
 }

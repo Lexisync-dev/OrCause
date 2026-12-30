@@ -41,3 +41,52 @@ test("discovery projects names and ignores provider URLs", async () => {
   ]);
   await expect(listGitHub(access, "../x", 1)).rejects.toThrow();
 });
+
+import { githubLimits, nextPage } from "../src/github/limits";
+
+test("respect reset headers, isolate credentials, bound pages and never repeat failed requests", async () => {
+  let time = 1000;
+  const gate = githubLimits(() => time);
+  gate.observe(
+    "a",
+    new Response(null, {
+      headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "3" },
+    }),
+  );
+  expect(() => gate.check("a")).toThrow();
+  gate.check("b");
+  time = 3000;
+  gate.check("a");
+  expect(() =>
+    gate.observe(
+      "a",
+      new Response(null, { status: 403, headers: { "retry-after": "5" } }),
+    ),
+  ).toThrow();
+  time = 7999;
+  expect(() => gate.check("a")).toThrow();
+  time = 8000;
+  gate.check("a");
+  expect(nextPage(new Headers({ link: '<url>; rel="next"' }), 1000)).toBeNull();
+  for (const [status, code] of [
+    [401, "AUTH"],
+    [403, "SCOPE"],
+    [404, "NOT_FOUND"],
+    [422, "INVALID"],
+    [429, "RATE_LIMIT"],
+    [500, "FAILED"],
+  ]) {
+    let calls = 0;
+    await expect(
+      checkGitHub({
+        credentialId: String(status),
+        token: "secret",
+        transport: async () => {
+          calls++;
+          return new Response("secret", { status });
+        },
+      }),
+    ).rejects.toMatchObject({ code: `GITHUB_${code}` });
+    expect(calls).toBe(1);
+  }
+});

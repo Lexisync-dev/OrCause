@@ -27,6 +27,7 @@ import {
 import { LOCAL_WORKSPACE_ID } from "@workflow/database";
 import {
   checkGitHub,
+  isGithubFailure,
   isSlackFailure,
   listGitHub,
   listSlackChannels,
@@ -119,7 +120,8 @@ export class CredentialsController {
           query.data.page,
         ),
       );
-    } catch {
+    } catch (error) {
+      if (isGithubFailure(error)) throw new BadRequestException(error.message);
       throw new BadRequestException(
         "Could not list GitHub options. Check repository access or enter a value manually.",
       );
@@ -133,7 +135,8 @@ export class CredentialsController {
       return await this.vault.withGitHub(id, (token) =>
         checkGitHub({ token, credentialId: id }),
       );
-    } catch {
+    } catch (error) {
+      if (isGithubFailure(error)) throw new BadRequestException(error.message);
       throw new BadRequestException(
         "Could not verify GitHub access. Check the token and connection.",
       );
