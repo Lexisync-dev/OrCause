@@ -57,7 +57,7 @@ export async function executeLeased(
   }, lease.durationMs / 3);
   try {
     const leased = { ...handlers };
-    const gate = quota ? admission(handlers, quota) : undefined;
+    const gate = quota ? admission(handlers, quota, id) : undefined;
     if (handlers.github === executeGitHub)
       leased.github = (ctx) =>
         executeGitHub(

@@ -5,6 +5,7 @@ import {
   executeSlack,
   integrationTarget,
 } from "@workflow/nodes";
+import { observe as traceOperation } from "@workflow/observability";
 import {
   type Admission,
   githubPolicy,
@@ -18,7 +19,11 @@ import {
 import { httpTargets } from "./http-request";
 
 // One gate per sequential delivery. No grant or token survives a resume.
-export function admission(handlers: Executors, limiter: Limiter) {
+export function admission(
+  handlers: Executors,
+  limiter: Limiter,
+  runId: string,
+) {
   let reserved: { nodeKey: string; policy: Policy } | undefined;
   const admit: NonNullable<ExecutionOptions["admit"]> = async (
     { kind, config, nodeKey },
@@ -36,6 +41,8 @@ export function admission(handlers: Executors, limiter: Limiter) {
     ) {
       const id = String(config.credentialId);
       const account = subject ? await subject(id) : id;
+      // Let normal credential validation reject a revoked connection immediately.
+      if (account === null) return;
       policy =
         kind === "github"
           ? githubPolicy(account, String(config.operation))
@@ -43,7 +50,22 @@ export function admission(handlers: Executors, limiter: Limiter) {
     } else return;
     let decision: Admission;
     try {
-      decision = await limiter.acquire(policy);
+      decision = await traceOperation(
+        "quota.acquire",
+        { runId, nodeKind: kind, mode: policy.provider },
+        async (span) => {
+          const result = await limiter.acquire(policy);
+          if (!result.allowed) {
+            span.setAttribute("workflow.quota.scope", result.scope);
+            span.setAttribute("workflow.quota.delay_ms", result.retryAfterMs);
+          }
+          return result;
+        },
+        {
+          outcome: (result) => (result.allowed ? "succeeded" : "waiting"),
+          failure: () => "failed",
+        },
+      );
     } catch {
       // A lost Redis reply may have consumed quota, but no provider request has started.
       return {
@@ -69,7 +91,19 @@ export function admission(handlers: Executors, limiter: Limiter) {
       reserved = undefined;
       init.signal?.throwIfAborted();
       const response = await fetch(url, init);
-      await observe(limiter, policy, response);
+      await traceOperation(
+        "quota.cooldown",
+        { runId, mode: policy.provider },
+        () => observe(limiter, policy, response),
+        {
+          outcome: (status) =>
+            status === "unavailable"
+              ? "failed"
+              : status === "recorded"
+                ? "waiting"
+                : "succeeded",
+        },
+      );
       return response;
     };
   }

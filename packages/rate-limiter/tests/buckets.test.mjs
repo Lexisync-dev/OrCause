@@ -27,6 +27,9 @@ test("HTTP budgets match approved method, URL and credential", () => {
     requestsPerMinute: 5,
   };
   const rule = httpPolicy(target).rules[3];
+  expect(httpPolicy({ ...target, credentialId: "" })).toEqual(
+    httpPolicy(target),
+  );
   expect(rule.window.limit).toBe(5);
   for (const patch of [
     { url: "https://example.org/other" },

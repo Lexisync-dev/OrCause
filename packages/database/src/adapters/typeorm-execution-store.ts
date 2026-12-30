@@ -131,7 +131,7 @@ export class TypeOrmExecutionStore
           WHERE v.id=$1 AND c.id=$2 AND c.revoked_at IS NULL`,
             [run.versionId, id],
           );
-          return row?.subject ?? id;
+          return row ? (row.subject ?? id) : null;
         },
         waitForApproval: lease
           ? async (nodeKey, expiresAt, prompt) => {

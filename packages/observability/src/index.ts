@@ -19,6 +19,8 @@ const kinds = {
   "workflow.execute": SpanKind.INTERNAL,
   "node.execute": SpanKind.INTERNAL,
   "sandbox.execute": SpanKind.CLIENT,
+  "quota.acquire": SpanKind.CLIENT,
+  "quota.cooldown": SpanKind.CLIENT,
 };
 type Operation = keyof typeof kinds;
 type Outcome =

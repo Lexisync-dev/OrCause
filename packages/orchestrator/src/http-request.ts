@@ -8,7 +8,6 @@ import {
   parseHttpTargets,
 } from "@workflow/nodes";
 import type { QuotaTransport } from "@workflow/rate-limiter";
-import { Raw } from "typeorm";
 import type { Runs } from "./lease";
 
 export function httpTargets() {
@@ -61,15 +60,11 @@ export function leasedHttpAccess(
           send,
         );
       }
-      if (
-        !(await runs.existsBy({
-          id: runId,
-          status: "running",
-          workerToken,
-          leaseUntil: Raw((column) => `${column}>clock_timestamp()`),
-        }))
-      )
-        throw new Error("Inactive workflow run.");
+      const [active] = await runs.query(
+        "SELECT 1 FROM workflow_runs WHERE id=$1 AND worker_token=$2 AND status='running' AND lease_until>clock_timestamp()",
+        [runId, workerToken],
+      );
+      if (!active) throw new Error("Inactive workflow run.");
       await send();
     },
   };

@@ -5,6 +5,7 @@ import { NestFactory } from "@nestjs/core";
 import { NodeAttemptEntity, WorkflowRunEntity } from "@workflow/database";
 import { executeLeased } from "@workflow/orchestrator";
 import { jobName } from "@workflow/queue";
+import { createRedisLimiter } from "@workflow/rate-limiter";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
@@ -21,6 +22,7 @@ for (const mode of ["oauth", "manual"] as const)
   );
 async function runScenario(mode: "manual" | "oauth") {
   const env = {
+    EXECUTION_MODE: process.env.TEST_REDIS === "1" ? "queue" : "in-process",
     OAUTH_WEB_ORIGIN: "https://work.example",
     OAUTH_GITHUB_CLIENT_ID: "test",
     OAUTH_GITHUB_CLIENT_SECRET: "test-private",
@@ -41,6 +43,8 @@ async function runScenario(mode: "manual" | "oauth") {
   );
   Object.assign(process.env, env);
   const secret = `${mode === "manual" ? "github_pat_" : "gho_"}${randomBytes(24).toString("hex")}`;
+  const quota =
+    process.env.TEST_REDIS === "1" ? createRedisLimiter() : undefined;
   let calls = 0;
   const original = globalThis.fetch;
   process.env.WORKFLOW_ENV = "local";
@@ -102,6 +106,11 @@ async function runScenario(mode: "manual" | "oauth") {
           throw Error("Unexpected destination or authentication");
         switch (url.pathname) {
           case "/user":
+            if (mode === "manual" && calls === 2)
+              return new Response(null, {
+                status: 429,
+                headers: { "Retry-After": "30" },
+              });
             return Response.json({ login: "fixture", email: "discard-me" });
           case "/user/repos":
             return Response.json([
@@ -304,7 +313,9 @@ async function runScenario(mode: "manual" | "oauth") {
         .get(ExecutionEngineService)
         .enqueue(versionId);
       await processRun(
-        { execute: (key, handlers) => executeLeased(runs, key, handlers) },
+        {
+          execute: (key, handlers) => executeLeased(runs, key, handlers, quota),
+        },
         { id: runId, name: jobName, data: { runId } },
       );
       const saved = await runs.findOneByOrFail({ id: runId });
@@ -332,6 +343,11 @@ async function runScenario(mode: "manual" | "oauth") {
     expect(rejected.status).toBe("failed");
     expect(JSON.stringify(rejected)).toContain("GITHUB_INVALID");
     expect(calls).toBe(2);
+    if (quota && mode === "manual") {
+      await post(`credentials/${credentialId}/github/test`, {}, 400);
+      expect((await run()).status).toBe("waiting");
+      expect(calls).toBe(2);
+    }
     await post(
       `credentials/${credentialId}/revoke`,
       { revision: mode === "oauth" ? 2 : 1 },
@@ -341,6 +357,7 @@ async function runScenario(mode: "manual" | "oauth") {
     expect((await run()).status).toBe("failed");
     expect(calls).toBe(2);
   } finally {
+    quota?.close();
     globalThis.fetch = original;
     for (const [k, v] of previous)
       if (v === undefined) delete process.env[k];

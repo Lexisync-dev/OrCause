@@ -299,3 +299,7 @@ Use a single [GitHub node](GITHUB.md) with a versioned operation selector and fi
 ## Provider OAuth · 2026-12-30
 
 Keep provider authorization separate from workspace authentication. Reuse existing credential kinds so published nodes and manual tokens remain valid. Bind state to the browser and persist a short-lived digest so multiple API processes can reject callback replay. Serialize refresh with the credential row lock to protect rotating tokens. Recheck worker ownership after waiting. Preserve references only for the same provider subject. Disconnect locally to avoid silently revoking a shared installation. See [OAuth](OAUTH.md).
+
+## Quota admission before external attempts · 2026-12-31
+
+Keep rate windows in the existing Redis instance and durable waits in PostgreSQL. A worker obtains a reservation after debugger holds and revalidates its lease before it can start an attempt. If Redis admission fails, schedule another check in 15 seconds. A future cooldown write cannot change a provider response. This separates safe pre-dispatch waits from ambiguous write outcomes. OAuth connections use the verified subject, manual connections use the credential ID. See [rate limits](RATE_LIMITS.md).

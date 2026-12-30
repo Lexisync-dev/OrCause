@@ -5,6 +5,7 @@ import { NestFactory } from "@nestjs/core";
 import { NodeAttemptEntity, WorkflowRunEntity } from "@workflow/database";
 import { executeLeased } from "@workflow/orchestrator";
 import { jobName } from "@workflow/queue";
+import { createRedisLimiter } from "@workflow/rate-limiter";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
@@ -15,13 +16,19 @@ import { useTestDatabase } from "./fixtures/database";
 useTestDatabase();
 test("Slack tests identity, lists channels and delivers once with a leased bot", async () => {
   const previous = new Map(
-    ["WORKFLOW_HTTP_TARGETS", "WORKFLOW_CREDENTIAL_KEYS", "WORKFLOW_ENV"].map(
-      (k) => [k, process.env[k]],
-    ),
+    [
+      "EXECUTION_MODE",
+      "WORKFLOW_HTTP_TARGETS",
+      "WORKFLOW_CREDENTIAL_KEYS",
+      "WORKFLOW_ENV",
+    ].map((k) => [k, process.env[k]]),
   );
   const secret = `xoxb-${randomBytes(24).toString("hex")}`;
+  const quota =
+    process.env.TEST_REDIS === "1" ? createRedisLimiter() : undefined;
   let calls = 0;
   const original = globalThis.fetch;
+  process.env.EXECUTION_MODE = quota ? "queue" : "in-process";
   process.env.WORKFLOW_ENV = "local";
   process.env.WORKFLOW_CREDENTIAL_KEYS = `test:${randomBytes(32).toString("hex")}`;
   process.env.WORKFLOW_HTTP_TARGETS = "[]";
@@ -167,7 +174,9 @@ test("Slack tests identity, lists channels and delivers once with a leased bot",
         .get(ExecutionEngineService)
         .enqueue(versionId);
       await processRun(
-        { execute: (key, handlers) => executeLeased(runs, key, handlers) },
+        {
+          execute: (key, handlers) => executeLeased(runs, key, handlers, quota),
+        },
         { id: runId, name: jobName, data: { runId } },
       );
       const saved = await runs.findOneByOrFail({ id: runId });
@@ -192,6 +201,7 @@ test("Slack tests identity, lists channels and delivers once with a leased bot",
     expect((await run()).status).toBe("failed");
     expect(calls).toBe(1);
   } finally {
+    quota?.close();
     globalThis.fetch = original;
     for (const [k, v] of previous)
       if (v === undefined) delete process.env[k];

@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-30 on `workflow-oauth` following `8668fb9`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-31 on `workflow-rate-limiter` following `7d76253`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Shared integration limits · 2026-12-31
+
+Phases 14.1–14.10 add [shared rate limits](RATE_LIMITS.md) for queue-mode GitHub, Slack and HTTP Request. Redis coordinates atomic admission, and the engine suspends denied nodes before an attempt. Results and History show the next check. The anonymous HTTP lease lookup now uses a parameterized query. Provider responses can establish cooldowns for later operations. The original request keeps its actual result.
 
 ## OAuth connections · 2026-12-30
 

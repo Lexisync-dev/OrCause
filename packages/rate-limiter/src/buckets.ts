@@ -54,7 +54,7 @@ export function httpPolicy(target: {
   return policyFor(
     {
       provider: "http",
-      account: target.credentialId ?? "anonymous",
+      account: target.credentialId || "anonymous",
       operation: target.method,
       resource: target.url,
     },
