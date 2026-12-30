@@ -10,6 +10,7 @@ import { type Draft, serialize, type Tile } from "../model/graph";
 // Explicitly opt in only local, single-input nodes. The server independently
 // checks every handler against its preview registry and rolls back the run.
 const supported = new Set<PlaygroundKind>([
+  "code",
   "set",
   "math",
   "filter",

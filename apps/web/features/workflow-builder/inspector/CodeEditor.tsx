@@ -12,6 +12,7 @@ import {
   HighlightStyle,
   syntaxHighlighting,
 } from "@codemirror/language";
+import { setDiagnostics } from "@codemirror/lint";
 import { Transaction } from "@codemirror/state";
 import {
   EditorView,
@@ -22,7 +23,8 @@ import {
 import { tags } from "@lezer/highlight";
 import { maxCodeBytes } from "@workflow/node-definitions";
 import { Button } from "@workflow/ui";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { firstCodeIssue } from "./code-diagnostics";
 
 const highlight = HighlightStyle.define([
   { tag: tags.keyword, color: "light-dark(#7437b7, #c6a0ff)" },
@@ -163,6 +165,12 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
         ],
       });
   }, [value]);
+  const issue = useMemo(() => firstCodeIssue(value), [value]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A new view on mode or node change needs its own diagnostics.
+  useLayoutEffect(() => {
+    const view = editor.current;
+    if (view) view.dispatch(setDiagnostics(view.state, issue ? [issue] : []));
+  }, [issue, mode, id]);
   const size = new TextEncoder().encode(value).length;
   return (
     <div className="min-w-0 rounded-md border border-border bg-background focus-within:border-ring">
@@ -197,6 +205,34 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
         >
           {size} B
         </span>
+      </div>
+      <div
+        aria-live="polite"
+        className="border-t border-border-subtle px-3 py-2 text-xs text-muted-foreground"
+      >
+        {issue ? (
+          <button
+            type="button"
+            className="text-left text-destructive underline-offset-2 hover:underline"
+            onClick={() => {
+              const view = editor.current;
+              if (!view) return;
+              view.dispatch({
+                selection: { anchor: issue.from, head: issue.to },
+                scrollIntoView: true,
+              });
+              view.focus();
+            }}
+          >
+            {issue.message}
+          </button>
+        ) : mode === "each" ? (
+          "Return one JSON value per item. $index keeps the original position."
+        ) : mode === "all" ? (
+          "Return an array of values to create a new collection."
+        ) : (
+          "Return a JSON value. Test to see the result."
+        )}
       </div>
     </div>
   );

@@ -66,6 +66,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
 };
 // Each capability requires explicit opt-in, even for newly registered handlers.
 export const previewHandlers = {
+  code,
   manual,
   schedule: eventTrigger,
   errorTrigger: eventTrigger,

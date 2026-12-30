@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import { definitions, validateNode } from "@workflow/node-definitions";
-import { handlers, replayableKinds, retryableKinds } from "../../registry";
+import {
+  handlers,
+  previewHandlers,
+  replayableKinds,
+  retryableKinds,
+} from "../../registry";
 
 const config = definitions.code.defaults;
 test("Code accepts only bounded source and a supported mode", () => {
@@ -17,6 +22,7 @@ test("Code accepts only bounded source and a supported mode", () => {
     { socket: "invalid" },
   ])
     expect(() => check(patch)).toThrow();
+  expect(previewHandlers.code).toBe(handlers.code);
   expect(replayableKinds).not.toContain("code");
   expect(retryableKinds.has("code")).toBe(false);
 });
