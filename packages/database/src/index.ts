@@ -4,6 +4,7 @@ export * from "./entities/credential.entity";
 export * from "./entities/loop-batch.entity";
 export * from "./entities/node-attempt.entity";
 export * from "./entities/run-transition.entity";
+export * from "./entities/trigger-subscription.entity";
 export * from "./entities/user.entity";
 export * from "./entities/workflow.entity";
 export * from "./entities/workflow-edge.entity";
