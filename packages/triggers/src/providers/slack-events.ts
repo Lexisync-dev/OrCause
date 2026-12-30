@@ -1,7 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { object } from "@workflow/node-definitions";
+import { object, slackEvents } from "@workflow/node-definitions";
+import type { JsonObject } from "@workflow/types";
 import { TriggerError } from "../event";
 import type { SignedDelivery } from "./contracts";
+import { validateEvent } from "./contracts";
 export function slackInstallation() {
   const {
     SLACK_EVENTS_APP_ID: app,
@@ -59,4 +61,62 @@ export function slackEnvelope({ raw, timestamp, signature }: SignedDelivery) {
   )
     throw unauthorized;
   return input;
+}
+
+export function slackEvent(input: JsonObject) {
+  const e = input.event;
+  if (
+    !object(e) ||
+    typeof e.type !== "string" ||
+    !Object.hasOwn(slackEvents, e.type)
+  )
+    return null;
+  if (e.bot_id || e.bot_profile || e.subtype || e.hidden || e.app_id)
+    return null;
+  let channel = e.channel;
+  let user = e.user;
+  const body: JsonObject = {};
+  if (e.type === "channel_created") {
+    if (!object(channel)) return null;
+    body.name = channel.name;
+    user = channel.creator;
+    channel = channel.id;
+  } else if (e.type.startsWith("reaction_")) {
+    if (
+      !object(e.item) ||
+      e.item.type !== "message" ||
+      typeof e.reaction !== "string"
+    )
+      return null;
+    channel = e.item.channel;
+    body.reaction = e.reaction;
+    body.ts = e.item.ts;
+  } else {
+    if (
+      typeof e.text !== "string" ||
+      e.channel_type === "im" ||
+      e.channel_type === "mpim"
+    )
+      return null;
+    body.text = e.text;
+    body.ts = e.ts;
+    if (typeof e.thread_ts === "string") body.thread_ts = e.thread_ts;
+  }
+  if (
+    typeof channel !== "string" ||
+    !/^[CG][A-Z0-9]{7,20}$/.test(channel) ||
+    typeof user !== "string"
+  )
+    return null;
+  if (
+    e.type === "channel_created"
+      ? typeof body.name !== "string"
+      : typeof body.ts !== "string"
+  )
+    return null;
+  return validateEvent({
+    id: input.event_id,
+    type: e.type,
+    body: { ...body, channel, user, team: input.team_id },
+  });
 }

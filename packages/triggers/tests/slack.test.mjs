@@ -42,3 +42,47 @@ test("Slack binds exact bytes, time, team and application before challenge or de
       else process.env[k] = v;
   }
 });
+
+import { slackEvent } from "../src/providers/slack-events";
+
+test("Slack normalizes allowlisted fields and prevents message loops", () => {
+  const event = {
+    type: "message",
+    user: "U123",
+    text: "hello",
+    ts: "1.2",
+    channel: "C012345678",
+  };
+  const parse = (e) =>
+    slackEvent({ event: e, team_id: "T1", event_id: "Ev1", token: "ignored" });
+  expect(parse(event).body).toEqual({
+    user: "U123",
+    text: "hello",
+    ts: "1.2",
+    channel: event.channel,
+    team: "T1",
+  });
+  for (const patch of [
+    { bot_id: "B1" },
+    { subtype: "message_changed" },
+    { channel_type: "im" },
+    { type: "file_shared" },
+  ])
+    expect(parse({ ...event, ...patch })).toBeNull();
+  expect(parse({ ...event, type: "app_mention" }).type).toBe("app_mention");
+  expect(
+    parse({
+      type: "channel_created",
+      channel: { id: event.channel, name: "demo", creator: event.user },
+    }).body.name,
+  ).toBe("demo");
+  for (const type of ["reaction_added", "reaction_removed"])
+    expect(
+      parse({
+        type,
+        user: event.user,
+        item: { type: "message", channel: event.channel, ts: "1.2" },
+        reaction: "eyes",
+      }).body.reaction,
+    ).toBe("eyes");
+});
