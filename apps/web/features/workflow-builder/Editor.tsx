@@ -317,11 +317,15 @@ export function Editor({
     () => validateCanvas(nodes, edges),
     [nodes, edges],
   );
+  const slack = nodes.some((n) => n.data.kind === "slackSend");
   const http = nodes.some((n) => n.data.kind === "httpRequest");
   const waitsForWebhook = nodes.some((n) => n.data.kind === "waitForWebhook");
   const vault = useCredentials({
     enabled:
-      http || waitsForWebhook || nodes.some((n) => n.data.kind === "webhook"),
+      slack ||
+      http ||
+      waitsForWebhook ||
+      nodes.some((n) => n.data.kind === "webhook"),
   });
   const targets = useHttpTargets({
     enabled: http,
@@ -355,7 +359,12 @@ export function Editor({
   const callsWorkflow = nodes.some((node) => node.data.kind === "subWorkflow");
   const needsApproval = nodes.some((n) => n.data.kind === "humanApproval");
   const requiresRun =
-    !!webhook || http || callsWorkflow || waitsForWebhook || needsApproval;
+    !!webhook ||
+    slack ||
+    http ||
+    callsWorkflow ||
+    waitsForWebhook ||
+    needsApproval;
   const bypasses = useMemo(() => {
     const eligible = new Set<string>();
     if (validation.valid && !requiresRun)
@@ -478,7 +487,7 @@ export function Editor({
       return;
     if (
       action === "run" &&
-      (http || callsWorkflow) &&
+      (slack || http || callsWorkflow) &&
       !window.confirm(
         callsWorkflow
           ? "This run starts published sub-workflows that may send real HTTP requests. Continue?"

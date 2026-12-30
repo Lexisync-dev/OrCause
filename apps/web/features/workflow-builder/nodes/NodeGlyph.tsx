@@ -66,6 +66,10 @@ const icons = {
       </>
     ),
   },
+  slackSend: {
+    ink: "violet",
+    art: <path d="M4 5H28V23H13L5 29V23H4Z" strokeWidth="3" />,
+  },
   httpRequest: {
     ink: "violet",
     art: (

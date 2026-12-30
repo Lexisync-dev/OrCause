@@ -29,6 +29,7 @@ export type PlaygroundKind =
   | "stopAndError"
   | "respondToWebhook"
   | "output"
+  | "slackSend"
   | "httpRequest";
 
 export interface OutputPort {

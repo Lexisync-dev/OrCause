@@ -1,10 +1,13 @@
+import { createCredentialResolver } from "@workflow/credentials";
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
+import { slackDelivery } from "@workflow/integrations";
 import { createLogger } from "@workflow/logger";
 import {
   acceptsChildInput,
   executeHttpRequest,
   executeLoop,
+  executeSlack,
   replayableKinds,
   waitUntil,
 } from "@workflow/nodes";
@@ -46,6 +49,26 @@ export async function executeLeased(
   }, lease.durationMs / 3);
   try {
     const leased = { ...handlers };
+    if (handlers.slackSend === executeSlack)
+      leased.slackSend = (ctx) =>
+        executeSlack(
+          ctx,
+          slackDelivery(
+            (send) =>
+              createCredentialResolver(runs.manager.dataSource)(
+                {
+                  runId: ctx.runId,
+                  nodeKey: ctx.nodeKey,
+                  workerToken: lease.token,
+                  nodeKind: "slackSend",
+                  credentialKind: "slackBot",
+                  credentialId: String(ctx.config.credentialId),
+                },
+                send,
+              ),
+            ctx.signal,
+          ),
+        );
     if (handlers.httpRequest === executeHttpRequest)
       leased.httpRequest = leasedHttpRequest(runs, lease.token);
     if (handlers.loopOverItems === executeLoop)
