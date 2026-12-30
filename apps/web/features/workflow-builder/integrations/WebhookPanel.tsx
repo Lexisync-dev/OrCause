@@ -1,4 +1,8 @@
-import type { PlaygroundVersion, WebhookAction } from "@workflow/contracts";
+import type {
+  PlaygroundVersion,
+  ProviderSelection,
+  WebhookAction,
+} from "@workflow/contracts";
 import {
   Button,
   Choice,
@@ -9,11 +13,12 @@ import {
 } from "@workflow/ui";
 import { Copy, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { changeWebhook, webhookStatus } from "../../../lib/api/actions";
 import { useCredentials } from "../../../lib/query/resources";
 import { useApiMutation, useApiQuery } from "../../../lib/query/useApi";
 import s from "../builder.module.css";
+import { ProviderSubscription } from "./ProviderSubscription";
 
 export function WebhookCredential({
   value,
@@ -109,18 +114,26 @@ export function WebhookPanel({
   webhook: boolean;
   onUseSample?: (sample: string) => void;
 }) {
+  const [selection, setSelection] = useState<ProviderSelection>();
   const key = ["webhook", version.id, version.revision];
   const query = useApiQuery(key, () => webhookStatus(version.id), {
     gcTime: 0,
     refetchOnWindowFocus: true,
     refetchInterval: (q) =>
-      q.state.data?.testUrl ? (q.state.data.sample ? 5000 : 1500) : false,
+      q.state.data?.testUrl
+        ? q.state.data.sample
+          ? 5000
+          : 1500
+        : q.state.data?.subscription
+          ? 15000
+          : false,
   });
   const mutation = useApiMutation(changeWebhook, [key]);
   const state = query.data;
   if (!state && !query.error)
     return webhook ? <p role="status">Loading webhook settings…</p> : null;
   if (!webhook && !state?.activeVersionId && !state?.testUrl) return null;
+  const integration = state?.activeVersionId ? state.subscription : selection;
   const locked = mutation.isPending || !state;
   function change(action: WebhookAction["action"]) {
     if (!state) return;
@@ -129,6 +142,10 @@ export function WebhookPanel({
         version.id,
         {
           action,
+          integration:
+            action === "activate" && integration
+              ? { provider: integration.provider, event: integration.event }
+              : undefined,
           revision: version.revision,
           activeVersionId: state.activeVersionId,
         },
@@ -158,7 +175,18 @@ export function WebhookPanel({
           {query.error?.message ?? mutation.error?.message}
         </p>
       )}
-      {state?.liveUrl && <Endpoint label="Production" url={state.liveUrl} />}
+      {state && (webhook || state.subscription) && (
+        <ProviderSubscription
+          status={state}
+          value={integration}
+          disabled={locked}
+          change={setSelection}
+          onUseSample={onUseSample}
+        />
+      )}
+      {state?.liveUrl && (!integration || state.subscription) && (
+        <Endpoint label="Production" url={state.liveUrl} />
+      )}
       {state?.activeVersionId && (
         <Button
           variant="outline"
@@ -182,7 +210,15 @@ export function WebhookPanel({
           keeps receiving events.
         </p>
       )}
-      {webhook && <h4>Test event</h4>}
+      {webhook && (
+        <h4>{integration ? "Standard webhook test" : "Test event"}</h4>
+      )}
+      {webhook && integration && (
+        <p className={s.hint}>
+          This listener tests the standard webhook secret only. It does not
+          verify provider signatures.
+        </p>
+      )}
       {state?.testUrl && <Endpoint label="Test" url={state.testUrl} />}
       {state?.sample ? (
         <div className="grid min-w-0 gap-2">

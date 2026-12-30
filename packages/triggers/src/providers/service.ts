@@ -1,0 +1,73 @@
+import { CredentialVault } from "@workflow/credentials";
+import {
+  IntegrationEventEntity,
+  LOCAL_WORKSPACE_ID,
+  WorkflowRunEntity,
+} from "@workflow/database";
+import { type DataSource, IsNull } from "typeorm";
+import { admitEvent } from "./admission";
+import type { SignedDelivery } from "./contracts";
+import { authenticateDelivery } from "./ingress";
+import { pollDue } from "./polling";
+import { integrationTriggers } from "./registry";
+
+export class IntegrationTriggers {
+  private readonly vault: CredentialVault;
+  constructor(
+    private readonly db: DataSource,
+    private readonly registry = integrationTriggers,
+  ) {
+    this.vault = new CredentialVault(db, LOCAL_WORKSPACE_ID);
+  }
+  async dispatchPending(
+    dispatch: (id: string) => Promise<void>,
+    onlyRun?: string,
+  ) {
+    const pending = await this.db.manager.find(IntegrationEventEntity, {
+      where: { dispatchedAt: IsNull(), ...(onlyRun ? { runId: onlyRun } : {}) },
+      order: { createdAt: "ASC" },
+      take: 100,
+    });
+    let failed = false;
+    for (const { runId } of pending) {
+      try {
+        if (
+          await this.db.manager.existsBy(WorkflowRunEntity, {
+            id: runId,
+            status: "queued",
+          })
+        )
+          await dispatch(runId);
+        await this.db.manager.update(
+          IntegrationEventEntity,
+          { runId, dispatchedAt: IsNull() },
+          { dispatchedAt: new Date() },
+        );
+      } catch {
+        failed = true;
+        if (onlyRun) break;
+      }
+    }
+    if (failed) throw Error("Integration dispatch pending.");
+  }
+  pollDue() {
+    return pollDue(this.db, this.registry, admitEvent);
+  }
+  receive(id: string, delivery: SignedDelivery) {
+    return this.db.transaction(async (manager) => {
+      const { sub, event, versionId } = await authenticateDelivery(
+        manager,
+        this.vault,
+        this.registry,
+        id,
+        delivery,
+      );
+      sub.lastCheckedAt = new Date();
+      const result = event
+        ? await admitEvent(manager, sub, versionId, event)
+        : null;
+      await manager.save(sub);
+      return result;
+    });
+  }
+}

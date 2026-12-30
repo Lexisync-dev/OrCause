@@ -3,6 +3,10 @@ import { CredentialEntity } from "./entities/credential.entity";
 import { LoopBatchEntity } from "./entities/loop-batch.entity";
 import { NodeAttemptEntity } from "./entities/node-attempt.entity";
 import { WorkflowRunTransitionEntity } from "./entities/run-transition.entity";
+import {
+  IntegrationEventEntity,
+  TriggerSubscriptionEntity,
+} from "./entities/trigger-subscription.entity";
 import { UserEntity } from "./entities/user.entity";
 import { WorkflowEntity } from "./entities/workflow.entity";
 import { WorkflowEdgeEntity } from "./entities/workflow-edge.entity";
@@ -46,6 +50,7 @@ import { HumanApprovals1797650000000 } from "./migrations/1797650000000-human-ap
 import { Slack1797660000000 } from "./migrations/1797660000000-slack";
 import { Github1797670000000 } from "./migrations/1797670000000-github";
 import { OAuth1797680000000 } from "./migrations/1797680000000-oauth";
+import { IntegrationTriggers1797690000000 } from "./migrations/1797690000000-integration-triggers";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -58,6 +63,8 @@ export function databaseOptions() {
       WorkspaceEntity,
       CredentialEntity,
       WorkflowTriggerEntity,
+      TriggerSubscriptionEntity,
+      IntegrationEventEntity,
       WorkflowScheduleEntity,
       ScheduleOccurrenceEntity,
       WorkflowTriggerEventEntity,
@@ -102,6 +109,7 @@ export function databaseOptions() {
       Slack1797660000000,
       Github1797670000000,
       OAuth1797680000000,
+      IntegrationTriggers1797690000000,
     ],
     migrationsRun: true,
   };

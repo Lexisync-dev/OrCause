@@ -1,0 +1,56 @@
+import type { TriggerDescriptor } from "@workflow/contracts";
+import { checkJson, object } from "@workflow/node-definitions";
+import type { JsonObject } from "@workflow/types";
+import { TriggerError } from "../event";
+
+export interface ProviderEvent {
+  id: string;
+  type: string;
+  body: JsonObject;
+}
+export interface SignedDelivery {
+  raw: Buffer;
+  timestamp: string;
+  signature: string;
+}
+export interface PollPage {
+  events: ProviderEvent[];
+  cursor: string;
+}
+export interface PollContext {
+  subscriptionId: string;
+  event: string;
+  cursor: string | null;
+  signal: AbortSignal;
+}
+export type TriggerAdapter = TriggerDescriptor &
+  (
+    | { mode: "webhook"; decode: (raw: Buffer) => ProviderEvent }
+    | {
+        mode: "poll";
+        intervalMs: number;
+        poll: (ctx: PollContext) => Promise<PollPage>;
+      }
+  );
+
+export function validateEvent(value: unknown): ProviderEvent {
+  const invalid = new TriggerError(400, "Invalid integration event.");
+  if (
+    !object(value) ||
+    typeof value.id !== "string" ||
+    !/^[\w.:-]{1,128}$/.test(value.id) ||
+    typeof value.type !== "string" ||
+    !/^[\w.:-]{1,80}$/.test(value.type) ||
+    !object(value.body)
+  )
+    throw invalid;
+  const event = { id: value.id, type: value.type, body: value.body };
+  try {
+    checkJson(event);
+  } catch {
+    throw invalid;
+  }
+  if (Buffer.byteLength(JSON.stringify(event)) > 64000)
+    throw new TriggerError(413, "Integration event too large.");
+  return event;
+}

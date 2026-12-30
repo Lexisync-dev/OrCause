@@ -18,7 +18,13 @@ import {
   SetMetadata,
 } from "@nestjs/common";
 import { WebhookActionSchema } from "@workflow/contracts";
-import { Webhooks } from "@workflow/triggers";
+import { observe } from "@workflow/observability";
+import {
+  IntegrationTriggers,
+  TriggerError,
+  Webhooks,
+} from "@workflow/triggers";
+import { DataSource } from "typeorm";
 import { WEBHOOK_INGRESS } from "../../common/guards/access.guard";
 import { RunQueueService } from "../../infrastructure/queue/run-queue.service";
 
@@ -31,10 +37,14 @@ interface HookRequest {
 
 @Controller()
 export class WebhooksController {
+  private readonly integrations: IntegrationTriggers;
   constructor(
+    @Inject(DataSource) db: DataSource,
     @Inject(Webhooks) private readonly webhooks: Webhooks,
     @Inject(RunQueueService) private readonly queue: RunQueueService,
-  ) {}
+  ) {
+    this.integrations = new IntegrationTriggers(db);
+  }
   @Get("playground/workflows/:id/webhook")
   @Header("Cache-Control", "no-store")
   status(@Param("id", ParseUUIDPipe) id: string) {
@@ -95,6 +105,46 @@ export class WebhooksController {
     const requestId = req.get("x-request-id") ?? "";
     const type = req.get("content-type") ?? "";
     const { query, body } = req;
+    if (scope === "integration") {
+      if (
+        req.method !== "POST" ||
+        !Buffer.isBuffer(body) ||
+        type.split(";")[0].trim().toLowerCase() !== "application/json"
+      )
+        throw new HttpException("Use POST with application/json.", 415);
+      const result = await observe(
+        "integration.receive",
+        { mode: "webhook" },
+        () =>
+          this.integrations.receive(id, {
+            raw: body,
+            signature: req.get("x-trigger-signature") ?? "",
+            timestamp: req.get("x-trigger-timestamp") ?? "",
+          }),
+        {
+          outcome: (admission) =>
+            !admission
+              ? "filtered"
+              : admission.duplicate
+                ? "duplicate"
+                : "succeeded",
+          failure: (error) =>
+            error instanceof TriggerError && error.status < 500
+              ? "rejected"
+              : "failed",
+        },
+      );
+      if (result)
+        try {
+          await this.integrations.dispatchPending(
+            (runId) => this.queue.dispatch(runId),
+            result.runId,
+          );
+        } catch {
+          throw new ServiceUnavailableException();
+        }
+      return send(202, { accepted: true });
+    }
     if (scope !== "test" && scope !== "live" && scope !== "resume")
       throw new NotFoundException();
     if (!["GET", "POST"].includes(req.method))

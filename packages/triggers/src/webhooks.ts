@@ -7,6 +7,7 @@ import {
   findWorkflow,
   LOCAL_WORKSPACE_ID,
   latestVersion,
+  TriggerSubscriptionEntity,
   WorkflowErrorHandlerEntity,
   WorkflowNodeEntity,
   WorkflowRunEntity,
@@ -24,6 +25,10 @@ import {
   Not,
 } from "typeorm";
 import { type Delivery, eventInput, WebhookError } from "./event";
+import {
+  integrationTriggers,
+  type TriggerRegistry,
+} from "./providers/registry";
 import { receiveCallback } from "./webhook-callbacks";
 import { WebhookReplies } from "./webhook-replies";
 
@@ -63,6 +68,7 @@ async function status(
   row: WorkflowTriggerEntity | null,
   revision: number,
   base: string,
+  registry: TriggerRegistry,
 ): Promise<WebhookStatus> {
   const activeVersionId = row?.activeVersionId ?? null;
   const active = activeVersionId
@@ -74,8 +80,29 @@ async function status(
     row.expiresAt.getTime() > Date.now()
       ? row
       : null;
+  const sub = row
+    ? await manager.findOneBy(TriggerSubscriptionEntity, { triggerId: row.id })
+    : null;
   return {
-    liveUrl: row ? `${base}/webhooks/live/${row.id}` : null,
+    integrations: registry.list(),
+    subscription: sub
+      ? {
+          provider: sub.provider,
+          event: sub.event,
+          mode: sub.mode,
+          failures: sub.failures,
+          nextAt: sub.nextAt?.toISOString() ?? null,
+          lastCheckedAt: sub.lastCheckedAt?.toISOString() ?? null,
+          lastReceivedAt: sub.lastReceivedAt?.toISOString() ?? null,
+        }
+      : undefined,
+    liveUrl: sub
+      ? sub.mode === "poll"
+        ? null
+        : `${base}/webhooks/integration/${sub.id}`
+      : row
+        ? `${base}/webhooks/live/${row.id}`
+        : null,
     activeVersionId,
     activeVersionNo: active?.versionNo ?? null,
     testUrl: listener?.listenerId
@@ -92,6 +119,7 @@ export class Webhooks {
   constructor(
     private readonly db: DataSource,
     private readonly base: string,
+    private readonly registry: TriggerRegistry = integrationTriggers,
   ) {
     this.replies = new WebhookReplies(db);
     this.vault = new CredentialVault(db, LOCAL_WORKSPACE_ID);
@@ -105,6 +133,7 @@ export class Webhooks {
       await manager.findOneBy(WorkflowTriggerEntity, { workflowId }),
       workflow.revision,
       this.base,
+      this.registry,
     );
   }
   async change(workflowId: string, request: WebhookAction) {
@@ -124,8 +153,30 @@ export class Webhooks {
           activeVersionId: null,
           ...cleared,
         });
-      if (request.action === "deactivate") row.activeVersionId = null;
-      else if (request.action === "stop") Object.assign(row, cleared);
+      const selection = request.integration;
+      if (selection && request.action !== "activate")
+        throw new WebhookError(400, "Choose a provider only for activation.");
+      const adapter = selection ? this.registry.resolve(selection) : null;
+      const current = existing
+        ? await manager.findOneBy(TriggerSubscriptionEntity, {
+            triggerId: existing.id,
+          })
+        : null;
+      if (
+        request.action === "activate" &&
+        row.activeVersionId &&
+        (current?.provider !== selection?.provider ||
+          current?.event !== selection?.event)
+      )
+        throw new WebhookError(
+          409,
+          "Deactivate before changing delivery mode or event.",
+        );
+      if (request.action === "deactivate") {
+        if (current)
+          await manager.delete(TriggerSubscriptionEntity, { id: current.id });
+        row.activeVersionId = null;
+      } else if (request.action === "stop") Object.assign(row, cleared);
       else {
         const version = await latestVersion(manager, workflowId, true);
         const node = await manager.findOneBy(WorkflowNodeEntity, {
@@ -156,6 +207,24 @@ export class Webhooks {
             })
           )
             throw new WebhookError(409, "Deactivate the schedule first.");
+          if (
+            adapter &&
+            (node.config.method !== "POST" ||
+              (await manager.existsBy(WorkflowNodeEntity, {
+                versionId: version.id,
+                kind: "respondToWebhook",
+              })))
+          )
+            throw new WebhookError(
+              400,
+              "Use a POST webhook without Respond to Webhook for integrations.",
+            );
+          if (current?.mode === "poll" && row.activeVersionId !== version.id)
+            await manager.update(
+              TriggerSubscriptionEntity,
+              { id: current.id },
+              { lease: null, nextAt: new Date() },
+            );
           row.activeVersionId = version.id;
         } else {
           Object.assign(row, {
@@ -167,7 +236,14 @@ export class Webhooks {
         }
       }
       await manager.save(row);
-      return status(manager, row, workflow.revision, this.base);
+      if (adapter && selection && !current)
+        await manager.insert(TriggerSubscriptionEntity, {
+          triggerId: row.id,
+          ...selection,
+          mode: adapter.mode,
+          nextAt: adapter.mode === "poll" ? new Date() : null,
+        });
+      return status(manager, row, workflow.revision, this.base, this.registry);
     });
   }
   clearExpired() {
@@ -196,7 +272,14 @@ export class Webhooks {
         where,
         lock: { mode: "pessimistic_write" },
       });
-      if (!row) throw missing();
+      if (
+        !row ||
+        (!test &&
+          (await manager.existsBy(TriggerSubscriptionEntity, {
+            triggerId: row.id,
+          })))
+      )
+        throw missing();
       if (
         test &&
         (row.listenerRevision !== workflow.revision ||

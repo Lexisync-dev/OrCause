@@ -1,12 +1,20 @@
 import type { Json } from "@workflow/types";
 import { z } from "zod";
+import {
+  ProviderSelectionSchema,
+  type SubscriptionStatus,
+  type TriggerDescriptor,
+} from "./integration-triggers";
 export const WebhookActionSchema = z.strictObject({
   action: z.enum(["activate", "deactivate", "listen", "stop"]),
+  integration: ProviderSelectionSchema.optional(),
   revision: z.int().positive(),
   activeVersionId: z.uuid().nullable(),
 });
 export type WebhookAction = z.infer<typeof WebhookActionSchema>;
 export interface WebhookStatus {
+  integrations?: TriggerDescriptor[];
+  subscription?: SubscriptionStatus;
   liveUrl: string | null;
   activeVersionId: string | null;
   activeVersionNo: number | null;

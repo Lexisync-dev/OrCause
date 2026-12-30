@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-31 on `workflow-rate-limiter` following `7d76253`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-31 on `workflow-integration-triggers` following `adcc4f3`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Integration triggers · 2026-12-31
+
+PR #49 merged at `b204937`. Phases 15.1–15.10 added [integration triggers](INTEGRATION_TRIGGERS.md) with discovery, durable activation, signed JSON verification, event filtering, atomic admission, polling leases, scheduler recovery and builder controls. Polling currently uses a fixture in tests. Native GitHub and Slack subscriptions remain future work.
 
 ## Shared integration limits · 2026-12-31
 

@@ -1,0 +1,157 @@
+import { randomUUID } from "node:crypto";
+import {
+  CredentialEntity,
+  LOCAL_WORKSPACE_ID,
+  TriggerSubscriptionEntity,
+} from "@workflow/database";
+import {
+  type DataSource,
+  type EntityManager,
+  IsNull,
+  LessThanOrEqual,
+} from "typeorm";
+
+import { type PollPage, type ProviderEvent, validateEvent } from "./contracts";
+import { lockSubscription } from "./ingress";
+import type { TriggerRegistry } from "./registry";
+
+async function requireWebhookCredential(
+  manager: EntityManager,
+  workspaceId: string,
+  id: string,
+) {
+  if (
+    !(await manager.existsBy(CredentialEntity, {
+      workspaceId,
+      id,
+      kind: "webhook",
+      revokedAt: IsNull(),
+    }))
+  )
+    throw Error("Inactive subscription credential.");
+}
+
+type Admit = (
+  manager: EntityManager,
+  sub: TriggerSubscriptionEntity,
+  versionId: string,
+  event: ProviderEvent,
+) => Promise<unknown>;
+export function validatePage(page: PollPage) {
+  if (
+    typeof page.cursor !== "string" ||
+    page.cursor.length > 2048 ||
+    !Array.isArray(page.events) ||
+    page.events.length > 50
+  )
+    throw Error("Invalid poll page.");
+  return { cursor: page.cursor, events: page.events.map(validateEvent) };
+}
+export function retryDelay(failures: number) {
+  return Math.min(3600000, 15000 * 2 ** Math.min(failures, 8));
+}
+
+// Claim briefly under lock, then perform all provider I/O outside the transaction.
+async function pollOne(
+  db: DataSource,
+  registry: TriggerRegistry,
+  admit: Admit,
+  id: string,
+) {
+  const lease = randomUUID();
+  const claim = await db.transaction(async (manager) => {
+    const { sub, versionId, credentialId } = await lockSubscription(
+      manager,
+      id,
+    );
+    if (!sub.nextAt || sub.nextAt.getTime() > Date.now()) return;
+    sub.lease = lease;
+    sub.nextAt = new Date(Date.now() + 30000);
+    await manager.save(sub);
+    return { sub, versionId, credentialId };
+  });
+  if (!claim) return;
+  const { sub, versionId } = claim;
+  try {
+    await requireWebhookCredential(
+      db.manager,
+      LOCAL_WORKSPACE_ID,
+      claim.credentialId,
+    );
+    const adapter = registry.resolve(sub);
+    if (adapter.mode !== "poll") throw Error("Missing poll adapter.");
+    const signal = AbortSignal.timeout(10000);
+    const page = validatePage(
+      await Promise.race([
+        adapter.poll({
+          subscriptionId: id,
+          event: sub.event,
+          cursor: sub.cursor,
+          signal,
+        }),
+        new Promise<never>((_, reject) =>
+          signal.addEventListener(
+            "abort",
+            () => reject(Error("Poll timeout.")),
+            { once: true },
+          ),
+        ),
+      ]),
+    );
+    await db.transaction(async (manager) => {
+      const current = await lockSubscription(manager, id);
+      const row = current.sub;
+      if (
+        row.lease !== lease ||
+        current.versionId !== versionId ||
+        !row.nextAt ||
+        row.nextAt.getTime() <= Date.now()
+      )
+        return;
+      await requireWebhookCredential(
+        manager,
+        LOCAL_WORKSPACE_ID,
+        current.credentialId,
+      );
+      for (const event of page.events)
+        if (event.type === row.event)
+          await admit(manager, row, versionId, event);
+      row.cursor = page.cursor;
+      row.lastCheckedAt = new Date();
+      row.nextAt = new Date(Date.now() + adapter.intervalMs);
+      row.failures = 0;
+      row.lease = null;
+      await manager.save(row);
+    });
+  } catch {
+    await db.manager.update(
+      TriggerSubscriptionEntity,
+      { id, lease },
+      {
+        lease: null,
+        lastCheckedAt: new Date(),
+        failures: sub.failures + 1,
+        nextAt: new Date(Date.now() + retryDelay(sub.failures)),
+      },
+    );
+    throw Error("Integration poll failed.");
+  }
+}
+
+export async function pollDue(
+  db: DataSource,
+  registry: TriggerRegistry,
+  admit: Admit,
+) {
+  const rows = await db.manager.find(TriggerSubscriptionEntity, {
+    where: { nextAt: LessThanOrEqual(new Date()) },
+    select: { id: true },
+    order: { nextAt: "ASC" },
+    take: 5,
+  });
+  const results = await Promise.allSettled(
+    rows.map(({ id }) => pollOne(db, registry, admit, id)),
+  );
+  if (results.some((r) => r.status === "rejected"))
+    throw Error("One or more integration polls failed.");
+}

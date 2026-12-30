@@ -303,3 +303,7 @@ Keep provider authorization separate from workspace authentication. Reuse existi
 ## Quota admission before external attempts · 2026-12-31
 
 Keep rate windows in the existing Redis instance and durable waits in PostgreSQL. A worker obtains a reservation after debugger holds and revalidates its lease before it can start an attempt. If Redis admission fails, schedule another check in 15 seconds. A future cooldown write cannot change a provider response. This separates safe pre-dispatch waits from ambiguous write outcomes. OAuth connections use the verified subject, manual connections use the credential ID. See [rate limits](RATE_LIMITS.md).
+
+## Event identity outlives a subscription · 2026-12-31
+
+Bind the signature to the subscription ID so rotating the endpoint invalidates old signatures. Deduplicate by the stable trigger, provider and event ID so reactivation cannot replay an admitted event into another version. Commit each event and its run together in PostgreSQL. Polling commits the cursor in the same transaction after checking lease ownership and version. Queue dispatch can repeat, so worker leases remain authoritative. See [integration triggers](INTEGRATION_TRIGGERS.md).
