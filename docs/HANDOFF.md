@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-30.** Branch `workflow-oauth` from main `1283209` (PR #47). Verified through `8668fb9` plus the Phase 13.10 validation, tests and docs. Local commits only. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-31.** Branch `workflow-rate-limiter` from main `ef22ca2` (PR #48). Verified through `7d76253` plus Phase 14.10. Local commits only. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -13,12 +13,12 @@ git status -sb
 git log -5 --oneline --decorate
 git diff --stat
 git diff --cached --stat
-git log --oneline 1283209..HEAD
+git log --oneline ef22ca2..HEAD
 ```
 
 ## Exact stopping point
 
-Phases 13.1–13.10 add [OAuth](OAUTH.md) for GitHub and Slack, browser callbacks, encrypted rotation, worker resolution and Credentials controls. No deployment or provider configuration changes were applied to the running stack.
+Phases 14.1–14.10 cover [shared quotas](RATE_LIMITS.md) through durable waits, UI, telemetry and tests. Review [the gate](../packages/orchestrator/src/admission.ts) and [worker browser test](../apps/web/e2e/rate-limiter.spec.ts). No new migration. The running development stack was left on main.
 
 ## Previous public site and workspace work
 
@@ -111,6 +111,10 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbols](../apps/web/features/workflow-builder/nodes/NodeGlyph.tsx) use neutral foreground and surface tokens across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+The final build and type checks passed across 34 workspaces (31 and 32 cached respectively). Four targeted Playwright cases passed. The isolated Redis and PostgreSQL suite passed all 58 tasks (22 cached), including 74 integration tests and eight limiter tests. The independent client race admitted three of 40 reservations. The browser scenario exercised HTTP 429, Results, a real worker and scheduler on loopback. Slack and GitHub tests use fixtures. No live provider traffic was required.
+
+### Previous OAuth checks
 
 The workspace build passed (33 tasks, 8 cached). Boundaries and type checks passed. The isolated PostgreSQL and Redis suite passed including 74 integration tests. Four targeted Playwright cases passed for GitHub, Slack and OAuth. The browser test inspects the redirect without following it and exercises denial. API tests simulate successful grants, rotation and GitHub worker calls. Live account consent, real provider operations and production reverse-proxy behavior remain unverified.
 
@@ -221,7 +225,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the [provider setup](OAUTH.md) and arrange test apps and an HTTPS origin for an authorized live rehearsal. Check callback log redaction, connection tests, reconnect and local disconnect. No push or rebuild requested.
+Review the ten local commits before publication. Next proposed work is a reusable integration trigger SDK. Live OAuth verification still needs configured test apps and an HTTPS origin for Slack.
 
 ## Refresh this file at the next stopping point
 

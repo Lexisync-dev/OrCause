@@ -8,6 +8,11 @@ import { createRateLimiter } from "./rate-limit";
 const take = createRateLimiter();
 export interface HttpAccess {
   targets: HttpTarget[];
+  transport?: (
+    target: HttpTarget,
+    url: string,
+    init: RequestInit,
+  ) => Promise<Response>;
   authorize: (
     target: HttpTarget,
     send: (secret?: string) => Promise<void>,
@@ -115,8 +120,9 @@ async function send(
       if (secret && kind === "bearer")
         headers.set("Authorization", `Bearer ${secret}`);
       if (secret && kind === "apiKey") headers.set("X-API-Key", secret);
-      if (!take(target)) rejectRequest();
-      const response = await fetch(url, {
+      if (!access.transport && !take(target)) rejectRequest();
+      const transport = access.transport?.bind(null, target) ?? fetch;
+      const response = await transport(url, {
         method,
         headers,
         body,

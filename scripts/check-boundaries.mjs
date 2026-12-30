@@ -44,6 +44,7 @@ const allowed = {
   types: [],
   sdk: ["types"],
   oauth: [],
+  "rate-limiter": ["config"],
   integrations: ["sdk", "errors", "node-definitions"],
   sandbox: ["types", "errors"],
   runner: ["sandbox"],
@@ -108,6 +109,7 @@ const allowed = {
     "expressions",
   ],
   orchestrator: [
+    "rate-limiter",
     "integrations",
     "types",
     "credentials",
@@ -119,6 +121,7 @@ const allowed = {
     "nodes",
   ],
   worker: [
+    "rate-limiter",
     "logger",
     "observability",
     "orchestrator",

@@ -112,6 +112,27 @@ export class TypeOrmExecutionStore
         recovery,
         resuming,
         lockedAt,
+        confirmLease: lease
+          ? async () => {
+              const [row] = await manager.query(
+                "SELECT clock_timestamp() AS now FROM workflow_runs WHERE id=$1 AND status='running' AND worker_token=$2 AND lease_until>clock_timestamp()",
+                [run.id, lease.token],
+              );
+              if (!row)
+                throw new LeaseLostError("Lease expired during admission.");
+              return row.now;
+            }
+          : undefined,
+        async credentialSubject(id) {
+          const [row] = await manager.query(
+            `SELECT c.oauth->>'subject' AS subject FROM credentials c
+          JOIN workflows w ON w.workspace_id=c.workspace_id
+          JOIN workflow_versions v ON v.workflow_id=w.id
+          WHERE v.id=$1 AND c.id=$2 AND c.revoked_at IS NULL`,
+            [run.versionId, id],
+          );
+          return row ? (row.subject ?? id) : null;
+        },
         waitForApproval: lease
           ? async (nodeKey, expiresAt, prompt) => {
               const key = { runId: run.id, nodeKey };

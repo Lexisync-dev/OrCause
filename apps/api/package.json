@@ -12,6 +12,7 @@
     "docs": "compodoc -p tsconfig.json -d documentation --disableSourceCode --disablePrivate --disableInternal"
   },
   "dependencies": {
+    "@workflow/rate-limiter": "workspace:*",
     "@workflow/integrations": "workspace:*",
     "@nestjs/common": "^11",
     "@nestjs/core": "^11",

@@ -16,7 +16,9 @@ import {
   replayableKinds,
   waitUntil,
 } from "@workflow/nodes";
+import type { Limiter } from "@workflow/rate-limiter";
 import type { Repository } from "typeorm";
+import { admission } from "./admission";
 import { heartbeat } from "./heartbeat";
 import { leasedHttpRequest } from "./http-request";
 import { loopJournal } from "./loop-journal";
@@ -39,6 +41,7 @@ export async function executeLeased(
   runs: Runs,
   id: string,
   handlers: Executors,
+  quota?: Limiter,
 ) {
   const lease = freshLease();
   const runtime = new WorkflowOrchestrator(runs, lease);
@@ -54,6 +57,7 @@ export async function executeLeased(
   }, lease.durationMs / 3);
   try {
     const leased = { ...handlers };
+    const gate = quota ? admission(handlers, quota, id) : undefined;
     if (handlers.github === executeGitHub)
       leased.github = (ctx) =>
         executeGitHub(
@@ -73,6 +77,7 @@ export async function executeLeased(
                 send,
               ),
             ctx.signal,
+            gate?.transport(ctx.nodeKey),
           ),
         );
     if (handlers.slackSend === executeSlack)
@@ -93,15 +98,21 @@ export async function executeLeased(
                 send,
               ),
             ctx.signal,
-            slackTransport(String(ctx.config.credentialId)),
+            gate?.transport(ctx.nodeKey) ??
+              slackTransport(String(ctx.config.credentialId)),
           ),
         );
     if (handlers.httpRequest === executeHttpRequest)
-      leased.httpRequest = leasedHttpRequest(runs, lease.token);
+      leased.httpRequest = leasedHttpRequest(
+        runs,
+        lease.token,
+        gate?.transport,
+      );
     if (handlers.loopOverItems === executeLoop)
       leased.loopOverItems = (ctx) =>
         executeLoop(ctx, loopJournal(runs, lease.token, ctx));
     return await runtime.execute(id, leased, {
+      admit: gate?.admit,
       acceptsChildInput,
       suspendUntil: (node, now) =>
         node.kind === "waitForWebhook" || node.kind === "humanApproval"

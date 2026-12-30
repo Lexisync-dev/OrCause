@@ -14,9 +14,15 @@ export interface ApprovalReview {
   expiresAt: string;
   outcome: ApprovalDecision | null;
 }
+export interface RateLimitWait {
+  provider: "github" | "slack" | "http";
+  scope: "provider" | "account" | "operation" | "resource" | "unavailable";
+  retryAfterMs: number;
+}
 export type ExecutionWait = { nodeKey: string } & (
   | {
       childRunId?: never;
+      rateLimit?: RateLimitWait;
       breakpoint?: boolean;
       failure?: boolean;
       resumeAt: string;
@@ -25,6 +31,7 @@ export type ExecutionWait = { nodeKey: string } & (
     }
   | {
       childRunId: string;
+      rateLimit?: never;
       approval?: never;
       callback?: never;
       resumeAt?: never;

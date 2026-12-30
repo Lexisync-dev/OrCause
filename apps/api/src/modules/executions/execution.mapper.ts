@@ -1,4 +1,8 @@
-import type { PlaygroundResult, RunLineage } from "@workflow/contracts";
+import type {
+  PlaygroundResult,
+  RateLimitWait,
+  RunLineage,
+} from "@workflow/contracts";
 import {
   NodeAttemptEntity,
   reusedAttempts,
@@ -35,9 +39,25 @@ export async function waitingCheckpoints(
     .map((r) => r.id);
   const result = new Map<
     string,
-    WorkflowRunCallbackEntity | WorkflowRunApprovalEntity
+    | WorkflowRunCallbackEntity
+    | WorkflowRunApprovalEntity
+    | { rateLimit: RateLimitWait }
   >();
   if (!ids.length) return result;
+  // Read only the latest transition. A previous node may already have resumed.
+  const limits = await manager.query<
+    { id: string; node: string; quota: RateLimitWait }[]
+  >(
+    `
+  SELECT r.id, r.wait_node AS node, t.metadata->'rateLimit' AS quota
+  FROM workflow_runs r CROSS JOIN LATERAL (
+   SELECT metadata, event FROM workflow_run_transitions WHERE run_id=r.id ORDER BY sequence DESC LIMIT 1
+  ) t WHERE r.id=ANY($1::uuid[]) AND r.status='waiting'
+  AND t.event='suspend' AND t.metadata->>'nodeKey'=r.wait_node AND t.metadata ? 'rateLimit'`,
+    [ids],
+  );
+  for (const { id, node, quota } of limits)
+    result.set(`${id}:${node}`, { rateLimit: quota });
   const reviews = await manager.findBy(WorkflowRunApprovalEntity, {
     runId: In(ids),
   });
@@ -74,17 +94,19 @@ export function runLineage(
     info.wait = {
       nodeKey: run.waitNode,
       resumeAt: run.resumeAt.toISOString(),
-      ...(checkpoint instanceof WorkflowRunApprovalEntity
-        ? { approval: approvalReview(checkpoint) }
-        : checkpoint
-          ? {
-              callback: {
-                url: `${webhookBaseUrl()}/webhooks/resume/${checkpoint.id}`,
-                expiresAt: checkpoint.expiresAt.toISOString(),
-                receivedAt: checkpoint.receivedAt?.toISOString() ?? null,
-              },
-            }
-          : {}),
+      ...(checkpoint && "rateLimit" in checkpoint
+        ? checkpoint
+        : checkpoint instanceof WorkflowRunApprovalEntity
+          ? { approval: approvalReview(checkpoint) }
+          : checkpoint
+            ? {
+                callback: {
+                  url: `${webhookBaseUrl()}/webhooks/resume/${checkpoint.id}`,
+                  expiresAt: checkpoint.expiresAt.toISOString(),
+                  receivedAt: checkpoint.receivedAt?.toISOString() ?? null,
+                },
+              }
+            : {}),
       ...(run.breakpoints?.includes(run.waitNode)
         ? {
             breakpoint: true,

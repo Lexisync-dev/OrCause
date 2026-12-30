@@ -120,6 +120,7 @@ export function githubDelivery(
   credentialId: string,
   authorize: (send: (token: string) => Promise<void>) => Promise<void>,
   signal?: AbortSignal,
+  transport?: GitHubAccess["transport"],
 ): HttpClient {
   let used = false;
   return {
@@ -138,7 +139,7 @@ export function githubDelivery(
         await authorize(async (token) => {
           try {
             result = await githubAction(
-              { token, credentialId, signal },
+              { token, credentialId, signal, transport },
               params,
             );
           } catch (error) {

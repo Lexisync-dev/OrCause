@@ -35,6 +35,7 @@ import { ApprovalWait } from "./ApprovalWait";
 import { CallbackWait } from "./CallbackWait";
 import { ExecutionTimeline } from "./ExecutionTimeline";
 import x from "./execution.module.css";
+import { QuotaWait } from "./QuotaWait";
 import { type HistoryDispatch, RunHistory } from "./RunHistory";
 import type { Replay } from "./replay";
 
@@ -242,6 +243,12 @@ export function Results({
                   Waiting for sub-workflow run{" "}
                   {result.wait.childRunId.slice(0, 8)}
                 </p>
+              ) : result.wait?.rateLimit ? (
+                <QuotaWait
+                  quota={result.wait.rateLimit}
+                  node={result.wait.nodeKey}
+                  resumeAt={result.wait.resumeAt}
+                />
               ) : result.wait?.resumeAt ? (
                 <p className="text-sm">
                   Waiting until{" "}

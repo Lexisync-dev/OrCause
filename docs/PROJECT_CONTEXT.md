@@ -4,6 +4,8 @@
 
 [Provider account setup](OAUTH.md) covers optional GitHub and Slack OAuth connections, callback URLs and rotation.
 
+[Shared rate limits](RATE_LIMITS.md) use the queue Redis and durable scheduler. In-process limits remain local.
+
 ## Product and user expectations
 
 Build an n8n-like visual automation platform. A user connects nodes, tests locally, saves a draft, publishes an immutable graph and runs it on a worker. They can inspect past inputs, outputs, failures, logs and traces, then retry, cancel or rerun when appropriate. AI is a future integration. The retired prompt-list CRUD model is historical migration context only.

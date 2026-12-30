@@ -8,6 +8,7 @@ import {
   redisConnection,
   workerConcurrency,
 } from "@workflow/queue";
+import { createRedisLimiter } from "@workflow/rate-limiter";
 import { type Job, Worker } from "bullmq";
 import { DataSource } from "typeorm";
 import { runUntilShutdown } from "./lifecycle/shutdown";
@@ -24,13 +25,16 @@ export async function bootstrap() {
     ...databaseOptions(),
     migrationsRun: false,
   }).initialize();
+  const quota = createRedisLimiter();
   try {
     const runs = db.getRepository(WorkflowRunEntity);
     const worker = new Worker<RunJob>(
       queueName,
       (job: Job<RunJob>) =>
         processRun(
-          { execute: (id, handlers) => executeLeased(runs, id, handlers) },
+          {
+            execute: (id, handlers) => executeLeased(runs, id, handlers, quota),
+          },
           job,
         ),
       { connection, concurrency, autorun: false },
@@ -42,6 +46,7 @@ export async function bootstrap() {
     // Start the worker and the recovery scanner, and wait for shutdown signal.
     await runUntilShutdown(worker, startScanner(runs));
   } finally {
+    quota.close();
     await db.destroy();
   }
 }

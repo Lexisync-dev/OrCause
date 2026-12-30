@@ -1,0 +1,19 @@
+{
+  "name": "@workflow/rate-limiter",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "test": "bun test tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "^1",
+    "@types/node": "^24"
+  },
+  "dependencies": {
+    "ioredis": "5.11.1",
+    "@workflow/config": "workspace:*"
+  }
+}
