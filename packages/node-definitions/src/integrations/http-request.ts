@@ -1,4 +1,5 @@
-import type { NodeDefinition } from "../core/node-definition";
+import { defineCredential, defineNode } from "@workflow/sdk";
+import { integrationDefinition } from "../core/integration-definition";
 import { valueMode } from "../core/node-property";
 import {
   checkJson,
@@ -47,34 +48,66 @@ export function validateHttpDraft(config: Record<string, string>) {
   )
     invalid("This method does not accept a body.");
 }
-export const httpRequestDefinition = {
+const bearer = defineCredential({
+  type: "http.bearer",
+  version: 1,
+  name: "Bearer token",
+  kind: "bearer",
+});
+const apiKey = defineCredential({
+  type: "http.apiKey",
+  version: 1,
+  name: "API key",
+  kind: "apiKey",
+});
+
+const withBody = { key: "method", values: ["POST", "PUT", "PATCH"] };
+export const httpRequestNode = defineNode({
   type: "httpRequest",
   name: "HTTP Request",
-  category: "integrations",
   version: 1,
-  color: "#087e91",
   ports: ["out"],
-  defaults: {
-    method: "GET",
-    url: "",
-    credentialId: "",
-    valueMode: "fixed",
-    value: "",
-  },
+  http: "optional",
+  credentials: [bearer, apiKey],
   properties: [
-    { key: "method", label: "Method", options: httpMethods },
-    { key: "url", label: "Endpoint" },
-    { key: "credentialId", label: "Credential" },
-    { ...valueMode, when: { key: "method", values: ["POST", "PUT", "PATCH"] } },
+    {
+      key: "method",
+      label: "Method",
+      type: "select",
+      options: httpMethods,
+      default: "GET",
+    },
+    {
+      key: "url",
+      label: "Endpoint",
+      type: "string",
+      default: "",
+      required: true,
+    },
+    { key: "credentialId", label: "Credential", type: "string", default: "" },
+    {
+      ...valueMode,
+      key: "valueMode",
+      type: "select",
+      default: "fixed",
+      options: { ...valueMode.options, mapping: "Map fields" },
+      when: withBody,
+    },
     {
       key: "value",
-      when: { key: "method", values: ["POST", "PUT", "PATCH"] },
-      expressionMode: "valueMode",
+      type: "string",
       label: "JSON body",
-      control: "json",
+      default: "",
+      when: withBody,
+      expressionMode: "valueMode",
+      editor: "json",
       multiline: true,
     },
   ],
+});
+export const httpRequestDefinition = integrationDefinition(httpRequestNode, {
+  category: "integrations",
+  color: "#087e91",
   hint: "Runs only after publishing. Each new run sends a real request. Use credentials for secrets.",
   validate(config) {
     validateHttpDraft(config);
@@ -86,4 +119,4 @@ export const httpRequestDefinition = {
       invalid("Enter a valid JSON body.");
     }
   },
-} satisfies NodeDefinition;
+});

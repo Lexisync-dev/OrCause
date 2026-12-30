@@ -1,11 +1,13 @@
 import type { NodeExecutor } from "@workflow/engine";
 import { limitItems, readCollection } from "@workflow/items";
-import { checkJson, limitOptions } from "@workflow/node-definitions";
+import { checkJson, limitNode } from "@workflow/node-definitions";
+import { implementNode } from "@workflow/sdk";
 import { data } from "../../input";
 
-export const execute: NodeExecutor = (ctx) => {
-  const input = readCollection(data(ctx));
-  const out = limitItems(input, limitOptions(ctx.config));
+export const integration = implementNode(limitNode, ({ input, params }) => {
+  const out = limitItems(readCollection(input), params);
   checkJson(out);
   return { out };
-};
+});
+export const execute: NodeExecutor = (ctx) =>
+  integration.run({ ...ctx, input: data(ctx) }, ctx.config);

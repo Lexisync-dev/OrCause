@@ -1,4 +1,9 @@
-import { defineCredential, defineNode, implementNode } from "../src";
+import {
+  createRegistry,
+  defineCredential,
+  defineNode,
+  implementNode,
+} from "../src";
 
 const auth = defineCredential({
   type: "chat.token",
@@ -39,3 +44,37 @@ implementNode(node, async (ctx) => {
 implementNode(node, () => ({ wrong: true }));
 // @ts-expect-error unknown credential schemes are not supported
 defineCredential({ type: "x", kind: "unknown", version: 1, name: "X" });
+
+const first = implementNode(
+  defineNode({
+    type: "demo",
+    version: 1,
+    name: "Demo",
+    properties: [],
+    ports: ["out"],
+  }),
+  () => ({ out: 1 }),
+);
+const second = implementNode(
+  defineNode({
+    type: "demo",
+    version: 2,
+    name: "Demo",
+    properties: [
+      { key: "count", type: "integer", default: "2", label: "Count" },
+    ],
+    ports: ["out"],
+  }),
+  (ctx) => ({ out: ctx.params.count }),
+);
+const registry = createRegistry([first, second]);
+registry.resolve("demo", {}).run(
+  {
+    input: null,
+    inputs: [],
+    nodeKey: "fixture",
+    attempt: 1,
+    runId: "fixture",
+  },
+  {},
+);

@@ -77,7 +77,18 @@ export const definitions = indexDefinitions({
   respondToWebhook: respondToWebhookDefinition,
   output: outputDefinition,
 } satisfies Record<PlaygroundKind, NodeDefinition>);
+// Keep earlier schemas here as new versions become the authoring defaults.
 const versions = createRegistry<NodeDefinition>(Object.values(definitions));
+
+export function initialConfig(kind: PlaygroundKind): Record<string, string> {
+  const definition: NodeDefinition = definitions[kind];
+  return {
+    ...definition.defaults,
+    ...(definition.versioned && {
+      definitionVersion: String(definition.version),
+    }),
+  };
+}
 
 export function definitionFor(
   kind: PlaygroundKind,
@@ -97,7 +108,7 @@ export function inputPorts(kind: PlaygroundKind): readonly InputPort[] {
 }
 export function outputPorts(
   kind: PlaygroundKind,
-  config: Record<string, string> = definitions[kind].defaults,
+  config: Record<string, string> = initialConfig(kind),
 ): OutputPort[] {
   const definition = definitionFor(kind, config);
   if (supportsPolicy(kind) && config.onError === "route")
@@ -134,11 +145,7 @@ export function validateNode(
   if (!object(config)) invalid(`Invalid settings for ${kind}.`);
   const definition = definitionFor(kind, config);
   // Versions saved before expression support always use literal values.
-  if (
-    "valueMode" in definition.defaults &&
-    object(config) &&
-    !Object.hasOwn(config, "valueMode")
-  )
+  if ("valueMode" in definition.defaults && !Object.hasOwn(config, "valueMode"))
     config = { ...config, valueMode: "fixed" };
   if (
     Object.keys(config).some(
@@ -147,9 +154,7 @@ export function validateNode(
         !Object.hasOwn(definition.defaults, k) &&
         !(supportsPolicy(kind) && Object.hasOwn(policyDefaults, k)),
     ) ||
-    Object.keys(definition.defaults).some(
-      (k) => k !== "definitionVersion" && typeof config[k] !== "string",
-    )
+    Object.keys(definition.defaults).some((k) => typeof config[k] !== "string")
   )
     invalid(`Invalid settings for ${kind}.`);
   if (supportsPolicy(kind) && !readPolicy(kind, config))

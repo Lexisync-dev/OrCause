@@ -13,6 +13,28 @@ export interface Integration<D extends Definition> {
   readonly execute: Implementation<D>;
 }
 
+// A registry can hold several implementations with different parameter schemas.
+export function implementNode<const D extends Definition>(
+  definition: D,
+  execute: Implementation<NoInfer<D>>,
+) {
+  const { type, name, version } = definition;
+  const integration = { definition, execute };
+  return Object.freeze({
+    type,
+    name,
+    version,
+    ...integration,
+    run(
+      input: ExecutionInput,
+      config: Record<string, unknown>,
+      http?: HttpClient,
+    ) {
+      return runNode(integration, input, config, http);
+    },
+  });
+}
+
 function checkValue(value: unknown, depth = 0) {
   if (depth > 12)
     throw new TypeError("Integration output exceeds maximum depth.");

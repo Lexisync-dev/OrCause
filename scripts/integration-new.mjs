@@ -39,7 +39,7 @@ export const definition = defineNode({
 });
 `,
     "execute.ts": `import type { NodeExecutor } from "@workflow/engine";
-import { implementNode, runNode } from "@workflow/sdk";
+import { implementNode } from "@workflow/sdk";
 import { definition } from "./definition";
 
 export const integration = implementNode(definition, ({ params }) => ({
@@ -47,7 +47,7 @@ export const integration = implementNode(definition, ({ params }) => ({
 }));
 
 export const execute: NodeExecutor = (ctx) =>
-  runNode(integration, ctx, ctx.config);
+  integration.run(ctx, ctx.config);
 `,
     "execute.test.mjs": `import { expect, test } from "bun:test";
 import { testNode } from "@workflow/sdk";

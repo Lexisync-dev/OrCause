@@ -25,8 +25,15 @@ export function integrationDefinition<
     ...(p.type === "string" &&
       p.expressionMode && { expressionMode: p.expressionMode }),
   }));
+  // "Build mapping" opens a separate editor and constructs the mapping plan.
+  // Selecting it as a plain value mode would leave the old literal as an invalid plan.
+  const mode = properties.find((p) => p.key === "valueMode");
+  if (mode?.options) delete mode.options.mapping;
+  // The pin belongs on newly created nodes, not in the editable form defaults.
+  const { definitionVersion: _, ...defaults } = defaultsFor(definition);
   return {
     type,
+    versioned: true,
     name,
     version,
     ports: [...ports],
@@ -34,7 +41,7 @@ export function integrationDefinition<
     category: presentation.category,
     hint: presentation.hint,
     color: presentation.color,
-    defaults: defaultsFor(definition),
+    defaults,
     validate(config: Record<string, string>) {
       presentation.validate?.(config);
       try {

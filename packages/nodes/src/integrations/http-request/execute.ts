@@ -1,7 +1,19 @@
 import type { NodeContext } from "@workflow/engine";
-import { hasRequestBody, validateNode } from "@workflow/node-definitions";
+import {
+  hasRequestBody,
+  httpRequestNode,
+  validateNode,
+} from "@workflow/node-definitions";
+import { implementNode } from "@workflow/sdk";
 import { resolveValue } from "../../input";
 import { createHttpClient, type HttpAccess } from "../http-client";
+
+export const integration = implementNode(
+  httpRequestNode,
+  async ({ http, params, input }) => ({
+    out: await http.request(hasRequestBody(params.method) ? input : undefined),
+  }),
+);
 
 export async function execute(ctx: NodeContext, access?: HttpAccess) {
   const client = createHttpClient("httpRequest", ctx, access);
@@ -16,6 +28,6 @@ export async function execute(ctx: NodeContext, access?: HttpAccess) {
 
   const value = hasRequestBody(String(ctx.config.method))
     ? resolveValue(ctx)
-    : undefined;
-  return { out: await client.request(value) };
+    : null;
+  return integration.run({ ...ctx, input: value }, ctx.config, client);
 }

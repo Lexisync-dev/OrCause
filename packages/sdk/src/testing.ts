@@ -24,6 +24,7 @@ export async function testNode<D extends Definition>(
       calls.push(structuredClone(body));
       if (
         !fixture.response ||
+        !Number.isInteger(fixture.response.status) ||
         fixture.response.status < 200 ||
         fixture.response.status >= 300
       )

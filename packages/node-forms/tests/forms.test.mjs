@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { definitions } from "@workflow/node-definitions";
+import { definitions, integrationDefinition } from "@workflow/node-definitions";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NodeForm } from "../src";
@@ -77,8 +77,6 @@ test("invalid integer values are described and JSON fields offer formatting", ()
   expect(form("httpRequest", { method: "GET" })).not.toContain("JSON body");
   expect(form("httpRequest", { method: "POST" })).toContain("JSON body");
 });
-
-import { integrationDefinition } from "@workflow/node-definitions";
 
 test("SDK fields generate conditional controls with no version or execution data in the form", () => {
   const definition = integrationDefinition(

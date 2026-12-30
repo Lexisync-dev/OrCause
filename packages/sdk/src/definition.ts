@@ -56,14 +56,6 @@ export type Implementation<D extends Definition> = (
   ctx: Context<D>,
 ) => Results<D> | Promise<Results<D>>;
 
-// Keep executable code separate from metadata imported by the builder.
-export function implementNode<const D extends Definition>(
-  definition: D,
-  execute: Implementation<NoInfer<D>>,
-) {
-  return Object.freeze({ definition, execute });
-}
-
 export function defineCredential<const C extends CredentialDefinition>(
   credential: C,
 ): Readonly<C> {
@@ -89,6 +81,8 @@ export function defineNode<const D extends Definition>(
 ): Readonly<D> {
   assertIdentity(definition);
   checkPermissions(definition);
+  if (Object.hasOwn(definition, "execute"))
+    throw new TypeError("Bind the executor separately with implementNode.");
   if (!definition.ports.length) throw new TypeError("Declare an output port.");
   unique(definition.ports);
   const keys = definition.properties.map((p) => p.key);

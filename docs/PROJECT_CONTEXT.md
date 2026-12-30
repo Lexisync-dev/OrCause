@@ -39,6 +39,8 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Integration SDK](INTEGRATION_SDK.md) provides typed definitions and fixtures for trusted integrations. Use `bun run integration:new sample-message` to create an unregistered example. No migration is required. New Limit, Split Out and HTTP Request nodes pin their version in the existing config JSONB.
+
 - [Code](CODE_NODE.md) runs synchronous JavaScript in a separate QuickJS process. Try the [order example](examples/code-node.json). Compose provides the runner and a private socket. For host development set `WORKFLOW_RUNNER_SOCKET` for the API, worker and `bun run runner`. See [runner setup](CODE_NODE.md#operate-the-runner).
 - [Human Approval](HUMAN_APPROVAL.md) pauses a published run for a decision in Notifications, Execution results or History. Import the [order review example](examples/human-approval.json) for a local test. Production reviewers need a separate token and workspace membership.
 - [Wait for Webhook](WAIT_FOR_WEBHOOK.md) pauses a published run for an authenticated JSON POST. Copy the per-node URL in Execution results or History. The scheduler dispatches accepted and expired waits in queue mode.

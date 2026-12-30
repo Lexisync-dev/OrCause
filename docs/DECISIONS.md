@@ -279,3 +279,11 @@ Store the actor as a snapshot so removing membership preserves the decision reco
 [Code](CODE_NODE.md) is a separate transformation with a versioned data-only protocol. Browser expressions retain their existing parser and semantics. Evaluating source in the worker would give a blocking script the same process as lease renewal and credential handling. Instead a dedicated runner starts one disposable process per job, with a bounded QuickJS WebAssembly context and a parent-enforced deadline. Compose removes external networking and supplies a private Unix socket. Use the same protocol for explicit tests and published runs.
 
 The worker checks ownership while awaiting long jobs. Cancelling in PostgreSQL alone prevented late writes but originally left the child running until timeout. The browser regression now checks the worker cancellation event as well as durable state. The worker keeps normal transactional ownership checks. Guest results may be nondeterministic, so a crashed attempt requires manual review. Committed upstream values can still be reused. No migration is needed. Keep matching executors deployed while published graphs use Code. Removing runner access makes these steps fail with a fixed diagnostic.
+
+## Reviewed integration modules · 2026-12-30
+
+The [integration SDK](INTEGRATION_SDK.md) keeps browser metadata and executable adapters in different packages. Integrations run as trusted, compiled worker code. Registration is explicit so a generated scaffold cannot enable a new credential path, preview, retry or lease replay. The Code node retains its isolated runner.
+
+Store the optional definition pin in the existing string config. This preserves the wire format, copies pins through graph operations and avoids rewriting immutable published rows. Resolve missing pins to v1 regardless of future releases. Keep the pin outside editable defaults so the form and catalog agree.
+
+Bind one approved HTTP operation to the current attempt. The transport injects authorization after lease and credential checks so integrations never need plaintext key access. The optional rate limit is process-local. A provider-wide quota across workers would require coordination beyond the current single-workspace deployment.
