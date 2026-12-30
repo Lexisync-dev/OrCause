@@ -1,6 +1,6 @@
 # Integration triggers
 
-Phase 15 extends the [Webhook Trigger](WEBHOOK_TRIGGER.md). Use **Standard webhook** for an existing sender with an X-Webhook-Secret. Choose **Signed JSON** for a sender you control that can sign an event envelope. The two modes use different URLs and authentication. This release does not register remote GitHub or Slack subscriptions.
+Phase 15 extends the [Webhook Trigger](WEBHOOK_TRIGGER.md). Use **Standard webhook** for an existing sender with an X-Webhook-Secret. Choose **Signed JSON** for a sender you control that can sign an event envelope. The two modes use different URLs and authentication. Use the dedicated [GitHub Trigger](GITHUB_TRIGGER.md) for GitHub repository hooks.
 
 ## Activate and test
 

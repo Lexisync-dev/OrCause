@@ -75,7 +75,19 @@ const icons = {
     ),
   },
   github: githubIcon,
-  githubTrigger: githubIcon,
+  githubTrigger: {
+    ink: "orange",
+    art: (
+      <>
+        <g transform="scale(.78)">{githubIcon.art}</g>
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M27 13 17 25h6l-1 7 10-13h-6z"
+        />
+      </>
+    ),
+  },
   slackSend: {
     ink: "violet",
     art: (

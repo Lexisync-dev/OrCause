@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-31.** Branch `workflow-integration-triggers` from main `b204937` (PR #49). Verified through `adcc4f3` plus Phase 15.10. Local commits in a separate worktree. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-31.** Local `workflow-github-trigger` from main `42e48bc` (PR #50). Verified through `ac10290` plus Phase 16.10. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -13,14 +13,12 @@ git status -sb
 git log -5 --oneline --decorate
 git diff --stat
 git diff --cached --stat
-git log --oneline b204937..HEAD
+git log --oneline 42e48bc..HEAD
 ```
 
 ## Exact stopping point
 
-Phases 15.1–15.10 implement [integration triggers](INTEGRATION_TRIGGERS.md). Review [the registry](../packages/triggers/src/providers/registry.ts), [admission](../packages/triggers/src/providers/admission.ts) and [worker test](../apps/web/e2e/integration-triggers.spec.ts). Deploy API migration 1797690000000 before enabling the new scheduler. The running development stack remains on main.
-
-Passed 34 typecheck tasks (24 cached), boundary checks, eight trigger tests, three credential tests, one telemetry export test and six isolated PostgreSQL migration and webhook tests. Two Chrome scenarios passed with isolated worker and scheduler services for signed deliveries and rate limiting. Run Bun suites in their workspaces to load the correct decorator configuration. No external provider was contacted.
+[GitHub Trigger](GITHUB_TRIGGER.md) is ready for review. Migration 1797700000000 runs before the scheduler. No live hook was provisioned. Podman remains on main. Workspace type checks, the Next production build, boundaries, Compose validation, 342 package and web tests, nine isolated PostgreSQL tests and four Chrome scenarios passed. Registration and cleanup used simulated GitHub access. The browser check covered publication and an unavailable HTTPS endpoint.
 
 ## Previous public site and workspace work
 
@@ -227,7 +225,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the ten local commits before publication. The next proposed adapter is GitHub. Plan remote registration, verification, credential lifecycle and deactivation before enabling it. Live OAuth verification still needs configured test apps and an HTTPS origin for Slack.
+Build Slack event subscriptions using a separate branch. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
 
 ## Refresh this file at the next stopping point
 

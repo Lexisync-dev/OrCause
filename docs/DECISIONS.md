@@ -307,3 +307,7 @@ Keep rate windows in the existing Redis instance and durable waits in PostgreSQL
 ## Event identity outlives a subscription · 2026-12-31
 
 Bind the signature to the subscription ID so rotating the endpoint invalidates old signatures. Deduplicate by the stable trigger, provider and event ID so reactivation cannot replay an admitted event into another version. Commit each event and its run together in PostgreSQL. Polling commits the cursor in the same transaction after checking lease ownership and version. Queue dispatch can repeat, so worker leases remain authoritative. See [integration triggers](INTEGRATION_TRIGGERS.md).
+
+## Durable GitHub hook management · 2026-12-31
+
+Keep remote writes outside publication and activation transactions. The scheduler claims a separate job that survives subscription deletion. Verify callback ownership before cleanup. Reuse credential encryption with a distinct hook binding and one random key per subscription. The scheduler now requires access to the GitHub credential keyring.

@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-31 on `workflow-integration-triggers` following `adcc4f3`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-31 on `workflow-github-trigger` following `ac10290`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## GitHub Trigger · 2026-12-31
+
+Phases 16.1–16.10 add [GitHub Trigger](GITHUB_TRIGGER.md) with repository discovery, nine events, branch and action filters, signed admission, scheduler-managed registration, cleanup and builder health. Live repository registration remains untested.
 
 ## Integration triggers · 2026-12-31
 
