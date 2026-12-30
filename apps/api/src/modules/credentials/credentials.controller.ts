@@ -21,7 +21,11 @@ import {
   VaultDisabled,
 } from "@workflow/credentials";
 import { LOCAL_WORKSPACE_ID } from "@workflow/database";
-import { listSlackChannels, testSlackBot } from "@workflow/integrations";
+import {
+  isSlackFailure,
+  listSlackChannels,
+  testSlackBot,
+} from "@workflow/integrations";
 import { DataSource } from "typeorm";
 
 function handleError(error: unknown): never {
@@ -81,7 +85,8 @@ export class CredentialsController {
       return await this.vault.withSlackBot(id, (token) =>
         listSlackChannels(token, query.data.privateOnly, query.data.cursor),
       );
-    } catch {
+    } catch (error) {
+      if (isSlackFailure(error)) throw new BadRequestException(error.message);
       throw new BadRequestException(
         "Could not list Slack channels. Check the bot permissions or enter a channel ID.",
       );
@@ -93,7 +98,8 @@ export class CredentialsController {
   async testSlack(@Param("id", ParseUUIDPipe) id: string) {
     try {
       return await this.vault.withSlackBot(id, (token) => testSlackBot(token));
-    } catch {
+    } catch (error) {
+      if (isSlackFailure(error)) throw new BadRequestException(error.message);
       throw new BadRequestException(
         "Could not verify this Slack bot. Check the token and connection.",
       );

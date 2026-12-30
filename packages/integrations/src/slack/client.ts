@@ -1,3 +1,27 @@
+import { isSlackFailure, slackFailure } from "@workflow/errors";
+
+function providerError(code: unknown) {
+  switch (code) {
+    case "invalid_auth":
+    case "account_inactive":
+    case "token_revoked":
+    case "token_expired":
+    case "not_authed":
+      return slackFailure("SLACK_AUTH");
+    case "missing_scope":
+    case "no_permission":
+      return slackFailure("SLACK_SCOPE");
+    case "not_in_channel":
+    case "channel_not_found":
+    case "is_archived":
+      return slackFailure("SLACK_CHANNEL");
+    case "ratelimited":
+    case "rate_limited":
+      return slackFailure("SLACK_RATE_LIMIT");
+    default:
+      return slackFailure("SLACK_FAILED");
+  }
+}
 export type SlackMethod =
   "auth.test" | "conversations.list" | "chat.postMessage";
 export type Transport = (
@@ -37,6 +61,7 @@ export function slackClient(token: string, transport: Transport = fetch) {
       });
       if (!response.ok || !response.body) {
         await response.body?.cancel();
+        if (response.status === 429) throw slackFailure("SLACK_RATE_LIMIT");
         throw new Error();
       }
       const reader = response.body.getReader();
@@ -55,11 +80,12 @@ export function slackClient(token: string, transport: Transport = fetch) {
         await reader.cancel();
       }
       const result = JSON.parse(text + decoder.decode());
+      if (result?.ok === false) throw providerError(result.error);
       if (result?.ok !== true || JSON.stringify(result).includes(token))
         throw new Error();
       return result;
-    } catch {
-      throw new Error("Slack operation failed.");
+    } catch (error) {
+      throw isSlackFailure(error) ? error : slackFailure("SLACK_FAILED");
     }
   };
 }

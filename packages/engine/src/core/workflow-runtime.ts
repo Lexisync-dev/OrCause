@@ -1,4 +1,4 @@
-import { isCodeFailure, readPolicy, WorkflowStop } from "@workflow/errors";
+import { isPublicFailure, readPolicy, WorkflowStop } from "@workflow/errors";
 import {
   attemptMachine,
   type RunEvent,
@@ -389,7 +389,7 @@ export async function* runSteps<R extends RunRecord>(
         if (result instanceof WorkflowStop) {
           completion.message = `${result.code}: ${result.message}`;
           completion.code = result.code;
-          if (isCodeFailure(result)) {
+          if (isPublicFailure(result)) {
             const policy = readPolicy(step.node.kind, step.node.config);
             if (policy && policy.onError !== "stop") {
               const port = policy.onError === "route" ? "error" : "out";

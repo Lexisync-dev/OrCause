@@ -1,4 +1,4 @@
-// Only this explicit workflow-authored error may cross the executor boundary.
+// Only validated workflow messages and fixed public failures cross the executor boundary.
 export class WorkflowStop extends Error {
   constructor(
     readonly code: string,
@@ -83,6 +83,32 @@ export function readPolicy(kind: string, config: Record<string, unknown>) {
       Number(retryDelay) *
       (backoff === "fixed" ? 1 : 2 ** (failedAttempt - 1)),
   };
+}
+
+const slackMessages = {
+  SLACK_AUTH: "Check the Slack bot token and reconnect the credential.",
+  SLACK_SCOPE: "Grant the Slack app the required scope and reinstall it.",
+  SLACK_CHANNEL:
+    "Check the channel ID and invite the bot to an active channel.",
+  SLACK_RATE_LIMIT: "Slack rate limit reached. Wait before starting a new run.",
+  SLACK_FAILED: "Slack operation failed. Verify delivery before running again.",
+} as const;
+const slackStops = new Map(
+  Object.entries(slackMessages).map(([code, message]) => [
+    code,
+    Object.freeze(new WorkflowStop(code, message)),
+  ]),
+);
+export function slackFailure(code: keyof typeof slackMessages) {
+  const stop = slackStops.get(code);
+  if (!stop) throw new TypeError("Unknown Slack error.");
+  return stop;
+}
+export function isSlackFailure(error: unknown): error is WorkflowStop {
+  return error instanceof WorkflowStop && slackStops.get(error.code) === error;
+}
+export function isPublicFailure(error: unknown): error is WorkflowStop {
+  return isCodeFailure(error) || isSlackFailure(error);
 }
 
 export const codeMessages = {
