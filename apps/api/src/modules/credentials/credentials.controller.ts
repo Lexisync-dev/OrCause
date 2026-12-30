@@ -22,6 +22,7 @@ import {
 } from "@workflow/credentials";
 import { LOCAL_WORKSPACE_ID } from "@workflow/database";
 import {
+  checkGitHub,
   isSlackFailure,
   listSlackChannels,
   slackTransport,
@@ -95,6 +96,20 @@ export class CredentialsController {
       if (isSlackFailure(error)) throw new BadRequestException(error.message);
       throw new BadRequestException(
         "Could not list Slack channels. Check the bot permissions or enter a channel ID.",
+      );
+    }
+  }
+  @Post(":id/github/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async testGitHub(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      return await this.vault.withGitHub(id, (token) =>
+        checkGitHub({ token, credentialId: id }),
+      );
+    } catch {
+      throw new BadRequestException(
+        "Could not verify GitHub access. Check the token and connection.",
       );
     }
   }

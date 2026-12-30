@@ -40,6 +40,15 @@ export async function slackChannels(
     cursor,
   });
 }
+export async function testGitHubCredential(id: string) {
+  if (!CredentialIdSchema.safeParse(id).success)
+    return { error: "Invalid credential ID." };
+  return request<{ login: string }>(
+    `credentials/${id}/github/test`,
+    "POST",
+    {},
+  );
+}
 export async function testSlackCredential(id: string) {
   if (!CredentialIdSchema.safeParse(id).success)
     return { error: "Invalid credential ID." };

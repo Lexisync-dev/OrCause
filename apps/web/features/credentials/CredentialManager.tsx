@@ -45,7 +45,7 @@ import { useCredentials } from "../../lib/query/resources";
 import { useApiQuery } from "../../lib/query/useApi";
 import { ConnectionTest } from "./ConnectionTest";
 import { CredentialUsage } from "./CredentialUsage";
-import { SlackTest } from "./SlackTest";
+import { GitHubTest, SlackTest } from "./ProviderTest";
 
 type Edit =
   { mode: "add" } | { mode: "replace" | "revoke"; row: CredentialMetadata };
@@ -332,6 +332,9 @@ export function CredentialManager({ selected = "" }: { selected?: string }) {
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
+                    {row.kind === "githubPat" && query.data.enabled && (
+                      <GitHubTest key={row.revision} id={row.id} />
+                    )}
                     {row.kind === "slackBot" &&
                       !row.revokedAt &&
                       query.data.enabled && (

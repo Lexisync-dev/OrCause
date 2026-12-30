@@ -56,7 +56,14 @@ export class CredentialVault {
     if (!this.#keys) throw new VaultDisabled();
     return this.#keys;
   }
-  async withSlackBot<T>(
+  withSlackBot<T>(id: string, operation: (token: string) => Promise<T>) {
+    return this.withProvider("slackBot", id, operation);
+  }
+  withGitHub<T>(id: string, operation: (token: string) => Promise<T>) {
+    return this.withProvider("githubPat", id, operation);
+  }
+  private async withProvider<T>(
+    kind: "slackBot" | "githubPat",
     id: string,
     operation: (token: string) => Promise<T>,
   ): Promise<T> {
@@ -67,7 +74,7 @@ export class CredentialVault {
       .where({
         id,
         workspaceId: this.workspaceId,
-        kind: "slackBot",
+        kind,
         revokedAt: IsNull(),
       })
       .getOne();
