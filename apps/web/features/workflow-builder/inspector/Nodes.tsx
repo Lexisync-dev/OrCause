@@ -36,6 +36,7 @@ import {
   ErrorTriggerPanel,
   FailureSource,
 } from "../integrations/ErrorTriggerPanel";
+import { GitHubSettings } from "../integrations/GitHubSettings";
 import { HttpSettings } from "../integrations/HttpSettings";
 import { SchedulePanel, ScheduleSettings } from "../integrations/SchedulePanel";
 import { SlackSettings } from "../integrations/SlackSettings";
@@ -238,6 +239,12 @@ export function Inspector({
                     change={(versionId) =>
                       update({ ...data, config: { ...data.config, versionId } })
                     }
+                  />
+                )}
+                {data.kind === "github" && (
+                  <GitHubSettings
+                    config={data.config}
+                    change={(config) => update({ ...data, config })}
                   />
                 )}
                 {data.kind === "slackSend" && (

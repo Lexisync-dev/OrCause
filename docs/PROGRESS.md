@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-30 on `workflow-slack-integration` following `f42ac15`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-30 on `workflow-github-integration` following `628d98c`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## GitHub integration · 2026-12-30
+
+PR #46 merged at `e48de6a`. Phases 12.1–12.10 introduce shared response guards, GitHub token credentials, identity and repository discovery, 13 operations, paginated lists, provider errors, cooldowns, builder controls and two templates. [GitHub setup and limits](GITHUB.md) covers permissions, receipts, rollback and tests. Real provider access remains unverified.
 
 ## Slack integration · 2026-12-30
 

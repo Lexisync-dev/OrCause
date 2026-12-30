@@ -39,6 +39,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [GitHub](GITHUB.md) v1 connects a published worker to GitHub.com using encrypted PATs. Start with the read-only open issues template.
 - [Slack Send Message](SLACK.md) uses encrypted bot credentials, optional channel discovery and published worker execution. Use synthetic fixtures for tests.
 - [Integration SDK](INTEGRATION_SDK.md) provides typed definitions and fixtures for trusted integrations. Use `bun run integration:new sample-message` to create an unregistered example. No migration is required. New Limit, Split Out and HTTP Request nodes pin their version in the existing config JSONB.
 

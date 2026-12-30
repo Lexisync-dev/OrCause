@@ -37,6 +37,8 @@ function metadata({
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
   if (
     (kind === "webhook" && secret.length < 32) ||
+    (kind === "githubPat" &&
+      !/^(github_pat_|ghp_)[A-Za-z0-9_]{16,}$/.test(secret)) ||
     (kind === "slackBot" && !/^xoxb-[\w-]+$/.test(secret))
   )
     throw new InvalidCredential();
@@ -54,7 +56,14 @@ export class CredentialVault {
     if (!this.#keys) throw new VaultDisabled();
     return this.#keys;
   }
-  async withSlackBot<T>(
+  withSlackBot<T>(id: string, operation: (token: string) => Promise<T>) {
+    return this.withProvider("slackBot", id, operation);
+  }
+  withGitHub<T>(id: string, operation: (token: string) => Promise<T>) {
+    return this.withProvider("githubPat", id, operation);
+  }
+  private async withProvider<T>(
+    kind: "slackBot" | "githubPat",
     id: string,
     operation: (token: string) => Promise<T>,
   ): Promise<T> {
@@ -65,7 +74,7 @@ export class CredentialVault {
       .where({
         id,
         workspaceId: this.workspaceId,
-        kind: "slackBot",
+        kind,
         revokedAt: IsNull(),
       })
       .getOne();

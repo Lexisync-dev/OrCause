@@ -5,6 +5,7 @@ export const CredentialKindSchema = z.enum([
   "bearer",
   "webhook",
   "slackBot",
+  "githubPat",
 ]);
 export type CredentialKind = z.infer<typeof CredentialKindSchema>;
 export const CredentialIdSchema = z.uuid();
@@ -41,6 +42,10 @@ export interface CredentialMetadata {
   updatedAt: string;
   revokedAt: string | null;
 }
+export const GitHubDiscoveryQuery = z.strictObject({
+  repository: z.string().max(140),
+  page: z.int().min(1).max(1000),
+});
 export const SlackChannelQuery = z.strictObject({
   privateOnly: z.boolean(),
   cursor: z.string().max(2048),
@@ -57,7 +62,7 @@ export interface CredentialUse {
   nodes: {
     key: string;
     label: string;
-    kind: "httpRequest" | "webhook" | "waitForWebhook" | "slackSend";
+    kind: "httpRequest" | "webhook" | "waitForWebhook" | "slackSend" | "github";
   }[];
   credentialId: string;
   workflowId: string;

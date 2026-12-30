@@ -13,7 +13,11 @@ import {
   Put,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { type CredentialUse, SlackChannelQuery } from "@workflow/contracts";
+import {
+  type CredentialUse,
+  GitHubDiscoveryQuery,
+  SlackChannelQuery,
+} from "@workflow/contracts";
 import {
   CredentialConflict,
   CredentialVault,
@@ -22,7 +26,10 @@ import {
 } from "@workflow/credentials";
 import { LOCAL_WORKSPACE_ID } from "@workflow/database";
 import {
+  checkGitHub,
+  isGithubFailure,
   isSlackFailure,
+  listGitHub,
   listSlackChannels,
   slackTransport,
   testSlackBot,
@@ -55,7 +62,7 @@ export class CredentialsController {
  FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id
  JOIN workflow_nodes n ON n.version_id=v.id
  JOIN credentials c ON c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId'
- WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('slackSend','httpRequest','webhook','waitForWebhook')
+ WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('github','slackSend','httpRequest','webhook','waitForWebhook')
  GROUP BY c.id,w.id,w.name,v.version_no,v.published ORDER BY w.name,w.id,version DESC`,
       [LOCAL_WORKSPACE_ID],
     );
@@ -95,6 +102,43 @@ export class CredentialsController {
       if (isSlackFailure(error)) throw new BadRequestException(error.message);
       throw new BadRequestException(
         "Could not list Slack channels. Check the bot permissions or enter a channel ID.",
+      );
+    }
+  }
+  @Post(":id/github/options")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async options(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
+    const query = GitHubDiscoveryQuery.safeParse(body);
+    if (!query.success)
+      throw new BadRequestException("Invalid GitHub options.");
+    try {
+      return await this.vault.withGitHub(id, (token) =>
+        listGitHub(
+          { token, credentialId: id },
+          query.data.repository,
+          query.data.page,
+        ),
+      );
+    } catch (error) {
+      if (isGithubFailure(error)) throw new BadRequestException(error.message);
+      throw new BadRequestException(
+        "Could not list GitHub options. Check repository access or enter a value manually.",
+      );
+    }
+  }
+  @Post(":id/github/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async testGitHub(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      return await this.vault.withGitHub(id, (token) =>
+        checkGitHub({ token, credentialId: id }),
+      );
+    } catch (error) {
+      if (isGithubFailure(error)) throw new BadRequestException(error.message);
+      throw new BadRequestException(
+        "Could not verify GitHub access. Check the token and connection.",
       );
     }
   }

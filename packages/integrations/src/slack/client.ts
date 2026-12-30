@@ -1,3 +1,12 @@
+import {
+  providerJson,
+  providerSignal,
+  record,
+  type Transport,
+} from "../core/json";
+
+export type { Transport } from "../core/json";
+
 import { isSlackFailure, slackFailure } from "@workflow/errors";
 
 function providerError(code: unknown) {
@@ -24,10 +33,6 @@ function providerError(code: unknown) {
 }
 export type SlackMethod =
   "auth.test" | "conversations.list" | "chat.postMessage";
-export type Transport = (
-  url: string,
-  options: RequestInit,
-) => Promise<Response>;
 export type SlackResponse = Record<string, unknown>;
 export function slackClient(token: string, transport: Transport = fetch) {
   return async (
@@ -39,8 +44,7 @@ export function slackClient(token: string, transport: Transport = fetch) {
       !["auth.test", "conversations.list", "chat.postMessage"].includes(method)
     )
       throw new Error("Unsupported Slack operation.");
-    const deadline = AbortSignal.timeout(10000);
-    const abort = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    const abort = providerSignal(signal);
     try {
       abort.throwIfAborted();
       const list = method === "conversations.list";
@@ -64,25 +68,9 @@ export function slackClient(token: string, transport: Transport = fetch) {
         if (response.status === 429) throw slackFailure("SLACK_RATE_LIMIT");
         throw new Error();
       }
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let text = "",
-        size = 0;
-      try {
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          size += value.length;
-          if (size > 1048576) throw new Error();
-          text += decoder.decode(value, { stream: true });
-        }
-      } finally {
-        await reader.cancel();
-      }
-      const result = JSON.parse(text + decoder.decode());
+      const result = record(await providerJson(response, token));
       if (result?.ok === false) throw providerError(result.error);
-      if (result?.ok !== true || JSON.stringify(result).includes(token))
-        throw new Error();
+      if (result?.ok !== true) throw new Error();
       return result;
     } catch (error) {
       throw isSlackFailure(error) ? error : slackFailure("SLACK_FAILED");

@@ -28,6 +28,7 @@ test("every definition has a handler, valid draft defaults and matching form fie
       { kind, id: "example", config: d.defaults },
       [
         "httpRequest",
+        "github",
         "slackSend",
         "webhook",
         "errorTrigger",

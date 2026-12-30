@@ -51,6 +51,14 @@ export function NodeParameters({
       )
         return false;
       // These composite editors own the other properties as well.
+      if (kind === "github")
+        return ![
+          "credentialId",
+          "operation",
+          "repository",
+          "branch",
+          "base",
+        ].includes(property.key);
       if (kind === "slackSend")
         return !["channel", "credentialId"].includes(property.key);
       if (kind === "httpRequest") return !!property.when;

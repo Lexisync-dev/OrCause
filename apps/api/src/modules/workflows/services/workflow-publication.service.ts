@@ -64,17 +64,19 @@ export class WorkflowPublicationService {
         );
       for (const node of graph.nodes)
         if (
-          node.kind === "slackSend" &&
+          (node.kind === "github" || node.kind === "slackSend") &&
           (!process.env.WORKFLOW_CREDENTIAL_KEYS ||
             !(await manager.existsBy(CredentialEntity, {
               id: node.config.credentialId,
               workspaceId: workflow.workspaceId,
-              kind: "slackBot",
+              kind: node.kind === "github" ? "githubPat" : "slackBot",
               revokedAt: IsNull(),
             })))
         )
           throw new BadRequestException(
-            "Choose an active Slack bot credential.",
+            node.kind === "github"
+              ? "Choose an active GitHub credential."
+              : "Choose an active Slack bot credential.",
           );
       const requests = graph.nodes.filter((node) => isHttpKind(node.kind));
       if (requests.length) {

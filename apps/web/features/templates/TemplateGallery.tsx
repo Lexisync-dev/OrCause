@@ -248,7 +248,9 @@ function Template({
           <h2 className="text-lg font-medium">{draft.name}</h2>
           <p className="text-muted-foreground">{description}</p>
         </div>
-        {!draft.nodes.some((n) => n.data.kind === "slackSend") && (
+        {!draft.nodes.some(
+          (n) => n.data.kind === "github" || n.data.kind === "slackSend",
+        ) && (
           <Button
             variant="outline"
             disabled={preview.isPending}
