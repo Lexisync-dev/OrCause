@@ -31,3 +31,16 @@ test("signed JSON decodes only the documented event envelope", () => {
   ])
     expect(() => adapter.decode(Buffer.from(bad))).toThrow();
 });
+
+import { retryDelay, validatePage } from "../src/providers/polling";
+
+test("poll pages fail as a unit and backoff is bounded", () => {
+  const event = { id: "1", type: "created", body: {} };
+  expect(validatePage({ cursor: "next", events: [event] }).events).toEqual([
+    event,
+  ]);
+  for (const events of [[event, {}], Array(51).fill(event)])
+    expect(() => validatePage({ cursor: "next", events })).toThrow();
+  expect(retryDelay(0)).toBe(15000);
+  expect(retryDelay(100)).toBe(3600000);
+});

@@ -219,6 +219,12 @@ export class Webhooks {
               400,
               "Use a POST webhook without Respond to Webhook for integrations.",
             );
+          if (current?.mode === "poll" && row.activeVersionId !== version.id)
+            await manager.update(
+              TriggerSubscriptionEntity,
+              { id: current.id },
+              { lease: null, nextAt: new Date() },
+            );
           row.activeVersionId = version.id;
         } else {
           Object.assign(row, {
