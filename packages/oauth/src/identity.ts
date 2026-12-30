@@ -6,7 +6,24 @@ export async function identifyAccount(
   tokens: Tokens,
   transport?: Transport,
 ) {
-  if (id !== "github") throw new OAuthError();
+  if (id === "slack") {
+    const bot = await providerRequest(
+      "https://slack.com/api/auth.test",
+      { method: "POST", headers: { Authorization: `Bearer ${tokens.access}` } },
+      transport,
+    );
+    if (
+      bot.ok !== true ||
+      typeof bot.team_id !== "string" ||
+      !/^T[A-Z0-9]+$/.test(bot.team_id) ||
+      typeof bot.bot_id !== "string" ||
+      !/^B[A-Z0-9]+$/.test(bot.bot_id) ||
+      typeof bot.team !== "string" ||
+      !bot.team.trim()
+    )
+      throw new OAuthError();
+    return { subject: `${bot.team_id}:${bot.bot_id}`, account: bot.team };
+  }
   const user = await providerRequest(
     "https://api.github.com/user",
     {
