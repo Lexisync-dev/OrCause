@@ -328,7 +328,10 @@ export function Editor({
       http ||
       waitsForWebhook ||
       nodes.some(
-        (n) => n.data.kind === "webhook" || n.data.kind === "githubTrigger",
+        (n) =>
+          n.data.kind === "webhook" ||
+          n.data.kind === "slackTrigger" ||
+          n.data.kind === "githubTrigger",
       ),
   });
   const targets = useHttpTargets({
@@ -350,7 +353,10 @@ export function Editor({
   const canSave =
     !writing && !savedCurrent && !!name.trim() && validation.canSave;
   const webhook = nodes.find(
-    (n) => n.data.kind === "webhook" || n.data.kind === "githubTrigger",
+    (n) =>
+      n.data.kind === "webhook" ||
+      n.data.kind === "slackTrigger" ||
+      n.data.kind === "githubTrigger",
   );
   const failure = nodes.find((n) => n.data.kind === "errorTrigger");
   const settingsTrigger = failure ?? webhook;
@@ -1238,9 +1244,11 @@ export function Editor({
                   ? "Testing workflow…"
                   : requiresRun
                     ? webhook
-                      ? webhook.data.kind === "githubTrigger"
-                        ? "Activate GitHub in the trigger settings."
-                        : "Listen for a test event in the trigger inspector."
+                      ? webhook.data.kind === "slackTrigger"
+                        ? "Activate Slack in the trigger settings."
+                        : webhook.data.kind === "githubTrigger"
+                          ? "Activate GitHub in the trigger settings."
+                          : "Listen for a test event in the trigger inspector."
                       : needsApproval
                         ? "Publish and run to request human approval."
                         : waitsForWebhook

@@ -47,6 +47,7 @@ import {
 } from "../triggers/github";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
+import { slackTriggerDefinition } from "../triggers/slack";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
 import type { InputPort, NodeDefinition } from "./node-definition";
 import { checkJson, invalid, object } from "./validation";
@@ -56,6 +57,7 @@ export const definitions = indexDefinitions({
   errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
   githubTrigger: githubTriggerDefinition,
+  slackTrigger: slackTriggerDefinition,
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
   slackSend: slackDefinition,
@@ -196,6 +198,7 @@ export function isTrigger(kind: string) {
   return (
     kind === "errorTrigger" ||
     kind === "manual" ||
+    kind === "slackTrigger" ||
     kind === "githubTrigger" ||
     kind === "webhook" ||
     kind === "schedule"

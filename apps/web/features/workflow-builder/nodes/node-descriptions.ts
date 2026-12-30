@@ -1,4 +1,5 @@
 export const descriptions = {
+  slackTrigger: "React to mentions, messages and reactions",
   githubTrigger: "Receive GitHub repository events",
   github: "Manage issues and pull requests",
   slackSend: "Send a Slack channel message",

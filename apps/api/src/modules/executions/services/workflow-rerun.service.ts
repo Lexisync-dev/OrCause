@@ -33,6 +33,7 @@ export class WorkflowRerunService {
         kind: In([
           "manual",
           "githubTrigger",
+          "slackTrigger",
           "webhook",
           "schedule",
           "errorTrigger",

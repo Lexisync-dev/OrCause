@@ -277,6 +277,7 @@ export default function Home() {
                   "manual",
                   "schedule",
                   "webhook",
+                  "slackTrigger",
                   "githubTrigger",
                   "errorTrigger",
                 ] as const

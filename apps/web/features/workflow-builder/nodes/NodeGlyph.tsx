@@ -88,6 +88,17 @@ const icons = {
       </>
     ),
   },
+  slackTrigger: {
+    ink: "violet",
+    art: (
+      <g stroke="none">
+        <rect fill="#36c5f0" x="2" y="9" width="13" height="6" rx="3" />
+        <rect fill="#2eb67d" x="16" y="2" width="6" height="13" rx="3" />
+        <rect fill="#e01e5a" x="9" y="16" width="6" height="13" rx="3" />
+        <path fill="#e9a820" d="M26 11 16 24h6l-1 8 11-14h-7z" />
+      </g>
+    ),
+  },
   slackSend: {
     ink: "violet",
     art: (

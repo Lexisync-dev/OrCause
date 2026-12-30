@@ -181,15 +181,17 @@ export function Inspector({
                       value={data.kind}
                       onValueChange={(chosenValue) => {
                         const kind =
-                          chosenValue === "githubTrigger"
-                            ? "githubTrigger"
-                            : chosenValue === "errorTrigger"
-                              ? "errorTrigger"
-                              : chosenValue === "schedule"
-                                ? "schedule"
-                                : chosenValue === "webhook"
-                                  ? "webhook"
-                                  : "manual";
+                          chosenValue === "slackTrigger"
+                            ? "slackTrigger"
+                            : chosenValue === "githubTrigger"
+                              ? "githubTrigger"
+                              : chosenValue === "errorTrigger"
+                                ? "errorTrigger"
+                                : chosenValue === "schedule"
+                                  ? "schedule"
+                                  : chosenValue === "webhook"
+                                    ? "webhook"
+                                    : "manual";
                         update({
                           kind,
                           label:
@@ -206,6 +208,9 @@ export function Inspector({
                       </ChoiceOption>
                       <ChoiceOption value="schedule">
                         Schedule Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="slackTrigger">
+                        Slack Trigger
                       </ChoiceOption>
                       <ChoiceOption value="githubTrigger">
                         GitHub Trigger

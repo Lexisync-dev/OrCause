@@ -2,6 +2,7 @@ export type PlaygroundKind =
   | "manual"
   | "webhook"
   | "githubTrigger"
+  | "slackTrigger"
   | "errorTrigger"
   | "schedule"
   | "set"

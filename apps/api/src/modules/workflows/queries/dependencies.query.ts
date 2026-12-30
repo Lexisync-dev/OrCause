@@ -15,7 +15,7 @@ LEFT JOIN workflow_schedules s ON s.workflow_id=w.id
 LEFT JOIN workflow_error_handlers h ON h.workflow_id=w.id
 JOIN workflow_versions v ON v.workflow_id=w.id AND
 (v.id IN (t.active_version_id,s.active_version_id,h.active_version_id) OR v.version_no=(SELECT max(version_no) FROM workflow_versions WHERE workflow_id=w.id))
-JOIN workflow_nodes n ON n.version_id=v.id AND n.kind IN ('webhook','waitForWebhook','errorTrigger','manual','schedule','httpRequest','github','githubTrigger','slackSend','subWorkflow')
+JOIN workflow_nodes n ON n.version_id=v.id AND n.kind IN ('webhook','waitForWebhook','errorTrigger','manual','slackTrigger','schedule','httpRequest','github','githubTrigger','slackSend','subWorkflow')
 LEFT JOIN credentials c ON n.kind IN ('webhook','waitForWebhook','httpRequest','github','githubTrigger','slackSend') AND c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId'
 LEFT JOIN workflow_versions child ON n.kind='subWorkflow' AND child.id::text=n.config->>'versionId'
  AND child.published AND EXISTS (SELECT 1 FROM workflow_nodes m WHERE m.version_id=child.id AND m.kind='manual')
