@@ -8,7 +8,7 @@ See [progress](PROGRESS.md) through Phase 65. Profile very large execution histo
 
 [Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md), [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook), [Execute Sub-workflow](SUB_WORKFLOWS.md), [Wait for Webhook](WAIT_FOR_WEBHOOK.md), [Human Approval](HUMAN_APPROVAL.md) and [Code](CODE_NODE.md) cover priorities 1–9.
 
-Priority 10 introduced the [Integration SDK](INTEGRATION_SDK.md). Limit, Split Out and HTTP Request are the first three migrations. Priority 11 added [Slack Send Message](SLACK.md). Priority 12 added [GitHub](GITHUB.md). Verify live integrations with approved test accounts. Next, design OAuth 2.0 account connections with state and PKCE checks, encrypted refresh tokens, scoped grants and revocation. Evaluate shared quota handling before increasing worker concurrency.
+Priority 10 introduced the [Integration SDK](INTEGRATION_SDK.md). Limit, Split Out and HTTP Request are the first three migrations. Priority 11 added [Slack Send Message](SLACK.md). Priority 12 added [GitHub](GITHUB.md). Verify live integrations with approved test accounts. Priority 13 added [OAuth connections](OAUTH.md). Verify live consent and rotation in staging, then evaluate explicit provider-side revocation with shared-installation impact checks. Evaluate shared quota handling before increasing worker concurrency.
 
 ## 1. Evaluate further expression editing needs
 

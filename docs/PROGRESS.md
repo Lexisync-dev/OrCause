@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-30 on `workflow-github-integration` following `628d98c`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-30 on `workflow-oauth` following `8668fb9`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## OAuth connections · 2026-12-30
+
+Phases 13.1–13.10 introduced [GitHub and Slack OAuth](OAUTH.md), browser-bound one-use state, server-side exchange, encrypted grants, concurrent refresh protection and same-account reconnect. The Credentials page shows requested and granted scopes. Disconnect erases local access. Provider consent and live token rotation still need an authorized rehearsal.
 
 ## GitHub integration · 2026-12-30
 

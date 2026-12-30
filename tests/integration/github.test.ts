@@ -13,13 +13,34 @@ import { processRun } from "../../apps/worker/src/processors/workflow.processor"
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();
-test("GitHub checks repository access and sends expression results only for active published leases", async () => {
-  const previous = new Map(
-    ["WORKFLOW_HTTP_TARGETS", "WORKFLOW_CREDENTIAL_KEYS", "WORKFLOW_ENV"].map(
-      (k) => [k, process.env[k]],
-    ),
+for (const mode of ["oauth", "manual"] as const)
+  test(
+    `GitHub ${mode} checks repository access and sends expression results only for active published leases`,
+    () => runScenario(mode),
+    15000,
   );
-  const secret = `github_pat_${randomBytes(24).toString("hex")}`;
+async function runScenario(mode: "manual" | "oauth") {
+  const env = {
+    OAUTH_WEB_ORIGIN: "https://work.example",
+    OAUTH_GITHUB_CLIENT_ID: "test",
+    OAUTH_GITHUB_CLIENT_SECRET: "test-private",
+    OAUTH_GITHUB_SCOPE: "public_repo",
+    OAUTH_SLACK_PRIVATE: "false",
+    OAUTH_SLACK_CLIENT_ID: "test",
+    OAUTH_SLACK_CLIENT_SECRET: "test-private",
+  };
+  let refreshes = 0,
+    account = 1;
+  const previous = new Map(
+    [
+      ...Object.keys(env),
+      "WORKFLOW_HTTP_TARGETS",
+      "WORKFLOW_CREDENTIAL_KEYS",
+      "WORKFLOW_ENV",
+    ].map((k) => [k, process.env[k]]),
+  );
+  Object.assign(process.env, env);
+  const secret = `${mode === "manual" ? "github_pat_" : "gho_"}${randomBytes(24).toString("hex")}`;
   let calls = 0;
   const original = globalThis.fetch;
   process.env.WORKFLOW_ENV = "local";
@@ -39,6 +60,41 @@ test("GitHub checks repository access and sends expression results only for acti
           input instanceof Request ? input.url : String(input),
         );
         if (url.origin === root) return original(input, init);
+        if (url.href === "https://github.com/login/oauth/access_token") {
+          const fields = new URLSearchParams(String(init?.body));
+          const rotating = fields.has("refresh_token");
+          if (rotating) {
+            refreshes++;
+            if (fields.get("refresh_token") !== "refresh-fixture")
+              throw Error("rotation failed");
+          } else if (!fields.has("code_verifier")) throw Error("missing PKCE");
+          return Response.json({
+            token_type: "bearer",
+            access_token: rotating ? secret : "temporary",
+            refresh_token: "refresh-fixture",
+            expires_in: rotating ? 3600 : 10,
+            scope: "public_repo",
+          });
+        }
+        if (url.href === "https://slack.com/api/oauth.v2.access")
+          return Response.json({
+            ok: true,
+            token_type: "bot",
+            access_token: "slack-fixture",
+            scope: "channels:read,chat:write",
+          });
+        if (url.href === "https://slack.com/api/auth.test")
+          return Response.json({
+            ok: true,
+            bot_id: "B123",
+            team_id: "T123",
+            team: "Workspace",
+          });
+        if (
+          url.pathname === "/user" &&
+          new Headers(init?.headers).get("authorization") === "Bearer temporary"
+        )
+          return Response.json({ id: account, login: "fixture" });
         if (
           url.origin !== "https://api.github.com" ||
           new Headers(init?.headers).get("authorization") !== `Bearer ${secret}`
@@ -91,11 +147,76 @@ test("GitHub checks repository access and sends expression results only for acti
       expect(text.includes("discard-me")).toBe(false);
       return JSON.parse(text);
     };
-    const { id: credentialId } = await post("credentials", {
-      name: "Fixture",
-      kind: "githubPat",
-      secret,
-    });
+    async function connect() {
+      const start = async (
+        provider = "github",
+        reconnect?: { credentialId: string; revision: number },
+      ) => {
+        const data = { provider, binding: "a".repeat(43) };
+        const { url } = await post(
+          "credentials/oauth/start",
+          { ...data, origin: env.OAUTH_WEB_ORIGIN, reconnect },
+          200,
+        );
+        return {
+          ...data,
+          state: new URL(url).searchParams.get("state"),
+          code: "fixture",
+        };
+      };
+      const finish = (body: unknown, status = 400) =>
+        post("credentials/oauth/callback", body, status);
+      const expired = await start();
+      await app
+        .get(DataSource)
+        .query(
+          "UPDATE oauth_authorizations SET expires_at=now()-interval '1 minute'",
+        );
+      await finish(expired);
+      const denied = await start();
+      await finish({ ...denied, code: "" });
+      await finish(denied);
+      const slack = await finish(await start("slack"), 200);
+      await post(`credentials/${slack.id}/slack/test`, {}, 200);
+      const flow = await start();
+      await finish({ ...flow, binding: "b".repeat(43) });
+      await finish({ ...flow, provider: "slack" });
+      const result = await finish(flow, 200);
+      await finish(flow);
+      const target = { credentialId: result.id, revision: 1 };
+      account = 2;
+      await finish(await start("github", target));
+      account = 1;
+      const stale = await start("github", target);
+      expect((await finish(await start("github", target), 200)).id).toBe(
+        result.id,
+      );
+      await finish(stale);
+      await Promise.all(
+        [1, 2, 3].map(() =>
+          post(`credentials/${result.id}/github/test`, {}, 200),
+        ),
+      );
+      expect(refreshes).toBe(1);
+      const list = await (await fetch(`${root}/playground/credentials`)).text();
+      for (const value of [
+        secret,
+        "refresh-fixture",
+        "slack-fixture",
+        "test-private",
+      ])
+        expect(list.includes(value)).toBe(false);
+      expect(list).toContain("public_repo");
+      return result;
+    }
+    const { id: credentialId } =
+      mode === "oauth"
+        ? await connect()
+        : await post("credentials", {
+            name: "Fixture",
+            kind: "githubPat",
+            secret,
+          });
     expect(
       await post(`credentials/${credentialId}/github/test`, {}, 200),
     ).toEqual({ login: "fixture" });
@@ -211,7 +332,11 @@ test("GitHub checks repository access and sends expression results only for acti
     expect(rejected.status).toBe("failed");
     expect(JSON.stringify(rejected)).toContain("GITHUB_INVALID");
     expect(calls).toBe(2);
-    await post(`credentials/${credentialId}/revoke`, { revision: 1 }, 200);
+    await post(
+      `credentials/${credentialId}/revoke`,
+      { revision: mode === "oauth" ? 2 : 1 },
+      200,
+    );
     await post(`credentials/${credentialId}/github/test`, {}, 400);
     expect((await run()).status).toBe("failed");
     expect(calls).toBe(2);
@@ -222,4 +347,4 @@ test("GitHub checks repository access and sends expression results only for acti
       else process.env[k] = v;
     await app.close();
   }
-}, 15000);
+}

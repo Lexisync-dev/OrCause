@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-30.** PR #46 merged into main at `e48de6a`. Branch `workflow-github-integration` covers phases 12.1–12.10. Verified at `628d98c` plus the final tests and documentation. Local commits only. Preserve unrelated changes to `future.md`, two comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-30.** Branch `workflow-oauth` from main `1283209` (PR #47). Verified through `8668fb9` plus the Phase 13.10 validation, tests and docs. Local commits only. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -13,12 +13,12 @@ git status -sb
 git log -5 --oneline --decorate
 git diff --stat
 git diff --cached --stat
-git log --oneline 76812a6..HEAD
+git log --oneline 1283209..HEAD
 ```
 
 ## Exact stopping point
 
-[GitHub v1](GITHUB.md) extends the [SDK](INTEGRATION_SDK.md) with encrypted tokens, repository and branch discovery, published execution, two starter templates and process-local cooldowns. API startup applies the new credential constraint. The existing local application stack was left unchanged. Disposable database and browser stacks were removed. No live GitHub account or repository was used for integration testing.
+Phases 13.1–13.10 add [OAuth](OAUTH.md) for GitHub and Slack, browser callbacks, encrypted rotation, worker resolution and Credentials controls. No deployment or provider configuration changes were applied to the running stack.
 
 ## Previous public site and workspace work
 
@@ -112,7 +112,7 @@ The builder uses the shared Lexisync Light and Lexisync Dark themes. [Node symbo
 
 ## Verification
 
-All 32 workspace builds and typechecks passed (7 and 29 cached respectively). Boundary checks passed. The full workspace suite passed 553 tests including 73 integration tests with disposable PostgreSQL and Redis (29 of 54 Turbo tasks cached). The [GitHub integration test](../tests/integration/github.test.ts) passed 60 assertions against a mock endpoint. Chromium passed 16 distinct tests across github, integration-sdk, slack and marketing specs in two runs. The full browser suite was not run.
+The workspace build passed (33 tasks, 8 cached). Boundaries and type checks passed. The isolated PostgreSQL and Redis suite passed including 74 integration tests. Four targeted Playwright cases passed for GitHub, Slack and OAuth. The browser test inspects the redirect without following it and exercises denial. API tests simulate successful grants, rotation and GitHub worker calls. Live account consent, real provider operations and production reverse-proxy behavior remain unverified.
 
 ### Previous SDK checks
 
@@ -221,7 +221,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Review the [GitHub guide](GITHUB.md). When authorized, rebuild locally and verify the Open GitHub issues starter with a fine-grained token for a dedicated test repository. Check GitHub before rerunning a write. Next planned infrastructure is OAuth account authorization.
+Review the [provider setup](OAUTH.md) and arrange test apps and an HTTPS origin for an authorized live rehearsal. Check callback log redaction, connection tests, reconnect and local disconnect. No push or rebuild requested.
 
 ## Refresh this file at the next stopping point
 

@@ -76,6 +76,20 @@ export async function exchange(
     )
   )
     throw new OAuthError();
+  // Consent can be narrower than requested. GitHub normalizes nested scopes.
+  if (
+    !previous &&
+    provider.scopes.some(
+      (scope) =>
+        !tokens.scopes.includes(scope) &&
+        !(
+          provider.id === "github" &&
+          scope === "public_repo" &&
+          tokens.scopes.includes("repo")
+        ),
+    )
+  )
+    throw new OAuthError();
   if (previous && (!tokens.refresh || !tokens.expiresAt))
     throw new OAuthError();
   return tokens;

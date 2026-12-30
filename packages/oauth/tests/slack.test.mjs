@@ -28,7 +28,7 @@ test("Slack binds only the installed bot and rotates tokens with server authenti
     },
   );
   expect(headers.Authorization).toBe(
-    "Basic " + Buffer.from("demo:private").toString("base64"),
+    `Basic ${Buffer.from("demo:private").toString("base64")}`,
   );
   expect(body).toBe("code=test");
   expect(JSON.stringify(tokens)).not.toContain("ignored");
@@ -54,6 +54,11 @@ test("Slack binds only the installed bot and rotates tokens with server authenti
   expect(next.refresh).toBe("replacement");
 });
 test("Slack rejects user grants and missing bot identities", async () => {
+  await expect(
+    exchange(provider, {}, undefined, async () =>
+      Response.json({ ...grant, scope: "channels:read" }),
+    ),
+  ).rejects.toThrow();
   await expect(
     exchange(provider, {}, undefined, async () =>
       Response.json({ ...grant, token_type: "user" }),
