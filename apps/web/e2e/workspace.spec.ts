@@ -53,7 +53,15 @@ test.beforeEach(async ({ page }) => {
 test("step on a worker and compare two runs", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await button("Use template").first().click();
+  await page
+    .getByRole("article")
+    .filter({
+      has: page.getByRole("heading", { name: "Project cost", exact: true }),
+    })
+    .getByRole("button", { name: "Use template", exact: true })
+    .click();
+  await page.waitForURL(/workflow=[0-9a-f-]{36}/);
+  const workflowId = new URL(page.url()).searchParams.get("workflow");
   await button("Navigate canvas").click();
   const find = page.getByRole("combobox", { name: "Find node" });
   await find.fill("Copy hours");
@@ -109,10 +117,18 @@ test("step on a worker and compare two runs", async ({ page }) => {
   await expect(page.getByText("Unread (0)", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Unread (0)", { exact: true })).toBeVisible();
-  await page.goto("/executions");
-  await button("Compare").first().click();
-  await button("Compare").last().click();
-  await expect(page.getByText(/0 path differences/)).toBeVisible();
+  // Other specs leave completed runs in the same workspace. Only this
+  // workflow's debug and normal runs can be compared with each other.
+  await page.goto(`/executions?workflowId=${workflowId}`);
+  const compare = button("Compare");
+  await expect(compare).toHaveCount(2);
+  await compare.first().click();
+  await expect(button("Baseline")).toBeVisible();
+  await expect(compare).toBeEnabled();
+  await compare.click();
+  await expect(
+    page.getByRole("dialog", { name: "Compare executions" }),
+  ).toContainText("0 path differences");
 });
 test("commands, responsive settings and persistent preferences", async ({
   page,
