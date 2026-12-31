@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-31.** Local `workflow-slack-trigger` from `workflow-github-trigger` at `34a0e34`. Verified through `e811353` plus Phase 17.10. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-31.** Local `workflow-credential-polling` from `workflow-slack-trigger` at `dadd8f1` from `workflow-github-trigger` at `34a0e34`. Verified through `bd96d92` plus Phase 18.10. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline 42e48bc..HEAD
 ```
 
 ## Exact stopping point
+
+[GitHub issue polling](GITHUB_TRIGGER.md) is ready for review. All three feature branches are local and stacked. No remote changes or live provider registrations. 34 workspace type checks (27 cached), 358 tests across seven suites, ten isolated PostgreSQL tests, six Chrome cases, Next production build, boundaries and Compose passed. Provider calls used simulated responses. Chrome checked the enabled polling control without activating an external request. Database tests exercised concurrent schedulers, overlapping snapshots, revocation, backoff and execution. Verify real provider pagination on an approved repository before deployment.
 
 [Slack Trigger](SLACK_TRIGGER.md) is ready for review with migration 1797710000000. Passed 355 package, API and web tests, eight isolated PostgreSQL tests, five browser cases plus configured Slack redelivery with a worker, workspace type checks, Next build, boundaries and Compose. No live Slack app was used.
 
@@ -227,7 +229,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Build credential-aware polling using a separate branch. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
+Implement Google OAuth with offline access on a separate branch. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
 
 ## Refresh this file at the next stopping point
 

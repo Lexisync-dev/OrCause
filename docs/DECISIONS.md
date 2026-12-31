@@ -315,3 +315,7 @@ Keep remote writes outside publication and activation transactions. The schedule
 ## Slack installation scope · 2026-12-31
 
 Use one signed endpoint per deployment. Bind subscriptions to the configured app and team so changing installation cannot silently reassign workflows. Keep provider app setup separate from outbound OAuth grants. Defer queue publication to the scheduler to avoid waiting for Redis in the callback.
+
+## Credential-aware polling · 2026-12-31
+
+Keep issue polling as a GitHub Trigger event. Use credential references from the pinned graph and recheck revision under a shared lock at admission. A digest of the normalized issue snapshot distinguishes edits within one second. Polling cannot reconstruct all intermediate changes. Use webhooks for individual actions.

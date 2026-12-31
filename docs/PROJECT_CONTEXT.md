@@ -95,3 +95,5 @@ Mirror [CI](../.github/workflows/ci.yml) for code changes. It runs on main pushe
 6. For documentation-only work, verify relative links, cited source paths, commands, migration counts and routes, run Biome on changed files and check the Git diff. State explicitly if runtime tests were historical.
 
 [Slack Trigger](SLACK_TRIGGER.md) uses the indexed subscription source ID to isolate installations. Deactivate source-bound subscriptions before reverting migration 1797710000000.
+
+GitHub issue polling is the exception to the public HTTPS requirement for GitHub Trigger. It uses outbound scheduler requests only. See [setup](GITHUB_TRIGGER.md).

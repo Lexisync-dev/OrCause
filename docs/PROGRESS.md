@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-31 on `workflow-github-trigger` following `ac10290`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Credential-aware polling · 2026-12-31
+
+Phases 18.1–18.10 add [GitHub issue polling](GITHUB_TRIGGER.md), bounded catch-up, quota checks, credential revision checks and polling health in the builder. Provider responses are simulated in tests.
+
 ## Slack Trigger · 2026-12-31
 
 Phases 17.1–17.10 add [Slack Trigger](SLACK_TRIGGER.md), signed verification, channel filtering, multi-workflow delivery, activation and browser coverage. Live Slack registration remains untested.
@@ -12,7 +16,7 @@ Phases 16.1–16.10 add [GitHub Trigger](GITHUB_TRIGGER.md) with repository disc
 
 ## Integration triggers · 2026-12-31
 
-PR #49 merged at `b204937`. Phases 15.1–15.10 added [integration triggers](INTEGRATION_TRIGGERS.md) with discovery, durable activation, signed JSON verification, event filtering, atomic admission, polling leases, scheduler recovery and builder controls. Polling currently uses a fixture in tests. Native GitHub and Slack subscriptions remain future work.
+PR #49 merged at `b204937`. Phases 15.1–15.10 added [integration triggers](INTEGRATION_TRIGGERS.md) with discovery, durable activation, signed JSON verification, event filtering, atomic admission, polling leases, scheduler recovery and builder controls. The original polling fixture is now complemented by GitHub issue polling.
 
 ## Shared integration limits · 2026-12-31
 
