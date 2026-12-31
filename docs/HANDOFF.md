@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-31.** Local `workflow-unified-oauth` from main at `d4ce4b4`. Verified code through `742ec80`. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-31.** Local `workflow-postgres-integration` from merged PR #53 on main at `d4fe9ab`. Verified through `d082407` plus the accompanying Phase 23.10 changes. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -13,10 +13,16 @@ git status -sb
 git log -5 --oneline --decorate
 git diff --stat
 git diff --cached --stat
-git log --oneline d4ce4b4..HEAD
+git log --oneline d4fe9ab..HEAD
 ```
 
 ## Exact stopping point
+
+Phase 23.1–23.10 implemented [PostgreSQL actions](POSTGRES.md). No push or running stack change. Next, configure an approved staging target on API and worker, deploy with the web app, test TLS and try the PostgreSQL order lookup template. Keep writes and custom SQL disabled unless needed. No PostgreSQL trigger yet.
+
+Passed all 34 type checks (9 cached), workspace boundaries, 340 unit tests across SDK, credentials, nodes and web, six isolated integration and migration tests, the production Webpack build and five Chrome scenarios. The database fixture used two local PostgreSQL 17 clusters with TLS disabled and invoked the worker processor in the test process. No live external database was used. Full hosted CI is pending. PR #53's execution filter assertion assumed no earlier webhook runs. The scoped test at `d082407` passed alongside the webhook scenario. Local repository-wide lint also sees unrelated untracked and generated files.
+
+## Previous unified Google checkpoint
 
 Phase 22 added [combined Google permissions](GOOGLE_ACTIONS.md) and additive reconnects for existing credentials. No migration. Branch local, running workspace unchanged. Next, deploy web, API and worker together when requested. In Credentials, select both services and complete consent with an approved test account. Verify both nodes, token renewal and reconnect with disposable data. Test connection alone only checks identity.
 

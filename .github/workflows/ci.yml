@@ -83,6 +83,11 @@ jobs:
       - name: Test FSM, graph, engine, UI, API and PostgreSQL migrations
         run: bun run test
 
+      - name: Verify PostgreSQL integration on isolated clusters
+        env:
+          WORKFLOW_E2E_ENGINE: docker
+        run: bash scripts/test-postgres.sh
+
       - name: Build API, worker and web app
         run: bun run build
 

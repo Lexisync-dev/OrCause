@@ -9,6 +9,21 @@ import g from "./gallery.module.css";
 import type { Template } from "./public-templates";
 
 const samples = {
+  "postgres-orders": {
+    label: "Customer ID",
+    initial: 42,
+    min: 1,
+    max: 100,
+    step: 1,
+    unit: "",
+    result: "Example lookup",
+    trace: (v: number) => [
+      ["Filter", `customer_id = ${v}`],
+      ["Columns", "id, status"],
+      ["Sort", "id descending"],
+      ["Row limit", "10"],
+    ],
+  },
   "github-open-issues": {
     label: "Page",
     initial: 1,

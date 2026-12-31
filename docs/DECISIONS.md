@@ -335,3 +335,7 @@ Use bounded A1 ranges and a fixed tab name to constrain data size. The Sheets gr
 ## Explicit Google service selection · 2026-12-31
 
 Phase 22 supersedes the separate-service recommendation. Request the explicit union of existing and selected services on reconnect. Avoid automatically combining project-wide grants because [Google incremental authorization](https://developers.google.com/identity/protocols/oauth2/web-server#incrementalAuth) can include permissions granted through other clients. Reject partial and unexpected scopes. Keep the encrypted grant and existing OAuth JSONB scopes array. No schema migration or automatic consolidation is required. Before rolling back to a single-service worker, replace shared references with individually authorized connections and account for published versions still in use.
+
+## 2026-12-31 · External PostgreSQL actions
+
+Keep connection destinations and write and SQL permissions in [server profiles](POSTGRES.md). Store only the encrypted target reference and password in the credential vault. Resolve credentials at execution under a worker lease. Use bound parameters and transaction-scoped operations. Custom SELECT uses a bounded cursor and discards the session because functions can alter session settings. The external commit and platform checkpoint cannot be atomic, so automatic retry, replay and live draft execution stay disabled.

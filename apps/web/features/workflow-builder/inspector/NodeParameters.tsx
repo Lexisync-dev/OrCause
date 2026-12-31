@@ -42,6 +42,9 @@ export function NodeParameters({
   const { kind, config } = node.data;
   const canMap =
     supportsMapping(kind) &&
+    (kind !== "postgres" ||
+      config.operation !== "query" ||
+      config.valueMode === "mapping") &&
     (kind !== "httpRequest" || hasRequestBody(config.method));
   const properties = definitions[kind].properties.filter(
     (property: NodeProperty) => {

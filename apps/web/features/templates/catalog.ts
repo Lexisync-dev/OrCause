@@ -94,6 +94,34 @@ function github(report: boolean) {
     edges: [wire("start", "github")],
   };
 }
+function postgresLookup() {
+  const start = tile("manual", "start", 0, 0, "Customer ID");
+  start.data.config.json = '{"customerId":42}';
+  const read = tile("postgres", "lookup", 270, 0, "Customer orders");
+  Object.assign(read.data.config, {
+    table: "orders",
+    columns: "id, status",
+    orderBy: "id",
+    direction: "desc",
+    limit: "10",
+    valueMode: "mapping",
+    value: JSON.stringify({
+      version: 1,
+      rows: [
+        {
+          target: "customer_id",
+          source: "$json.customerId",
+          transform: "copy",
+        },
+      ],
+    }),
+  });
+  return {
+    name: starterIndex[7].name,
+    nodes: [start, read],
+    edges: [wire("start", "lookup")],
+  };
+}
 export const templates = [
   {
     ...starterIndex[0],
@@ -136,5 +164,11 @@ export const templates = [
     create: () => github(true),
     description:
       "Turn a JSON report into a real issue. Choose a test repository and review the body before running.",
+  },
+  {
+    ...starterIndex[7],
+    create: postgresLookup,
+    description:
+      "Find the ten newest orders by ID. Choose a PostgreSQL credential and check the orders table and column names before publishing.",
   },
 ];

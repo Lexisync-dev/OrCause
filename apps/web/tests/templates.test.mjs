@@ -7,7 +7,10 @@ for (const t of templates)
   test(`${t.create().name} creates independent valid manual graphs`, () => {
     const draft = t.create();
     for (const n of draft.nodes)
-      if (n.data.kind === "github") {
+      if (n.data.kind === "postgres") {
+        expect(n.data.config.credentialId).toBe("");
+        n.data.config.credentialId = crypto.randomUUID();
+      } else if (n.data.kind === "github") {
         expect(n.data.config.repository).toBe("");
         expect(n.data.config.credentialId).toBe("");
         expect(graphIssues(serialize(draft)).length).toBeGreaterThan(0);

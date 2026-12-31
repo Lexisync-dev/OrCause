@@ -111,6 +111,15 @@ export function PostgresSettings({
         id="setting-operation"
         value={operation}
         onValueChange={(next) => {
+          if (next === "query" && config.valueMode === "mapping") {
+            if (
+              window.confirm(
+                "Replace the field mapping with an empty SQL parameter array?",
+              )
+            )
+              set({ operation: next, valueMode: "fixed", value: "[]" });
+            return;
+          }
           const empty =
             config.valueMode === "fixed" &&
             config.value === (operation === "query" ? "[]" : "{}");

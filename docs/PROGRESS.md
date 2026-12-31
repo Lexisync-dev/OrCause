@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-31 on `workflow-unified-oauth` following `742ec80`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-31 on `workflow-postgres-integration` following `d082407`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## PostgreSQL actions · 2026-12-31
+
+Phase 23 added [approved external databases](POSTGRES.md), encrypted credentials, pooled sessions, catalog discovery, five structured operations, parameterized SELECT, worker execution, field mapping, SQL editing, recorded previews and an order lookup template. The isolated fixture covers all six operations and migration rollback. Live TLS verification remains open.
 
 ## Shared Google credentials · 2026-12-31
 

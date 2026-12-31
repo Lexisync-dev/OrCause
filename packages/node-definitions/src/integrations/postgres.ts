@@ -132,6 +132,8 @@ export const postgresDefinition = integrationDefinition(postgresNode, {
     if (!validCredentialId(config.credentialId))
       invalid("Choose a PostgreSQL connection.");
     const dynamic = isExpression(config);
+    if (config.operation === "query" && config.valueMode === "mapping")
+      invalid("Use a fixed or expression parameter array for SQL.");
     if (!dynamic) {
       let data: unknown;
       try {
