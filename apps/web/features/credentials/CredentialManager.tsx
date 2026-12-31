@@ -46,7 +46,7 @@ import { useCredentials } from "../../lib/query/resources";
 import { useApiQuery } from "../../lib/query/useApi";
 import { ConnectionTest } from "./ConnectionTest";
 import { CredentialUsage } from "./CredentialUsage";
-import { GitHubTest, SlackTest } from "./ProviderTest";
+import { GitHubTest, GoogleTest, SlackTest } from "./ProviderTest";
 
 type Edit =
   { mode: "add" } | { mode: "replace" | "revoke"; row: CredentialMetadata };
@@ -56,6 +56,7 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  googleOAuth: "Google account",
   githubPat: "GitHub personal access token",
   slackBot: "Slack bot token",
   apiKey: "API key",
@@ -64,6 +65,7 @@ const kinds = {
 };
 
 const icons = {
+  googleOAuth: KeyRound,
   githubPat: KeyRound,
   slackBot: KeyRound,
   apiKey: KeyRound,
@@ -72,7 +74,7 @@ const icons = {
 };
 const due = (row: CredentialMetadata) =>
   !row.revokedAt && Date.now() - Date.parse(row.updatedAt) > 90 * 86400000;
-const providerNames = { github: "GitHub", slack: "Slack" };
+const providerNames = { google: "Google", github: "GitHub", slack: "Slack" };
 function Connect({
   option,
   row,
@@ -262,8 +264,8 @@ export function CredentialManager({
         providers.data && (
           <details className="text-xs text-muted-foreground">
             <summary className="cursor-pointer">Set up OAuth</summary>Configure
-            a workspace origin, credential encryption and GitHub or Slack app
-            credentials on the server.
+            a workspace origin, credential encryption and Google, GitHub or
+            Slack app credentials on the server.
           </details>
         )
       )}
@@ -440,6 +442,9 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
+                    {row.kind === "googleOAuth" && query.data.enabled && (
+                      <GoogleTest key={row.revision} id={row.id} />
+                    )}
                     {row.kind === "githubPat" && query.data.enabled && (
                       <GitHubTest key={row.revision} id={row.id} />
                     )}
@@ -448,7 +453,8 @@ export function CredentialManager({
                       query.data.enabled && (
                         <SlackTest key={row.revision} id={row.id} />
                       )}
-                    {row.kind !== "webhook" &&
+                    {row.kind !== "googleOAuth" &&
+                      row.kind !== "webhook" &&
                       row.kind !== "githubPat" &&
                       row.kind !== "slackBot" &&
                       query.data.enabled && <ConnectionTest row={row} />}
@@ -563,11 +569,13 @@ export function CredentialManager({
                         setKind(chosenValue as typeof kind)
                       }
                     >
-                      {Object.entries(kinds).map(([value, label]) => (
-                        <ChoiceOption value={value} key={value}>
-                          {label}
-                        </ChoiceOption>
-                      ))}
+                      {Object.entries(kinds)
+                        .filter(([key]) => key !== "googleOAuth")
+                        .map(([value, label]) => (
+                          <ChoiceOption value={value} key={value}>
+                            {label}
+                          </ChoiceOption>
+                        ))}
                     </Choice>
                   </div>
                 </>
@@ -578,6 +586,7 @@ export function CredentialManager({
                   <small className="text-muted-foreground">
                     {
                       {
+                        googleOAuth: "Use Connect Google instead.",
                         githubPat:
                           "Prefer a fine-grained token scoped to the required repositories and operations.",
                         slackBot: "Use a Slack bot token beginning with xoxb-.",

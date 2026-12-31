@@ -30,7 +30,11 @@ export async function POST(
   const url = new URL(response.url);
   if (
     url.origin !==
-    (provider === "github" ? "https://github.com" : "https://slack.com")
+    (provider === "google"
+      ? "https://accounts.google.com"
+      : provider === "github"
+        ? "https://github.com"
+        : "https://slack.com")
   )
     return redirectTo(failed);
   const redirect = redirectTo(url.href);

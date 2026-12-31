@@ -44,6 +44,15 @@ export async function slackChannels(
     cursor,
   });
 }
+export async function testGoogleCredential(id: string) {
+  if (!CredentialIdSchema.safeParse(id).success)
+    return { error: "Invalid credential ID." };
+  return request<{ connected: boolean }>(
+    `credentials/${id}/google/test`,
+    "POST",
+    {},
+  );
+}
 export async function testGitHubCredential(id: string) {
   if (!CredentialIdSchema.safeParse(id).success)
     return { error: "Invalid credential ID." };
