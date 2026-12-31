@@ -9,7 +9,7 @@ export async function GET(
   const result = OAuthProviderSchema.safeParse((await params).provider);
   if (!result.success) return redirectTo(failed);
   const provider = result.data;
-  const [binding, service] =
+  const [binding, ...services] =
     req.cookies.get(cookie(provider).name)?.value.split(".") ?? [];
   const query = req.nextUrl.searchParams;
   if (!binding || query.getAll("state").length !== 1) return redirectTo(failed);
@@ -19,7 +19,7 @@ export async function GET(
       : "";
   const response = await completeOAuth({
     binding,
-    service,
+    services: services.length ? services : undefined,
     provider,
     state: query.get("state"),
     code,
