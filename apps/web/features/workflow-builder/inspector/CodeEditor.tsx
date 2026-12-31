@@ -7,6 +7,7 @@ import {
 } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
+import { PostgreSQL, sql } from "@codemirror/lang-sql";
 import {
   bracketMatching,
   HighlightStyle,
@@ -74,6 +75,11 @@ const theme = EditorView.theme({
   },
 });
 function variables(mode: string) {
+  if (mode === "postgres")
+    return [1, 2, 3].map((n) => ({
+      label: `$${n}`,
+      detail: `Query parameter ${n}`,
+    }));
   if (mode === "all") return [{ label: "$items", detail: "All item values" }];
   if (mode === "each")
     return [
@@ -101,7 +107,7 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
       parent: root.current,
       doc: live.current.value,
       extensions: [
-        javascript(),
+        mode === "postgres" ? sql({ dialect: PostgreSQL }) : javascript(),
         lineNumbers(),
         highlightActiveLine(),
         bracketMatching(),
@@ -112,26 +118,28 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({
           id,
-          "aria-label": "JavaScript",
+          "aria-label": mode === "postgres" ? "PostgreSQL query" : "JavaScript",
           "aria-multiline": "true",
           spellcheck: "false",
         }),
-        autocompletion({
-          override: [
-            (context) => {
-              const token = context.matchBefore(/\$\w*/);
-              return token || context.explicit
-                ? {
-                    from: token?.from ?? context.pos,
-                    options: variables(mode).map((v) => ({
-                      ...v,
-                      type: "variable",
-                    })),
-                  }
-                : null;
-            },
-          ],
-        }),
+        mode === "postgres"
+          ? autocompletion()
+          : autocompletion({
+              override: [
+                (context) => {
+                  const token = context.matchBefore(/\$\w*/);
+                  return token || context.explicit
+                    ? {
+                        from: token?.from ?? context.pos,
+                        options: variables(mode).map((v) => ({
+                          ...v,
+                          type: "variable",
+                        })),
+                      }
+                    : null;
+                },
+              ],
+            }),
         keymap.of([
           ...completionKeymap,
           ...closeBracketsKeymap,
@@ -165,13 +173,18 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
         ],
       });
   }, [value]);
-  const issue = useMemo(() => firstCodeIssue(value), [value]);
+  const issue = useMemo(
+    () => (mode === "postgres" ? null : firstCodeIssue(value)),
+    [value, mode],
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: A new view on mode or node change needs its own diagnostics.
   useLayoutEffect(() => {
     const view = editor.current;
     if (view) view.dispatch(setDiagnostics(view.state, issue ? [issue] : []));
   }, [issue, mode, id]);
-  const size = new TextEncoder().encode(value).length;
+  const size =
+    mode === "postgres" ? value.length : new TextEncoder().encode(value).length;
+  const maximum = mode === "postgres" ? 8192 : maxCodeBytes;
   return (
     <div className="min-w-0 rounded-md border border-border bg-background focus-within:border-ring">
       <div ref={root} className="overflow-hidden rounded-t-md" />
@@ -197,13 +210,15 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
         ))}
         <span
           className="ml-auto pr-1 tabular-nums"
-          title="Maximum 16 KiB"
-          data-invalid={size > maxCodeBytes}
+          title={
+            mode === "postgres" ? "Maximum 8192 characters" : "Maximum 16 KiB"
+          }
+          data-invalid={size > maximum}
           style={{
-            color: size > maxCodeBytes ? "var(--destructive)" : undefined,
+            color: size > maximum ? "var(--destructive)" : undefined,
           }}
         >
-          {size} B
+          {size} {mode === "postgres" ? "chars" : "B"}
         </span>
       </div>
       <div
@@ -226,6 +241,8 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
           >
             {issue.message}
           </button>
+        ) : mode === "postgres" ? (
+          "One SELECT. Bind values below. Ctrl+Space for SQL completions."
         ) : mode === "each" ? (
           "Return one JSON value per item. $index keeps the original position."
         ) : mode === "all" ? (

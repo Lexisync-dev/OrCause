@@ -54,6 +54,7 @@ import { IntegrationTriggers1797690000000 } from "./migrations/1797690000000-int
 import { GithubHooks1797700000000 } from "./migrations/1797700000000-github-hooks";
 import { SubscriptionSource1797710000000 } from "./migrations/1797710000000-subscription-source";
 import { GoogleOAuth1797720000000 } from "./migrations/1797720000000-google-oauth";
+import { PostgresCredential1797730000000 } from "./migrations/1797730000000-postgres-credential";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -116,6 +117,7 @@ export function databaseOptions() {
       GithubHooks1797700000000,
       SubscriptionSource1797710000000,
       GoogleOAuth1797720000000,
+      PostgresCredential1797730000000,
     ],
     migrationsRun: true,
   };

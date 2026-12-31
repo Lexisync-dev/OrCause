@@ -10,4 +10,9 @@ export const starterIndex = [
     category: "Development",
   },
   { id: "github-report", name: "File a GitHub issue", category: "Development" },
+  {
+    id: "postgres-orders",
+    name: "PostgreSQL order lookup",
+    category: "Commerce",
+  },
 ] as const;

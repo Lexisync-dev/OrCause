@@ -47,7 +47,12 @@ import { useApiQuery } from "../../lib/query/useApi";
 import { ConnectionTest } from "./ConnectionTest";
 import { CredentialUsage } from "./CredentialUsage";
 import { GoogleConnection, googleAccess } from "./GoogleConnection";
-import { GitHubTest, GoogleTest, SlackTest } from "./ProviderTest";
+import {
+  GitHubTest,
+  GoogleTest,
+  PostgresTest,
+  SlackTest,
+} from "./ProviderTest";
 
 type Edit =
   { mode: "add" } | { mode: "replace" | "revoke"; row: CredentialMetadata };
@@ -57,6 +62,7 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  postgres: "PostgreSQL",
   googleOAuth: "Google account",
   githubPat: "GitHub personal access token",
   slackBot: "Slack bot token",
@@ -66,6 +72,7 @@ const kinds = {
 };
 
 const icons = {
+  postgres: KeyRound,
   googleOAuth: KeyRound,
   githubPat: KeyRound,
   slackBot: KeyRound,
@@ -159,6 +166,10 @@ export function CredentialManager({
     event.preventDefault();
     if (!edit || busy) return;
     const data = new FormData(event.currentTarget);
+    if (data.has("target")) {
+      data.set("secret", `${data.get("target")}:${data.get("secret")}`);
+      data.delete("target");
+    }
     // Keep secret values out of React state and the query/mutation cache.
     const input = event.currentTarget.elements.namedItem("secret");
     if (input instanceof HTMLInputElement) input.value = "";
@@ -454,6 +465,9 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
+                    {row.kind === "postgres" && query.data.enabled && (
+                      <PostgresTest key={row.revision} id={row.id} />
+                    )}
                     {row.kind === "googleOAuth" && query.data.enabled && (
                       <GoogleTest key={row.revision} id={row.id} />
                     )}
@@ -466,6 +480,7 @@ export function CredentialManager({
                         <SlackTest key={row.revision} id={row.id} />
                       )}
                     {row.kind !== "googleOAuth" &&
+                      row.kind !== "postgres" &&
                       row.kind !== "webhook" &&
                       row.kind !== "githubPat" &&
                       row.kind !== "slackBot" &&
@@ -594,10 +609,27 @@ export function CredentialManager({
               )}
               {edit.mode !== "revoke" && (
                 <div className="grid gap-2">
-                  <Label htmlFor="secret">Secret</Label>
+                  {(edit.mode === "add" ? kind : edit.row.kind) ===
+                  "postgres" ? (
+                    <>
+                      <Label htmlFor="target">Approved target ID</Label>
+                      <Input
+                        name="target"
+                        id="target"
+                        required
+                        maxLength={63}
+                        placeholder="reporting"
+                      />
+                      <Label htmlFor="secret">Database password</Label>
+                    </>
+                  ) : (
+                    <Label htmlFor="secret">Secret</Label>
+                  )}
                   <small className="text-muted-foreground">
                     {
                       {
+                        postgres:
+                          "The server profile determines the database, user and TLS policy.",
                         googleOAuth: "Use Connect Google instead.",
                         githubPat:
                           "Prefer a fine-grained token scoped to the required repositories and operations.",

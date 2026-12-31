@@ -85,6 +85,19 @@ export class WorkflowPublicationService {
               : "Choose an active Slack bot credential.",
           );
       for (const node of graph.nodes) {
+        if (
+          node.kind === "postgres" &&
+          (!process.env.WORKFLOW_CREDENTIAL_KEYS ||
+            !(await manager.findOneBy(CredentialEntity, {
+              workspaceId: workflow.workspaceId,
+              id: node.config.credentialId,
+              kind: "postgres",
+              revokedAt: IsNull(),
+            })))
+        )
+          throw new BadRequestException(
+            "Choose an active PostgreSQL connection.",
+          );
         if (!isGoogleAction(node.kind)) continue;
         const grant = await manager.findOneBy(CredentialEntity, {
           workspaceId: workflow.workspaceId,

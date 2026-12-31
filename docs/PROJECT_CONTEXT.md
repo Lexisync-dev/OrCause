@@ -2,6 +2,8 @@
 
 [Resume work](HANDOFF.md) · [System and contracts](ARCHITECTURE.md) · [Delivery status](PROGRESS.md) · [Decisions](DECISIONS.md) · [Next work](ROADMAP.md)
 
+[PostgreSQL actions](POSTGRES.md) require matching server profiles on API and worker. Run `bash scripts/test-postgres.sh` to verify the adapter against two disposable databases.
+
 [Google workflow actions](GOOGLE_ACTIONS.md) can share a single Google credential with explicit service permissions.
 
 [Provider account setup](OAUTH.md) covers optional Google, GitHub and Slack OAuth connections, callback URLs and rotation.

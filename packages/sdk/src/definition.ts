@@ -9,7 +9,13 @@ import type { HttpClient } from "./http";
 import { checkPermissions, type Permissions } from "./permissions";
 
 export interface CredentialDefinition extends Identity {
-  readonly kind: "bearer" | "apiKey" | "slackBot" | "githubPat" | "googleOAuth";
+  readonly kind:
+    | "bearer"
+    | "apiKey"
+    | "slackBot"
+    | "githubPat"
+    | "googleOAuth"
+    | "postgres";
 }
 export type Property = {
   readonly key: string;
@@ -48,7 +54,15 @@ export type Params<D extends Definition> = {
 };
 export type Results<D extends Definition> = Record<D["ports"][number], Json>;
 
+// The host binds a single operation and its credential. SDK code can only supply data.
+export interface DatabaseClient {
+  execute(value: Json): Promise<Json>;
+}
+
 export type Context<D extends Definition> = ExecutionInput &
+  (D extends { database: "postgres" }
+    ? { readonly database: DatabaseClient }
+    : unknown) &
   (D extends { http: string } ? { readonly http: HttpClient } : unknown) & {
     readonly params: Params<D>;
   };
@@ -61,9 +75,14 @@ export function defineCredential<const C extends CredentialDefinition>(
 ): Readonly<C> {
   assertIdentity(credential);
   if (
-    !["apiKey", "bearer", "slackBot", "githubPat", "googleOAuth"].includes(
-      credential.kind,
-    ) ||
+    ![
+      "apiKey",
+      "bearer",
+      "slackBot",
+      "githubPat",
+      "googleOAuth",
+      "postgres",
+    ].includes(credential.kind) ||
     Object.keys(credential).some(
       (k) => !["type", "kind", "version", "name"].includes(k),
     )

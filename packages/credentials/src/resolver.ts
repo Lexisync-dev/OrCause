@@ -51,6 +51,8 @@ export function createCredentialResolver(
           ],
         );
       const [row] = await lookup();
+      if (node.credentialKind === "postgres" && node.nodeKind !== "postgres")
+        throw new Error();
       if (!row) throw new Error();
       if (
         row.kind === "googleOAuth" &&

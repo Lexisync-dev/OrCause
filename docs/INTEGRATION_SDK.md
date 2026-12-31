@@ -2,6 +2,10 @@
 
 Use [@workflow/sdk](../packages/sdk/src/index.ts) for trusted, reviewed integrations compiled with the application. The package is private to this Bun workspace. Its metadata and validation functions can run in the browser. Worker implementations live in [@workflow/nodes](../packages/nodes/src). Workflow authors cannot install packages, grant network access or upload executors through a workflow.
 
+## Database capability
+
+The [PostgreSQL action](POSTGRES.md) declares `database: "postgres"` and uses the host-provided database client. The worker binds the validated operation to a leased credential. The integration receives neither a driver nor a password. Keep HTTP permissions, preview execution, automatic retries and replay disabled for this capability.
+
 ## Try the scaffold
 
 From the repository root, install the locked dependencies, create an example and run its generated test.

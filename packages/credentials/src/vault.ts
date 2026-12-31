@@ -22,6 +22,8 @@ import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
 import { accessToken, sealGrant } from "./oauth-tokens";
+import { discoverPostgres, withPostgres } from "./postgres";
+import { postgresTarget } from "./postgres-target";
 
 export class InvalidCredential extends Error {}
 export class CredentialConflict extends Error {}
@@ -58,6 +60,13 @@ function metadata({
 }
 
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
+  if (kind === "postgres") {
+    try {
+      postgresTarget(secret);
+    } catch {
+      throw new InvalidCredential();
+    }
+  }
   if (
     (kind === "webhook" && secret.length < 32) ||
     (kind === "githubPat" &&
@@ -91,6 +100,22 @@ export class CredentialVault {
   ) {
     return this.withProvider("githubPat", id, operation);
   }
+  async postgresCatalog(
+    id: string,
+    query: import("@workflow/contracts").PostgresDiscovery,
+  ) {
+    return this.withProvider("postgres", id, (secret) =>
+      discoverPostgres(secret, query),
+    );
+  }
+  async testPostgres(id: string) {
+    return this.withProvider("postgres", id, (secret) =>
+      withPostgres(secret, "read", async (client) => {
+        await client.query("SELECT 1");
+        return { connected: true };
+      }),
+    );
+  }
   async testGoogle(id: string) {
     return this.withProvider("googleOAuth", id, async (access, subject) => {
       const identity = await identifyAccount("google", { access });
@@ -100,7 +125,7 @@ export class CredentialVault {
     });
   }
   private async withProvider<T>(
-    kind: "slackBot" | "githubPat" | "googleOAuth",
+    kind: "postgres" | "slackBot" | "githubPat" | "googleOAuth",
     id: string,
     operation: (token: string, account: string) => Promise<T>,
   ): Promise<T> {

@@ -74,17 +74,19 @@ export function Form({
                 ? c.kind === "webhook"
                 : n.kind === "github" || n.kind === "githubTrigger"
                   ? c.kind === "githubPat"
-                  : isGoogleAction(n.kind)
-                    ? supportsGoogleAction(c, n.kind)
-                    : n.kind === "slackSend"
-                      ? c.kind === "slackBot"
-                      : policy.data?.targets.some(
-                          (t) =>
-                            t.method === n.config.method &&
-                            t.url === n.config.url &&
-                            t.credentialId === c.id &&
-                            t.kind === c.kind,
-                        )),
+                  : n.kind === "postgres"
+                    ? c.kind === "postgres"
+                    : isGoogleAction(n.kind)
+                      ? supportsGoogleAction(c, n.kind)
+                      : n.kind === "slackSend"
+                        ? c.kind === "slackBot"
+                        : policy.data?.targets.some(
+                            (t) =>
+                              t.method === n.config.method &&
+                              t.url === n.config.url &&
+                              t.credentialId === c.id &&
+                              t.kind === c.kind,
+                          )),
           ) ?? [],
       })) ?? [];
   return (

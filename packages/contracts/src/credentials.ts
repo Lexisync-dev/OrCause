@@ -7,6 +7,7 @@ export const CredentialKindSchema = z.enum([
   "webhook",
   "slackBot",
   "githubPat",
+  "postgres",
   "googleOAuth",
 ]);
 export type CredentialKind = z.infer<typeof CredentialKindSchema>;
@@ -69,6 +70,7 @@ export interface CredentialUse {
       | "httpRequest"
       | "webhook"
       | "waitForWebhook"
+      | "postgres"
       | "googleSheets"
       | "gmailSend"
       | "slackSend"
@@ -156,3 +158,16 @@ export const FinishOAuthSchema = z
     code: z.string().max(1024),
   })
   .refine(validSelection);
+
+const postgresName = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,62}$/);
+export const PostgresDiscoverySchema = z
+  .strictObject({
+    schema: postgresName.optional(),
+    table: postgresName.optional(),
+  })
+  .refine(({ schema, table }) => !table || !!schema);
+export type PostgresDiscovery = z.infer<typeof PostgresDiscoverySchema>;
+export interface PostgresCatalog {
+  names: string[];
+  truncated: boolean;
+}

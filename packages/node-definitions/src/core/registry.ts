@@ -24,6 +24,7 @@ import {
   httpRequestDefinition,
   validateHttpDraft,
 } from "../integrations/http-request";
+import { postgresDefinition } from "../integrations/postgres";
 import { sheetsDefinition } from "../integrations/sheets";
 import { slackDefinition, validateSlackDraft } from "../integrations/slack";
 import { outputDefinition } from "../outputs/output";
@@ -62,6 +63,7 @@ export const definitions = indexDefinitions({
   slackTrigger: slackTriggerDefinition,
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
+  postgres: postgresDefinition,
   googleSheets: sheetsDefinition,
   gmailSend: gmailDefinition,
   slackSend: slackDefinition,
@@ -143,7 +145,10 @@ export function portPosition(index: number, count: number) {
 }
 export function supportsMapping(kind: PlaygroundKind) {
   return (
-    kind === "set" || kind === "respondToWebhook" || kind === "httpRequest"
+    kind === "postgres" ||
+    kind === "set" ||
+    kind === "respondToWebhook" ||
+    kind === "httpRequest"
   );
 }
 export function validateNode(

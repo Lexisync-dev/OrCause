@@ -1,0 +1,151 @@
+import { invalid, object } from "../core/validation";
+export interface PostgresPlan {
+  mode: "read" | "write" | "query";
+  text: string;
+  values: unknown[];
+  limit: number;
+}
+type Settings = Record<string, string>;
+function identifier(key: string) {
+  if (
+    !/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(key) ||
+    Object.hasOwn(Object.prototype, key) ||
+    key === "prototype"
+  )
+    invalid("Use simple PostgreSQL identifiers up to 63 characters.");
+  return `"${key}"`;
+}
+function columns(list: string) {
+  const names = list.split(",").map((x) => identifier(x.trim()));
+  if (names.length > 64 || new Set(names).size !== names.length)
+    invalid("Choose up to 64 distinct columns.");
+  return names;
+}
+function fields(value: unknown) {
+  if (!object(value) || Object.keys(value).length > 64)
+    invalid("Use an object with up to 64 columns.");
+  return Object.entries(value).map(
+    ([key, item]) => [identifier(key), item] as const,
+  );
+}
+function scalar(value: unknown) {
+  if (
+    value !== null &&
+    typeof value !== "boolean" &&
+    !Number.isFinite(value) &&
+    (typeof value !== "string" || value.includes("\0"))
+  )
+    invalid("Use text, numbers, booleans or null for database values.");
+  return value;
+}
+export function validateRelation(config: Settings) {
+  if (config.operation === "upsert") columns(config.conflict);
+  if (
+    !Number.isInteger(Number(config.limit)) ||
+    Number(config.limit) < 1 ||
+    Number(config.limit) > 500
+  )
+    invalid("Set a limit between 1 and 500.");
+  return `${identifier(config.schema)}.${identifier(config.table)}`;
+}
+export function postgresPlan(config: Settings, input: unknown): PostgresPlan {
+  const { operation } = config;
+  const values: unknown[] = [];
+  if (new TextEncoder().encode(JSON.stringify(input)).length > 60000)
+    invalid("Database parameters exceed 60 KB.");
+  function bind(value: unknown) {
+    values.push(scalar(value));
+    return `$${values.length}`;
+  }
+  function where(filters: unknown, required = false) {
+    const pairs = fields(filters);
+    if (!pairs.length && required) invalid("Specify at least one filter.");
+    return pairs.length
+      ? " WHERE " +
+          pairs
+            .map(([name, value]) =>
+              value === null ? `${name} IS NULL` : `${name} = ${bind(value)}`,
+            )
+            .join(" AND ")
+      : "";
+  }
+
+  const limit = Number(config.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500)
+    invalid("Set a limit between 1 and 500.");
+  if (operation === "query") {
+    const text = config.sql.trim().replace(/;$/, "");
+    if (
+      !/^select\s/i.test(text) ||
+      text.length > 8192 ||
+      /[;\0]|\{\{/.test(text)
+    )
+      invalid("Use one SELECT with $1, $2 parameters, up to 8192 characters.");
+    if (!Array.isArray(input) || input.length > 64)
+      invalid("Provide up to 64 positional parameters as a JSON array.");
+    return { mode: "query", text, values: input.map(scalar), limit };
+  }
+  const table = validateRelation(config);
+  if (operation === "select") {
+    const projection = config.columns.trim()
+      ? columns(config.columns).join(", ")
+      : "*";
+    const direction = config.direction;
+    if (direction !== "asc" && direction !== "desc")
+      invalid("Invalid sort direction.");
+    const sort = config.orderBy
+      ? ` ORDER BY ${identifier(config.orderBy)} ${direction.toUpperCase()}`
+      : "";
+    return {
+      mode: "read",
+      text: `SELECT ${projection} FROM ${table}${where(input)}${sort} LIMIT ${bind(limit)}`,
+      values,
+      limit,
+    };
+  }
+  if (operation === "delete")
+    return {
+      mode: "write",
+      text: `DELETE FROM ${table}${where(input, true)}`,
+      values,
+      limit,
+    };
+  if (operation === "update") {
+    if (
+      !object(input) ||
+      Object.keys(input).length !== 2 ||
+      !Object.hasOwn(input, "set") ||
+      !Object.hasOwn(input, "where")
+    )
+      invalid("Use set and where objects.");
+    const updates = fields(input.set);
+    if (!updates.length) invalid("Provide at least one value to update.");
+    const set = updates
+      .map(([key, value]) => `${key} = ${bind(value)}`)
+      .join(", ");
+    return {
+      mode: "write",
+      text: `UPDATE ${table} SET ${set}${where(input.where, true)}`,
+      values,
+      limit,
+    };
+  }
+  if (operation === "insert" || operation === "upsert") {
+    const row = fields(input);
+    if (!row.length) invalid("Provide at least one column.");
+    const keys = row.map(([key]) => key);
+    let text = `INSERT INTO ${table} (${keys.join(", ")}) VALUES (${row.map(([, v]) => bind(v)).join(", ")})`;
+    if (operation === "upsert") {
+      const conflict = columns(config.conflict);
+      if (conflict.some((key) => !keys.includes(key)))
+        invalid("Include every conflict column in the row.");
+      const updates = keys
+        .filter((k) => !conflict.includes(k))
+        .map((k) => `${k} = EXCLUDED.${k}`);
+      if (!updates.length) invalid("Provide a non-key column to update.");
+      text += ` ON CONFLICT (${conflict.join(", ")}) DO UPDATE SET ${updates.join(", ")}`;
+    }
+    return { mode: "write", text, values, limit };
+  }
+  invalid("Unsupported PostgreSQL operation.");
+}
