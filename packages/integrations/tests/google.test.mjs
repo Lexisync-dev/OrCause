@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { gmailRequest, googleDelivery } from "../src";
+import { gmailRequest, googleDelivery, sheetsRequest } from "../src";
 
 const input = {
   to: "ops@example.org",
@@ -60,4 +60,86 @@ test("Gmail rejects injected headers and hides remote errors", async () => {
   await expect(client.request(input)).rejects.toMatchObject({
     code: "GOOGLE_LIMIT",
   });
+});
+
+const range = {
+  spreadsheetId: "example-id123",
+  sheet: "O'Brien & Co",
+  range: "A1:B2",
+};
+test("Sheets reads bounded ranges including missing values without a GET body", async () => {
+  for (const rows of [
+    undefined,
+    [
+      ["Day", false],
+      [23, 42],
+    ],
+  ]) {
+    const client = googleDelivery(
+      sheetsRequest,
+      authorize,
+      undefined,
+      async (url, init) => {
+        expect(url).toBe(
+          "https://sheets.googleapis.com/v4/spreadsheets/example-id123/values/%27O%27%27Brien%20%26%20Co%27!A1%3AB2?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE",
+        );
+        expect(init.method).toBe("GET");
+        expect(init.body).toBeUndefined();
+        return Response.json({ range: range.range, values: rows });
+      },
+    );
+    expect(
+      (await client.request({ ...range, operation: "read" })).body,
+    ).toEqual({
+      range: "A1:B2",
+      rows: rows ?? [],
+      rowCount: rows?.length ?? 0,
+    });
+  }
+});
+test("Sheets append and update use literal values and return only counters and location", async () => {
+  for (const operation of ["append", "update"]) {
+    const rows = [["=1+2", true]];
+    const receipt = {
+      updatedRows: 1,
+      updatedCells: 2,
+      updatedRange: "Sheet1!A1:B1",
+    };
+    const client = googleDelivery(
+      sheetsRequest,
+      authorize,
+      undefined,
+      async (url, init) => {
+        expect(new URL(url).searchParams.get("valueInputOption")).toBe("RAW");
+        expect(init.method).toBe(operation === "append" ? "POST" : "PUT");
+        expect(JSON.parse(init.body)).toEqual({
+          majorDimension: "ROWS",
+          values: rows,
+        });
+        return Response.json({
+          ...(operation === "append" ? { updates: receipt } : receipt),
+          other: "private",
+        });
+      },
+    );
+    expect((await client.request({ ...range, operation, rows })).body).toEqual(
+      receipt,
+    );
+  }
+});
+test("Sheets rejects arbitrary paths, invalid cells and data outside the selected range", () => {
+  for (const patch of [
+    { range: "B3:A1" },
+    { range: "A1:ZZ999" },
+    { range: "A:A" },
+    { sheet: "../escape" },
+    { spreadsheetId: "../test" },
+    { operation: "delete" },
+    { rows: [[1, 2, 3]] },
+    { rows: [[{}]] },
+    { rows: [["a".repeat(60001)]] },
+  ])
+    expect(() =>
+      sheetsRequest({ ...range, operation: "update", rows: [[1]], ...patch }),
+    ).toThrow();
 });

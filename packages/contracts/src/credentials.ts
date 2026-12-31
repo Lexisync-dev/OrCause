@@ -69,6 +69,7 @@ export interface CredentialUse {
       | "httpRequest"
       | "webhook"
       | "waitForWebhook"
+      | "googleSheets"
       | "gmailSend"
       | "slackSend"
       | "github"
@@ -83,6 +84,7 @@ export interface CredentialUse {
 export const OAuthProviderSchema = z.enum(["github", "slack", "google"]);
 export type OAuthProvider = z.infer<typeof OAuthProviderSchema>;
 export const googleScopes = {
+  googleSheets: "https://www.googleapis.com/auth/spreadsheets",
   gmailSend: "https://www.googleapis.com/auth/gmail.send",
 } as const;
 export type GoogleAction = keyof typeof googleScopes;
@@ -99,7 +101,7 @@ export function supportsGoogleAction(
     row.oauth.scopes.includes(googleScopes[kind])
   );
 }
-const googleService = z.enum(["gmail"]).optional();
+const googleService = z.enum(["gmail", "sheets"]).optional();
 export interface OAuthOption {
   service?: z.infer<typeof googleService>;
   id: OAuthProvider;

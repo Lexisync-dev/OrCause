@@ -281,7 +281,7 @@ export class CredentialVault {
         workspaceId: this.workspaceId,
         revision: 1,
         kind: provider.kind,
-        name: `${id === "github" ? "GitHub" : id === "google" ? (service === "gmail" ? "Gmail" : "Google") : "Slack"} · ${account}`.slice(
+        name: `${id === "github" ? "GitHub" : id === "google" ? (service === "sheets" ? "Google Sheets" : service === "gmail" ? "Gmail" : "Google") : "Slack"} · ${account}`.slice(
           0,
           80,
         ),

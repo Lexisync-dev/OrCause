@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-31 on `workflow-gmail-integration` following `3a20ef2`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-31 on `workflow-google-sheets-integration` following `90bb11a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Google Sheets · 2026-12-31
+
+Phase 21 added [Google Sheets](GOOGLE_ACTIONS.md) with read, append and update, scoped OAuth, bounded A1 ranges, literal writes and worker tests. Live spreadsheet access remains unverified.
 
 ## Gmail · 2026-12-31
 

@@ -17,6 +17,7 @@ for (const provider of ["google", "github"])
     const form = page.locator("form").filter({
       has: page.getByRole("button", {
         name: provider === "google" ? "Connect Google" : "Connect GitHub",
+        exact: true,
       }),
     });
     await expect(form).toHaveAttribute("action", endpoint);
@@ -55,7 +56,10 @@ for (const provider of ["google", "github"])
     expect(await binding()).toBeUndefined();
   });
 
-for (const [name, service, scope] of [["Gmail", "gmail", "gmail.send"]]) {
+for (const [name, service, scope] of [
+  ["Google Sheets", "sheets", "spreadsheets"],
+  ["Gmail", "gmail", "gmail.send"],
+]) {
   test(`${name} asks only for the selected service permission`, async ({
     page,
     baseURL,

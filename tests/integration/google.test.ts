@@ -16,6 +16,27 @@ import { useTestDatabase } from "./fixtures/database";
 useTestDatabase();
 const cases = [
   {
+    service: "sheets",
+    scope: "spreadsheets",
+    kind: "googleSheets",
+    config: {
+      spreadsheetId: "demo-sheet-123",
+      sheet: "Orders",
+      range: "A1:B10",
+      operation: "append",
+    },
+    payload: [["Order ready", 42]],
+    url: "https://sheets.googleapis.com/v4/spreadsheets/demo-sheet-123/values/%27Orders%27!A1%3AB10:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+    receipt: {
+      updates: {
+        updatedRows: 1,
+        updatedCells: 2,
+        updatedRange: "Orders!A2:B2",
+      },
+    },
+    output: { updatedRows: 1, updatedCells: 2, updatedRange: "Orders!A2:B2" },
+  },
+  {
     service: "gmail",
     scope: "gmail.send",
     kind: "gmailSend",
@@ -25,7 +46,7 @@ const cases = [
     receipt: { id: "abc", threadId: "thread" },
     output: { id: "abc", threadId: "thread" },
   },
-];
+] as const;
 for (const fixture of cases)
   test(`${fixture.service} requires explicit consent, published lease and a current credential`, async () => {
     const env = {
@@ -51,7 +72,7 @@ for (const fixture of cases)
       const root = await app.getUrl();
       let writes = 0,
         refresh = 0;
-      const scope = "https://www.googleapis.com/auth/" + fixture.scope;
+      const scope = `https://www.googleapis.com/auth/${fixture.scope}`;
       globalThis.fetch = Object.assign(
         async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
           const url = String(input);
@@ -72,7 +93,7 @@ for (const fixture of cases)
               expires_in: 10,
               scope:
                 "openid email" +
-                (fields.get("code") === "identity" ? "" : " " + scope),
+                (fields.get("code") === "identity" ? "" : ` ${scope}`),
             });
           }
           if (url === "https://openidconnect.googleapis.com/v1/userinfo")
@@ -94,7 +115,7 @@ for (const fixture of cases)
         original,
       );
       async function post(path: string, data: unknown, status = 200) {
-        const res = await original(root + "/playground/" + path, {
+        const res = await original(`${root}/playground/${path}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(data),

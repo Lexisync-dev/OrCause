@@ -32,6 +32,7 @@ export type PlaygroundKind =
   | "respondToWebhook"
   | "output"
   | "github"
+  | "googleSheets"
   | "gmailSend"
   | "slackSend"
   | "httpRequest";

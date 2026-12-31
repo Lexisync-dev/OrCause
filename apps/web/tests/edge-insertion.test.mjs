@@ -76,6 +76,13 @@ test("every insert choice works on an existing merge and keeps its other inputs 
         number: "1",
       });
     }
+    if (kind === "googleSheets") {
+      expect(validateCanvas(next.nodes, next.edges).canSave).toBe(true);
+      Object.assign(next.nodes.find((n) => n.id === "new").data.config, {
+        credentialId: crypto.randomUUID(),
+        spreadsheetId: "test-sheet-fixture",
+      });
+    }
     if (kind === "gmailSend") {
       expect(validateCanvas(next.nodes, next.edges).canSave).toBe(true);
       Object.assign(next.nodes.find((n) => n.id === "new").data.config, {

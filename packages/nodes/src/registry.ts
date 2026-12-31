@@ -15,6 +15,7 @@ import { execute as waitForWebhook } from "./flow-control/wait-for-webhook/execu
 import { execute as github } from "./integrations/github/execute";
 import { execute as gmailSend } from "./integrations/gmail/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
+import { execute as googleSheets } from "./integrations/sheets/execute";
 import { execute as slackSend } from "./integrations/slack/execute";
 import { execute as output } from "./outputs/output/execute";
 import { execute as respondToWebhook } from "./outputs/respond-to-webhook/execute";
@@ -55,6 +56,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
     errorTrigger: [eventTrigger, "preview", "retry", "replay"],
     httpRequest: [httpRequest],
     github: [github],
+    googleSheets: [googleSheets],
     gmailSend: [gmailSend],
     slackSend: [slackSend],
     code: [code, "preview"],

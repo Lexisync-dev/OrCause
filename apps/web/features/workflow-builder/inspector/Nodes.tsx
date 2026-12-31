@@ -275,7 +275,8 @@ export function Inspector({
                     useSample={onUseSample}
                   />
                 )}
-                {data.kind === "gmailSend" && (
+                {(data.kind === "googleSheets" ||
+                  data.kind === "gmailSend") && (
                   <GoogleAccount
                     kind={data.kind}
                     id={data.config.credentialId}

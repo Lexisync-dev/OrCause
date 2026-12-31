@@ -318,7 +318,8 @@ export function Editor({
     [nodes, edges],
   );
   const github = nodes.some((n) => n.data.kind === "github");
-  const google = nodes.some((n) => n.data.kind === "gmailSend");
+  const sheets = nodes.some((n) => n.data.kind === "googleSheets");
+  const google = sheets || nodes.some((n) => n.data.kind === "gmailSend");
   const slack = nodes.some((n) => n.data.kind === "slackSend");
   const http = nodes.some((n) => n.data.kind === "httpRequest");
   const waitsForWebhook = nodes.some((n) => n.data.kind === "waitForWebhook");
@@ -506,7 +507,9 @@ export function Editor({
       (google || github || slack || http || callsWorkflow) &&
       !window.confirm(
         google
-          ? "This run can send real Gmail messages and perform other external actions. Continue?"
+          ? sheets
+            ? "This run accesses Google Sheets. Writes change real spreadsheets. Other connected actions may also run. Continue?"
+            : "This run can send real Gmail messages and perform other external actions. Continue?"
           : callsWorkflow
             ? "This run starts published sub-workflows that may change GitHub, post to Slack or make other HTTP requests. Continue?"
             : github
@@ -1261,7 +1264,9 @@ export function Editor({
                           : callsWorkflow
                             ? "Publish and run to execute sub-workflows."
                             : google
-                              ? "Publish and run to send email."
+                              ? sheets
+                                ? "Publish and run to access Google Sheets."
+                                : "Publish and run to send email."
                               : github
                                 ? "Publish and run to access GitHub."
                                 : slack

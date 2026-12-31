@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-31.** Local `workflow-gmail-integration` from `workflow-google-oauth` at `3a20ef2` from `workflow-credential-polling` at `8207578` from `workflow-slack-trigger` at `dadd8f1` from `workflow-github-trigger` at `34a0e34`. Verified through `3a20ef2` plus Phase 20. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-31.** Local `workflow-google-sheets-integration` from `workflow-gmail-integration` at `90bb11a` from `workflow-google-oauth` at `3a20ef2` from `workflow-credential-polling` at `8207578` from `workflow-slack-trigger` at `dadd8f1` from `workflow-github-trigger` at `34a0e34`. Verified through `90bb11a` plus Phase 21. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,10 @@ git log --oneline 42e48bc..HEAD
 ```
 
 ## Exact stopping point
+
+[Google Sheets](GOOGLE_ACTIONS.md) supports reading ranges, appending rows and updating cells. This branch includes Gmail. Both branches are local. Passed 34 type checks (27 cached), 386 tests across eight suites, 13 isolated PostgreSQL/Redis scenarios, six Chrome tests, Next production build, workspace boundaries and Compose validation. Chrome checked consent redirects and saved drafts. Worker tests simulated Gmail sending and Sheets appending. Reads and updates used transport fixtures. No live Google consent, provider writes, deployments or full CI run. Review the required service scopes before live testing.
+
+## Previous Gmail checkpoint
 
 [Gmail Send Email](GOOGLE_ACTIONS.md) is ready for review. Passed 34 workspace type checks (28 cached), 382 tests across eight suites, three isolated browser tests, Next build, Compose and boundaries. The isolated Gmail worker test passed with and without Redis. Provider responses were simulated. No deployment, Google consent or real mail.
 
@@ -237,7 +241,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Implement Google Sheets on a separate branch with explicit consent. Keep existing Google identity grants usable. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
+Design the Phase 22 PostgreSQL integration on a separate branch. Keep credentials isolated and SQL parameters separate from query text. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
 
 ## Refresh this file at the next stopping point
 

@@ -10,6 +10,20 @@ Enable the Gmail API and choose **Connect Gmail** (`service=gmail`, `gmail.send`
 
 The worker sends [one UTF-8 plain text email](https://developers.google.com/workspace/gmail/api/guides/sending) as the connected account. The output port returns only `id` and `threadId`. The node does not read mail, support HTML, attachments or choose a different sender. The subject, destination and fixed message are workflow configuration. Keep sensitive content out of shared exports.
 
+## Google Sheets
+
+Enable the Sheets API and select **Connect Google Sheets** (`service=sheets`, `https://www.googleapis.com/auth/spreadsheets`). This connection requests read and write access to spreadsheets the account can access, even when using Read range. Use a dedicated account with access only to the intended files. No Google Drive scope or file picker is used.
+
+Add Google Sheets after a trigger. Select the account. Paste just the spreadsheet ID between `/d/` and `/edit` in the URL, enter the sheet tab name without quotes and specify a bounded A1 range such as `A1:D100`. Sheet names are quoted automatically.
+
+| Operation                                                                                                       | Behavior                                                                                                    | Output under `out`                            |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [Read range](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get)      | Fetch unformatted row values. Dates can be numbers. Empty trailing cells can be absent.                     | `range`, `rows`, `rowCount`                   |
+| [Append rows](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/append)  | Find the logical table in the range and insert rows after it. The destination can extend beyond that range. | `updatedRange`, `updatedRows`, `updatedCells` |
+| [Update range](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/update) | Write from the top left, replacing supplied cells.                                                          | Same receipt as Append rows                   |
+
+Writes accept a JSON matrix like `[["ORD-42",15,true]]` or an expression returning rows such as `{{ $json.rows }}`. Strings, finite numbers and booleans are accepted. Formula-like strings stay literal. Use a range large enough for the supplied matrix. Limits are 100 columns, 1,000 rows, 5,000 cells and 60,000 bytes of JSON row data. Read results enter execution history. Avoid selecting sensitive columns.
+
 ## Execution guarantees
 
 Publication requires a matching active grant. Workers recheck the pinned node, credential scope, revision and lease. Each operation uses a fixed API endpoint, a bounded response and a ten-second transport timeout. The shared queue limiter caps each account at 30 requests per minute per action. This local policy cannot guarantee external quota availability.

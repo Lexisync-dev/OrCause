@@ -327,3 +327,7 @@ Use an OAuth-only credential kind and bind reconnect to the stable Google subjec
 ## Google service permissions · 2026-12-31
 
 Scope lists distinguish service connections while retaining the existing encrypted Google credential kind. Bind scopes to OAuth state and reconnect, validate them at publish and on the worker, and issue no automatic retries for ambiguous writes. Gmail uses a fixed recipient and subject to keep external delivery destinations explicit.
+
+## Sheets value handling · 2026-12-31
+
+Use bounded A1 ranges and a fixed tab name to constrain data size. The Sheets grant permits both reads and writes. Treat input strings as literal values through RAW so user data cannot turn into formulas. Keep external reads out of previews to protect private rows.

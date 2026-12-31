@@ -11,7 +11,8 @@ export type GoogleRequest = (
   account: string,
 ) => {
   url: string;
-  body: unknown;
+  method?: "GET" | "PUT" | "POST";
+  body?: unknown;
   receipt: (result: Record<string, unknown>) => Json;
 };
 export function googleDelivery(
@@ -39,10 +40,12 @@ export function googleDelivery(
           timeout.throwIfAborted();
           failure = new WorkflowStop(
             "GOOGLE_DELIVERY",
-            "Google did not confirm the operation. Check for a completed write before retrying.",
+            request.method === "GET"
+              ? "Google could not return the range. Check access, sheet name and size."
+              : "Google did not confirm the operation. Check for a completed write before retrying.",
           );
           const response = await transport(request.url, {
-            method: "POST",
+            method: request.method ?? "POST",
             headers: {
               Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",

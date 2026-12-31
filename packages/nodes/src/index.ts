@@ -10,6 +10,7 @@ export { createHttpClient, type HttpAccess } from "./integrations/http-client";
 export { execute as executeHttpRequest } from "./integrations/http-request/execute";
 export * from "./integrations/http-request/policy";
 export * from "./integrations/permissions";
+export { execute as executeSheets } from "./integrations/sheets/execute";
 export { execute as executeSlack } from "./integrations/slack/execute";
 export * from "./registry";
 export { execute as executeCode } from "./transformations/code/execute";

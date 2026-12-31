@@ -90,6 +90,7 @@ export function TemplateDetail({
                   {file.draft.nodes.map((n) =>
                     n.kind === "github" ||
                     n.kind === "githubTrigger" ||
+                    n.kind === "googleSheets" ||
                     n.kind === "gmailSend" ||
                     n.kind === "slackSend" ||
                     n.kind === "httpRequest" ||
