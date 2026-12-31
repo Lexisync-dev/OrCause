@@ -100,3 +100,63 @@ export function discoverPostgres(
     };
   });
 }
+
+// Only called with a trusted compiler result from the leased host adapter.
+export function runPostgres(
+  secret: string,
+  plan: {
+    mode: "read" | "query" | "write";
+    text: string;
+    values: unknown[];
+    limit: number;
+  },
+  signal?: AbortSignal,
+) {
+  return withPostgres(
+    secret,
+    plan.mode,
+    async (client) => {
+      const { limit, mode, text, values } = plan;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 500)
+        throw Error("Invalid row bound.");
+      if (mode === "write") {
+        const { rowCount } = await client.query(text, values);
+        if (rowCount === null || rowCount > limit)
+          throw Error("Write limit exceeded.");
+        return { rowCount, rows: [] };
+      }
+      // The portal bounds result rows even if the supplied SELECT has its own LIMIT.
+      if (mode === "query") {
+        if (!/^select\s/i.test(text) || text.includes(";"))
+          throw Error("Invalid query.");
+        await client.query(
+          `DECLARE workflow_rows NO SCROLL CURSOR FOR ${text}`,
+          values,
+        );
+      }
+      const { fields, rows } = await client.query({
+        text:
+          mode === "query" ? `FETCH FORWARD ${limit} FROM workflow_rows` : text,
+        values: mode === "query" ? [] : values,
+        rowMode: "array",
+      });
+      const names = fields.map((f) => f.name);
+      if (
+        names.length > 64 ||
+        new Set(names).size !== names.length ||
+        names.some(
+          (n) => Object.hasOwn(Object.prototype, n) || n === "prototype",
+        )
+      )
+        throw Error("Invalid result columns.");
+      const data = rows.map((row) =>
+        Object.fromEntries(names.map((key, i) => [key, row[i]])),
+      );
+      const json = JSON.stringify(data);
+      if (Buffer.byteLength(json) > 60000 || json.includes("\\u0000"))
+        throw Error("Invalid PostgreSQL result.");
+      return { rowCount: rows.length, rows: JSON.parse(json) };
+    },
+    signal,
+  );
+}

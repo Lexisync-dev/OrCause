@@ -51,3 +51,20 @@ test("writes bind values and require explicit filters or conflict keys", () => {
     plan({ operation: "upsert", conflict: "absent" }, row),
   ).toThrow();
 });
+test("SQL stays fixed, query values are bounded positional parameters", () => {
+  const sql = "SELECT $1::text AS label";
+  expect(plan({ operation: "query", sql: `${sql};` }, ["a;b"])).toEqual({
+    text: sql,
+    values: ["a;b"],
+    limit: 25,
+    mode: "query",
+  });
+  for (const source of [
+    "DELETE FROM sales",
+    "SELECT 1; SELECT 2",
+    "SELECT {{ $json.x }}",
+  ])
+    expect(() => plan({ operation: "query", sql: source }, [])).toThrow();
+  for (const input of [{}, Array(65).fill(0), ["x".repeat(61000)]])
+    expect(() => plan({ operation: "query", sql }, input)).toThrow();
+});

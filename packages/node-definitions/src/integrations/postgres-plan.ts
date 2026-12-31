@@ -59,10 +59,23 @@ export function postgresPlan(config: Settings, input: unknown): PostgresPlan {
             .join(" AND ")
       : "";
   }
-  const table = `${identifier(config.schema)}.${identifier(config.table)}`;
+
   const limit = Number(config.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 500)
     invalid("Set a limit between 1 and 500.");
+  if (operation === "query") {
+    const text = config.sql.trim().replace(/;$/, "");
+    if (
+      !/^select\s/i.test(text) ||
+      text.length > 8192 ||
+      /[;\0]|\{\{/.test(text)
+    )
+      invalid("Use one SELECT with $1, $2 parameters, up to 8192 characters.");
+    if (!Array.isArray(input) || input.length > 64)
+      invalid("Provide up to 64 positional parameters as a JSON array.");
+    return { mode: "query", text, values: input.map(scalar), limit };
+  }
+  const table = `${identifier(config.schema)}.${identifier(config.table)}`;
   if (operation === "select") {
     const projection = config.columns.trim()
       ? columns(config.columns).join(", ")
