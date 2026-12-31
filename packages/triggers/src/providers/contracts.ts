@@ -14,6 +14,7 @@ export interface SignedDelivery {
   signature: string;
 }
 export interface PollPage {
+  hasMore?: boolean;
   events: ProviderEvent[];
   cursor: string;
 }

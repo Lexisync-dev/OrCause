@@ -44,13 +44,18 @@ type Admit = (
 ) => Promise<unknown>;
 export function validatePage(page: PollPage) {
   if (
+    (page.hasMore !== undefined && typeof page.hasMore !== "boolean") ||
     typeof page.cursor !== "string" ||
     page.cursor.length > 2048 ||
     !Array.isArray(page.events) ||
     page.events.length > 50
   )
     throw Error("Invalid poll page.");
-  return { cursor: page.cursor, events: page.events.map(validateEvent) };
+  return {
+    hasMore: page.hasMore === true,
+    cursor: page.cursor,
+    events: page.events.map(validateEvent),
+  };
 }
 export function retryDelay(failures: number) {
   return Math.min(3600000, 15000 * 2 ** Math.min(failures, 8));
@@ -116,6 +121,8 @@ async function pollOne(
         ),
       ]),
     );
+    if (page.hasMore && page.cursor === sub.cursor)
+      throw Error("Polling cursor did not advance.");
     await db.transaction(async (manager) => {
       const current = await lockSubscription(manager, id);
       const row = current.sub;
@@ -142,7 +149,10 @@ async function pollOne(
           await admit(manager, row, versionId, event);
       row.cursor = page.cursor;
       row.lastCheckedAt = new Date();
-      row.nextAt = new Date(Date.now() + adapter.intervalMs);
+      // A backlog can use the SDK minimum interval while yielding to other subscriptions.
+      row.nextAt = new Date(
+        Date.now() + (page.hasMore ? 10000 : adapter.intervalMs),
+      );
       row.failures = 0;
       row.lease = null;
       await manager.save(row);

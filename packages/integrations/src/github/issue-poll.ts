@@ -74,5 +74,9 @@ export async function pollGithubIssues(
     since,
     more ? Math.min(latest - 1, start - 1) : start - 60,
   );
-  return { events, cursor: `${next},${more && next === since ? page + 1 : 1}` };
+  return {
+    hasMore: Boolean(more),
+    events,
+    cursor: `${next},${more && next === since ? page + 1 : 1}`,
+  };
 }

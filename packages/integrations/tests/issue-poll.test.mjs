@@ -34,6 +34,7 @@ test("overlap deduplicates snapshots, skips pull requests and ignores remote pag
       next,
     );
   const first = await read(cursor, [issue, { ...issue, pull_request: {} }]);
+  expect(first.hasMore).toBe(true);
   expect(first.events).toHaveLength(1);
   expect(first.events[0].body.issue).toEqual({
     number: 4,

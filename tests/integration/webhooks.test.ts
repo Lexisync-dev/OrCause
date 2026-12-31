@@ -722,6 +722,7 @@ test("GitHub trigger sync, authenticated admission, worker and cleanup", async (
               },
             },
           ],
+          hasMore: reads === 2,
           cursor: "1767225600,1",
         };
       }),
@@ -735,8 +736,12 @@ test("GitHub trigger sync, authenticated admission, worker and cleanup", async (
       failures: 0,
       cursor: "1767225600,1",
     });
+    expect(Number((await state()).nextAt) - Date.now()).toBeLessThanOrEqual(
+      10000,
+    );
     await due();
     await polling.pollDue();
+    expect(Number((await state()).nextAt) - Date.now()).toBeGreaterThan(30000);
     const where = { versionId: draft.versionId };
     const polled = await runs.findOneByOrFail(where);
     expect(
