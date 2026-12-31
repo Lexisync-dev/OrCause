@@ -1,4 +1,4 @@
-export type ProviderId = "github" | "slack";
+export type ProviderId = "github" | "slack" | "google";
 export interface Tokens {
   access: string;
   refresh?: string;
@@ -48,7 +48,12 @@ export function parseTokens(
   if (
     !scopes ||
     scopes.length > 64 ||
-    scopes.some((s) => !/^[-a-zA-Z0-9:._]{1,80}$/.test(s))
+    scopes.some(
+      (s) =>
+        !/^[-a-zA-Z0-9:._]{1,80}$/.test(s) &&
+        s !== "https://www.googleapis.com/auth/gmail.send" &&
+        s !== "https://www.googleapis.com/auth/userinfo.email",
+    )
   )
     throw new OAuthError();
   return {

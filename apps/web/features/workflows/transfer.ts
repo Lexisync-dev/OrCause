@@ -17,6 +17,8 @@ export function parseTransfer(text: string) {
         n.config.credentialId !== "@choose" ||
         ![
           "github",
+          "githubTrigger",
+          "gmailSend",
           "slackSend",
           "httpRequest",
           "webhook",

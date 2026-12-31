@@ -26,7 +26,14 @@ export interface PlaygroundEntry extends WorkflowIdentity {
   versionNo: number;
   published: boolean;
   activeVersionNo: number | null;
-  trigger: "manual" | "webhook" | "schedule" | "errorTrigger" | null;
+  trigger:
+    | "manual"
+    | "webhook"
+    | "schedule"
+    | "errorTrigger"
+    | "slackTrigger"
+    | "githubTrigger"
+    | null;
 }
 export interface SavedPlayground extends PlaygroundVersion, PlaygroundDraft {
   runId: RunId | null;

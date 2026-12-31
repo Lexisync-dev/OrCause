@@ -4,6 +4,9 @@ export class TriggerSubscriptionEntity {
   @PrimaryGeneratedColumn("uuid") id!: string;
   @Column("uuid", { name: "trigger_id", unique: true }) triggerId!: string;
   @Column("text") provider!: string;
+  @Column("text", { name: "source_id", nullable: true }) sourceId!:
+    | string
+    | null;
   @Column("text") event!: string;
   @Column("text") mode!: "webhook" | "poll";
   @Column("text", { nullable: true }) cursor!: string | null;

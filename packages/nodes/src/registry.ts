@@ -13,6 +13,7 @@ import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as wait } from "./flow-control/wait/execute";
 import { execute as waitForWebhook } from "./flow-control/wait-for-webhook/execute";
 import { execute as github } from "./integrations/github/execute";
+import { execute as gmailSend } from "./integrations/gmail/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as slackSend } from "./integrations/slack/execute";
 import { execute as output } from "./outputs/output/execute";
@@ -47,11 +48,14 @@ const text = transformation("text");
 export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
   bindExecutors<PlaygroundKind, NodeExecutor>(definitions, {
     manual: [manual, "preview", "retry", "replay"],
+    slackTrigger: [eventTrigger, "retry", "replay"],
+    githubTrigger: [eventTrigger, "retry", "replay"],
     webhook: [eventTrigger, "retry", "replay"],
     schedule: [eventTrigger, "preview", "retry", "replay"],
     errorTrigger: [eventTrigger, "preview", "retry", "replay"],
     httpRequest: [httpRequest],
     github: [github],
+    gmailSend: [gmailSend],
     slackSend: [slackSend],
     code: [code, "preview"],
     set: [set, "preview", "retry", "replay"],

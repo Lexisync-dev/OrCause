@@ -9,7 +9,7 @@ import type { HttpClient } from "./http";
 import { checkPermissions, type Permissions } from "./permissions";
 
 export interface CredentialDefinition extends Identity {
-  readonly kind: "bearer" | "apiKey" | "slackBot" | "githubPat";
+  readonly kind: "bearer" | "apiKey" | "slackBot" | "githubPat" | "googleOAuth";
 }
 export type Property = {
   readonly key: string;
@@ -61,7 +61,9 @@ export function defineCredential<const C extends CredentialDefinition>(
 ): Readonly<C> {
   assertIdentity(credential);
   if (
-    !["apiKey", "bearer", "slackBot", "githubPat"].includes(credential.kind) ||
+    !["apiKey", "bearer", "slackBot", "githubPat", "googleOAuth"].includes(
+      credential.kind,
+    ) ||
     Object.keys(credential).some(
       (k) => !["type", "kind", "version", "name"].includes(k),
     )

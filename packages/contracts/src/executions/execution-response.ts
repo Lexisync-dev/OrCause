@@ -15,7 +15,7 @@ export interface ApprovalReview {
   outcome: ApprovalDecision | null;
 }
 export interface RateLimitWait {
-  provider: "github" | "slack" | "http";
+  provider: "google" | "github" | "slack" | "http";
   scope: "provider" | "account" | "operation" | "resource" | "unavailable";
   retryAfterMs: number;
 }
@@ -133,6 +133,8 @@ export const executionTriggers = [
   "schedule",
   "webhook",
   "errorTrigger",
+  "slackTrigger",
+  "githubTrigger",
 ] as const;
 export type ExecutionTrigger = (typeof executionTriggers)[number];
 export type ExecutionSort = (typeof executionSorts)[number];

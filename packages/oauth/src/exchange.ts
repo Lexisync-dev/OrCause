@@ -69,6 +69,29 @@ export async function exchange(
   if (provider.id === "github" && response.token_type !== "bearer")
     throw new OAuthError();
   const tokens = parseTokens(response, Date.now(), previous);
+  if (provider.id === "google") {
+    if (
+      typeof response.token_type !== "string" ||
+      response.token_type.toLowerCase() !== "bearer" ||
+      !tokens.expiresAt ||
+      !tokens.refresh
+    )
+      throw new OAuthError();
+    tokens.scopes = [
+      ...new Set(
+        tokens.scopes.map((scope) =>
+          scope === "https://www.googleapis.com/auth/userinfo.email"
+            ? "email"
+            : scope,
+        ),
+      ),
+    ];
+    if (
+      tokens.scopes.some((scope) => !provider.scopes.includes(scope)) ||
+      provider.scopes.some((scope) => !tokens.scopes.includes(scope))
+    )
+      throw new OAuthError();
+  }
   if (
     [tokens.access, tokens.refresh, provider.secret].some(
       (secret) =>

@@ -3,6 +3,8 @@ import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
 import {
   githubDelivery,
+  gmailRequest,
+  googleDelivery,
   slackDelivery,
   slackTransport,
 } from "@workflow/integrations";
@@ -10,6 +12,7 @@ import { createLogger } from "@workflow/logger";
 import {
   acceptsChildInput,
   executeGitHub,
+  executeGmail,
   executeHttpRequest,
   executeLoop,
   executeSlack,
@@ -72,6 +75,28 @@ export async function executeLeased(
                   workerToken: lease.token,
                   nodeKind: "github",
                   credentialKind: "githubPat",
+                  credentialId: String(ctx.config.credentialId),
+                },
+                send,
+              ),
+            ctx.signal,
+            gate?.transport(ctx.nodeKey),
+          ),
+        );
+    if (handlers.gmailSend === executeGmail)
+      leased.gmailSend = (ctx) =>
+        executeGmail(
+          ctx,
+          googleDelivery(
+            gmailRequest,
+            (send) =>
+              createCredentialResolver(runs.manager.dataSource)(
+                {
+                  runId: ctx.runId,
+                  nodeKey: ctx.nodeKey,
+                  workerToken: lease.token,
+                  nodeKind: "gmailSend",
+                  credentialKind: "googleOAuth",
                   credentialId: String(ctx.config.credentialId),
                 },
                 send,

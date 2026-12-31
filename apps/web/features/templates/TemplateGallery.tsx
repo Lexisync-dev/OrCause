@@ -249,7 +249,10 @@ function Template({
           <p className="text-muted-foreground">{description}</p>
         </div>
         {!draft.nodes.some(
-          (n) => n.data.kind === "github" || n.data.kind === "slackSend",
+          (n) =>
+            n.data.kind === "github" ||
+            n.data.kind === "gmailSend" ||
+            n.data.kind === "slackSend",
         ) && (
           <Button
             variant="outline"

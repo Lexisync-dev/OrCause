@@ -15,20 +15,25 @@ import { type PollPage, type ProviderEvent, validateEvent } from "./contracts";
 import { lockSubscription } from "./ingress";
 import type { TriggerRegistry } from "./registry";
 
-async function requireWebhookCredential(
+async function requirePollCredential(
   manager: EntityManager,
-  workspaceId: string,
+  provider: string,
   id: string,
 ) {
-  if (
-    !(await manager.existsBy(CredentialEntity, {
-      workspaceId,
+  const credential = await manager.findOne(CredentialEntity, {
+    select: { id: true, revision: true },
+    lock: manager.queryRunner?.isTransactionActive
+      ? { mode: "pessimistic_read" }
+      : undefined,
+    where: {
+      workspaceId: LOCAL_WORKSPACE_ID,
       id,
-      kind: "webhook",
+      kind: provider === "github" ? "githubPat" : "webhook",
       revokedAt: IsNull(),
-    }))
-  )
-    throw Error("Inactive subscription credential.");
+    },
+  });
+  if (!credential) throw Error("Inactive subscription credential.");
+  return credential.revision;
 }
 
 type Admit = (
@@ -39,13 +44,18 @@ type Admit = (
 ) => Promise<unknown>;
 export function validatePage(page: PollPage) {
   if (
+    (page.hasMore !== undefined && typeof page.hasMore !== "boolean") ||
     typeof page.cursor !== "string" ||
     page.cursor.length > 2048 ||
     !Array.isArray(page.events) ||
     page.events.length > 50
   )
     throw Error("Invalid poll page.");
-  return { cursor: page.cursor, events: page.events.map(validateEvent) };
+  return {
+    hasMore: page.hasMore === true,
+    cursor: page.cursor,
+    events: page.events.map(validateEvent),
+  };
 }
 export function retryDelay(failures: number) {
   return Math.min(3600000, 15000 * 2 ** Math.min(failures, 8));
@@ -60,7 +70,7 @@ async function pollOne(
 ) {
   const lease = randomUUID();
   const claim = await db.transaction(async (manager) => {
-    const { sub, versionId, credentialId } = await lockSubscription(
+    const { sub, versionId, credentialId, config } = await lockSubscription(
       manager,
       id,
     );
@@ -68,16 +78,27 @@ async function pollOne(
     sub.lease = lease;
     sub.nextAt = new Date(Date.now() + 30000);
     await manager.save(sub);
-    return { sub, versionId, credentialId };
+    return {
+      sub,
+      versionId,
+      credentialId,
+      repository:
+        typeof config.repository === "string" ? config.repository : undefined,
+    };
   });
   if (!claim) return;
   const { sub, versionId } = claim;
   try {
-    await requireWebhookCredential(
+    const revision = await requirePollCredential(
       db.manager,
-      LOCAL_WORKSPACE_ID,
+      sub.provider,
       claim.credentialId,
     );
+    if (
+      sub.mode !== "poll" ||
+      (sub.provider === "github" && sub.sourceId !== claim.credentialId)
+    )
+      throw Error("Invalid polling source.");
     const adapter = registry.resolve(sub);
     if (adapter.mode !== "poll") throw Error("Missing poll adapter.");
     const signal = AbortSignal.timeout(10000);
@@ -85,6 +106,8 @@ async function pollOne(
       await Promise.race([
         adapter.poll({
           subscriptionId: id,
+          credentialId: claim.credentialId,
+          repository: claim.repository,
           event: sub.event,
           cursor: sub.cursor,
           signal,
@@ -98,27 +121,38 @@ async function pollOne(
         ),
       ]),
     );
+    if (page.hasMore && page.cursor === sub.cursor)
+      throw Error("Polling cursor did not advance.");
     await db.transaction(async (manager) => {
       const current = await lockSubscription(manager, id);
       const row = current.sub;
       if (
         row.lease !== lease ||
+        current.credentialId !== claim.credentialId ||
+        row.sourceId !== sub.sourceId ||
         current.versionId !== versionId ||
         !row.nextAt ||
         row.nextAt.getTime() <= Date.now()
       )
         return;
-      await requireWebhookCredential(
-        manager,
-        LOCAL_WORKSPACE_ID,
-        current.credentialId,
-      );
+      if (
+        revision !==
+        (await requirePollCredential(
+          manager,
+          row.provider,
+          current.credentialId,
+        ))
+      )
+        throw Error("Polling credential changed.");
       for (const event of page.events)
         if (event.type === row.event)
           await admit(manager, row, versionId, event);
       row.cursor = page.cursor;
       row.lastCheckedAt = new Date();
-      row.nextAt = new Date(Date.now() + adapter.intervalMs);
+      // A backlog can use the SDK minimum interval while yielding to other subscriptions.
+      row.nextAt = new Date(
+        Date.now() + (page.hasMore ? 10000 : adapter.intervalMs),
+      );
       row.failures = 0;
       row.lease = null;
       await manager.save(row);

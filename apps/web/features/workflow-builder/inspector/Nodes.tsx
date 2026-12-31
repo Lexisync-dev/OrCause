@@ -37,9 +37,12 @@ import {
   FailureSource,
 } from "../integrations/ErrorTriggerPanel";
 import { GitHubSettings } from "../integrations/GitHubSettings";
+import { githubExample } from "../integrations/GithubTriggerPanel";
+import { GoogleAccount } from "../integrations/GoogleAccount";
 import { HttpSettings } from "../integrations/HttpSettings";
 import { SchedulePanel, ScheduleSettings } from "../integrations/SchedulePanel";
 import { SlackSettings } from "../integrations/SlackSettings";
+import { SlackTriggerPreview } from "../integrations/SlackTriggerPreview";
 import { SubWorkflowSettings } from "../integrations/SubWorkflowSettings";
 import { WebhookPanel } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
@@ -180,13 +183,17 @@ export function Inspector({
                       value={data.kind}
                       onValueChange={(chosenValue) => {
                         const kind =
-                          chosenValue === "errorTrigger"
-                            ? "errorTrigger"
-                            : chosenValue === "schedule"
-                              ? "schedule"
-                              : chosenValue === "webhook"
-                                ? "webhook"
-                                : "manual";
+                          chosenValue === "slackTrigger"
+                            ? "slackTrigger"
+                            : chosenValue === "githubTrigger"
+                              ? "githubTrigger"
+                              : chosenValue === "errorTrigger"
+                                ? "errorTrigger"
+                                : chosenValue === "schedule"
+                                  ? "schedule"
+                                  : chosenValue === "webhook"
+                                    ? "webhook"
+                                    : "manual";
                         update({
                           kind,
                           label:
@@ -203,6 +210,12 @@ export function Inspector({
                       </ChoiceOption>
                       <ChoiceOption value="schedule">
                         Schedule Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="slackTrigger">
+                        Slack Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="githubTrigger">
+                        GitHub Trigger
                       </ChoiceOption>
                       <ChoiceOption value="webhook">
                         Webhook Trigger
@@ -241,10 +254,37 @@ export function Inspector({
                     }
                   />
                 )}
-                {data.kind === "github" && (
+                {(data.kind === "github" || data.kind === "githubTrigger") && (
                   <GitHubSettings
+                    trigger={data.kind === "githubTrigger"}
                     config={data.config}
                     change={(config) => update({ ...data, config })}
+                  />
+                )}
+                {data.kind === "githubTrigger" && onUseSample && (
+                  <Button
+                    variant="outline"
+                    onClick={() => onUseSample(githubExample(data.config))}
+                  >
+                    Use example event for previews
+                  </Button>
+                )}
+                {data.kind === "slackTrigger" && (
+                  <SlackTriggerPreview
+                    config={data.config}
+                    useSample={onUseSample}
+                  />
+                )}
+                {data.kind === "gmailSend" && (
+                  <GoogleAccount
+                    kind={data.kind}
+                    id={data.config.credentialId}
+                    select={(credentialId) =>
+                      update({
+                        ...data,
+                        config: { ...data.config, credentialId },
+                      })
+                    }
                   />
                 )}
                 {data.kind === "slackSend" && (
@@ -351,6 +391,10 @@ export function Inspector({
                       key={version.id}
                       version={version}
                       saved={!!savedCurrent}
+                      slack={data.kind === "slackTrigger"}
+                      github={
+                        data.kind === "githubTrigger" ? data.config : undefined
+                      }
                       webhook={data.kind === "webhook"}
                       onUseSample={onUseSample}
                     />

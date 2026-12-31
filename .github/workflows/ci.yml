@@ -90,7 +90,10 @@ jobs:
         env:
           WORKFLOW_E2E_ENGINE: docker
           CHROME_BIN: /usr/bin/google-chrome
-        run: bun run --cwd apps/web test:e2e
+        run: |
+          bun run --cwd apps/web test:e2e
+          # Separate API process with a synthetic installation and HTTPS callback.
+          WORKFLOW_E2E_SLACK=1 bun run --cwd apps/web test:e2e slack-trigger.spec.ts
 
       - name: Build production images
         run: docker compose build api worker runner web

@@ -14,11 +14,15 @@ export interface SignedDelivery {
   signature: string;
 }
 export interface PollPage {
+  hasMore?: boolean;
   events: ProviderEvent[];
   cursor: string;
 }
 export interface PollContext {
   subscriptionId: string;
+  /** References from the pinned version. Never pass secret material to adapters. */
+  credentialId: string;
+  repository?: string;
   event: string;
   cursor: string | null;
   signal: AbortSignal;

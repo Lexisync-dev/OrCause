@@ -1,10 +1,30 @@
 # Implementation progress
 
-Last reviewed 2026-12-31 on `workflow-integration-triggers` following `adcc4f3`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-31 on `workflow-gmail-integration` following `3a20ef2`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Gmail · 2026-12-31
+
+Phase 20 added [Gmail Send Email](GOOGLE_ACTIONS.md), service-specific OAuth consent, worker delivery and builder controls. Live delivery remains unverified.
+
+## Google OAuth · 2026-12-31
+
+Phases 19.1–19.10 added [Google account connections](OAUTH.md) with verified identity, offline refresh, identity checks and revocation. Live consent and product-specific scopes remain unverified.
+
+## Credential-aware polling · 2026-12-31
+
+Phases 18.1–18.10 add [GitHub issue polling](GITHUB_TRIGGER.md), bounded catch-up, quota checks, credential revision checks and polling health in the builder. Provider responses are simulated in tests.
+
+## Slack Trigger · 2026-12-31
+
+Phases 17.1–17.10 add [Slack Trigger](SLACK_TRIGGER.md), signed verification, channel filtering, multi-workflow delivery, activation and browser coverage. Live Slack registration remains untested.
+
+## GitHub Trigger · 2026-12-31
+
+Phases 16.1–16.10 add [GitHub Trigger](GITHUB_TRIGGER.md) with repository discovery, nine events, branch and action filters, signed admission, scheduler-managed registration, cleanup and builder health. Live repository registration remains untested.
 
 ## Integration triggers · 2026-12-31
 
-PR #49 merged at `b204937`. Phases 15.1–15.10 added [integration triggers](INTEGRATION_TRIGGERS.md) with discovery, durable activation, signed JSON verification, event filtering, atomic admission, polling leases, scheduler recovery and builder controls. Polling currently uses a fixture in tests. Native GitHub and Slack subscriptions remain future work.
+PR #49 merged at `b204937`. Phases 15.1–15.10 added [integration triggers](INTEGRATION_TRIGGERS.md) with discovery, durable activation, signed JSON verification, event filtering, atomic admission, polling leases, scheduler recovery and builder controls. The original polling fixture is now complemented by GitHub issue polling.
 
 ## Shared integration limits · 2026-12-31
 

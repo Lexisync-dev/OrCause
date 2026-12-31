@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
 } from "@nestjs/common";
+import { isGoogleAction, supportsGoogleAction } from "@workflow/contracts";
 import {
   CredentialEntity,
   checkSubWorkflows,
@@ -64,20 +65,45 @@ export class WorkflowPublicationService {
         );
       for (const node of graph.nodes)
         if (
-          (node.kind === "github" || node.kind === "slackSend") &&
+          (node.kind === "github" ||
+            node.kind === "githubTrigger" ||
+            node.kind === "slackSend") &&
           (!process.env.WORKFLOW_CREDENTIAL_KEYS ||
             !(await manager.existsBy(CredentialEntity, {
               id: node.config.credentialId,
               workspaceId: workflow.workspaceId,
-              kind: node.kind === "github" ? "githubPat" : "slackBot",
+              kind:
+                node.kind === "github" || node.kind === "githubTrigger"
+                  ? "githubPat"
+                  : "slackBot",
               revokedAt: IsNull(),
             })))
         )
           throw new BadRequestException(
-            node.kind === "github"
+            node.kind === "github" || node.kind === "githubTrigger"
               ? "Choose an active GitHub credential."
               : "Choose an active Slack bot credential.",
           );
+      for (const node of graph.nodes) {
+        if (!isGoogleAction(node.kind)) continue;
+        const grant = await manager.findOneBy(CredentialEntity, {
+          workspaceId: workflow.workspaceId,
+          id: node.config.credentialId,
+          kind: "googleOAuth",
+          revokedAt: IsNull(),
+        });
+        if (
+          !process.env.WORKFLOW_CREDENTIAL_KEYS ||
+          !grant ||
+          !supportsGoogleAction(
+            { kind: grant.kind, oauth: grant.oauth ?? undefined },
+            node.kind,
+          )
+        )
+          throw new BadRequestException(
+            "Choose a Google connection with the required permission.",
+          );
+      }
       const requests = graph.nodes.filter((node) => isHttpKind(node.kind));
       if (requests.length) {
         const targets = httpTargets();

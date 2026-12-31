@@ -1,6 +1,8 @@
 export type PlaygroundKind =
   | "manual"
   | "webhook"
+  | "githubTrigger"
+  | "slackTrigger"
   | "errorTrigger"
   | "schedule"
   | "set"
@@ -30,6 +32,7 @@ export type PlaygroundKind =
   | "respondToWebhook"
   | "output"
   | "github"
+  | "gmailSend"
   | "slackSend"
   | "httpRequest";
 

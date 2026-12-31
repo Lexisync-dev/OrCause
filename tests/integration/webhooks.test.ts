@@ -18,6 +18,8 @@ import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
 import { RunQueueService } from "../../apps/api/src/infrastructure/queue/run-queue.service";
+import { GithubHooksService } from "../../apps/api/src/modules/webhooks/github-hooks.service";
+import { schedulerTriggers } from "../../apps/api/src/modules/webhooks/github-poll.provider";
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();
@@ -511,6 +513,401 @@ test("integration admission pins a version, recovers dispatch and fences polling
   } finally {
     if (original === undefined) delete process.env.WORKFLOW_CREDENTIAL_KEYS;
     else process.env.WORKFLOW_CREDENTIAL_KEYS = original;
+    await app.close();
+  }
+}, 20000);
+
+test("GitHub trigger sync, authenticated admission, worker and cleanup", async () => {
+  const original = process.env.WORKFLOW_CREDENTIAL_KEYS,
+    base = process.env.WORKFLOW_WEBHOOK_BASE_URL;
+  process.env.WORKFLOW_CREDENTIAL_KEYS = `test:${random()}`;
+  process.env.WORKFLOW_WEBHOOK_BASE_URL = "https://events.example";
+  const secret = `github_pat_${random()}`,
+    write = random(),
+    read = random();
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    { bodyParser: false, logger: false, abortOnError: false },
+  );
+  try {
+    configureHttp(app, { production: true, write, read });
+    await app.listen(0, "127.0.0.1");
+    const db = app.get(DataSource),
+      runs = db.getRepository(WorkflowRunEntity);
+    const { api, request } = client(await app.getUrl(), secret, write);
+    app.get(RunQueueService).dispatch = async () => {};
+    const { id: credentialId } = await api("credentials", 201, {
+      name: "GitHub trigger test",
+      secret,
+      kind: "githubPat",
+    });
+    const repository = "owner/demo";
+    const { id, revision, versionId } = await api("workflows", 201, {
+      name: "Github events",
+      nodes: [
+        {
+          id: "hook",
+          kind: "githubTrigger",
+          config: {
+            credentialId,
+            repository,
+            event: "push",
+            branch: "main",
+            action: "",
+          },
+          label: "Push",
+          x: 0,
+          y: 0,
+        },
+        {
+          id: "receipt",
+          kind: "output",
+          config: {},
+          label: "Output",
+          x: 300,
+          y: 0,
+        },
+      ],
+      edges: [{ source: "hook", target: "receipt", sourcePort: "out" }],
+    });
+    const pub = await api(`workflows/${id}/publish`, 201, { revision });
+    const path = `workflows/${id}/webhook`;
+    const activate = {
+      action: "activate",
+      github: true,
+      revision: pub.revision,
+      activeVersionId: null,
+    };
+    await api(path, 403, activate, read);
+    expect((await api(path, 200, activate)).github.state).toBe("registering");
+    await api(`versions/${versionId}/runs`, 409, {});
+    let calls = 0,
+      key = "",
+      url = "";
+    const service = new GithubHooksService(
+      db,
+      undefined,
+      async (access, hook) => {
+        calls++;
+        if (calls === 1) throw Error("offline");
+        if (access.token !== secret) throw Error("wrong credential");
+        key = hook.secret;
+        url = new URL(hook.url).pathname;
+        return hook.remove ? null : "123";
+      },
+    );
+    await expect(service.syncDue()).rejects.toThrow();
+    expect((await api(path, 200)).github.state).toBe("retrying");
+    await db.query("UPDATE github_hooks SET next_at=now()");
+    await Promise.all([service.syncDue(), service.syncDue()]);
+    expect(calls).toBe(2);
+    expect((await api(path, 200)).github.state).toBe("active");
+    const deliveryId = crypto.randomUUID();
+    function send(status: number, ref = "main", signatureKey = key) {
+      const payload = {
+        repository: { full_name: repository },
+        sender: { login: "dev" },
+        ref: `refs/heads/${ref}`,
+        after: "abc",
+      };
+      const signature = createHmac("sha256", signatureKey)
+        .update(JSON.stringify(payload))
+        .digest("hex");
+      return request(url, status, payload, {
+        "x-hub-signature-256": `sha256=${signature}`,
+        "x-github-event": "push",
+        "x-github-hook-id": "123",
+        "x-github-delivery": deliveryId,
+      });
+    }
+    await send(401, "main", random());
+    await send(202, "dev");
+    expect(await runs.countBy({ versionId })).toBe(0);
+    await Promise.all([send(202), send(202)]);
+    expect(await runs.countBy({ versionId })).toBe(1);
+    const run = await runs.findOneByOrFail({ versionId });
+    expect(
+      (await executeLeased(runs, run.id, executors)).output?.receipt.out,
+    ).toMatchObject({
+      body: {
+        provider: "github",
+        type: "push",
+        data: { branch: "main", after: "abc" },
+      },
+    });
+    await api(path, 200, {
+      action: "deactivate",
+      revision: pub.revision,
+      activeVersionId: versionId,
+    });
+    await send(404);
+    await service.syncDue();
+    expect(calls).toBe(3);
+    expect((await api(path, 200)).githubCleanup).toBe(0);
+    // Exercise the same credential through the scheduler without a public URL.
+    const draft = await api("workflows", 201, {
+      name: "Issue updates",
+      nodes: [
+        {
+          id: "hook",
+          kind: "githubTrigger",
+          config: {
+            credentialId,
+            repository,
+            event: "issue_updates",
+            branch: "",
+            action: "",
+          },
+          label: "Issues",
+          x: 0,
+          y: 0,
+        },
+        {
+          id: "receipt",
+          kind: "output",
+          config: {},
+          label: "Output",
+          x: 300,
+          y: 0,
+        },
+      ],
+      edges: [{ source: "hook", target: "receipt", sourcePort: "out" }],
+    });
+    const published = await api(`workflows/${draft.id}/publish`, 201, {
+      revision: draft.revision,
+    });
+    const local = new Webhooks(db, "http://127.0.0.1:3000");
+    const active = await local.change(draft.id, {
+      ...activate,
+      action: "activate",
+      github: true,
+      revision: published.revision,
+    });
+    expect(active.liveUrl).toBeNull();
+    expect(active.subscription).toMatchObject({
+      provider: "github",
+      mode: "poll",
+    });
+    expect(active.github).toBeUndefined();
+    const subscriptions = db.getRepository(TriggerSubscriptionEntity);
+    const state = () =>
+      subscriptions.findOneByOrFail({ sourceId: credentialId });
+    const due = () =>
+      subscriptions.update({ sourceId: credentialId }, { nextAt: new Date(0) });
+    const initial = (await state()).cursor;
+    let reads = 0;
+    const polling = new IntegrationTriggers(
+      db,
+      schedulerTriggers(db, undefined, async (access, repo, cursor) => {
+        reads++;
+        if (access.token !== secret || repo !== repository || !cursor)
+          throw Error("Invalid polling context.");
+        if (reads === 1) throw Error("offline");
+        if (reads === 4)
+          await api(`credentials/${credentialId}/revoke`, 200, { revision: 1 });
+        return {
+          events: [
+            {
+              type: "issue_updates",
+              id: reads === 4 ? "late" : "sample",
+              body: {
+                repository: { full_name: repo },
+                issue: {
+                  number: 42,
+                  id: 1,
+                  title: "Review",
+                  state: "open",
+                  updated_at: "2026-01-01T00:00:00Z",
+                },
+              },
+            },
+          ],
+          hasMore: reads === 2,
+          cursor: "1767225600,1",
+        };
+      }),
+    );
+    await expect(polling.pollDue()).rejects.toThrow();
+    expect(await state()).toMatchObject({ failures: 1, cursor: initial });
+    await due();
+    await Promise.all([polling.pollDue(), polling.pollDue()]);
+    expect(reads).toBe(2);
+    expect(await state()).toMatchObject({
+      failures: 0,
+      cursor: "1767225600,1",
+    });
+    expect(Number((await state()).nextAt) - Date.now()).toBeLessThanOrEqual(
+      10000,
+    );
+    await due();
+    await polling.pollDue();
+    expect(Number((await state()).nextAt) - Date.now()).toBeGreaterThan(30000);
+    const where = { versionId: draft.versionId };
+    const polled = await runs.findOneByOrFail(where);
+    expect(
+      (await executeLeased(runs, polled.id, executors)).output?.receipt.out,
+    ).toMatchObject({
+      body: { type: "issue_updates", data: { issue: { number: 42 } } },
+    });
+    await due();
+    await expect(polling.pollDue()).rejects.toThrow();
+    await due();
+    await expect(polling.pollDue()).rejects.toThrow();
+    expect(reads).toBe(4);
+    expect(await runs.countBy(where)).toBe(1);
+    await local.change(draft.id, {
+      action: "deactivate",
+      revision: published.revision,
+      activeVersionId: draft.versionId,
+    });
+  } finally {
+    if (original === undefined) delete process.env.WORKFLOW_CREDENTIAL_KEYS;
+    else process.env.WORKFLOW_CREDENTIAL_KEYS = original;
+    if (base === undefined) delete process.env.WORKFLOW_WEBHOOK_BASE_URL;
+    else process.env.WORKFLOW_WEBHOOK_BASE_URL = base;
+    await app.close();
+  }
+}, 20000);
+
+test("Slack challenges, signed channel fan-out, scheduler recovery and workflow deactivation", async () => {
+  const env = {
+    WORKFLOW_WEBHOOK_BASE_URL: "https://events.example",
+    SLACK_EVENTS_APP_ID: "A012345678",
+    SLACK_EVENTS_TEAM_ID: "T012345678",
+    SLACK_SIGNING_SECRET: random(),
+  };
+  const saved = Object.keys(env).map((k) => [k, process.env[k]] as const);
+  Object.assign(process.env, env);
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    { bodyParser: false, logger: false, abortOnError: false },
+  );
+  try {
+    const write = random(),
+      read = random();
+    configureHttp(app, { production: true, write, read });
+    await app.listen(0, "127.0.0.1");
+    const db = app.get(DataSource),
+      runs = db.getRepository(WorkflowRunEntity);
+    const { api, request } = client(
+      await app.getUrl(),
+      env.SLACK_SIGNING_SECRET,
+      write,
+    );
+    const channel = "C012345678";
+    async function subscribe(name: string, filter: string) {
+      const { id, revision, versionId } = await api("workflows", 201, {
+        name,
+        nodes: [
+          {
+            id: "hook",
+            label: "Mention",
+            kind: "slackTrigger",
+            x: 0,
+            y: 0,
+            config: { event: "app_mention", channel: filter },
+          },
+          {
+            id: "end",
+            label: "Result",
+            kind: "output",
+            x: 300,
+            y: 0,
+            config: {},
+          },
+        ],
+        edges: [{ source: "hook", sourcePort: "out", target: "end" }],
+      });
+      const pub = await api(`workflows/${id}/publish`, 201, { revision });
+      const path = `workflows/${id}/webhook`;
+      const active = await api(path, 200, {
+        action: "activate",
+        slack: true,
+        revision: pub.revision,
+        activeVersionId: null,
+      });
+      expect(active.slackBound).toBe(true);
+      return {
+        versionId,
+        stop: () =>
+          api(path, 200, {
+            action: "deactivate",
+            revision: pub.revision,
+            activeVersionId: versionId,
+          }),
+      };
+    }
+    const first = await subscribe("Slack one", channel),
+      second = await subscribe("Slack two", ""),
+      other = await subscribe("Slack three", "C00000000");
+    function send(
+      payload: unknown,
+      status = 200,
+      key = env.SLACK_SIGNING_SECRET,
+    ) {
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const signature = createHmac("sha256", key)
+        .update(`v0:${timestamp}:${JSON.stringify(payload)}`)
+        .digest("hex");
+      return request("/webhooks/slack/events", status, payload, {
+        "x-slack-signature": `v0=${signature}`,
+        "x-slack-request-timestamp": timestamp,
+      });
+    }
+    expect(
+      await send({ type: "url_verification", challenge: "proof" }),
+    ).toEqual({ challenge: "proof" });
+    const event = {
+      type: "event_callback",
+      api_app_id: env.SLACK_EVENTS_APP_ID,
+      team_id: env.SLACK_EVENTS_TEAM_ID,
+      event_id: "Ev01",
+      event: {
+        type: "app_mention",
+        text: "hello",
+        user: "U123",
+        ts: "1.1",
+        channel,
+      },
+    };
+    await send(event, 401, random());
+    await send({ ...event, team_id: "T123456789" }, 401);
+    await Promise.all([send(event), send(event)]);
+    const service = new IntegrationTriggers(db);
+    const queued: string[] = [];
+    // Other scenarios in this file share the disposable database.
+    for (const { versionId } of [first, second]) {
+      expect(await runs.countBy({ versionId })).toBe(1);
+      const run = await runs.findOneByOrFail({ versionId });
+      await service.dispatchPending(async (id) => {
+        queued.push(id);
+      }, run.id);
+    }
+    expect(queued.length).toBe(2);
+    expect(await runs.countBy({ versionId: other.versionId })).toBe(0);
+    for (const runId of queued)
+      expect(
+        (await executeLeased(runs, runId, executors)).output?.end.out,
+      ).toMatchObject({
+        body: { provider: "slack", data: { text: "hello", channel } },
+      });
+    // Same delivery identity with changed content must never start another run.
+    await send({ ...event, event: { ...event.event, text: "changed" } }, 409);
+    process.env.SLACK_EVENTS_TEAM_ID = "T123456789";
+    await send({ ...event, event_id: "EvOther", team_id: "T123456789" });
+    expect(await runs.countBy({ versionId: first.versionId })).toBe(1);
+    expect(await runs.countBy({ versionId: second.versionId })).toBe(1);
+    process.env.SLACK_EVENTS_TEAM_ID = env.SLACK_EVENTS_TEAM_ID;
+    await first.stop();
+    await send({ ...event, event_id: "Ev02" });
+    expect(await runs.countBy({ versionId: first.versionId })).toBe(1);
+    expect(await runs.countBy({ versionId: second.versionId })).toBe(2);
+    await second.stop();
+    await other.stop();
+  } finally {
+    for (const [k, v] of saved)
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
     await app.close();
   }
 }, 20000);

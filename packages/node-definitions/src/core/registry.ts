@@ -19,6 +19,7 @@ import {
   waitForWebhookDefinition,
 } from "../flow-control/wait-for-webhook";
 import { githubDefinition, validateGitHubDraft } from "../integrations/github";
+import { gmailDefinition } from "../integrations/gmail";
 import {
   httpRequestDefinition,
   validateHttpDraft,
@@ -41,8 +42,13 @@ import { sortDefinition, sortRules } from "../transformations/sort";
 import { splitOutDefinition } from "../transformations/split-out";
 import { textDefinition } from "../transformations/text";
 import { errorTriggerDefinition } from "../triggers/error-trigger";
+import {
+  githubTriggerDefinition,
+  validateGithubTrigger,
+} from "../triggers/github";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
+import { slackTriggerDefinition } from "../triggers/slack";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
 import type { InputPort, NodeDefinition } from "./node-definition";
 import { checkJson, invalid, object } from "./validation";
@@ -51,8 +57,11 @@ export const definitions = indexDefinitions({
   schedule: scheduleDefinition,
   errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
+  githubTrigger: githubTriggerDefinition,
+  slackTrigger: slackTriggerDefinition,
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
+  gmailSend: gmailDefinition,
   slackSend: slackDefinition,
   set: setDefinition,
   math: mathDefinition,
@@ -168,6 +177,7 @@ export function validateNode(
   if (config.valueMode === "mapping" && !supportsMapping(kind))
     invalid("This node does not support data mapping.");
   checkJson(config);
+  if (kind === "githubTrigger" && draft) validateGithubTrigger(config, true);
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "waitForWebhook" && draft) validateCallback(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
@@ -190,6 +200,8 @@ export function isTrigger(kind: string) {
   return (
     kind === "errorTrigger" ||
     kind === "manual" ||
+    kind === "slackTrigger" ||
+    kind === "githubTrigger" ||
     kind === "webhook" ||
     kind === "schedule"
   );

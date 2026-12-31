@@ -15,7 +15,7 @@ import {
   WorkflowVersionEntity,
 } from "@workflow/database";
 import { scheduleInput } from "@workflow/node-definitions";
-import { DataSource, type EntityManager, IsNull, Not } from "typeorm";
+import { DataSource, type EntityManager, In, IsNull, Not } from "typeorm";
 import {
   DispatchError,
   RunQueueService,
@@ -68,7 +68,7 @@ export class ExecutionsService {
     if (
       await this.dataSource.manager.existsBy(WorkflowNodeEntity, {
         versionId,
-        kind: "webhook",
+        kind: In(["webhook", "slackTrigger", "githubTrigger"]),
       })
     )
       throw new ConflictException(

@@ -307,3 +307,23 @@ Keep rate windows in the existing Redis instance and durable waits in PostgreSQL
 ## Event identity outlives a subscription · 2026-12-31
 
 Bind the signature to the subscription ID so rotating the endpoint invalidates old signatures. Deduplicate by the stable trigger, provider and event ID so reactivation cannot replay an admitted event into another version. Commit each event and its run together in PostgreSQL. Polling commits the cursor in the same transaction after checking lease ownership and version. Queue dispatch can repeat, so worker leases remain authoritative. See [integration triggers](INTEGRATION_TRIGGERS.md).
+
+## Durable GitHub hook management · 2026-12-31
+
+Keep remote writes outside publication and activation transactions. The scheduler claims a separate job that survives subscription deletion. Verify callback ownership before cleanup. Reuse credential encryption with a distinct hook binding and one random key per subscription. The scheduler now requires access to the GitHub credential keyring.
+
+## Slack installation scope · 2026-12-31
+
+Use one signed endpoint per deployment. Bind subscriptions to the configured app and team so changing installation cannot silently reassign workflows. Keep provider app setup separate from outbound OAuth grants. Defer queue publication to the scheduler to avoid waiting for Redis in the callback.
+
+## Credential-aware polling · 2026-12-31
+
+Keep issue polling as a GitHub Trigger event. Use credential references from the pinned graph and recheck revision under a shared lock at admission. A digest of the normalized issue snapshot distinguishes edits within one second. Polling cannot reconstruct all intermediate changes. Use webhooks for individual actions.
+
+## Google OAuth · 2026-12-31
+
+Use an OAuth-only credential kind and bind reconnect to the stable Google subject. Keep the first grant limited to identity and email so users can connect without granting mail or file access. Request service-specific permissions separately when corresponding nodes ship.
+
+## Google service permissions · 2026-12-31
+
+Scope lists distinguish service connections while retaining the existing encrypted Google credential kind. Bind scopes to OAuth state and reconnect, validate them at publish and on the worker, and issue no automatic retries for ambiguous writes. Gmail uses a fixed recipient and subject to keep external delivery destinations explicit.

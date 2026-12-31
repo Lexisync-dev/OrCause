@@ -25,10 +25,13 @@ import {
   Not,
 } from "typeorm";
 import { type Delivery, eventInput, WebhookError } from "./event";
+import { githubStatus, registerGithub } from "./providers/github-lifecycle";
+import { publicWebhookBase } from "./providers/public-base";
 import {
   integrationTriggers,
   type TriggerRegistry,
 } from "./providers/registry";
+import { slackSource } from "./providers/slack-events";
 import { receiveCallback } from "./webhook-callbacks";
 import { WebhookReplies } from "./webhook-replies";
 
@@ -84,6 +87,13 @@ async function status(
     ? await manager.findOneBy(TriggerSubscriptionEntity, { triggerId: row.id })
     : null;
   return {
+    githubReady: publicWebhookBase(base),
+    slackEventsUrl:
+      slackSource() && publicWebhookBase(base)
+        ? `${base}/webhooks/slack/events`
+        : null,
+    slackBound: sub?.provider === "slack" && sub.sourceId === slackSource(),
+    ...(row ? await githubStatus(manager, row.id) : {}),
     integrations: registry.list(),
     subscription: sub
       ? {
@@ -97,7 +107,9 @@ async function status(
         }
       : undefined,
     liveUrl: sub
-      ? sub.mode === "poll"
+      ? sub.mode === "poll" ||
+        sub.provider === "github" ||
+        sub.provider === "slack"
         ? null
         : `${base}/webhooks/integration/${sub.id}`
       : row
@@ -154,6 +166,19 @@ export class Webhooks {
           ...cleared,
         });
       const selection = request.integration;
+      if (
+        request.slack &&
+        (selection ||
+          request.github ||
+          request.action !== "activate" ||
+          request.activeVersionId)
+      )
+        throw new WebhookError(
+          400,
+          "Deactivate the current version before enabling Slack.",
+        );
+      if (request.github && (selection || request.action !== "activate"))
+        throw new WebhookError(400, "Use GitHub only for activation.");
       if (selection && request.action !== "activate")
         throw new WebhookError(400, "Choose a provider only for activation.");
       const adapter = selection ? this.registry.resolve(selection) : null;
@@ -173,6 +198,13 @@ export class Webhooks {
           "Deactivate before changing delivery mode or event.",
         );
       if (request.action === "deactivate") {
+        if (current?.provider === "github" && current.mode === "webhook") {
+          // A registration in flight retains its lease. Its completion must schedule deletion.
+          await manager.query(
+            "UPDATE github_hooks SET removing=true, failures=0, next_at=CASE WHEN lease IS NULL THEN now() ELSE next_at END WHERE id=$1",
+            [current.id],
+          );
+        }
         if (current)
           await manager.delete(TriggerSubscriptionEntity, { id: current.id });
         row.activeVersionId = null;
@@ -181,18 +213,23 @@ export class Webhooks {
         const version = await latestVersion(manager, workflowId, true);
         const node = await manager.findOneBy(WorkflowNodeEntity, {
           versionId: version.id,
-          kind: "webhook",
+          kind: request.slack
+            ? "slackTrigger"
+            : request.github
+              ? "githubTrigger"
+              : "webhook",
         });
         if (!node)
           throw new WebhookError(
             400,
             "Add a webhook trigger before continuing.",
           );
-        await requireWebhookCredential(
-          manager,
-          workflow.workspaceId,
-          node.config.credentialId,
-        );
+        if (!request.github && !request.slack)
+          await requireWebhookCredential(
+            manager,
+            workflow.workspaceId,
+            node.config.credentialId,
+          );
         if (request.action === "activate") {
           if (
             await manager.existsBy(WorkflowErrorHandlerEntity, { workflowId })
@@ -226,6 +263,52 @@ export class Webhooks {
               { lease: null, nextAt: new Date() },
             );
           row.activeVersionId = version.id;
+          if (request.slack) {
+            const sourceId = slackSource();
+            if (!sourceId || !publicWebhookBase(this.base))
+              throw new WebhookError(
+                400,
+                "Configure Slack Events and a public HTTPS callback.",
+              );
+            Object.assign(row, cleared);
+            await manager.save(row);
+            await manager.insert(TriggerSubscriptionEntity, {
+              triggerId: row.id,
+              provider: "slack",
+              sourceId,
+              mode: "webhook",
+              event: String(node.config.event),
+            });
+            return status(
+              manager,
+              row,
+              workflow.revision,
+              this.base,
+              this.registry,
+            );
+          }
+          if (request.github) {
+            if (current || request.activeVersionId)
+              throw new WebhookError(
+                409,
+                "Deactivate before registering GitHub.",
+              );
+            Object.assign(row, cleared);
+            await manager.save(row);
+            await registerGithub(
+              manager,
+              row.id,
+              this.base,
+              node.config as Record<string, string>,
+            );
+            return status(
+              manager,
+              row,
+              workflow.revision,
+              this.base,
+              this.registry,
+            );
+          }
         } else {
           Object.assign(row, {
             listenerId: randomUUID(),

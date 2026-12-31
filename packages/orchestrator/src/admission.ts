@@ -1,6 +1,7 @@
 import type { ExecutionOptions, Executors } from "@workflow/engine";
 import {
   executeGitHub,
+  executeGmail,
   executeHttpRequest,
   executeSlack,
   integrationTarget,
@@ -13,6 +14,7 @@ import {
   type Limiter,
   observe,
   type Policy,
+  policyFor,
   type QuotaTransport,
   slackPolicy,
 } from "@workflow/rate-limiter";
@@ -37,6 +39,7 @@ export function admission(
       policy = httpPolicy(target);
     } else if (
       (kind === "github" && handlers.github === executeGitHub) ||
+      (kind === "gmailSend" && handlers.gmailSend === executeGmail) ||
       (kind === "slackSend" && handlers.slackSend === executeSlack)
     ) {
       const id = String(config.credentialId);
@@ -44,9 +47,14 @@ export function admission(
       // Let normal credential validation reject a revoked connection immediately.
       if (account === null) return;
       policy =
-        kind === "github"
-          ? githubPolicy(account, String(config.operation))
-          : slackPolicy(account, "chat.postMessage", String(config.channel));
+        kind === "gmailSend"
+          ? policyFor(
+              { provider: "google", account, operation: kind },
+              { operation: { limit: 30, ms: 60000 } },
+            )
+          : kind === "github"
+            ? githubPolicy(account, String(config.operation))
+            : slackPolicy(account, "chat.postMessage", String(config.channel));
     } else return;
     let decision: Admission;
     try {

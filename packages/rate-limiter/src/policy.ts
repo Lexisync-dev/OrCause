@@ -1,4 +1,4 @@
-export type Provider = "github" | "slack" | "http";
+export type Provider = "google" | "github" | "slack" | "http";
 export type Scope = "provider" | "account" | "operation" | "resource";
 export interface Rule {
   readonly scope: Scope;

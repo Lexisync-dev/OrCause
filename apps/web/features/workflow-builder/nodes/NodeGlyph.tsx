@@ -4,6 +4,14 @@ import s from "./node.module.css";
 
 // Icon colors belong to the operation. Execution state and port colors stay
 // independent. Both theme variants use the same geometry and transparent gaps.
+const githubIcon = {
+  ink: "blue",
+  art: (
+    <g fill="var(--foreground)" stroke="none">
+      <path d="M16 1a15 15 0 0 0-4.7 29.25c.75.14 1-.32 1-.72v-2.8c-4.1.9-5-1.8-5-1.8-.7-1.7-1.65-2.1-1.65-2.1-1.35-.93.1-.91.1-.91 1.5.1 2.3 1.54 2.3 1.54 1.35 2.3 3.52 1.64 4.38 1.25.14-.98.53-1.65.96-2.03C10 22.3 6.5 21 6.5 15.3c0-1.65.58-3 1.55-4.05-.15-.38-.67-1.92.15-4 0 0 1.28-.41 4.16 1.54a14 14 0 0 1 7.28 0c2.88-1.95 4.16-1.54 4.16-1.54.82 2.08.3 3.62.15 4 .97 1.05 1.55 2.4 1.55 4.05 0 5.7-3.5 7-6.9 7.38.55.47 1.09 1.4 1.09 2.84v4.01c0 .4.26.87 1 .72A15 15 0 0 0 16 1Z" />
+    </g>
+  ),
+} as const;
 const inks = {
   coral: "light-dark(#dc492f, #ff8068)",
   rose: "light-dark(#d32d60, #ff759e)",
@@ -66,11 +74,38 @@ const icons = {
       </>
     ),
   },
-  github: {
-    ink: "blue",
+  github: githubIcon,
+  githubTrigger: {
+    ink: "orange",
     art: (
-      <g fill="var(--foreground)" stroke="none">
-        <path d="M16 1a15 15 0 0 0-4.7 29.25c.75.14 1-.32 1-.72v-2.8c-4.1.9-5-1.8-5-1.8-.7-1.7-1.65-2.1-1.65-2.1-1.35-.93.1-.91.1-.91 1.5.1 2.3 1.54 2.3 1.54 1.35 2.3 3.52 1.64 4.38 1.25.14-.98.53-1.65.96-2.03C10 22.3 6.5 21 6.5 15.3c0-1.65.58-3 1.55-4.05-.15-.38-.67-1.92.15-4 0 0 1.28-.41 4.16 1.54a14 14 0 0 1 7.28 0c2.88-1.95 4.16-1.54 4.16-1.54.82 2.08.3 3.62.15 4 .97 1.05 1.55 2.4 1.55 4.05 0 5.7-3.5 7-6.9 7.38.55.47 1.09 1.4 1.09 2.84v4.01c0 .4.26.87 1 .72A15 15 0 0 0 16 1Z" />
+      <>
+        <g transform="scale(.78)">{githubIcon.art}</g>
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M27 13 17 25h6l-1 7 10-13h-6z"
+        />
+      </>
+    ),
+  },
+  slackTrigger: {
+    ink: "violet",
+    art: (
+      <g stroke="none">
+        <rect fill="#36c5f0" x="2" y="9" width="13" height="6" rx="3" />
+        <rect fill="#2eb67d" x="16" y="2" width="6" height="13" rx="3" />
+        <rect fill="#e01e5a" x="9" y="16" width="6" height="13" rx="3" />
+        <path fill="#e9a820" d="M26 11 16 24h6l-1 8 11-14h-7z" />
+      </g>
+    ),
+  },
+  gmailSend: {
+    ink: "violet",
+    art: (
+      <g fill="none" strokeWidth="5" strokeLinejoin="round">
+        <path stroke="#4285f4" d="M4 27V8" />
+        <path stroke="#34a853" d="M28 27V8" />
+        <path stroke="#ea4335" d="M3 7l13 10L29 7" />
       </g>
     ),
   },

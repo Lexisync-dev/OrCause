@@ -76,6 +76,15 @@ test("every insert choice works on an existing merge and keeps its other inputs 
         number: "1",
       });
     }
+    if (kind === "gmailSend") {
+      expect(validateCanvas(next.nodes, next.edges).canSave).toBe(true);
+      Object.assign(next.nodes.find((n) => n.id === "new").data.config, {
+        credentialId: crypto.randomUUID(),
+        to: "ops@example.org",
+        subject: "Review",
+        value: "Ready",
+      });
+    }
     if (kind === "slackSend") {
       const pending = validateCanvas(next.nodes, next.edges);
       expect(pending.canSave).toBe(true);

@@ -2,11 +2,15 @@
 
 [Resume work](HANDOFF.md) · [System and contracts](ARCHITECTURE.md) · [Delivery status](PROGRESS.md) · [Decisions](DECISIONS.md) · [Next work](ROADMAP.md)
 
-[Provider account setup](OAUTH.md) covers optional GitHub and Slack OAuth connections, callback URLs and rotation.
+[Google workflow actions](GOOGLE_ACTIONS.md) use separate service grants.
+
+[Provider account setup](OAUTH.md) covers optional Google, GitHub and Slack OAuth connections, callback URLs and rotation.
 
 [Shared rate limits](RATE_LIMITS.md) use the queue Redis and durable scheduler. In-process limits remain local.
 
 [Integration triggers](INTEGRATION_TRIGGERS.md) extend Webhook Trigger with signed JSON deliveries and a server-side polling SDK.
+
+[GitHub Trigger](GITHUB_TRIGGER.md) requires HTTPS webhook ingress and a scheduler with GitHub credential access.
 
 ## Product and user expectations
 
@@ -91,3 +95,7 @@ Mirror [CI](../.github/workflows/ci.yml) for code changes. It runs on main pushe
 4. Run `bun run build` and, for packaging changes, `docker compose build api worker runner web` or validate rebuilt Podman services. Turbo can replay cached output. For critical failures rerun the affected suite directly.
 5. For dispatch or engine changes test preview, publish, worker completion, inactive branches, failure, cancellation, retries, rerun and recovery as relevant. Use synthetic data. Preview rolls back, while publishing a test workflow persists it. Check local telemetry with `bun scripts/check-observability.mjs` and optionally a recent run UUID. Never paste unrestricted logs into handoff notes.
 6. For documentation-only work, verify relative links, cited source paths, commands, migration counts and routes, run Biome on changed files and check the Git diff. State explicitly if runtime tests were historical.
+
+[Slack Trigger](SLACK_TRIGGER.md) uses the indexed subscription source ID to isolate installations. Deactivate source-bound subscriptions before reverting migration 1797710000000.
+
+GitHub issue polling is the exception to the public HTTPS requirement for GitHub Trigger. It uses outbound scheduler requests only. See [setup](GITHUB_TRIGGER.md).

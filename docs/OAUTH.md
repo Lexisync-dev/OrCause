@@ -1,20 +1,28 @@
-# Connect GitHub and Slack with OAuth
+# Connect GitHub, Slack and Google with OAuth
 
 OAuth grants workspace workflows access to a provider account. Workspace login stays separate. Existing [GitHub personal tokens](GITHUB.md) and [Slack bot tokens](SLACK.md) still work.
 
 ## Configure the deployment
 
 1. Set the existing WORKFLOW_CREDENTIAL_KEYS keyring consistently on the API and worker. Keep old keys until rewrapping is complete. Apply migration OAuth1797680000000 through normal API startup before starting workers.
-2. Set OAUTH_WEB_ORIGIN on web, API and worker to the exact browser origin, such as `https://work.example`. Omit a trailing slash, path, query or fragment. For GitHub only, WORKFLOW_ENV=local also accepts HTTP on localhost or 127.0.0.1. Use the same hostname throughout.
-3. Register the app and exact callback below. Supply client IDs and secrets only to API and worker. Compose maps the variables from [.env.example](../.env.example). Keep populated files private. Recreate affected services after configuration changes.
+2. Set OAUTH_WEB_ORIGIN on web, API and worker to the exact browser origin, such as `https://work.example`. Omit a trailing slash, path, query or fragment. For GitHub and Google, WORKFLOW_ENV=local also accepts HTTP on localhost or 127.0.0.1. Use the same hostname throughout.
+3. Register the app and exact callback below. Supply Google settings to API and worker, Slack settings to API and worker, and GitHub settings to API, worker and scheduler. Compose maps the variables from [.env.example](../.env.example). Keep populated files private. Recreate affected services after configuration changes.
 4. Keep the workspace access controls enabled on HTTPS deployments. Preserve request origin, cookies and workspace authorization at the proxy. Exclude callback query strings, cookies, authorization headers and OAuth request bodies from access logs and tracing. The browser must return to the same authenticated workspace.
 
 | Provider                                                                                                  | Callback example                             | Server configuration                                                                                                                                                                                 |
 | --------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Google web client](https://developers.google.com/identity/protocols/oauth2/web-server)                   | `https://work.example/oauth/callback/google` | OAUTH_GOOGLE_CLIENT_ID and OAUTH_GOOGLE_CLIENT_SECRET. Default consent asks for openid and email. See [service consent](GOOGLE_ACTIONS.md).                                                          |
 | [GitHub OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) | `https://work.example/oauth/callback/github` | OAUTH_GITHUB_CLIENT_ID and OAUTH_GITHUB_CLIENT_SECRET. OAUTH_GITHUB_SCOPE defaults to public_repo. Use repo only when private repository access is required.                                         |
 | [Slack app](https://docs.slack.dev/authentication/installing-with-oauth/)                                 | `https://work.example/oauth/callback/slack`  | OAUTH_SLACK_CLIENT_ID and OAUTH_SLACK_CLIENT_SECRET. Add bot scopes chat:write and channels:read. Set OAUTH_SLACK_PRIVATE=true and add groups:read for private channel discovery. HTTPS is required. |
 
 Use Slack's confidential server installation flow for a workspace bot. Leave the [public-client PKCE option](https://docs.slack.dev/authentication/using-pkce/) off. [Slack token rotation](https://docs.slack.dev/authentication/using-token-rotation/) is supported when the provider issues refresh tokens.
+
+## Google account setup
+
+1. Apply migration `GoogleOAuth1797720000000` with API startup. Configure a Google Web application client, its consent screen and any test users. For local development on the existing origin, register `http://127.0.0.1:3000/oauth/callback/google` exactly. Set OAUTH_WEB_ORIGIN to `http://127.0.0.1:3000`.
+2. Set the two server settings above using secret storage and recreate the API and worker. Do not put the secret in the browser. Leave the settings blank to disable new connections.
+3. Open Credentials, choose Connect Google and review consent. The flow uses a browser-bound state, S256 proof, offline access and explicit consent. It requires a refresh token and [verified account identity](https://developers.google.com/identity/openid-connect/openid-connect). No Gmail, Drive or Sheets permission is requested. This is an identity connection only. Choose [a service connection](GOOGLE_ACTIONS.md) separately for workflow actions.
+4. Test connection verifies the saved subject and refreshes expiring grants as needed. Reconnect with the same account if access expires or was removed. Revocation clears local encrypted grant material. To withdraw access at Google, also remove the authorization in the Google account. Existing Google credential records, including revoked ones, and pending Google grants block migration rollback.
 
 ## Verify and operate
 

@@ -1,9 +1,21 @@
 import { Button } from "@workflow/ui";
 import {
   testGitHubCredential,
+  testGoogleCredential,
   testSlackCredential,
 } from "../../lib/api/credentials";
 import { useApiMutation } from "../../lib/query/useApi";
+export function GoogleTest({ id }: { id: string }) {
+  const test = useApiMutation(testGoogleCredential);
+  return (
+    <ConnectionResult
+      pending={test.isPending}
+      run={() => test.mutate([id])}
+      error={test.error?.message}
+      label={test.data?.connected ? "Google" : undefined}
+    />
+  );
+}
 export function SlackTest({ id }: { id: string }) {
   const test = useApiMutation(testSlackCredential);
   return (

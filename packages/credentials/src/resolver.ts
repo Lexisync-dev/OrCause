@@ -1,4 +1,8 @@
-import type { CredentialKind } from "@workflow/contracts";
+import {
+  type CredentialKind,
+  isGoogleAction,
+  supportsGoogleAction,
+} from "@workflow/contracts";
 import type { CredentialEntity } from "@workflow/database";
 import type { DataSource } from "typeorm";
 import { Keyring } from "./keyring";
@@ -21,7 +25,7 @@ export function createCredentialResolver(
   const keys = config ? new Keyring(config) : null;
   return async function withNodeCredential(
     node: LeasedNode,
-    consume: (secret: string) => Promise<void>,
+    consume: (secret: string, account: string) => Promise<void>,
   ): Promise<void> {
     try {
       if (!keys) throw new Error();
@@ -48,6 +52,15 @@ export function createCredentialResolver(
         );
       const [row] = await lookup();
       if (!row) throw new Error();
+      if (
+        row.kind === "googleOAuth" &&
+        (!isGoogleAction(node.nodeKind) ||
+          !supportsGoogleAction(
+            { kind: row.kind, oauth: row.oauth ?? undefined },
+            node.nodeKind,
+          ))
+      )
+        throw Error("Wrong Google scope.");
       const token = await accessToken(db, keys, row);
       if (row.oauth) {
         // A worker can lose its lease while waiting for a token rotation.
@@ -59,7 +72,7 @@ export function createCredentialResolver(
         )
           throw new Error();
       }
-      await consume(token);
+      await consume(token, row.oauth?.account ?? "");
     } catch {
       // Driver exceptions and provider errors can contain sensitive request data.
       throw new Error("Credential operation failed");

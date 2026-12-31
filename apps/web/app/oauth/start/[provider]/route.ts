@@ -25,15 +25,30 @@ export async function POST(
         revision: Number(form.get("revision")),
       }
     : undefined;
-  const response = await startOAuth({ origin, binding, provider, reconnect });
+  const service = form.get("service") ?? undefined;
+  const response = await startOAuth({
+    origin,
+    binding,
+    provider,
+    reconnect,
+    service,
+  });
   if ("error" in response) return redirectTo(failed);
   const url = new URL(response.url);
   if (
     url.origin !==
-    (provider === "github" ? "https://github.com" : "https://slack.com")
+    (provider === "google"
+      ? "https://accounts.google.com"
+      : provider === "github"
+        ? "https://github.com"
+        : "https://slack.com")
   )
     return redirectTo(failed);
   const redirect = redirectTo(url.href);
-  redirect.cookies.set({ ...cookie(provider), value: binding, maxAge: 600 });
+  redirect.cookies.set({
+    ...cookie(provider),
+    value: service ? `${binding}.${service}` : binding,
+    maxAge: 600,
+  });
   return redirect;
 }

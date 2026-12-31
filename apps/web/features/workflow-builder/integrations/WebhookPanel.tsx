@@ -18,6 +18,7 @@ import { changeWebhook, webhookStatus } from "../../../lib/api/actions";
 import { useCredentials } from "../../../lib/query/resources";
 import { useApiMutation, useApiQuery } from "../../../lib/query/useApi";
 import s from "../builder.module.css";
+import { GithubTriggerPanel } from "./GithubTriggerPanel";
 import { ProviderSubscription } from "./ProviderSubscription";
 
 export function WebhookCredential({
@@ -107,11 +108,15 @@ export function WebhookPanel({
   version,
   saved,
   webhook,
+  github,
+  slack,
   onUseSample,
 }: {
   version: PlaygroundVersion;
   saved: boolean;
   webhook: boolean;
+  github?: Record<string, string>;
+  slack?: boolean;
   onUseSample?: (sample: string) => void;
 }) {
   const [selection, setSelection] = useState<ProviderSelection>();
@@ -120,20 +125,35 @@ export function WebhookPanel({
     gcTime: 0,
     refetchOnWindowFocus: true,
     refetchInterval: (q) =>
-      q.state.data?.testUrl
-        ? q.state.data.sample
-          ? 5000
-          : 1500
-        : q.state.data?.subscription
-          ? 15000
-          : false,
+      q.state.data?.githubCleanup ||
+      q.state.data?.github?.state === "registering"
+        ? 3000
+        : q.state.data?.testUrl
+          ? q.state.data.sample
+            ? 5000
+            : 1500
+          : q.state.data?.subscription
+            ? 15000
+            : false,
   });
   const mutation = useApiMutation(changeWebhook, [key]);
   const state = query.data;
   if (!state && !query.error)
-    return webhook ? <p role="status">Loading webhook settings…</p> : null;
-  if (!webhook && !state?.activeVersionId && !state?.testUrl) return null;
+    return webhook || github || slack ? (
+      <p role="status">Loading webhook settings…</p>
+    ) : null;
+  if (
+    !webhook &&
+    !slack &&
+    !github &&
+    !state?.githubCleanup &&
+    !state?.activeVersionId &&
+    !state?.testUrl
+  )
+    return null;
   const integration = state?.activeVersionId ? state.subscription : selection;
+  const githubActive = state?.subscription?.provider === "github";
+  const slackActive = state?.subscription?.provider === "slack";
   const locked = mutation.isPending || !state;
   function change(action: WebhookAction["action"]) {
     if (!state) return;
@@ -142,8 +162,10 @@ export function WebhookPanel({
         version.id,
         {
           action,
+          slack: slack && action === "activate" ? true : undefined,
+          github: github && action === "activate" ? true : undefined,
           integration:
-            action === "activate" && integration
+            action === "activate" && !github && !slack && integration
               ? { provider: integration.provider, event: integration.event }
               : undefined,
           revision: version.revision,
@@ -158,7 +180,7 @@ export function WebhookPanel({
       <div className="flex items-center justify-between">
         <strong className="text-sm">
           {state?.activeVersionNo
-            ? `Active · v${state.activeVersionNo}`
+            ? `${state.github ? "Pinned" : "Active"} · v${state.activeVersionNo}`
             : "Inactive"}
         </strong>
         <Button
@@ -175,18 +197,76 @@ export function WebhookPanel({
           {query.error?.message ?? mutation.error?.message}
         </p>
       )}
-      {state && (webhook || state.subscription) && (
-        <ProviderSubscription
-          status={state}
-          value={integration}
-          disabled={locked}
-          change={setSelection}
-          onUseSample={onUseSample}
-        />
+      {state &&
+        (github || githubActive || state.github || !!state.githubCleanup) && (
+          <GithubTriggerPanel
+            config={github}
+            status={state}
+            activate={() => change("activate")}
+            disabled={locked || !saved || !version.published}
+            version={version.versionNo}
+          />
+        )}
+      {state && (slack || slackActive) && (
+        <div className="grid gap-3 text-xs">
+          {state.slackEventsUrl ? (
+            <Endpoint label="Slack Events" url={state.slackEventsUrl} />
+          ) : (
+            <p className={s.hint}>
+              Configure Slack Events with the app ID, team ID, signing secret
+              and public HTTPS webhook address on the API.
+            </p>
+          )}
+          {slackActive && !state.slackBound && (
+            <p role="alert">
+              Slack installation changed. Deactivate and reconnect this trigger.
+            </p>
+          )}
+          {slackActive && state.slackBound && (
+            <p role="status">
+              {state.subscription?.lastReceivedAt
+                ? `Last event ${new Date(state.subscription.lastReceivedAt).toLocaleString()}`
+                : "Waiting for a matching Slack event"}
+            </p>
+          )}
+          {slack && !state.activeVersionId && (
+            <Button
+              disabled={
+                locked || !saved || !version.published || !state.slackEventsUrl
+              }
+              onClick={() => change("activate")}
+            >
+              Activate Slack v{version.versionNo}
+            </Button>
+          )}
+          {slack &&
+            state.activeVersionId &&
+            state.activeVersionId !== version.versionId && (
+              <p>Deactivate the pinned version to switch subscriptions.</p>
+            )}
+        </div>
       )}
-      {state?.liveUrl && (!integration || state.subscription) && (
-        <Endpoint label="Production" url={state.liveUrl} />
-      )}
+      {state &&
+        !slack &&
+        !slackActive &&
+        !githubActive &&
+        !github &&
+        !state.github &&
+        (webhook || state.subscription) && (
+          <ProviderSubscription
+            status={state}
+            value={integration}
+            disabled={locked}
+            change={setSelection}
+            onUseSample={onUseSample}
+          />
+        )}
+      {!slack &&
+        !github &&
+        state?.liveUrl &&
+        (!integration || state.subscription) && (
+          <Endpoint label="Production" url={state.liveUrl} />
+        )}
       {state?.activeVersionId && (
         <Button
           variant="outline"
@@ -196,14 +276,18 @@ export function WebhookPanel({
           Deactivate v{state.activeVersionNo}
         </Button>
       )}
-      {webhook && state?.activeVersionId !== version.versionId && (
-        <Button
-          disabled={locked || !saved || !version.published}
-          onClick={() => change("activate")}
-        >
-          Activate v{version.versionNo}
-        </Button>
-      )}
+      {webhook &&
+        !slackActive &&
+        !githubActive &&
+        !state?.github &&
+        state?.activeVersionId !== version.versionId && (
+          <Button
+            disabled={locked || !saved || !version.published}
+            onClick={() => change("activate")}
+          >
+            Activate v{version.versionNo}
+          </Button>
+        )}
       {webhook && (!saved || !version.published) && (
         <p className={s.hint}>
           Save to test. Publish before activating. An earlier active version

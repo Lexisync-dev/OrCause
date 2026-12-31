@@ -160,7 +160,7 @@ export function graphIssues(
   }
   if (triggers.length !== 1)
     issues.push({
-      message: "Add exactly one manual, webhook, schedule or error trigger.",
+      message: "Add exactly one trigger.",
       blocksSave: false,
     });
   for (const node of nodes.values()) {

@@ -17,7 +17,16 @@ export function configureHttp(
     limit: "64kb",
     inflate: false,
     type: (req) =>
-      req.method === "POST" && /^\/webhooks\/integration\//.test(req.url ?? ""),
+      req.method === "POST" &&
+      /^\/webhooks\/(?:integration\/|slack\/events(?:\?|$))/.test(
+        req.url ?? "",
+      ),
+  });
+  app.useBodyParser("raw", {
+    limit: "1mb",
+    inflate: false,
+    type: (req) =>
+      req.method === "POST" && /^\/webhooks\/github\//.test(req.url ?? ""),
   });
   app.useBodyParser("json", { limit: "256kb" });
   app.useGlobalPipes(

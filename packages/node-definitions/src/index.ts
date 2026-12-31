@@ -43,6 +43,7 @@ export {
   validateGitHubBody,
 } from "./integrations/github";
 export { validRef, validRepository } from "./integrations/github-path";
+export * from "./integrations/gmail";
 export {
   hasRequestBody,
   httpMethods,
@@ -89,4 +90,6 @@ export {
   type TransformKind,
   transform,
 } from "./transformations/transform";
+export * from "./triggers/github";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";
+export * from "./triggers/slack";

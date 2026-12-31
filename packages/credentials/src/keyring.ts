@@ -1,11 +1,10 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { CredentialEntity } from "@workflow/database";
 
-type Binding = Pick<
-  CredentialEntity,
-  "id" | "workspaceId" | "revision" | "kind"
-> &
-  Partial<Pick<CredentialEntity, "oauth">>;
+type Binding = Pick<CredentialEntity, "id" | "workspaceId" | "revision"> &
+  Partial<Pick<CredentialEntity, "oauth">> & {
+    kind: CredentialEntity["kind"] | "githubHook";
+  };
 function context(row: Binding, keyId: string) {
   return Buffer.from(
     JSON.stringify([
