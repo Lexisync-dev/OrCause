@@ -319,3 +319,7 @@ Use one signed endpoint per deployment. Bind subscriptions to the configured app
 ## Credential-aware polling · 2026-12-31
 
 Keep issue polling as a GitHub Trigger event. Use credential references from the pinned graph and recheck revision under a shared lock at admission. A digest of the normalized issue snapshot distinguishes edits within one second. Polling cannot reconstruct all intermediate changes. Use webhooks for individual actions.
+
+## Google OAuth · 2026-12-31
+
+Use an OAuth-only credential kind and bind reconnect to the stable Google subject. Keep the first grant limited to identity and email so users can connect without granting mail or file access. Request service-specific permissions separately when corresponding nodes ship.

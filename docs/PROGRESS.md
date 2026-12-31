@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-31 on `workflow-github-trigger` following `ac10290`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Google OAuth · 2026-12-31
+
+Phases 19.1–19.10 added [Google account connections](OAUTH.md) with verified identity, offline refresh, identity checks and revocation. Live consent and product-specific scopes remain unverified.
+
 ## Credential-aware polling · 2026-12-31
 
 Phases 18.1–18.10 add [GitHub issue polling](GITHUB_TRIGGER.md), bounded catch-up, quota checks, credential revision checks and polling health in the builder. Provider responses are simulated in tests.

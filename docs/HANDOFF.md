@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-31.** Local `workflow-credential-polling` from `workflow-slack-trigger` at `dadd8f1` from `workflow-github-trigger` at `34a0e34`. Verified through `bd96d92` plus Phase 18.10. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-31.** Local `workflow-google-oauth` from `workflow-credential-polling` at `8207578` from `workflow-slack-trigger` at `dadd8f1` from `workflow-github-trigger` at `34a0e34`. Verified through `591e23f` plus Phase 19.10. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,10 @@ git log --oneline 42e48bc..HEAD
 ```
 
 ## Exact stopping point
+
+[Google OAuth](OAUTH.md) is implemented through identity verification. Four local branches are stacked on main at `42e48bc`. No push, live consent, app registration or deployment took place. Migration 1797720000000 runs at API startup. The Google connection stays disabled without client settings. On this branch 34 type checks (32 cached on the last pass), 369 tests across eight suites, 11 isolated database tests, eight Chrome scenarios, Next production build, boundaries and Compose passed. Google exchange and renewal were simulated. Browser checks stopped at the authorization redirect and tested denial. Full CI has not run.
+
+## Earlier checkpoints
 
 [GitHub issue polling](GITHUB_TRIGGER.md) is ready for review. All three feature branches are local and stacked. No remote changes or live provider registrations. 34 workspace type checks (27 cached), 358 tests across seven suites, ten isolated PostgreSQL tests, six Chrome cases, Next production build, boundaries and Compose passed. Provider calls used simulated responses. Chrome checked the enabled polling control without activating an external request. Database tests exercised concurrent schedulers, overlapping snapshots, revocation, backoff and execution. Verify real provider pagination on an approved repository before deployment.
 
@@ -229,7 +233,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Implement Google OAuth with offline access on a separate branch. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
+Implement Gmail on a separate branch with explicit product-specific consent. Keep existing Google identity grants usable. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
 
 ## Refresh this file at the next stopping point
 
