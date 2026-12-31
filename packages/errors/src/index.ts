@@ -44,6 +44,7 @@ export function supportsPolicy(kind: string) {
     kind === "code" ||
     kind === "httpRequest" ||
     kind === "github" ||
+    kind === "postgres" ||
     kind === "googleSheets" ||
     kind === "gmailSend" ||
     kind === "slackSend" ||

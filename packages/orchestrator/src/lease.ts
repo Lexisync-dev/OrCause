@@ -1,4 +1,4 @@
-import { createCredentialResolver } from "@workflow/credentials";
+import { createCredentialResolver, runPostgres } from "@workflow/credentials";
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
 import {
@@ -16,6 +16,7 @@ import {
   executeGmail,
   executeHttpRequest,
   executeLoop,
+  executePostgres,
   executeSheets,
   executeSlack,
   replayableKinds,
@@ -63,6 +64,25 @@ export async function executeLeased(
   try {
     const leased = { ...handlers };
     const gate = quota ? admission(handlers, quota, id) : undefined;
+    if (handlers.postgres === executePostgres)
+      leased.postgres = (ctx) =>
+        executePostgres(ctx, async (plan) => {
+          let result: import("@workflow/types").Json = null;
+          await createCredentialResolver(runs.manager.dataSource)(
+            {
+              runId: ctx.runId,
+              nodeKey: ctx.nodeKey,
+              workerToken: lease.token,
+              nodeKind: "postgres",
+              credentialKind: "postgres",
+              credentialId: String(ctx.config.credentialId),
+            },
+            async (secret) => {
+              result = await runPostgres(secret, plan, ctx.signal);
+            },
+          );
+          return result;
+        });
     if (handlers.github === executeGitHub)
       leased.github = (ctx) =>
         executeGitHub(

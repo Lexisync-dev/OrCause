@@ -50,6 +50,7 @@ export {
   httpRequestNode,
   validHttpUrl,
 } from "./integrations/http-request";
+export { postgresNode } from "./integrations/postgres";
 export * from "./integrations/postgres-plan";
 export * from "./integrations/sheets";
 export { slackNode, validateSlackText } from "./integrations/slack";

@@ -70,6 +70,7 @@ export interface CredentialUse {
       | "httpRequest"
       | "webhook"
       | "waitForWebhook"
+      | "postgres"
       | "googleSheets"
       | "gmailSend"
       | "slackSend"

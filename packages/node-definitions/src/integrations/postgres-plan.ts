@@ -38,6 +38,16 @@ function scalar(value: unknown) {
     invalid("Use text, numbers, booleans or null for database values.");
   return value;
 }
+export function validateRelation(config: Settings) {
+  if (config.operation === "upsert") columns(config.conflict);
+  if (
+    !Number.isInteger(Number(config.limit)) ||
+    Number(config.limit) < 1 ||
+    Number(config.limit) > 500
+  )
+    invalid("Set a limit between 1 and 500.");
+  return `${identifier(config.schema)}.${identifier(config.table)}`;
+}
 export function postgresPlan(config: Settings, input: unknown): PostgresPlan {
   const { operation } = config;
   const values: unknown[] = [];
@@ -75,7 +85,7 @@ export function postgresPlan(config: Settings, input: unknown): PostgresPlan {
       invalid("Provide up to 64 positional parameters as a JSON array.");
     return { mode: "query", text, values: input.map(scalar), limit };
   }
-  const table = `${identifier(config.schema)}.${identifier(config.table)}`;
+  const table = validateRelation(config);
   if (operation === "select") {
     const projection = config.columns.trim()
       ? columns(config.columns).join(", ")

@@ -2,6 +2,7 @@ export const descriptions = {
   slackTrigger: "React to mentions, messages and reactions",
   githubTrigger: "Receive GitHub repository events",
   github: "Manage issues and pull requests",
+  postgres: "Query and change rows in PostgreSQL",
   googleSheets: "Read, append or update spreadsheet rows",
   gmailSend: "Send a plain text email with Gmail",
   slackSend: "Send a Slack channel message",

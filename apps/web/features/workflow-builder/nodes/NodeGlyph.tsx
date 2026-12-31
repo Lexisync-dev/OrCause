@@ -99,6 +99,15 @@ const icons = {
       </g>
     ),
   },
+  postgres: {
+    ink: "blue",
+    art: (
+      <>
+        <ellipse cx="16" cy="7" rx="12" ry="4" />
+        <path d="M4 7v18a12 4 0 0 0 24 0V7M4 16a12 4 0 0 0 24 0" />
+      </>
+    ),
+  },
   googleSheets: {
     ink: "green",
     art: (
