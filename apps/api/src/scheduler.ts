@@ -16,6 +16,7 @@ import {
 } from "@workflow/triggers";
 import { DataSource } from "typeorm";
 import { GithubHooksService } from "./modules/webhooks/github-hooks.service";
+import { schedulerTriggers } from "./modules/webhooks/github-poll.provider";
 
 const log = createLogger("scheduler");
 async function main() {
@@ -28,7 +29,10 @@ async function main() {
   const limiter = local ? undefined : createRedisLimiter();
   const hooks = new GithubHooksService(db, limiter);
   let syncing: Promise<void> | undefined;
-  const integrations = new IntegrationTriggers(db);
+  const integrations = new IntegrationTriggers(
+    db,
+    schedulerTriggers(db, limiter),
+  );
   let polling: Promise<void> | undefined;
   const schedules = new Schedules(db);
   const failures = new ErrorTriggers(db);
