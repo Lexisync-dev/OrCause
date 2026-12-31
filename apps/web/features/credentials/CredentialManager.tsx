@@ -166,6 +166,10 @@ export function CredentialManager({
     event.preventDefault();
     if (!edit || busy) return;
     const data = new FormData(event.currentTarget);
+    if (data.has("target")) {
+      data.set("secret", `${data.get("target")}:${data.get("secret")}`);
+      data.delete("target");
+    }
     // Keep secret values out of React state and the query/mutation cache.
     const input = event.currentTarget.elements.namedItem("secret");
     if (input instanceof HTMLInputElement) input.value = "";
@@ -605,12 +609,27 @@ export function CredentialManager({
               )}
               {edit.mode !== "revoke" && (
                 <div className="grid gap-2">
-                  <Label htmlFor="secret">Secret</Label>
+                  {(edit.mode === "add" ? kind : edit.row.kind) ===
+                  "postgres" ? (
+                    <>
+                      <Label htmlFor="target">Approved target ID</Label>
+                      <Input
+                        name="target"
+                        id="target"
+                        required
+                        maxLength={63}
+                        placeholder="reporting"
+                      />
+                      <Label htmlFor="secret">Database password</Label>
+                    </>
+                  ) : (
+                    <Label htmlFor="secret">Secret</Label>
+                  )}
                   <small className="text-muted-foreground">
                     {
                       {
                         postgres:
-                          "Enter the approved target ID, a colon and the database password.",
+                          "The server profile determines the database, user and TLS policy.",
                         googleOAuth: "Use Connect Google instead.",
                         githubPat:
                           "Prefer a fine-grained token scoped to the required repositories and operations.",

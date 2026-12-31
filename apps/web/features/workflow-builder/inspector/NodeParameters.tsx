@@ -8,6 +8,7 @@ import {
 import { NodeForm } from "@workflow/node-forms";
 import dynamic from "next/dynamic";
 import { ExpressionField } from "../expressions/ExpressionField";
+import { PostgresSettings } from "../integrations/PostgresSettings";
 import { WebhookCredential } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
 import { AggregateSettings } from "./AggregateSettings";
@@ -51,6 +52,10 @@ export function NodeParameters({
       )
         return false;
       // These composite editors own the other properties as well.
+      if (kind === "postgres")
+        return ["limit", "direction", "valueMode", "value"].includes(
+          property.key,
+        );
       if (kind === "githubTrigger") return false;
       if (kind === "github")
         return ![
@@ -73,6 +78,14 @@ export function NodeParameters({
   return (
     <>
       {" "}
+      {kind === "postgres" && (
+        <PostgresSettings
+          key={node.id}
+          id={node.id}
+          config={config}
+          change={change}
+        />
+      )}
       <NodeForm
         properties={properties}
         defaults={definitions[kind].defaults}
