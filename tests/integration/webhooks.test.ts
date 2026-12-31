@@ -19,6 +19,7 @@ import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
 import { RunQueueService } from "../../apps/api/src/infrastructure/queue/run-queue.service";
 import { GithubHooksService } from "../../apps/api/src/modules/webhooks/github-hooks.service";
+import { schedulerTriggers } from "../../apps/api/src/modules/webhooks/github-poll.provider";
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();
@@ -643,6 +644,117 @@ test("GitHub trigger sync, authenticated admission, worker and cleanup", async (
     await service.syncDue();
     expect(calls).toBe(3);
     expect((await api(path, 200)).githubCleanup).toBe(0);
+    // Exercise the same credential through the scheduler without a public URL.
+    const draft = await api("workflows", 201, {
+      name: "Issue updates",
+      nodes: [
+        {
+          id: "hook",
+          kind: "githubTrigger",
+          config: {
+            credentialId,
+            repository,
+            event: "issue_updates",
+            branch: "",
+            action: "",
+          },
+          label: "Issues",
+          x: 0,
+          y: 0,
+        },
+        {
+          id: "receipt",
+          kind: "output",
+          config: {},
+          label: "Output",
+          x: 300,
+          y: 0,
+        },
+      ],
+      edges: [{ source: "hook", target: "receipt", sourcePort: "out" }],
+    });
+    const published = await api(`workflows/${draft.id}/publish`, 201, {
+      revision: draft.revision,
+    });
+    const local = new Webhooks(db, "http://127.0.0.1:3000");
+    const active = await local.change(draft.id, {
+      ...activate,
+      action: "activate",
+      github: true,
+      revision: published.revision,
+    });
+    expect(active.liveUrl).toBeNull();
+    expect(active.subscription).toMatchObject({
+      provider: "github",
+      mode: "poll",
+    });
+    expect(active.github).toBeUndefined();
+    const subscriptions = db.getRepository(TriggerSubscriptionEntity);
+    const state = () =>
+      subscriptions.findOneByOrFail({ sourceId: credentialId });
+    const due = () =>
+      subscriptions.update({ sourceId: credentialId }, { nextAt: new Date(0) });
+    const initial = (await state()).cursor;
+    let reads = 0;
+    const polling = new IntegrationTriggers(
+      db,
+      schedulerTriggers(db, undefined, async (access, repo, cursor) => {
+        reads++;
+        if (access.token !== secret || repo !== repository || !cursor)
+          throw Error("Invalid polling context.");
+        if (reads === 1) throw Error("offline");
+        if (reads === 4)
+          await api(`credentials/${credentialId}/revoke`, 200, { revision: 1 });
+        return {
+          events: [
+            {
+              type: "issue_updates",
+              id: reads === 4 ? "late" : "sample",
+              body: {
+                repository: { full_name: repo },
+                issue: {
+                  number: 42,
+                  id: 1,
+                  title: "Review",
+                  state: "open",
+                  updated_at: "2026-01-01T00:00:00Z",
+                },
+              },
+            },
+          ],
+          cursor: "1767225600,1",
+        };
+      }),
+    );
+    await expect(polling.pollDue()).rejects.toThrow();
+    expect(await state()).toMatchObject({ failures: 1, cursor: initial });
+    await due();
+    await Promise.all([polling.pollDue(), polling.pollDue()]);
+    expect(reads).toBe(2);
+    expect(await state()).toMatchObject({
+      failures: 0,
+      cursor: "1767225600,1",
+    });
+    await due();
+    await polling.pollDue();
+    const where = { versionId: draft.versionId };
+    const polled = await runs.findOneByOrFail(where);
+    expect(
+      (await executeLeased(runs, polled.id, executors)).output?.receipt.out,
+    ).toMatchObject({
+      body: { type: "issue_updates", data: { issue: { number: 42 } } },
+    });
+    await due();
+    await expect(polling.pollDue()).rejects.toThrow();
+    await due();
+    await expect(polling.pollDue()).rejects.toThrow();
+    expect(reads).toBe(4);
+    expect(await runs.countBy(where)).toBe(1);
+    await local.change(draft.id, {
+      action: "deactivate",
+      revision: published.revision,
+      activeVersionId: draft.versionId,
+    });
   } finally {
     if (original === undefined) delete process.env.WORKFLOW_CREDENTIAL_KEYS;
     else process.env.WORKFLOW_CREDENTIAL_KEYS = original;

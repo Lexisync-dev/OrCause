@@ -20,15 +20,20 @@ async function requirePollCredential(
   provider: string,
   id: string,
 ) {
-  if (
-    !(await manager.existsBy(CredentialEntity, {
+  const credential = await manager.findOne(CredentialEntity, {
+    select: { id: true, revision: true },
+    lock: manager.queryRunner?.isTransactionActive
+      ? { mode: "pessimistic_read" }
+      : undefined,
+    where: {
       workspaceId: LOCAL_WORKSPACE_ID,
       id,
       kind: provider === "github" ? "githubPat" : "webhook",
       revokedAt: IsNull(),
-    }))
-  )
-    throw Error("Inactive subscription credential.");
+    },
+  });
+  if (!credential) throw Error("Inactive subscription credential.");
+  return credential.revision;
 }
 
 type Admit = (
@@ -79,7 +84,11 @@ async function pollOne(
   if (!claim) return;
   const { sub, versionId } = claim;
   try {
-    await requirePollCredential(db.manager, sub.provider, claim.credentialId);
+    const revision = await requirePollCredential(
+      db.manager,
+      sub.provider,
+      claim.credentialId,
+    );
     if (
       sub.mode !== "poll" ||
       (sub.provider === "github" && sub.sourceId !== claim.credentialId)
@@ -119,7 +128,15 @@ async function pollOne(
         row.nextAt.getTime() <= Date.now()
       )
         return;
-      await requirePollCredential(manager, row.provider, current.credentialId);
+      if (
+        revision !==
+        (await requirePollCredential(
+          manager,
+          row.provider,
+          current.credentialId,
+        ))
+      )
+        throw Error("Polling credential changed.");
       for (const event of page.events)
         if (event.type === row.event)
           await admit(manager, row, versionId, event);
