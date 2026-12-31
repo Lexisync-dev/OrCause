@@ -3,6 +3,7 @@ export { githubDelivery } from "./github/actions";
 export { checkGitHub } from "./github/client";
 export { listGitHub } from "./github/discovery";
 export { reconcileGithubHook } from "./github/hooks";
+export { pollGithubIssues } from "./github/issue-poll";
 export * from "./slack/auth";
 export * from "./slack/channels";
 export * from "./slack/client";
