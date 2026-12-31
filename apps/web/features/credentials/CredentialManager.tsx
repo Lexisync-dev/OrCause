@@ -47,7 +47,12 @@ import { useApiQuery } from "../../lib/query/useApi";
 import { ConnectionTest } from "./ConnectionTest";
 import { CredentialUsage } from "./CredentialUsage";
 import { GoogleConnection, googleAccess } from "./GoogleConnection";
-import { GitHubTest, GoogleTest, SlackTest } from "./ProviderTest";
+import {
+  GitHubTest,
+  GoogleTest,
+  PostgresTest,
+  SlackTest,
+} from "./ProviderTest";
 
 type Edit =
   { mode: "add" } | { mode: "replace" | "revoke"; row: CredentialMetadata };
@@ -456,6 +461,9 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
+                    {row.kind === "postgres" && query.data.enabled && (
+                      <PostgresTest key={row.revision} id={row.id} />
+                    )}
                     {row.kind === "googleOAuth" && query.data.enabled && (
                       <GoogleTest key={row.revision} id={row.id} />
                     )}

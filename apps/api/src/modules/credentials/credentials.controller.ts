@@ -102,6 +102,18 @@ export class CredentialsController {
   replace(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.vault.replace(id, body).catch(handleError);
   }
+  @Post(":id/postgres/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async postgresTest(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      return await this.vault.testPostgres(id);
+    } catch {
+      throw new BadRequestException(
+        "PostgreSQL connection failed. Check target, TLS and credentials.",
+      );
+    }
+  }
   @Post(":id/slack/channels")
   @HttpCode(200)
   @Header("Cache-Control", "no-store")

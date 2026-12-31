@@ -22,6 +22,7 @@ import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
 import { accessToken, sealGrant } from "./oauth-tokens";
+import { withPostgres } from "./postgres";
 import { postgresTarget } from "./postgres-target";
 
 export class InvalidCredential extends Error {}
@@ -99,6 +100,14 @@ export class CredentialVault {
   ) {
     return this.withProvider("githubPat", id, operation);
   }
+  async testPostgres(id: string) {
+    return this.withProvider("postgres", id, (secret) =>
+      withPostgres(secret, "read", async (client) => {
+        await client.query("SELECT 1");
+        return { connected: true };
+      }),
+    );
+  }
   async testGoogle(id: string) {
     return this.withProvider("googleOAuth", id, async (access, subject) => {
       const identity = await identifyAccount("google", { access });
@@ -108,7 +117,7 @@ export class CredentialVault {
     });
   }
   private async withProvider<T>(
-    kind: "slackBot" | "githubPat" | "googleOAuth",
+    kind: "postgres" | "slackBot" | "githubPat" | "googleOAuth",
     id: string,
     operation: (token: string, account: string) => Promise<T>,
   ): Promise<T> {

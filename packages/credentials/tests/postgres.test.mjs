@@ -35,3 +35,20 @@ test("only configured external roles and targets are accepted, with TLS by defau
   for (const bad of ["unknown:value", "sales:", ":", "sales"])
     expect(() => parse({}, "local", bad)).toThrow();
 });
+
+test("writes and custom queries require separate operator opt-ins before connecting", async () => {
+  const { withPostgres } = await import("../src/postgres");
+  const before = process.env.WORKFLOW_POSTGRES_TARGETS;
+  try {
+    process.env.WORKFLOW_POSTGRES_TARGETS = JSON.stringify([
+      { id: "sales", host: "db.example", database: "sales", user: "reader" },
+    ]);
+    for (const mode of ["write", "query"])
+      await expect(
+        withPostgres("sales:fixture", mode, () => {}),
+      ).rejects.toThrow("Operation disabled");
+  } finally {
+    if (before === undefined) delete process.env.WORKFLOW_POSTGRES_TARGETS;
+    else process.env.WORKFLOW_POSTGRES_TARGETS = before;
+  }
+});
