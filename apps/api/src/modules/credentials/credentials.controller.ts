@@ -154,6 +154,8 @@ export class CredentialsController {
     }
   }
   @Post(":id/google/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
   async testGoogle(@Param("id", ParseUUIDPipe) id: string) {
     try {
       return await this.vault.testGoogle(id);

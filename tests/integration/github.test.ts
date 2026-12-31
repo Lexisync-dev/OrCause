@@ -27,10 +27,14 @@ async function runScenario(mode: "manual" | "oauth") {
     OAUTH_GITHUB_CLIENT_ID: "test",
     OAUTH_GITHUB_CLIENT_SECRET: "test-private",
     OAUTH_GITHUB_SCOPE: "public_repo",
+    OAUTH_GOOGLE_CLIENT_ID: "demo.apps.googleusercontent.com",
+    OAUTH_GOOGLE_CLIENT_SECRET: "test-private",
     OAUTH_SLACK_PRIVATE: "false",
     OAUTH_SLACK_CLIENT_ID: "test",
     OAUTH_SLACK_CLIENT_SECRET: "test-private",
   };
+  let googleRefreshes = 0,
+    googleSubject = "314159";
   let refreshes = 0,
     account = 1;
   const previous = new Map(
@@ -64,6 +68,38 @@ async function runScenario(mode: "manual" | "oauth") {
           input instanceof Request ? input.url : String(input),
         );
         if (url.origin === root) return original(input, init);
+        if (url.href === "https://oauth2.googleapis.com/token") {
+          const fields = new URLSearchParams(String(init?.body));
+          if (fields.get("grant_type") === "refresh_token") {
+            if (fields.get("refresh_token") !== "google-refresh-fixture")
+              throw Error("Wrong refresh grant");
+            googleRefreshes++;
+            return Response.json({
+              access_token: "google-fresh-fixture",
+              expires_in: 3600,
+              token_type: "Bearer",
+            });
+          }
+          if (
+            fields.get("grant_type") !== "authorization_code" ||
+            !fields.has("code_verifier")
+          )
+            throw Error("missing code grant");
+          return Response.json({
+            access_token: "google-access-fixture",
+            refresh_token: "google-refresh-fixture",
+            expires_in: 10,
+            token_type: "Bearer",
+            scope: "openid https://www.googleapis.com/auth/userinfo.email",
+          });
+        }
+        if (url.href === "https://openidconnect.googleapis.com/v1/userinfo") {
+          return Response.json({
+            sub: googleSubject,
+            email: "user@example.org",
+            email_verified: true,
+          });
+        }
         if (url.href === "https://github.com/login/oauth/access_token") {
           const fields = new URLSearchParams(String(init?.body));
           const rotating = fields.has("refresh_token");
@@ -185,6 +221,34 @@ async function runScenario(mode: "manual" | "oauth") {
       const denied = await start();
       await finish({ ...denied, code: "" });
       await finish(denied);
+      await post(
+        "credentials",
+        { kind: "googleOAuth", name: "Manual", secret: "invalid" },
+        400,
+      );
+      const consent = { ...(await start("google")), code: "4/example" };
+      const google = await finish(consent, 200);
+      await finish(consent);
+      const verifyGoogle = (status = 200) =>
+        post(`credentials/${google.id}/google/test`, {}, status);
+      await Promise.all([verifyGoogle(), verifyGoogle()]);
+      expect(googleRefreshes).toBe(1);
+      googleSubject = "999";
+      await verifyGoogle(400);
+      await finish(
+        await start("google", { credentialId: google.id, revision: 1 }),
+      );
+      googleSubject = "314159";
+      expect(
+        (
+          await finish(
+            await start("google", { credentialId: google.id, revision: 1 }),
+            200,
+          )
+        ).id,
+      ).toBe(google.id);
+      await post(`credentials/${google.id}/revoke`, { revision: 2 }, 200);
+      await verifyGoogle(400);
       const slack = await finish(await start("slack"), 200);
       await post(`credentials/${slack.id}/slack/test`, {}, 200);
       const flow = await start();
@@ -212,6 +276,9 @@ async function runScenario(mode: "manual" | "oauth") {
         secret,
         "refresh-fixture",
         "slack-fixture",
+        "google-access-fixture",
+        "google-refresh-fixture",
+        "google-fresh-fixture",
         "test-private",
       ])
         expect(list.includes(value)).toBe(false);
