@@ -1,5 +1,11 @@
 import { OAuthError, type ProviderId } from "./tokens";
 export const providers = {
+  google: {
+    kind: "googleOAuth",
+    authorize: "https://accounts.google.com/o/oauth2/v2/auth",
+    token: "https://oauth2.googleapis.com/token",
+    pkce: true,
+  },
   github: {
     kind: "githubPat",
     authorize: "https://github.com/login/oauth/authorize",
@@ -32,7 +38,7 @@ export function configuration(id: ProviderId, env: Environment = process.env) {
     url.origin !== origin ||
     !(
       url.protocol === "https:" ||
-      (id === "github" &&
+      (id !== "slack" &&
         env.WORKFLOW_ENV === "local" &&
         url.protocol === "http:" &&
         ["localhost", "127.0.0.1"].includes(url.hostname))
@@ -40,13 +46,15 @@ export function configuration(id: ProviderId, env: Environment = process.env) {
   )
     throw new OAuthError();
   const scopes =
-    id === "github"
-      ? [env.OAUTH_GITHUB_SCOPE || "public_repo"]
-      : [
-          "chat:write",
-          "channels:read",
-          ...(env.OAUTH_SLACK_PRIVATE === "true" ? ["groups:read"] : []),
-        ];
+    id === "google"
+      ? ["openid", "email"]
+      : id === "github"
+        ? [env.OAUTH_GITHUB_SCOPE || "public_repo"]
+        : [
+            "chat:write",
+            "channels:read",
+            ...(env.OAUTH_SLACK_PRIVATE === "true" ? ["groups:read"] : []),
+          ];
   if (id === "github" && !["repo", "public_repo"].includes(scopes[0]))
     throw new OAuthError();
   return {
@@ -61,7 +69,7 @@ export function configuration(id: ProviderId, env: Environment = process.env) {
 }
 export type Provider = ReturnType<typeof configuration>;
 export function availableProviders(env: Environment = process.env) {
-  return (["github", "slack"] as const).flatMap((id) => {
+  return (["github", "slack", "google"] as const).flatMap((id) => {
     try {
       const { origin, scopes } = configuration(id, env);
       return [{ id, origin, scopes }];

@@ -6,6 +6,22 @@ export async function identifyAccount(
   tokens: Tokens,
   transport?: Transport,
 ) {
+  if (id === "google") {
+    const user = await providerRequest(
+      "https://openidconnect.googleapis.com/v1/userinfo",
+      { method: "GET", headers: { Authorization: `Bearer ${tokens.access}` } },
+      transport,
+    );
+    if (
+      typeof user.sub !== "string" ||
+      !/^[0-9A-Za-z_-]{1,255}$/.test(user.sub) ||
+      user.email_verified !== true ||
+      typeof user.email !== "string" ||
+      !/^\S+@\S+$/.test(user.email)
+    )
+      throw new OAuthError();
+    return { subject: user.sub, account: user.email };
+  }
   if (id === "slack") {
     const bot = await providerRequest(
       "https://slack.com/api/auth.test",

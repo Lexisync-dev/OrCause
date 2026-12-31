@@ -23,8 +23,13 @@ export function beginAuthorization(provider: Provider, binding: string) {
     state,
     client_id: provider.clientId,
     redirect_uri: provider.redirect,
-    scope: provider.scopes.join(provider.id === "github" ? " " : ","),
+    scope: provider.scopes.join(provider.id === "slack" ? "," : " "),
   }).toString();
+  if (provider.id === "google") {
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("access_type", "offline");
+    url.searchParams.set("prompt", "consent");
+  }
   if (provider.pkce) {
     url.searchParams.set("code_challenge_method", "S256");
     url.searchParams.set(
@@ -43,12 +48,20 @@ export async function finishAuthorization<T>(
 ) {
   const { digest, verifier } = proof(provider, state, binding);
   const pending = await consume(digest);
-  if (!pending || !/^[-A-Za-z0-9._~]{1,1024}$/.test(code))
+  if (
+    !pending ||
+    !(
+      provider.id === "google"
+        ? /^[-A-Za-z0-9._~/]{1,1024}$/
+        : /^[-A-Za-z0-9._~]{1,1024}$/
+    ).test(code)
+  )
     throw new OAuthError();
   const fields: Record<string, string> = {
     code,
     redirect_uri: provider.redirect,
   };
+  if (provider.id === "google") fields.grant_type = "authorization_code";
   if (provider.pkce) fields.code_verifier = verifier;
   return { pending, fields };
 }
