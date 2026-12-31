@@ -242,3 +242,41 @@ test("documented schema inspection matches the fully migrated database", async (
     await ds.destroy();
   }
 });
+
+test("Google OAuth migration rejects mismatched grants and protects rollback", async () => {
+  const db = await new DataSource(databaseOptions()).initialize();
+  const runner = db.createQueryRunner();
+  try {
+    await runner.startTransaction();
+    const migration = db.migrations.find(
+      (m) => m.constructor.name === "GoogleOAuth1797720000000",
+    );
+    if (!migration) throw Error("Missing Google OAuth migration");
+    await migration.down(runner);
+    await migration.up(runner);
+    const workspace = await runner.manager.save(WorkspaceEntity, {
+      name: "OAuth fixture",
+    });
+    async function rejected(op: () => Promise<unknown>, message: string) {
+      await runner.query("SAVEPOINT fixture");
+      await expect(op()).rejects.toThrow(message);
+      await runner.query("ROLLBACK TO SAVEPOINT fixture");
+    }
+    const insert = (oauth: unknown) =>
+      runner.query(
+        "INSERT INTO credentials (id,workspace_id,name,kind,revoked_at,oauth) VALUES ($1,$2,'fixture','googleOAuth',now(),$3)",
+        [crypto.randomUUID(), workspace.id, oauth],
+      );
+    await rejected(() => insert(null), "credentials_oauth_provider");
+    await rejected(
+      () => insert({ provider: "github", subject: "123" }),
+      "credentials_oauth_provider",
+    );
+    await insert({ provider: "google", subject: "123" });
+    await rejected(() => migration.down(runner), "prevent rollback");
+  } finally {
+    if (runner.isTransactionActive) await runner.rollbackTransaction();
+    await runner.release();
+    await db.destroy();
+  }
+});
