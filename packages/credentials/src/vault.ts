@@ -22,7 +22,7 @@ import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
 import { accessToken, sealGrant } from "./oauth-tokens";
-import { withPostgres } from "./postgres";
+import { discoverPostgres, withPostgres } from "./postgres";
 import { postgresTarget } from "./postgres-target";
 
 export class InvalidCredential extends Error {}
@@ -99,6 +99,14 @@ export class CredentialVault {
     operation: (token: string, account: string) => Promise<T>,
   ) {
     return this.withProvider("githubPat", id, operation);
+  }
+  async postgresCatalog(
+    id: string,
+    query: import("@workflow/contracts").PostgresDiscovery,
+  ) {
+    return this.withProvider("postgres", id, (secret) =>
+      discoverPostgres(secret, query),
+    );
   }
   async testPostgres(id: string) {
     return this.withProvider("postgres", id, (secret) =>

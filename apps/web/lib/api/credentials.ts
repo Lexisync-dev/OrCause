@@ -96,3 +96,16 @@ export async function githubOptions(
     { repository, page },
   );
 }
+
+export async function postgresCatalog(
+  id: string,
+  query: import("@workflow/contracts").PostgresDiscovery,
+) {
+  if (!CredentialIdSchema.safeParse(id).success)
+    return { error: "Invalid credential ID." };
+  return request<import("@workflow/contracts").PostgresCatalog>(
+    `credentials/${id}/postgres/catalog`,
+    "POST",
+    query,
+  );
+}

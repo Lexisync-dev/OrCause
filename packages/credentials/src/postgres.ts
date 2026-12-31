@@ -74,3 +74,29 @@ export async function withPostgres<T>(
     client.release(discard);
   }
 }
+
+export function discoverPostgres(
+  secret: string,
+  { schema, table }: import("@workflow/contracts").PostgresDiscovery,
+) {
+  return withPostgres(secret, "read", async (client) => {
+    const column = table
+      ? "column_name"
+      : schema
+        ? "table_name"
+        : "table_schema";
+    const result = await client.query<{ name: string }>(
+      `SELECT DISTINCT ${column} AS name FROM information_schema.columns
+ WHERE table_schema NOT IN ('pg_catalog','information_schema') AND table_schema !~ '^pg_'
+ AND ($1::text IS NULL OR table_schema=$1)
+ AND ($2::text IS NULL OR table_name=$2)
+ AND ${column} ~ '^[A-Za-z_][A-Za-z0-9_]{0,62}$'
+ ORDER BY name LIMIT 201`,
+      [schema ?? null, table ?? null],
+    );
+    return {
+      names: result.rows.slice(0, 200).map((row) => row.name),
+      truncated: result.rows.length > 200,
+    };
+  });
+}

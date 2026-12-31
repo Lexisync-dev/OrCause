@@ -52,3 +52,19 @@ test("writes and custom queries require separate operator opt-ins before connect
     else process.env.WORKFLOW_POSTGRES_TARGETS = before;
   }
 });
+
+test("catalog accepts only hierarchical metadata requests", async () => {
+  const { PostgresDiscoverySchema: s } = await import("@workflow/contracts");
+  for (const valid of [
+    {},
+    { schema: "sales" },
+    { schema: "sales", table: "orders" },
+  ])
+    expect(s.safeParse(valid).success).toBe(true);
+  for (const invalid of [
+    { table: "orders" },
+    { schema: "public.orders" },
+    { sql: "SELECT 1" },
+  ])
+    expect(s.safeParse(invalid).success).toBe(false);
+});
