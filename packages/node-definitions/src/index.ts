@@ -43,6 +43,7 @@ export {
   validateGitHubBody,
 } from "./integrations/github";
 export { validRef, validRepository } from "./integrations/github-path";
+export * from "./integrations/gmail";
 export {
   hasRequestBody,
   httpMethods,

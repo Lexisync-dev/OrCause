@@ -60,6 +60,7 @@ export function NodeParameters({
           "branch",
           "base",
         ].includes(property.key);
+      if (kind === "gmailSend") return property.key !== "credentialId";
       if (kind === "slackSend")
         return !["channel", "credentialId"].includes(property.key);
       if (kind === "httpRequest") return !!property.when;

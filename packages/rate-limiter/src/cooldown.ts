@@ -30,7 +30,7 @@ export function cooldown(
     exhausted && reset && /^\d+$/.test(reset) ? Number(reset) * 1000 - now : 0;
   const scope: Scope = github
     ? "account"
-    : policy.provider === "slack"
+    : policy.provider === "google" || policy.provider === "slack"
       ? "operation"
       : "resource";
   const rule = policy.rules.find((r) => r.scope === scope);

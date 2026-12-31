@@ -25,7 +25,14 @@ export async function POST(
         revision: Number(form.get("revision")),
       }
     : undefined;
-  const response = await startOAuth({ origin, binding, provider, reconnect });
+  const service = form.get("service") ?? undefined;
+  const response = await startOAuth({
+    origin,
+    binding,
+    provider,
+    reconnect,
+    service,
+  });
   if ("error" in response) return redirectTo(failed);
   const url = new URL(response.url);
   if (
@@ -38,6 +45,10 @@ export async function POST(
   )
     return redirectTo(failed);
   const redirect = redirectTo(url.href);
-  redirect.cookies.set({ ...cookie(provider), value: binding, maxAge: 600 });
+  redirect.cookies.set({
+    ...cookie(provider),
+    value: service ? `${binding}.${service}` : binding,
+    maxAge: 600,
+  });
   return redirect;
 }

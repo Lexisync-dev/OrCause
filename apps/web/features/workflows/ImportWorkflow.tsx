@@ -1,3 +1,4 @@
+import { isGoogleAction, supportsGoogleAction } from "@workflow/contracts";
 import {
   Button,
   Choice,
@@ -73,15 +74,17 @@ export function Form({
                 ? c.kind === "webhook"
                 : n.kind === "github" || n.kind === "githubTrigger"
                   ? c.kind === "githubPat"
-                  : n.kind === "slackSend"
-                    ? c.kind === "slackBot"
-                    : policy.data?.targets.some(
-                        (t) =>
-                          t.method === n.config.method &&
-                          t.url === n.config.url &&
-                          t.credentialId === c.id &&
-                          t.kind === c.kind,
-                      )),
+                  : isGoogleAction(n.kind)
+                    ? supportsGoogleAction(c, n.kind)
+                    : n.kind === "slackSend"
+                      ? c.kind === "slackBot"
+                      : policy.data?.targets.some(
+                          (t) =>
+                            t.method === n.config.method &&
+                            t.url === n.config.url &&
+                            t.credentialId === c.id &&
+                            t.kind === c.kind,
+                        )),
           ) ?? [],
       })) ?? [];
   return (

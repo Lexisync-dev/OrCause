@@ -38,6 +38,7 @@ import {
 } from "../integrations/ErrorTriggerPanel";
 import { GitHubSettings } from "../integrations/GitHubSettings";
 import { githubExample } from "../integrations/GithubTriggerPanel";
+import { GoogleAccount } from "../integrations/GoogleAccount";
 import { HttpSettings } from "../integrations/HttpSettings";
 import { SchedulePanel, ScheduleSettings } from "../integrations/SchedulePanel";
 import { SlackSettings } from "../integrations/SlackSettings";
@@ -272,6 +273,18 @@ export function Inspector({
                   <SlackTriggerPreview
                     config={data.config}
                     useSample={onUseSample}
+                  />
+                )}
+                {data.kind === "gmailSend" && (
+                  <GoogleAccount
+                    kind={data.kind}
+                    id={data.config.credentialId}
+                    select={(credentialId) =>
+                      update({
+                        ...data,
+                        config: { ...data.config, credentialId },
+                      })
+                    }
                   />
                 )}
                 {data.kind === "slackSend" && (

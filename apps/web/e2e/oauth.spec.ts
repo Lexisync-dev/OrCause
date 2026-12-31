@@ -54,3 +54,26 @@ for (const provider of ["google", "github"])
     await expect(page.getByText(/Could not connect the account/)).toBeVisible();
     expect(await binding()).toBeUndefined();
   });
+
+for (const [name, service, scope] of [["Gmail", "gmail", "gmail.send"]]) {
+  test(`${name} asks only for the selected service permission`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.goto("/credentials");
+    const form = page.locator("form").filter({
+      has: page.getByRole("button", { name: `Connect ${name}`, exact: true }),
+    });
+    await expect(form.locator('[name="service"]')).toHaveValue(service);
+    const res = await page.request.post("/oauth/start/google", {
+      headers: { origin: String(baseURL) },
+      form: { service },
+      maxRedirects: 0,
+    });
+    const url = new URL(res.headers().location);
+    expect(url.origin).toBe("https://accounts.google.com");
+    expect(url.searchParams.get("scope")).toBe(
+      `openid email https://www.googleapis.com/auth/${scope}`,
+    );
+  });
+}

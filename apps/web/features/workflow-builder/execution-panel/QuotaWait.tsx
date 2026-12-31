@@ -2,7 +2,12 @@ import type { RateLimitWait } from "@workflow/contracts";
 import { Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 
-const providers = { github: "GitHub", slack: "Slack", http: "HTTP" };
+const providers = {
+  google: "Google",
+  github: "GitHub",
+  slack: "Slack",
+  http: "HTTP",
+};
 export function QuotaWait({
   quota,
   node,

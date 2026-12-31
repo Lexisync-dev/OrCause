@@ -99,6 +99,16 @@ const icons = {
       </g>
     ),
   },
+  gmailSend: {
+    ink: "violet",
+    art: (
+      <g fill="none" strokeWidth="5" strokeLinejoin="round">
+        <path stroke="#4285f4" d="M4 27V8" />
+        <path stroke="#34a853" d="M28 27V8" />
+        <path stroke="#ea4335" d="M3 7l13 10L29 7" />
+      </g>
+    ),
+  },
   slackSend: {
     ink: "violet",
     art: (

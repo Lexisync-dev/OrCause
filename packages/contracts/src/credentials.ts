@@ -69,6 +69,7 @@ export interface CredentialUse {
       | "httpRequest"
       | "webhook"
       | "waitForWebhook"
+      | "gmailSend"
       | "slackSend"
       | "github"
       | "githubTrigger";
@@ -81,7 +82,26 @@ export interface CredentialUse {
 }
 export const OAuthProviderSchema = z.enum(["github", "slack", "google"]);
 export type OAuthProvider = z.infer<typeof OAuthProviderSchema>;
+export const googleScopes = {
+  gmailSend: "https://www.googleapis.com/auth/gmail.send",
+} as const;
+export type GoogleAction = keyof typeof googleScopes;
+export function isGoogleAction(kind: string): kind is GoogleAction {
+  return Object.hasOwn(googleScopes, kind);
+}
+export function supportsGoogleAction(
+  row: Pick<CredentialMetadata, "kind" | "oauth">,
+  kind: GoogleAction,
+) {
+  return (
+    row.kind === "googleOAuth" &&
+    row.oauth?.provider === "google" &&
+    row.oauth.scopes.includes(googleScopes[kind])
+  );
+}
+const googleService = z.enum(["gmail"]).optional();
 export interface OAuthOption {
+  service?: z.infer<typeof googleService>;
   id: OAuthProvider;
   scopes: string[];
   origin: string;
@@ -90,6 +110,7 @@ const proof = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const StartOAuthSchema = z.strictObject({
   provider: OAuthProviderSchema,
   binding: proof,
+  service: googleService,
   origin: z.string().max(2048),
   reconnect: z
     .strictObject({
@@ -101,6 +122,7 @@ export const StartOAuthSchema = z.strictObject({
 export const FinishOAuthSchema = z.strictObject({
   provider: OAuthProviderSchema,
   binding: proof,
+  service: googleService,
   state: proof,
   code: z.string().max(1024),
 });

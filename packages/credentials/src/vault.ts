@@ -16,6 +16,7 @@ import {
   exchange,
   finishAuthorization,
   identifyAccount,
+  serviceFor,
 } from "@workflow/oauth";
 import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
@@ -186,11 +187,12 @@ export class CredentialVault {
     this.keys();
     const {
       provider: id,
+      service,
       binding,
       origin,
       reconnect,
     } = StartOAuthSchema.parse(body);
-    const provider = configuration(id);
+    const provider = configuration(id, process.env, service);
     if (origin !== provider.origin) throw new InvalidCredential();
     if (reconnect) {
       const row = await this.db.getRepository(CredentialEntity).findOneBy({
@@ -200,7 +202,11 @@ export class CredentialVault {
         kind: provider.kind,
         revokedAt: IsNull(),
       });
-      if (row?.oauth?.provider !== id) throw new CredentialConflict();
+      if (
+        row?.oauth?.provider !== id ||
+        serviceFor(row.oauth.scopes) !== service
+      )
+        throw new CredentialConflict();
     }
     const { url, digest } = beginAuthorization(provider, binding);
     await new Authorizations(this.db, this.workspaceId).save(
@@ -214,11 +220,12 @@ export class CredentialVault {
     const keys = this.keys();
     const {
       provider: id,
+      service,
       state,
       binding,
       code,
     } = FinishOAuthSchema.parse(body);
-    const provider = configuration(id);
+    const provider = configuration(id, process.env, service);
     const attempts = new Authorizations(this.db, this.workspaceId);
     const { pending, fields } = await finishAuthorization(
       provider,
@@ -258,6 +265,7 @@ export class CredentialVault {
           !row ||
           row.revision !== pending.revision ||
           row.oauth?.provider !== id ||
+          serviceFor(row.oauth.scopes) !== service ||
           row.oauth.subject !== subject
         )
           throw new CredentialConflict();
@@ -273,7 +281,7 @@ export class CredentialVault {
         workspaceId: this.workspaceId,
         revision: 1,
         kind: provider.kind,
-        name: `${id === "github" ? "GitHub" : id === "google" ? "Google" : "Slack"} · ${account}`.slice(
+        name: `${id === "github" ? "GitHub" : id === "google" ? (service === "gmail" ? "Gmail" : "Google") : "Slack"} · ${account}`.slice(
           0,
           80,
         ),

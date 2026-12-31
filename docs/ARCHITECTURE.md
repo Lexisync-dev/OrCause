@@ -234,4 +234,4 @@ Activation with `github: true` and published event `issue_updates` binds the sub
 
 ### Google account verification
 
-The existing OAuth start and callback routes also accept `google`. POST `/playground/credentials/:id/google/test` returns HTTP 200 with `{connected: true}` on matching verified identity. Failure returns 400. Only the API receives the Google client secret. See [OAuth setup](OAUTH.md).
+The existing OAuth start and callback routes also accept `google`. POST `/playground/credentials/:id/google/test` returns HTTP 200 with `{connected: true}` on matching verified identity. Failure returns 400. The API and worker receive Google client settings. [Google workflow actions](GOOGLE_ACTIONS.md) require separate service consent. The Gmail action kind is `gmailSend`. See [OAuth setup](OAUTH.md).

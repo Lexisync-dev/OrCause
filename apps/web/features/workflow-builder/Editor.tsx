@@ -318,11 +318,13 @@ export function Editor({
     [nodes, edges],
   );
   const github = nodes.some((n) => n.data.kind === "github");
+  const google = nodes.some((n) => n.data.kind === "gmailSend");
   const slack = nodes.some((n) => n.data.kind === "slackSend");
   const http = nodes.some((n) => n.data.kind === "httpRequest");
   const waitsForWebhook = nodes.some((n) => n.data.kind === "waitForWebhook");
   const vault = useCredentials({
     enabled:
+      google ||
       github ||
       slack ||
       http ||
@@ -372,6 +374,7 @@ export function Editor({
   const needsApproval = nodes.some((n) => n.data.kind === "humanApproval");
   const requiresRun =
     !!webhook ||
+    google ||
     github ||
     slack ||
     http ||
@@ -500,15 +503,17 @@ export function Editor({
       return;
     if (
       action === "run" &&
-      (github || slack || http || callsWorkflow) &&
+      (google || github || slack || http || callsWorkflow) &&
       !window.confirm(
-        callsWorkflow
-          ? "This run starts published sub-workflows that may change GitHub, post to Slack or make other HTTP requests. Continue?"
-          : github
-            ? "This run accesses GitHub. Write operations create real issues, pull requests or comments. Continue?"
-            : slack
-              ? "This run can post real Slack messages and make external requests. Test fixtures and pins are ignored. Continue?"
-              : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
+        google
+          ? "This run can send real Gmail messages and perform other external actions. Continue?"
+          : callsWorkflow
+            ? "This run starts published sub-workflows that may change GitHub, post to Slack or make other HTTP requests. Continue?"
+            : github
+              ? "This run accesses GitHub. Write operations create real issues, pull requests or comments. Continue?"
+              : slack
+                ? "This run can post real Slack messages and make external requests. Test fixtures and pins are ignored. Continue?"
+                : "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
       )
     )
       return;
@@ -1255,11 +1260,13 @@ export function Editor({
                           ? "Publish and run to receive a webhook callback."
                           : callsWorkflow
                             ? "Publish and run to execute sub-workflows."
-                            : github
-                              ? "Publish and run to access GitHub."
-                              : slack
-                                ? "Publish and run to send a Slack message."
-                                : "Publish and run to send HTTP requests."
+                            : google
+                              ? "Publish and run to send email."
+                              : github
+                                ? "Publish and run to access GitHub."
+                                : slack
+                                  ? "Publish and run to send a Slack message."
+                                  : "Publish and run to send HTTP requests."
                     : run.active
                       ? "Wait for the current run to finish."
                       : (validation.issues[0]?.message ??

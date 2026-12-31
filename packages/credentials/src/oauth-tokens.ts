@@ -4,6 +4,7 @@ import {
   needsRefresh,
   OAuthError,
   refresh,
+  serviceFor,
   type Tokens,
 } from "@workflow/oauth";
 import { type DataSource, IsNull } from "typeorm";
@@ -52,7 +53,14 @@ export async function accessToken(
     if (!current?.oauth) throw new OAuthError();
     const latest = JSON.parse(keys.open(current)) as Tokens;
     if (!needsRefresh(latest)) return latest.access;
-    const tokens = await refresh(configuration(current.oauth.provider), latest);
+    const tokens = await refresh(
+      configuration(
+        current.oauth.provider,
+        process.env,
+        serviceFor(current.oauth.scopes),
+      ),
+      latest,
+    );
     await repo.update(
       current.id,
       sealGrant(keys, current, current.oauth, tokens),

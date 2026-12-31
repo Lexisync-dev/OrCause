@@ -59,6 +59,7 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       d.kind === "github" ||
       d.kind === "slackTrigger" ||
       d.kind === "githubTrigger" ||
+      d.kind === "gmailSend" ||
       d.kind === "slackSend" ||
       d.kind === "httpRequest" ? (
         <Glyph kind={d.kind} />

@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-31 on `workflow-github-trigger` following `ac10290`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-31 on `workflow-gmail-integration` following `3a20ef2`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Gmail · 2026-12-31
+
+Phase 20 added [Gmail Send Email](GOOGLE_ACTIONS.md), service-specific OAuth consent, worker delivery and builder controls. Live delivery remains unverified.
 
 ## Google OAuth · 2026-12-31
 

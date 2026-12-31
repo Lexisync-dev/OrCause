@@ -15,7 +15,7 @@ export interface ApprovalReview {
   outcome: ApprovalDecision | null;
 }
 export interface RateLimitWait {
-  provider: "github" | "slack" | "http";
+  provider: "google" | "github" | "slack" | "http";
   scope: "provider" | "account" | "operation" | "resource" | "unavailable";
   retryAfterMs: number;
 }

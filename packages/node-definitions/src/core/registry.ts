@@ -19,6 +19,7 @@ import {
   waitForWebhookDefinition,
 } from "../flow-control/wait-for-webhook";
 import { githubDefinition, validateGitHubDraft } from "../integrations/github";
+import { gmailDefinition } from "../integrations/gmail";
 import {
   httpRequestDefinition,
   validateHttpDraft,
@@ -60,6 +61,7 @@ export const definitions = indexDefinitions({
   slackTrigger: slackTriggerDefinition,
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
+  gmailSend: gmailDefinition,
   slackSend: slackDefinition,
   set: setDefinition,
   math: mathDefinition,

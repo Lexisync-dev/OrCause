@@ -1,4 +1,5 @@
 import type { CredentialList, PlaygroundGraph } from "@workflow/contracts";
+import { isGoogleAction, supportsGoogleAction } from "@workflow/contracts";
 import { isTrigger } from "@workflow/node-definitions";
 export type Warning = { nodeId: string; message: string };
 export function diagnostics(
@@ -28,6 +29,7 @@ export function diagnostics(
     if (
       kind !== "githubTrigger" &&
       kind !== "github" &&
+      !isGoogleAction(kind) &&
       kind !== "slackSend" &&
       kind !== "httpRequest" &&
       kind !== "webhook" &&
@@ -45,11 +47,13 @@ export function diagnostics(
             !c.revokedAt &&
             (kind === "githubTrigger" || kind === "github"
               ? c.kind === "githubPat"
-              : kind === "slackSend"
-                ? c.kind === "slackBot"
-                : kind === "httpRequest"
-                  ? c.kind === "bearer" || c.kind === "apiKey"
-                  : c.kind === "webhook"),
+              : isGoogleAction(kind)
+                ? supportsGoogleAction(c, kind)
+                : kind === "slackSend"
+                  ? c.kind === "slackBot"
+                  : kind === "httpRequest"
+                    ? c.kind === "bearer" || c.kind === "apiKey"
+                    : c.kind === "webhook"),
         ))
     )
       warn("Missing or revoked credential. Choose an active replacement.");

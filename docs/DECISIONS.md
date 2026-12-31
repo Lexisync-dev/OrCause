@@ -323,3 +323,7 @@ Keep issue polling as a GitHub Trigger event. Use credential references from the
 ## Google OAuth · 2026-12-31
 
 Use an OAuth-only credential kind and bind reconnect to the stable Google subject. Keep the first grant limited to identity and email so users can connect without granting mail or file access. Request service-specific permissions separately when corresponding nodes ship.
+
+## Google service permissions · 2026-12-31
+
+Scope lists distinguish service connections while retaining the existing encrypted Google credential kind. Bind scopes to OAuth state and reconnect, validate them at publish and on the worker, and issue no automatic retries for ambiguous writes. Gmail uses a fixed recipient and subject to keep external delivery destinations explicit.
