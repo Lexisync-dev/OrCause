@@ -66,9 +66,12 @@ for (const [name, service, scope] of [
   }) => {
     await page.goto("/credentials");
     const form = page.locator("form").filter({
-      has: page.getByRole("button", { name: `Connect ${name}`, exact: true }),
+      has: page.getByRole("button", { name: "Connect Google", exact: true }),
     });
-    await expect(form.locator('[name="service"]')).toHaveValue(service);
+    const choice = form.getByRole("checkbox", { name, exact: true });
+    await expect(choice).not.toBeChecked();
+    await choice.check();
+    await expect(form.locator("input:checked")).toHaveValue(service);
     const res = await page.request.post("/oauth/start/google", {
       headers: { origin: String(baseURL) },
       form: { service },
@@ -103,7 +106,18 @@ test("combined Google consent keeps both selections through denial and rejects d
     expect((await submit(invalid)).headers().location).toBe(
       "/credentials?oauth=failed",
     );
-  const res = await submit("service=gmail&service=sheets");
+  await page.goto("/credentials");
+  const form = page.locator('form[action="/oauth/start/google"]');
+  await expect(form).toHaveCount(1);
+  for (const name of ["Gmail", "Google Sheets"])
+    await form.getByRole("checkbox", { name, exact: true }).check();
+  const body = await form.evaluate((element) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(element as HTMLFormElement))
+      params.append(key, String(value));
+    return params.toString();
+  });
+  const res = await submit(body);
   const target = new URL(res.headers().location);
   expect(target.origin).toBe("https://accounts.google.com");
   expect(target.searchParams.get("scope")).toBe(

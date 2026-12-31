@@ -46,6 +46,7 @@ import { useCredentials } from "../../lib/query/resources";
 import { useApiQuery } from "../../lib/query/useApi";
 import { ConnectionTest } from "./ConnectionTest";
 import { CredentialUsage } from "./CredentialUsage";
+import { GoogleConnection, googleAccess } from "./GoogleConnection";
 import { GitHubTest, GoogleTest, SlackTest } from "./ProviderTest";
 
 type Edit =
@@ -75,13 +76,6 @@ const icons = {
 const due = (row: CredentialMetadata) =>
   !row.revokedAt && Date.now() - Date.parse(row.updatedAt) > 90 * 86400000;
 const providerNames = { google: "Google", github: "GitHub", slack: "Slack" };
-function appName(option: OAuthOption) {
-  return option.service === "sheets"
-    ? "Google Sheets"
-    : option.service === "gmail"
-      ? "Gmail"
-      : providerNames[option.id];
-}
 function Connect({
   option,
   row,
@@ -92,14 +86,12 @@ function Connect({
   if (typeof window !== "undefined" && window.location.origin !== option.origin)
     return (
       <a className="text-xs underline" href={`${option.origin}/credentials`}>
-        Open {appName(option)} setup at {option.origin}
+        Open {providerNames[option.id]} setup at {option.origin}
       </a>
     );
+  if (option.id === "google") return <GoogleConnection row={row} />;
   return (
     <form method="post" action={`/oauth/start/${option.id}`}>
-      {option.service && (
-        <input type="hidden" name="service" value={option.service} />
-      )}
       {row && (
         <>
           <input type="hidden" name="credentialId" value={row.id} />
@@ -107,7 +99,7 @@ function Connect({
         </>
       )}
       <Button type="submit" variant="outline" size="sm">
-        {row ? "Reconnect" : "Connect"} {appName(option)}
+        {row ? "Reconnect" : "Connect"} {providerNames[option.id]}
       </Button>
     </form>
   );
@@ -253,24 +245,30 @@ export function CredentialManager({
           aria-label="Connected apps"
           className="grid gap-3 sm:grid-cols-2"
         >
-          {providers.data.map((option) => (
-            <div
-              key={option.service ?? option.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
-            >
-              <div>
-                <h2 className="text-sm font-medium">{appName(option)} OAuth</h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {option.service === "sheets"
-                    ? "Read and edit all spreadsheets your Google account can access"
-                    : option.service === "gmail"
-                      ? "Send email as your Google account"
+          {providers.data
+            .filter((option) => !option.service)
+            .map((option) => (
+              <div
+                key={option.id}
+                className={
+                  option.id === "google"
+                    ? "grid gap-3 rounded-lg border p-4 sm:col-span-2"
+                    : "flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+                }
+              >
+                <div>
+                  <h2 className="text-sm font-medium">
+                    {providerNames[option.id]} OAuth
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {option.id === "google"
+                      ? "Choose services to use with one Google account."
                       : `Requests ${option.scopes.join(", ")}`}
-                </p>
+                  </p>
+                </div>
+                <Connect option={option} />
               </div>
-              <Connect option={option} />
-            </div>
-          ))}
+            ))}
         </section>
       ) : (
         providers.data && (
@@ -405,7 +403,9 @@ export function CredentialManager({
                   {row.oauth && !row.revokedAt && (
                     <p className="mt-2 break-words text-xs text-muted-foreground">
                       Granted permissions ·{" "}
-                      {row.oauth.scopes.join(", ") || "None reported"}
+                      {row.kind === "googleOAuth"
+                        ? googleAccess(row)
+                        : row.oauth.scopes.join(", ") || "None reported"}
                       {row.oauth.expiresAt && (
                         <>
                           <br />
@@ -472,17 +472,8 @@ export function CredentialManager({
                       query.data.enabled && <ConnectionTest row={row} />}
                     {row.oauth ? (
                       providers.data?.map((option) =>
-                        option.id === row.oauth?.provider &&
-                        (option.id !== "google" ||
-                          (option.scopes.length === row.oauth.scopes.length &&
-                            option.scopes.every((scope) =>
-                              row.oauth?.scopes.includes(scope),
-                            ))) ? (
-                          <Connect
-                            key={option.service ?? option.id}
-                            option={option}
-                            row={row}
-                          />
+                        option.id === row.oauth?.provider && !option.service ? (
+                          <Connect key={option.id} option={option} row={row} />
                         ) : null,
                       )
                     ) : (
