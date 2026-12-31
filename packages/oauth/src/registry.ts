@@ -29,9 +29,6 @@ const serviceNames = Object.keys(googleServices) as GoogleService[];
 export function servicesFor(scopes: string[]) {
   return serviceNames.filter((key) => scopes.includes(googleServices[key]));
 }
-export function serviceFor(scopes: string[]) {
-  return servicesFor(scopes)[0];
-}
 export function configuration(
   id: ProviderId,
   env: Environment = process.env,

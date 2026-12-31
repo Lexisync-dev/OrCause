@@ -4,7 +4,7 @@ import {
   needsRefresh,
   OAuthError,
   refresh,
-  serviceFor,
+  servicesFor,
   type Tokens,
 } from "@workflow/oauth";
 import { type DataSource, IsNull } from "typeorm";
@@ -57,7 +57,7 @@ export async function accessToken(
       configuration(
         current.oauth.provider,
         process.env,
-        serviceFor(current.oauth.scopes),
+        servicesFor(current.oauth.scopes),
       ),
       latest,
     );
