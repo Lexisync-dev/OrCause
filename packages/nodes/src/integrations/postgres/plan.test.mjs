@@ -29,3 +29,25 @@ test("select quotes fixed names and binds filter values and row limit", () => {
   for (const value of [[1], { a: {} }, { "a.b": 1 }])
     expect(() => plan({}, value)).toThrow();
 });
+test("writes bind values and require explicit filters or conflict keys", () => {
+  const row = { id: 7, total: 25 };
+  expect(plan({ operation: "insert" }, row).values).toEqual([7, 25]);
+  expect(plan({ operation: "upsert", conflict: "id" }, row).text).toEndWith(
+    'ON CONFLICT ("id") DO UPDATE SET "total" = EXCLUDED."total"',
+  );
+  expect(
+    plan({ operation: "update" }, { set: { total: 22 }, where: { id: 7 } })
+      .values,
+  ).toEqual([22, 7]);
+  expect(plan({ operation: "delete" }, { id: 7 }).text).toBe(
+    'DELETE FROM "public"."Orders" WHERE "id" = $1',
+  );
+  for (const operation of ["insert", "update", "delete"])
+    expect(() => plan({ operation })).toThrow();
+  expect(() =>
+    plan({ operation: "update" }, { set: row, where: {} }),
+  ).toThrow();
+  expect(() =>
+    plan({ operation: "upsert", conflict: "absent" }, row),
+  ).toThrow();
+});

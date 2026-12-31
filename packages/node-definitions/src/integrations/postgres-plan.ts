@@ -80,5 +80,49 @@ export function postgresPlan(config: Settings, input: unknown): PostgresPlan {
       limit,
     };
   }
+  if (operation === "delete")
+    return {
+      mode: "write",
+      text: `DELETE FROM ${table}${where(input, true)}`,
+      values,
+      limit,
+    };
+  if (operation === "update") {
+    if (
+      !object(input) ||
+      Object.keys(input).length !== 2 ||
+      !Object.hasOwn(input, "set") ||
+      !Object.hasOwn(input, "where")
+    )
+      invalid("Use set and where objects.");
+    const updates = fields(input.set);
+    if (!updates.length) invalid("Provide at least one value to update.");
+    const set = updates
+      .map(([key, value]) => `${key} = ${bind(value)}`)
+      .join(", ");
+    return {
+      mode: "write",
+      text: `UPDATE ${table} SET ${set}${where(input.where, true)}`,
+      values,
+      limit,
+    };
+  }
+  if (operation === "insert" || operation === "upsert") {
+    const row = fields(input);
+    if (!row.length) invalid("Provide at least one column.");
+    const keys = row.map(([key]) => key);
+    let text = `INSERT INTO ${table} (${keys.join(", ")}) VALUES (${row.map(([, v]) => bind(v)).join(", ")})`;
+    if (operation === "upsert") {
+      const conflict = columns(config.conflict);
+      if (conflict.some((key) => !keys.includes(key)))
+        invalid("Include every conflict column in the row.");
+      const updates = keys
+        .filter((k) => !conflict.includes(k))
+        .map((k) => `${k} = EXCLUDED.${k}`);
+      if (!updates.length) invalid("Provide a non-key column to update.");
+      text += ` ON CONFLICT (${conflict.join(", ")}) DO UPDATE SET ${updates.join(", ")}`;
+    }
+    return { mode: "write", text, values, limit };
+  }
   invalid("Unsupported PostgreSQL operation.");
 }
