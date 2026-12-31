@@ -152,6 +152,7 @@ export function WebhookPanel({
   )
     return null;
   const integration = state?.activeVersionId ? state.subscription : selection;
+  const githubActive = state?.subscription?.provider === "github";
   const slackActive = state?.subscription?.provider === "slack";
   const locked = mutation.isPending || !state;
   function change(action: WebhookAction["action"]) {
@@ -196,15 +197,16 @@ export function WebhookPanel({
           {query.error?.message ?? mutation.error?.message}
         </p>
       )}
-      {state && (github || state.github || !!state.githubCleanup) && (
-        <GithubTriggerPanel
-          config={github}
-          status={state}
-          activate={() => change("activate")}
-          disabled={locked || !saved || !version.published}
-          version={version.versionNo}
-        />
-      )}
+      {state &&
+        (github || githubActive || state.github || !!state.githubCleanup) && (
+          <GithubTriggerPanel
+            config={github}
+            status={state}
+            activate={() => change("activate")}
+            disabled={locked || !saved || !version.published}
+            version={version.versionNo}
+          />
+        )}
       {state && (slack || slackActive) && (
         <div className="grid gap-3 text-xs">
           {state.slackEventsUrl ? (
@@ -247,6 +249,7 @@ export function WebhookPanel({
       {state &&
         !slack &&
         !slackActive &&
+        !githubActive &&
         !github &&
         !state.github &&
         (webhook || state.subscription) && (
@@ -275,6 +278,7 @@ export function WebhookPanel({
       )}
       {webhook &&
         !slackActive &&
+        !githubActive &&
         !state?.github &&
         state?.activeVersionId !== version.versionId && (
           <Button

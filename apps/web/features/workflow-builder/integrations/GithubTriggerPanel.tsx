@@ -20,6 +20,9 @@ export function githubExample(config: Record<string, string>) {
       pull_request: { ...issue, base: { ref: branch }, head: { ref: "docs" } },
     },
     issues: { issue },
+    issue_updates: {
+      issue: { ...issue, id: 123, updated_at: "2026-01-01T00:00:00Z" },
+    },
     issue_comment: { issue, comment: { body: "Ready to review" } },
     release: { release: { tag_name: "v1.0.0", name: "First release" } },
     star: { starred_at: "2026-01-01T00:00:00Z" },
@@ -46,7 +49,8 @@ export function githubExample(config: Record<string, string>) {
         type: event,
         data: {
           repository: { full_name: repository || "owner/demo" },
-          sender: { login: "developer" },
+          sender:
+            event === "issue_updates" ? undefined : { login: "developer" },
           action: action || githubActions[event]?.[0],
           ...examples[event],
         },
@@ -70,6 +74,12 @@ export function GithubTriggerPanel({
   version: number;
 }) {
   const hook = status.github;
+  const poll =
+    status.subscription?.provider === "github" &&
+    status.subscription.mode === "poll"
+      ? status.subscription
+      : null;
+  const polling = config?.event === "issue_updates";
   const Icon =
     hook?.state === "active"
       ? CircleCheck
@@ -78,6 +88,39 @@ export function GithubTriggerPanel({
         : Clock;
   return (
     <div className="grid gap-3 text-xs">
+      {poll && (
+        <div role="status" className="grid gap-2 rounded-md border p-3">
+          <strong className="flex items-center gap-2">
+            {poll.failures ? (
+              <TriangleAlert className="size-4 text-destructive" />
+            ) : (
+              <Clock className="size-4" />
+            )}{" "}
+            {poll.failures
+              ? "Issue polling needs attention"
+              : "Polling GitHub issues"}
+          </strong>
+          {poll.failures > 0 && (
+            <span>
+              Check issue read access and connection status. Failed checks:{" "}
+              {poll.failures}
+            </span>
+          )}
+          {poll.lastCheckedAt && (
+            <span>
+              Last checked {new Date(poll.lastCheckedAt).toLocaleString()}
+            </span>
+          )}
+          {poll.nextAt && (
+            <span>Next check {new Date(poll.nextAt).toLocaleString()}</span>
+          )}
+          <span className="text-muted-foreground">
+            {poll.lastReceivedAt
+              ? `Last update ${new Date(poll.lastReceivedAt).toLocaleString()}`
+              : "No updates received yet"}
+          </span>
+        </div>
+      )}
       {hook && (
         <div className="grid gap-2 rounded-md border p-3" role="status">
           <strong className="flex gap-2 items-center">
@@ -116,14 +159,20 @@ export function GithubTriggerPanel({
           <p>Deactivate the current version before switching subscriptions.</p>
         ) : (
           <>
-            {!status.githubReady && (
+            {polling && (
+              <p>
+                Check for issue updates every minute from activation. Pull
+                requests are excluded.
+              </p>
+            )}
+            {!polling && !status.githubReady && (
               <p role="status">
                 Set WORKFLOW_WEBHOOK_BASE_URL to a public HTTPS address on the
                 API before activation.
               </p>
             )}
             <Button
-              disabled={disabled || !status.githubReady}
+              disabled={disabled || (!polling && !status.githubReady)}
               onClick={activate}
             >
               Activate GitHub v{version}

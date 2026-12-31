@@ -152,8 +152,9 @@ export function GitHubSettings({
                 : "Branch (optional)",
             )}
           <p className="text-xs text-muted-foreground">
-            Activation creates a repository webhook. You need permission to
-            manage hooks.
+            {config.event === "issue_updates"
+              ? "Checks for changed issues every minute from activation. Requires issue read access. No public URL needed."
+              : "Activation creates a repository webhook. You need permission to manage hooks."}
           </p>
         </>
       ) : (
