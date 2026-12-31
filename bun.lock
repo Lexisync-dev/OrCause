@@ -153,6 +153,7 @@
         "@workflow/database": "workspace:*",
         "@workflow/oauth": "workspace:*",
         "typeorm": "^1.1.4",
+        "zod": "4",
       },
       "devDependencies": {
         "@types/bun": "^1",

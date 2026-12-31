@@ -22,6 +22,7 @@ import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
 import { accessToken, sealGrant } from "./oauth-tokens";
+import { postgresTarget } from "./postgres-target";
 
 export class InvalidCredential extends Error {}
 export class CredentialConflict extends Error {}
@@ -58,6 +59,13 @@ function metadata({
 }
 
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
+  if (kind === "postgres") {
+    try {
+      postgresTarget(secret);
+    } catch {
+      throw new InvalidCredential();
+    }
+  }
   if (
     (kind === "webhook" && secret.length < 32) ||
     (kind === "githubPat" &&

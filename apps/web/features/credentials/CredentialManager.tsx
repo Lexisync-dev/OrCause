@@ -57,6 +57,7 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  postgres: "PostgreSQL",
   googleOAuth: "Google account",
   githubPat: "GitHub personal access token",
   slackBot: "Slack bot token",
@@ -66,6 +67,7 @@ const kinds = {
 };
 
 const icons = {
+  postgres: KeyRound,
   googleOAuth: KeyRound,
   githubPat: KeyRound,
   slackBot: KeyRound,
@@ -466,6 +468,7 @@ export function CredentialManager({
                         <SlackTest key={row.revision} id={row.id} />
                       )}
                     {row.kind !== "googleOAuth" &&
+                      row.kind !== "postgres" &&
                       row.kind !== "webhook" &&
                       row.kind !== "githubPat" &&
                       row.kind !== "slackBot" &&
@@ -598,6 +601,8 @@ export function CredentialManager({
                   <small className="text-muted-foreground">
                     {
                       {
+                        postgres:
+                          "Enter the approved target ID, a colon and the database password.",
                         googleOAuth: "Use Connect Google instead.",
                         githubPat:
                           "Prefer a fine-grained token scoped to the required repositories and operations.",

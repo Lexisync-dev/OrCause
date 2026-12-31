@@ -7,6 +7,7 @@ export const CredentialKindSchema = z.enum([
   "webhook",
   "slackBot",
   "githubPat",
+  "postgres",
   "googleOAuth",
 ]);
 export type CredentialKind = z.infer<typeof CredentialKindSchema>;
