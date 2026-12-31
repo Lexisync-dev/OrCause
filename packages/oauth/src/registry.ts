@@ -25,17 +25,29 @@ export const googleServices = {
   gmail: "https://www.googleapis.com/auth/gmail.send",
 } as const;
 export type GoogleService = keyof typeof googleServices;
+const serviceNames = Object.keys(googleServices) as GoogleService[];
+export function servicesFor(scopes: string[]) {
+  return serviceNames.filter((key) => scopes.includes(googleServices[key]));
+}
 export function serviceFor(scopes: string[]) {
-  return (Object.keys(googleServices) as GoogleService[]).find((key) =>
-    scopes.includes(googleServices[key]),
-  );
+  return servicesFor(scopes)[0];
 }
 export function configuration(
   id: ProviderId,
   env: Environment = process.env,
-  service?: GoogleService,
+  selection?: GoogleService | GoogleService[],
 ) {
-  if (service && (id !== "google" || !Object.hasOwn(googleServices, service)))
+  const services =
+    selection === undefined
+      ? []
+      : Array.isArray(selection)
+        ? selection
+        : [selection];
+  if (
+    (services.length && id !== "google") ||
+    new Set(services).size !== services.length ||
+    services.some((key) => !serviceNames.includes(key))
+  )
     throw new OAuthError();
   if (!Object.hasOwn(providers, id)) throw new OAuthError();
   const prefix = `OAUTH_${id.toUpperCase()}`;
@@ -63,7 +75,13 @@ export function configuration(
     throw new OAuthError();
   const scopes =
     id === "google"
-      ? ["openid", "email", ...(service ? [googleServices[service]] : [])]
+      ? [
+          "openid",
+          "email",
+          ...serviceNames
+            .filter((key) => services.includes(key))
+            .map((key) => googleServices[key]),
+        ]
       : id === "github"
         ? [env.OAUTH_GITHUB_SCOPE || "public_repo"]
         : [
@@ -91,7 +109,7 @@ export function availableProviders(env: Environment = process.env) {
       return [
         { id, origin, scopes },
         ...(id === "google"
-          ? (Object.keys(googleServices) as GoogleService[]).map((service) => ({
+          ? serviceNames.map((service) => ({
               id,
               origin,
               service,
