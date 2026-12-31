@@ -1,0 +1,84 @@
+import { invalid, object } from "../core/validation";
+export interface PostgresPlan {
+  mode: "read" | "write" | "query";
+  text: string;
+  values: unknown[];
+  limit: number;
+}
+type Settings = Record<string, string>;
+function identifier(key: string) {
+  if (
+    !/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(key) ||
+    Object.hasOwn(Object.prototype, key) ||
+    key === "prototype"
+  )
+    invalid("Use simple PostgreSQL identifiers up to 63 characters.");
+  return `"${key}"`;
+}
+function columns(list: string) {
+  const names = list.split(",").map((x) => identifier(x.trim()));
+  if (names.length > 64 || new Set(names).size !== names.length)
+    invalid("Choose up to 64 distinct columns.");
+  return names;
+}
+function fields(value: unknown) {
+  if (!object(value) || Object.keys(value).length > 64)
+    invalid("Use an object with up to 64 columns.");
+  return Object.entries(value).map(
+    ([key, item]) => [identifier(key), item] as const,
+  );
+}
+function scalar(value: unknown) {
+  if (
+    value !== null &&
+    typeof value !== "boolean" &&
+    !Number.isFinite(value) &&
+    (typeof value !== "string" || value.includes("\0"))
+  )
+    invalid("Use text, numbers, booleans or null for database values.");
+  return value;
+}
+export function postgresPlan(config: Settings, input: unknown): PostgresPlan {
+  const { operation } = config;
+  const values: unknown[] = [];
+  if (new TextEncoder().encode(JSON.stringify(input)).length > 60000)
+    invalid("Database parameters exceed 60 KB.");
+  function bind(value: unknown) {
+    values.push(scalar(value));
+    return `$${values.length}`;
+  }
+  function where(filters: unknown, required = false) {
+    const pairs = fields(filters);
+    if (!pairs.length && required) invalid("Specify at least one filter.");
+    return pairs.length
+      ? " WHERE " +
+          pairs
+            .map(([name, value]) =>
+              value === null ? `${name} IS NULL` : `${name} = ${bind(value)}`,
+            )
+            .join(" AND ")
+      : "";
+  }
+  const table = `${identifier(config.schema)}.${identifier(config.table)}`;
+  const limit = Number(config.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500)
+    invalid("Set a limit between 1 and 500.");
+  if (operation === "select") {
+    const projection = config.columns.trim()
+      ? columns(config.columns).join(", ")
+      : "*";
+    const direction = config.direction;
+    if (direction !== "asc" && direction !== "desc")
+      invalid("Invalid sort direction.");
+    const sort = config.orderBy
+      ? ` ORDER BY ${identifier(config.orderBy)} ${direction.toUpperCase()}`
+      : "";
+    return {
+      mode: "read",
+      text: `SELECT ${projection} FROM ${table}${where(input)}${sort} LIMIT ${bind(limit)}`,
+      values,
+      limit,
+    };
+  }
+  invalid("Unsupported PostgreSQL operation.");
+}
