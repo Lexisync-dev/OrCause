@@ -1,6 +1,7 @@
 import type { ExecutionInput } from "./contracts";
 import type {
   Context,
+  DatabaseClient,
   Definition,
   Implementation,
   Results,
@@ -29,8 +30,9 @@ export function implementNode<const D extends Definition>(
       input: ExecutionInput,
       config: Record<string, unknown>,
       http?: HttpClient,
+      database?: DatabaseClient,
     ) {
-      return runNode(integration, input, config, http);
+      return runNode(integration, input, config, http, database);
     },
   });
 }
@@ -63,11 +65,14 @@ export function runNode<D extends Definition>(
   input: ExecutionInput,
   config: Record<string, unknown>,
   http?: HttpClient,
+  database?: DatabaseClient,
 ): Results<D> | Promise<Results<D>> {
   const { input: value, inputs, runId, nodeKey, attempt, signal } = input;
   signal?.throwIfAborted();
   if (definition.http && (!http || attempt !== 1))
     throw new Error("HTTP access unavailable.");
+  if (definition.database && (!database || attempt !== 1))
+    throw new Error("Database access unavailable.");
   // Project explicitly. A host context may also contain a database handle or a lease.
   const ctx = {
     input: value,
@@ -77,6 +82,7 @@ export function runNode<D extends Definition>(
     attempt,
     signal,
     params: parseParams(definition, config),
+    ...(definition.database && { database }),
     ...(definition.http && { http }),
   };
   const validate = (outputs: Results<D>) => {
