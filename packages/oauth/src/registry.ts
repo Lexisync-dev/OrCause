@@ -21,6 +21,7 @@ export const providers = {
 } as const;
 export type Environment = Record<string, string | undefined>;
 export const googleServices = {
+  sheets: "https://www.googleapis.com/auth/spreadsheets",
   gmail: "https://www.googleapis.com/auth/gmail.send",
 } as const;
 export type GoogleService = keyof typeof googleServices;

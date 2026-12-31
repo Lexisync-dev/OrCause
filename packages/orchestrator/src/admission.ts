@@ -3,6 +3,7 @@ import {
   executeGitHub,
   executeGmail,
   executeHttpRequest,
+  executeSheets,
   executeSlack,
   integrationTarget,
 } from "@workflow/nodes";
@@ -39,6 +40,7 @@ export function admission(
       policy = httpPolicy(target);
     } else if (
       (kind === "github" && handlers.github === executeGitHub) ||
+      (kind === "googleSheets" && handlers.googleSheets === executeSheets) ||
       (kind === "gmailSend" && handlers.gmailSend === executeGmail) ||
       (kind === "slackSend" && handlers.slackSend === executeSlack)
     ) {
@@ -47,7 +49,7 @@ export function admission(
       // Let normal credential validation reject a revoked connection immediately.
       if (account === null) return;
       policy =
-        kind === "gmailSend"
+        kind === "gmailSend" || kind === "googleSheets"
           ? policyFor(
               { provider: "google", account, operation: kind },
               { operation: { limit: 30, ms: 60000 } },

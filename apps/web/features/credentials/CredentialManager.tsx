@@ -76,7 +76,11 @@ const due = (row: CredentialMetadata) =>
   !row.revokedAt && Date.now() - Date.parse(row.updatedAt) > 90 * 86400000;
 const providerNames = { google: "Google", github: "GitHub", slack: "Slack" };
 function appName(option: OAuthOption) {
-  return option.service === "gmail" ? "Gmail" : providerNames[option.id];
+  return option.service === "sheets"
+    ? "Google Sheets"
+    : option.service === "gmail"
+      ? "Gmail"
+      : providerNames[option.id];
 }
 function Connect({
   option,
@@ -257,9 +261,11 @@ export function CredentialManager({
               <div>
                 <h2 className="text-sm font-medium">{appName(option)} OAuth</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {option.service === "gmail"
-                    ? "Send email as your Google account"
-                    : `Requests ${option.scopes.join(", ")}`}
+                  {option.service === "sheets"
+                    ? "Read and edit all spreadsheets your Google account can access"
+                    : option.service === "gmail"
+                      ? "Send email as your Google account"
+                      : `Requests ${option.scopes.join(", ")}`}
                 </p>
               </div>
               <Connect option={option} />

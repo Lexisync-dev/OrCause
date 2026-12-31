@@ -99,6 +99,24 @@ const icons = {
       </g>
     ),
   },
+  googleSheets: {
+    ink: "green",
+    art: (
+      <g stroke="none">
+        <path
+          fill="#16a466"
+          d="M6 1h13l8 8v20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z"
+        />
+        <path fill="#96ecc6" d="M19 1v8h8z" />
+        <path
+          stroke="white"
+          strokeWidth="1.7"
+          fill="none"
+          d="M9 14h13v11H9zM9 19h13M15 14v11"
+        />
+      </g>
+    ),
+  },
   gmailSend: {
     ink: "violet",
     art: (

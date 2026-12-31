@@ -24,6 +24,7 @@ import {
   httpRequestDefinition,
   validateHttpDraft,
 } from "../integrations/http-request";
+import { sheetsDefinition } from "../integrations/sheets";
 import { slackDefinition, validateSlackDraft } from "../integrations/slack";
 import { outputDefinition } from "../outputs/output";
 import { respondToWebhookDefinition } from "../outputs/respond-to-webhook";
@@ -61,6 +62,7 @@ export const definitions = indexDefinitions({
   slackTrigger: slackTriggerDefinition,
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
+  googleSheets: sheetsDefinition,
   gmailSend: gmailDefinition,
   slackSend: slackDefinition,
   set: setDefinition,

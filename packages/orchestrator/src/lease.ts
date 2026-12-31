@@ -5,6 +5,7 @@ import {
   githubDelivery,
   gmailRequest,
   googleDelivery,
+  sheetsRequest,
   slackDelivery,
   slackTransport,
 } from "@workflow/integrations";
@@ -15,6 +16,7 @@ import {
   executeGmail,
   executeHttpRequest,
   executeLoop,
+  executeSheets,
   executeSlack,
   replayableKinds,
   waitUntil,
@@ -83,28 +85,33 @@ export async function executeLeased(
             gate?.transport(ctx.nodeKey),
           ),
         );
-    if (handlers.gmailSend === executeGmail)
-      leased.gmailSend = (ctx) =>
-        executeGmail(
-          ctx,
-          googleDelivery(
-            gmailRequest,
-            (send) =>
-              createCredentialResolver(runs.manager.dataSource)(
-                {
-                  runId: ctx.runId,
-                  nodeKey: ctx.nodeKey,
-                  workerToken: lease.token,
-                  nodeKind: "gmailSend",
-                  credentialKind: "googleOAuth",
-                  credentialId: String(ctx.config.credentialId),
-                },
-                send,
-              ),
-            ctx.signal,
-            gate?.transport(ctx.nodeKey),
-          ),
-        );
+    for (const [kind, execute, request] of [
+      ["gmailSend", executeGmail, gmailRequest],
+      ["googleSheets", executeSheets, sheetsRequest],
+    ] as const) {
+      if (handlers[kind] === execute)
+        leased[kind] = (ctx) =>
+          execute(
+            ctx,
+            googleDelivery(
+              request,
+              (send) =>
+                createCredentialResolver(runs.manager.dataSource)(
+                  {
+                    runId: ctx.runId,
+                    nodeKey: ctx.nodeKey,
+                    workerToken: lease.token,
+                    nodeKind: kind,
+                    credentialKind: "googleOAuth",
+                    credentialId: String(ctx.config.credentialId),
+                  },
+                  send,
+                ),
+              ctx.signal,
+              gate?.transport(ctx.nodeKey),
+            ),
+          );
+    }
     if (handlers.slackSend === executeSlack)
       leased.slackSend = (ctx) =>
         executeSlack(
