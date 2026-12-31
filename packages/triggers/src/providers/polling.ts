@@ -15,16 +15,16 @@ import { type PollPage, type ProviderEvent, validateEvent } from "./contracts";
 import { lockSubscription } from "./ingress";
 import type { TriggerRegistry } from "./registry";
 
-async function requireWebhookCredential(
+async function requirePollCredential(
   manager: EntityManager,
-  workspaceId: string,
+  provider: string,
   id: string,
 ) {
   if (
     !(await manager.existsBy(CredentialEntity, {
-      workspaceId,
+      workspaceId: LOCAL_WORKSPACE_ID,
       id,
-      kind: "webhook",
+      kind: provider === "github" ? "githubPat" : "webhook",
       revokedAt: IsNull(),
     }))
   )
@@ -60,7 +60,7 @@ async function pollOne(
 ) {
   const lease = randomUUID();
   const claim = await db.transaction(async (manager) => {
-    const { sub, versionId, credentialId } = await lockSubscription(
+    const { sub, versionId, credentialId, config } = await lockSubscription(
       manager,
       id,
     );
@@ -68,16 +68,23 @@ async function pollOne(
     sub.lease = lease;
     sub.nextAt = new Date(Date.now() + 30000);
     await manager.save(sub);
-    return { sub, versionId, credentialId };
+    return {
+      sub,
+      versionId,
+      credentialId,
+      repository:
+        typeof config.repository === "string" ? config.repository : undefined,
+    };
   });
   if (!claim) return;
   const { sub, versionId } = claim;
   try {
-    await requireWebhookCredential(
-      db.manager,
-      LOCAL_WORKSPACE_ID,
-      claim.credentialId,
-    );
+    await requirePollCredential(db.manager, sub.provider, claim.credentialId);
+    if (
+      sub.mode !== "poll" ||
+      (sub.provider === "github" && sub.sourceId !== claim.credentialId)
+    )
+      throw Error("Invalid polling source.");
     const adapter = registry.resolve(sub);
     if (adapter.mode !== "poll") throw Error("Missing poll adapter.");
     const signal = AbortSignal.timeout(10000);
@@ -85,6 +92,8 @@ async function pollOne(
       await Promise.race([
         adapter.poll({
           subscriptionId: id,
+          credentialId: claim.credentialId,
+          repository: claim.repository,
           event: sub.event,
           cursor: sub.cursor,
           signal,
@@ -103,16 +112,14 @@ async function pollOne(
       const row = current.sub;
       if (
         row.lease !== lease ||
+        current.credentialId !== claim.credentialId ||
+        row.sourceId !== sub.sourceId ||
         current.versionId !== versionId ||
         !row.nextAt ||
         row.nextAt.getTime() <= Date.now()
       )
         return;
-      await requireWebhookCredential(
-        manager,
-        LOCAL_WORKSPACE_ID,
-        current.credentialId,
-      );
+      await requirePollCredential(manager, row.provider, current.credentialId);
       for (const event of page.events)
         if (event.type === row.event)
           await admit(manager, row, versionId, event);

@@ -19,6 +19,9 @@ export interface PollPage {
 }
 export interface PollContext {
   subscriptionId: string;
+  /** References from the pinned version. Never pass secret material to adapters. */
+  credentialId: string;
+  repository?: string;
   event: string;
   cursor: string | null;
   signal: AbortSignal;
