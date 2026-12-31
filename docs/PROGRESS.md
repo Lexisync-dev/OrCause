@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-31 on `workflow-google-sheets-integration` following `90bb11a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-31 on `workflow-unified-oauth` following `742ec80`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Shared Google credentials · 2026-12-31
+
+Phase 22 added [combined consent and additive reconnects](GOOGLE_ACTIONS.md), exact scope checks during renewal, and a unified service picker. The same credential can run both Gmail and Sheets actions. Existing single-service grants remain valid.
 
 ## Google Sheets · 2026-12-31
 

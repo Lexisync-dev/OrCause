@@ -331,3 +331,7 @@ Scope lists distinguish service connections while retaining the existing encrypt
 ## Sheets value handling · 2026-12-31
 
 Use bounded A1 ranges and a fixed tab name to constrain data size. The Sheets grant permits both reads and writes. Treat input strings as literal values through RAW so user data cannot turn into formulas. Keep external reads out of previews to protect private rows.
+
+## Explicit Google service selection · 2026-12-31
+
+Phase 22 supersedes the separate-service recommendation. Request the explicit union of existing and selected services on reconnect. Avoid automatically combining project-wide grants because [Google incremental authorization](https://developers.google.com/identity/protocols/oauth2/web-server#incrementalAuth) can include permissions granted through other clients. Reject partial and unexpected scopes. Keep the encrypted grant and existing OAuth JSONB scopes array. No schema migration or automatic consolidation is required. Before rolling back to a single-service worker, replace shared references with individually authorized connections and account for published versions still in use.
