@@ -31,6 +31,7 @@ export async function reconcileGithubHook(
     url.password ||
     url.search ||
     url.hash ||
+    hook.event === "issue_updates" ||
     !Object.hasOwn(githubEvents, hook.event) ||
     !hook.secret
   )

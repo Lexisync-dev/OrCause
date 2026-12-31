@@ -6,6 +6,7 @@ export const githubEvents = {
   push: "Push",
   pull_request: "Pull request",
   issues: "Issue",
+  issue_updates: "Issue updates (poll)",
   issue_comment: "Issue or pull request comment",
   release: "Release",
   star: "Star",

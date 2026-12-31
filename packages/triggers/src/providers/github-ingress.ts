@@ -13,7 +13,11 @@ export async function receiveGithub(
     manager,
     id,
   );
-  if (sub.provider !== "github" || sub.event !== config.event)
+  if (
+    sub.mode !== "webhook" ||
+    sub.provider !== "github" ||
+    sub.event !== config.event
+  )
     throw new TriggerError(404, "Subscription not found.");
   const [hook] = await manager.query(
     `SELECT h.id,h.key_id AS "keyId",h.ciphertext,h.remote_id

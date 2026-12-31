@@ -198,7 +198,7 @@ export class Webhooks {
           "Deactivate before changing delivery mode or event.",
         );
       if (request.action === "deactivate") {
-        if (current?.provider === "github") {
+        if (current?.provider === "github" && current.mode === "webhook") {
           // A registration in flight retains its lease. Its completion must schedule deletion.
           await manager.query(
             "UPDATE github_hooks SET removing=true, failures=0, next_at=CASE WHEN lease IS NULL THEN now() ELSE next_at END WHERE id=$1",

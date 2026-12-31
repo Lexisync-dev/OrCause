@@ -15,7 +15,7 @@ export async function registerGithub(
   base: string,
   config: Record<string, string>,
 ) {
-  if (!publicWebhookBase(base))
+  if (config.event !== "issue_updates" && !publicWebhookBase(base))
     throw new WebhookError(
       400,
       "Set WORKFLOW_WEBHOOK_BASE_URL to a public HTTPS endpoint.",
@@ -32,6 +32,19 @@ export async function registerGithub(
     }))
   )
     throw new WebhookError(400, "Choose an active GitHub connection.");
+  if (event === "issue_updates") {
+    const now = new Date();
+    await manager.insert(TriggerSubscriptionEntity, {
+      triggerId,
+      sourceId: credentialId,
+      provider: "github",
+      event,
+      mode: "poll",
+      nextAt: now,
+      cursor: `${Math.floor(now.getTime() / 1000)},1`,
+    });
+    return;
+  }
   const id = randomUUID();
   const { keyId, ciphertext } = createHookKey(id);
   await manager.insert(TriggerSubscriptionEntity, {
