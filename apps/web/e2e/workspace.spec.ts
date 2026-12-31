@@ -1795,7 +1795,11 @@ test("execution center filters, sorts and inspects a worker timeline", async ({
   page,
 }) => {
   await runTemplate(page);
-  await page.goto("/executions");
+  // Other specs can leave successful webhook deliveries in the shared workspace.
+  await page.waitForURL(/workflow=[0-9a-f-]{36}/);
+  const workflowId = new URL(page.url()).searchParams.get("workflow");
+  const executions = `/executions?workflowId=${workflowId}`;
+  await page.goto(executions);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const table = page.getByRole("table", { name: "Workflow executions" });
@@ -1817,6 +1821,8 @@ test("execution center filters, sorts and inspects a worker timeline", async ({
   await page.getByRole("option", { name: "Webhook" }).click();
   await expect(page.getByText("No matching executions")).toBeVisible();
   await button("Clear filters").first().click();
+  await expect(table).toBeVisible();
+  await page.goto(executions);
   await table.getByRole("button", { name: "Duration" }).click();
   await expect(
     table.getByRole("columnheader", { name: "Duration" }),
