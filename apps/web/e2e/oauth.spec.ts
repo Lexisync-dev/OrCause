@@ -66,9 +66,12 @@ for (const [name, service, scope] of [
   }) => {
     await page.goto("/credentials");
     const form = page.locator("form").filter({
-      has: page.getByRole("button", { name: `Connect ${name}`, exact: true }),
+      has: page.getByRole("button", { name: "Connect Google", exact: true }),
     });
-    await expect(form.locator('[name="service"]')).toHaveValue(service);
+    const choice = form.getByRole("checkbox", { name, exact: true });
+    await expect(choice).not.toBeChecked();
+    await choice.check();
+    await expect(form.locator("input:checked")).toHaveValue(service);
     const res = await page.request.post("/oauth/start/google", {
       headers: { origin: String(baseURL) },
       form: { service },
@@ -81,3 +84,55 @@ for (const [name, service, scope] of [
     );
   });
 }
+
+test("combined Google consent keeps both selections through denial and rejects duplicates", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const submit = (body: string) =>
+    page.request.post("/oauth/start/google", {
+      data: body,
+      headers: {
+        origin: String(baseURL),
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      maxRedirects: 0,
+    });
+  for (const invalid of [
+    "service=gmail&service=gmail",
+    "service=gmail&service=drive",
+  ])
+    expect((await submit(invalid)).headers().location).toBe(
+      "/credentials?oauth=failed",
+    );
+  await page.goto("/credentials");
+  const form = page.locator('form[action="/oauth/start/google"]');
+  await expect(form).toHaveCount(1);
+  for (const name of ["Gmail", "Google Sheets"])
+    await form.getByRole("checkbox", { name, exact: true }).check();
+  const body = await form.evaluate((element) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(element as HTMLFormElement))
+      params.append(key, String(value));
+    return params.toString();
+  });
+  const res = await submit(body);
+  const target = new URL(res.headers().location);
+  expect(target.origin).toBe("https://accounts.google.com");
+  expect(target.searchParams.get("scope")).toBe(
+    "openid email https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/gmail.send",
+  );
+  const cookie = async () =>
+    (await context.cookies()).find((c) => c.name === "orcause-oauth-google");
+  expect((await cookie())?.value.split(".").slice(1)).toEqual([
+    "gmail",
+    "sheets",
+  ]);
+  const callback = new URL(String(target.searchParams.get("redirect_uri")));
+  callback.searchParams.set("state", String(target.searchParams.get("state")));
+  callback.searchParams.set("error", "access_denied");
+  await page.goto(callback.href);
+  await expect(page).toHaveURL("/credentials?oauth=failed");
+  expect(await cookie()).toBeUndefined();
+});

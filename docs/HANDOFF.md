@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-31.** Local `workflow-google-sheets-integration` from `workflow-gmail-integration` at `90bb11a` from `workflow-google-oauth` at `3a20ef2` from `workflow-credential-polling` at `8207578` from `workflow-slack-trigger` at `dadd8f1` from `workflow-github-trigger` at `34a0e34`. Verified through `90bb11a` plus Phase 21. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2026-12-31.** Local `workflow-unified-oauth` from main at `d4ce4b4`. Verified code through `742ec80`. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -13,10 +13,16 @@ git status -sb
 git log -5 --oneline --decorate
 git diff --stat
 git diff --cached --stat
-git log --oneline 42e48bc..HEAD
+git log --oneline d4ce4b4..HEAD
 ```
 
 ## Exact stopping point
+
+Phase 22 added [combined Google permissions](GOOGLE_ACTIONS.md) and additive reconnects for existing credentials. No migration. Branch local, running workspace unchanged. Next, deploy web, API and worker together when requested. In Credentials, select both services and complete consent with an approved test account. Verify both nodes, token renewal and reconnect with disposable data. Test connection alone only checks identity.
+
+Passed 34 workspace type checks (25 cached), boundaries, 266 web tests, 12 OAuth tests, five credentials tests, two isolated PostgreSQL API and worker scenarios and seven Chrome scenarios. Next production build passed with Webpack. Turbopack could not bind a local port. Google responses were simulated in worker tests. Browser tests checked redirects and denial without granting access. Live consent, delivery, spreadsheet writes and full CI remain unverified.
+
+## Previous Google Sheets checkpoint
 
 [Google Sheets](GOOGLE_ACTIONS.md) supports reading ranges, appending rows and updating cells. This branch includes Gmail. Both branches are local. Passed 34 type checks (27 cached), 386 tests across eight suites, 13 isolated PostgreSQL/Redis scenarios, six Chrome tests, Next production build, workspace boundaries and Compose validation. Chrome checked consent redirects and saved drafts. Worker tests simulated Gmail sending and Sheets appending. Reads and updates used transport fixtures. No live Google consent, provider writes, deployments or full CI run. Review the required service scopes before live testing.
 

@@ -95,3 +95,44 @@ test("Google rejects overbroad or incomplete grants and unverified accounts", as
     account: user.email,
   });
 });
+
+test("combined Google consent binds both permissions and refresh keeps the exact grant", async () => {
+  const both = configuration("google", env, ["gmail", "sheets"]);
+  expect(both.scopes).toEqual(
+    configuration("google", env, ["sheets", "gmail"]).scopes,
+  );
+  expect(both.scopes).toEqual([
+    "openid",
+    "email",
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/gmail.send",
+  ]);
+  for (const invalid of [["gmail", "gmail"], ["drive"], ["__proto__"]])
+    expect(() => configuration("google", env, invalid)).toThrow();
+  const binding = "b".repeat(43);
+  const { url, digest } = beginAuthorization(both, binding);
+  const params = new URL(url).searchParams;
+  expect(params.get("scope")).toBe(both.scopes.join(" "));
+  await expect(
+    finishAuthorization(
+      configuration("google", env, "gmail"),
+      params.get("state"),
+      binding,
+      "code",
+      async (key) => key === digest,
+    ),
+  ).rejects.toThrow();
+  const grant = await exchange(both, {}, undefined, async () =>
+    Response.json({ ...response, scope: both.scopes.join(" ") }),
+  );
+  const renew = (scope) =>
+    refresh(both, { ...grant, expiresAt: 1 }, async () =>
+      Response.json({ ...response, scope }),
+    );
+  expect((await renew(undefined)).scopes).toEqual(both.scopes);
+  for (const scope of [
+    both.scopes.slice(0, -1).join(" "),
+    `${both.scopes.join(" ")} profile`,
+  ])
+    await expect(renew(scope)).rejects.toThrow();
+});

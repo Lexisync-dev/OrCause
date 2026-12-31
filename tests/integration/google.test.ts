@@ -73,6 +73,11 @@ for (const fixture of cases)
       let writes = 0,
         refresh = 0;
       const scope = `https://www.googleapis.com/auth/${fixture.scope}`;
+      const other = fixture === cases[0] ? cases[1] : cases[0];
+      const combined = cases
+        .map((c) => `https://www.googleapis.com/auth/${c.scope}`)
+        .join(" ");
+      let subject = "123456";
       globalThis.fetch = Object.assign(
         async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
           const url = String(input);
@@ -92,25 +97,28 @@ for (const fixture of cases)
               refresh_token: "demo-refresh",
               expires_in: 10,
               scope:
-                "openid email" +
-                (fields.get("code") === "identity" ? "" : ` ${scope}`),
+                fields.get("code") === "combined"
+                  ? `openid email ${combined}`
+                  : "openid email" +
+                    (fields.get("code") === "identity" ? "" : ` ${scope}`),
             });
           }
           if (url === "https://openidconnect.googleapis.com/v1/userinfo")
             return Response.json({
-              sub: "123456",
+              sub: subject,
               email_verified: true,
               email: "demo@example.org",
             });
+          const target = cases.find((c) => c.url === url);
           if (
-            url !== fixture.url ||
+            !target ||
             new Headers(init?.headers).get("authorization") !==
               "Bearer test-renewed-access" ||
             init?.redirect !== "error"
           )
             throw Error("Unexpected request.");
           writes++;
-          return Response.json({ ...fixture.receipt, private: "discard-me" });
+          return Response.json({ ...target.receipt, private: "discard-me" });
         },
         original,
       );
@@ -145,19 +153,23 @@ for (const fixture of cases)
           );
         return (await post("credentials/oauth/callback", body)).id;
       }
-      async function publish(credentialId: string, status: number) {
+      async function publish(
+        credentialId: string,
+        status: number,
+        action: (typeof cases)[number] = fixture,
+      ) {
         const graph = {
           nodes: [
             {
               id: "start",
               kind: "manual",
-              config: { json: JSON.stringify({ payload: fixture.payload }) },
+              config: { json: JSON.stringify({ payload: action.payload }) },
             },
             {
               id: "send",
-              kind: fixture.kind,
+              kind: action.kind,
               config: {
-                ...fixture.config,
+                ...action.config,
                 credentialId,
                 definitionVersion: "1",
                 valueMode: "expression",
@@ -172,7 +184,7 @@ for (const fixture of cases)
           "workflows",
           {
             ...graph,
-            name: fixture.service,
+            name: action.service,
             nodes: graph.nodes.map((n) => ({ ...n, x: 0, y: 0, label: n.id })),
           },
           201,
@@ -189,10 +201,10 @@ for (const fixture of cases)
       const versionId = await publish(credentialId, 201);
       const db = app.get(DataSource),
         runs = db.getRepository(WorkflowRunEntity);
-      async function run() {
+      async function run(version = versionId) {
         const { id: runId } = await app
           .get(ExecutionEngineService)
-          .enqueue(versionId);
+          .enqueue(version);
         await processRun(
           {
             execute: (key, handlers) =>
@@ -211,9 +223,54 @@ for (const fixture of cases)
       }
       expect((await run()).output?.send).toEqual({ out: fixture.output });
       expect(refresh).toBe(1);
-      await post(`credentials/${credentialId}/revoke`, { revision: 1 });
+      await publish(credentialId, 400, other);
+      const args = {
+        provider: "google",
+        binding: "b".repeat(43),
+        services: ["gmail", "sheets"],
+      };
+      const request = {
+        ...args,
+        origin: env.OAUTH_WEB_ORIGIN,
+        reconnect: { credentialId, revision: 1 },
+      };
+      const start = "credentials/oauth/start";
+      const callback = "credentials/oauth/callback";
+      const upgrade = async () => {
+        const { url } = await post(start, request);
+        const params = new URL(url).searchParams;
+        expect(params.get("scope")).toBe(`openid email ${combined}`);
+        return { ...args, state: params.get("state"), code: "combined" };
+      };
+      await post(callback, { ...(await upgrade()), code: "partial" }, 400);
+      subject = "654321";
+      await post(callback, await upgrade(), 400);
+      subject = "123456";
+      const stale = await upgrade();
+      const accepted = await upgrade();
+      await post(callback, { ...accepted, services: [fixture.service] }, 400);
+      expect((await post(callback, accepted)).id).toBe(credentialId);
+      await post(callback, accepted, 400);
+      await post(callback, stale, 400);
+      await post(
+        start,
+        {
+          ...request,
+          reconnect: { credentialId, revision: 2 },
+          services: [fixture.service],
+        },
+        400,
+      );
+      const secondVersion = await publish(credentialId, 201, other);
+      expect((await run(secondVersion)).output?.send).toEqual({
+        out: other.output,
+      });
+      expect((await run()).output?.send).toEqual({ out: fixture.output });
+      expect(refresh).toBe(2);
+      await post(`credentials/${credentialId}/revoke`, { revision: 2 });
       expect((await run()).status).toBe("failed");
-      expect(writes).toBe(1);
+      expect((await run(secondVersion)).status).toBe("failed");
+      expect(writes).toBe(3);
     } finally {
       quota?.close();
       globalThis.fetch = original;

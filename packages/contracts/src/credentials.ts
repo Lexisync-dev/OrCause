@@ -101,30 +101,58 @@ export function supportsGoogleAction(
     row.oauth.scopes.includes(googleScopes[kind])
   );
 }
-const googleService = z.enum(["gmail", "sheets"]).optional();
+const googleService = z.enum(["gmail", "sheets"]);
+export type GoogleService = z.infer<typeof googleService>;
+const selection = {
+  service: googleService.optional(),
+  services: z
+    .array(googleService)
+    .min(1)
+    .max(googleService.options.length)
+    .optional(),
+};
+function validSelection({
+  provider,
+  service,
+  services,
+}: {
+  provider: OAuthProvider;
+  service?: GoogleService;
+  services?: GoogleService[];
+}) {
+  if (!service && !services) return true;
+  return (
+    provider === "google" &&
+    (!services || (!service && new Set(services).size === services.length))
+  );
+}
 export interface OAuthOption {
-  service?: z.infer<typeof googleService>;
+  service?: GoogleService;
   id: OAuthProvider;
   scopes: string[];
   origin: string;
 }
 const proof = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-export const StartOAuthSchema = z.strictObject({
-  provider: OAuthProviderSchema,
-  binding: proof,
-  service: googleService,
-  origin: z.string().max(2048),
-  reconnect: z
-    .strictObject({
-      credentialId: CredentialIdSchema,
-      revision: z.int().positive(),
-    })
-    .optional(),
-});
-export const FinishOAuthSchema = z.strictObject({
-  provider: OAuthProviderSchema,
-  binding: proof,
-  service: googleService,
-  state: proof,
-  code: z.string().max(1024),
-});
+export const StartOAuthSchema = z
+  .strictObject({
+    provider: OAuthProviderSchema,
+    binding: proof,
+    ...selection,
+    origin: z.string().max(2048),
+    reconnect: z
+      .strictObject({
+        credentialId: CredentialIdSchema,
+        revision: z.int().positive(),
+      })
+      .optional(),
+  })
+  .refine(validSelection);
+export const FinishOAuthSchema = z
+  .strictObject({
+    provider: OAuthProviderSchema,
+    binding: proof,
+    ...selection,
+    state: proof,
+    code: z.string().max(1024),
+  })
+  .refine(validSelection);

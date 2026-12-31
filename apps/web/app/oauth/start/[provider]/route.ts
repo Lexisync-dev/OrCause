@@ -25,13 +25,13 @@ export async function POST(
         revision: Number(form.get("revision")),
       }
     : undefined;
-  const service = form.get("service") ?? undefined;
+  const services = form.getAll("service");
   const response = await startOAuth({
     origin,
     binding,
     provider,
     reconnect,
-    service,
+    services: services.length ? services : undefined,
   });
   if ("error" in response) return redirectTo(failed);
   const url = new URL(response.url);
@@ -47,7 +47,7 @@ export async function POST(
   const redirect = redirectTo(url.href);
   redirect.cookies.set({
     ...cookie(provider),
-    value: service ? `${binding}.${service}` : binding,
+    value: [binding, ...services].join("."),
     maxAge: 600,
   });
   return redirect;

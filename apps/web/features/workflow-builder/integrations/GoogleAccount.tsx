@@ -50,7 +50,8 @@ export function GoogleAccount({
         vault.data &&
         !accounts.length && (
           <p className="text-xs text-muted-foreground">
-            Connect {service} in Credentials to grant access.
+            Select {service} under Google OAuth in Credentials to grant access.
+            You can also add it to an existing Google connection.
           </p>
         )
       )}

@@ -2,17 +2,24 @@
 
 Start with [Google OAuth](OAUTH.md). Enable the relevant API in the Google Cloud project. Use the same Google web client, origin and credential keyring on API and worker. Existing deployments must recreate both services. No additional migration follows GoogleOAuth1797720000000.
 
-Choose a service in Credentials. Each consent requests identity, verified email and just the selected service permission. The original Connect Google option stays identity-only. OAuth start and callback accept an optional service with provider google. The scope list is bound to the browser authorization attempt. Reconnection must match both service and subject. Connect again for a different permission. Unexpected extra or missing scopes fail authorization.
+## One connection for multiple services
+
+1. In **Credentials → Google OAuth**, check Gmail and Google Sheets, then choose **Connect Google**. Leave both unchecked for verified identity only. Select just one to limit access.
+2. Approve all selected permissions with the intended account. Select the resulting credential in both nodes. The builder only offers connections with the required permission.
+3. To add access to a saved connection, choose **Manage Google access**, select the extra service and choose **Reconnect Google** with the same account. Existing permissions stay selected. The credential ID stays stable and its revision advances on success. Denying consent, approving only part of the request or changing accounts leaves the saved record untouched.
+4. To reduce access, create a narrower connection and migrate affected workflows before disconnecting the old one. Disconnecting a shared credential affects every workflow using it. Separate existing credentials remain independent and are never merged automatically.
+
+Deploy the web app, API and worker together before enabling combined grants. Older workers cannot reliably renew them. Test on a dedicated account with a disposable spreadsheet and approved recipient. **Test connection** verifies identity only.
 
 ## Gmail Send Email
 
-Enable the Gmail API and choose **Connect Gmail** (`service=gmail`, `gmail.send`). Add Gmail Send Email after a trigger. Select a Gmail account, one plain email address and a single-line subject (up to 180 characters). Enter a fixed message or use an expression like `{{ $json.message }}` resolving to a nonempty string of up to 16,000 characters. Save and publish.
+Enable the Gmail API and select **Gmail** (`service=gmail`, `gmail.send`). Add Gmail Send Email after a trigger. Select a Gmail account, one plain email address and a single-line subject (up to 180 characters). Enter a fixed message or use an expression like `{{ $json.message }}` resolving to a nonempty string of up to 16,000 characters. Save and publish.
 
 The worker sends [one UTF-8 plain text email](https://developers.google.com/workspace/gmail/api/guides/sending) as the connected account. The output port returns only `id` and `threadId`. The node does not read mail, support HTML, attachments or choose a different sender. The subject, destination and fixed message are workflow configuration. Keep sensitive content out of shared exports.
 
 ## Google Sheets
 
-Enable the Sheets API and select **Connect Google Sheets** (`service=sheets`, `https://www.googleapis.com/auth/spreadsheets`). This connection requests read and write access to spreadsheets the account can access, even when using Read range. Use a dedicated account with access only to the intended files. No Google Drive scope or file picker is used.
+Enable the Sheets API and select **Google Sheets** (`service=sheets`, `https://www.googleapis.com/auth/spreadsheets`). This connection requests read and write access to spreadsheets the account can access, even when using Read range. Use a dedicated account with access only to the intended files. No Google Drive scope or file picker is used.
 
 Add Google Sheets after a trigger. Select the account. Paste just the spreadsheet ID between `/d/` and `/edit` in the URL, enter the sheet tab name without quotes and specify a bounded A1 range such as `A1:D100`. Sheet names are quoted automatically.
 

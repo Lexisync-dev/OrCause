@@ -16,7 +16,7 @@ import {
   exchange,
   finishAuthorization,
   identifyAccount,
-  serviceFor,
+  type Provider,
 } from "@workflow/oauth";
 import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
@@ -26,6 +26,14 @@ import { accessToken, sealGrant } from "./oauth-tokens";
 export class InvalidCredential extends Error {}
 export class CredentialConflict extends Error {}
 export class VaultDisabled extends Error {}
+
+// A reconnect must never remove permissions used by existing published nodes.
+function preservesAccess(provider: Provider, granted: string[]) {
+  return (
+    provider.id !== "google" ||
+    granted.every((scope) => provider.scopes.includes(scope))
+  );
+}
 
 function metadata({
   oauth,
@@ -188,11 +196,12 @@ export class CredentialVault {
     const {
       provider: id,
       service,
+      services,
       binding,
       origin,
       reconnect,
     } = StartOAuthSchema.parse(body);
-    const provider = configuration(id, process.env, service);
+    const provider = configuration(id, process.env, services ?? service);
     if (origin !== provider.origin) throw new InvalidCredential();
     if (reconnect) {
       const row = await this.db.getRepository(CredentialEntity).findOneBy({
@@ -204,7 +213,7 @@ export class CredentialVault {
       });
       if (
         row?.oauth?.provider !== id ||
-        serviceFor(row.oauth.scopes) !== service
+        !preservesAccess(provider, row.oauth.scopes)
       )
         throw new CredentialConflict();
     }
@@ -221,11 +230,12 @@ export class CredentialVault {
     const {
       provider: id,
       service,
+      services,
       state,
       binding,
       code,
     } = FinishOAuthSchema.parse(body);
-    const provider = configuration(id, process.env, service);
+    const provider = configuration(id, process.env, services ?? service);
     const attempts = new Authorizations(this.db, this.workspaceId);
     const { pending, fields } = await finishAuthorization(
       provider,
@@ -265,7 +275,7 @@ export class CredentialVault {
           !row ||
           row.revision !== pending.revision ||
           row.oauth?.provider !== id ||
-          serviceFor(row.oauth.scopes) !== service ||
+          !preservesAccess(provider, row.oauth.scopes) ||
           row.oauth.subject !== subject
         )
           throw new CredentialConflict();
@@ -281,7 +291,7 @@ export class CredentialVault {
         workspaceId: this.workspaceId,
         revision: 1,
         kind: provider.kind,
-        name: `${id === "github" ? "GitHub" : id === "google" ? (service === "sheets" ? "Google Sheets" : service === "gmail" ? "Gmail" : "Google") : "Slack"} · ${account}`.slice(
+        name: `${id === "github" ? "GitHub" : id === "google" ? "Google" : "Slack"} · ${account}`.slice(
           0,
           80,
         ),
