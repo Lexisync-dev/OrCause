@@ -82,8 +82,16 @@ export class CredentialVault {
   ) {
     return this.withProvider("githubPat", id, operation);
   }
+  async testGoogle(id: string) {
+    return this.withProvider("googleOAuth", id, async (access, subject) => {
+      const identity = await identifyAccount("google", { access });
+      if (identity.subject !== subject || identity.account.includes(access))
+        throw new InvalidCredential();
+      return { connected: true };
+    });
+  }
   private async withProvider<T>(
-    kind: "slackBot" | "githubPat",
+    kind: "slackBot" | "githubPat" | "googleOAuth",
     id: string,
     operation: (token: string, account: string) => Promise<T>,
   ): Promise<T> {
@@ -265,7 +273,7 @@ export class CredentialVault {
         workspaceId: this.workspaceId,
         revision: 1,
         kind: provider.kind,
-        name: `${id === "github" ? "GitHub" : "Slack"} · ${account}`.slice(
+        name: `${id === "github" ? "GitHub" : id === "google" ? "Google" : "Slack"} · ${account}`.slice(
           0,
           80,
         ),

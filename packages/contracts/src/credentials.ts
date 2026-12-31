@@ -7,6 +7,7 @@ export const CredentialKindSchema = z.enum([
   "webhook",
   "slackBot",
   "githubPat",
+  "googleOAuth",
 ]);
 export type CredentialKind = z.infer<typeof CredentialKindSchema>;
 export const CredentialIdSchema = z.uuid();
@@ -25,7 +26,7 @@ export const CreateCredentialSchema = z.strictObject({
     .min(1)
     .max(80)
     .regex(/^[^\p{Cc}]+$/u),
-  kind: CredentialKindSchema,
+  kind: CredentialKindSchema.exclude(["googleOAuth"]),
   secret,
 });
 export const RevokeCredentialSchema = z.strictObject({
@@ -78,7 +79,7 @@ export interface CredentialUse {
   version: number;
   published: boolean;
 }
-export const OAuthProviderSchema = z.enum(["github", "slack"]);
+export const OAuthProviderSchema = z.enum(["github", "slack", "google"]);
 export type OAuthProvider = z.infer<typeof OAuthProviderSchema>;
 export interface OAuthOption {
   id: OAuthProvider;

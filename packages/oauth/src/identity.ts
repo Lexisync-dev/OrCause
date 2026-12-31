@@ -3,7 +3,7 @@ import { OAuthError, type ProviderId, type Tokens } from "./tokens";
 
 export async function identifyAccount(
   id: ProviderId,
-  tokens: Tokens,
+  tokens: Pick<Tokens, "access">,
   transport?: Transport,
 ) {
   if (id === "google") {

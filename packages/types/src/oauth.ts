@@ -1,5 +1,5 @@
 export interface OAuthMetadata {
-  provider: "github" | "slack";
+  provider: "github" | "slack" | "google";
   subject: string;
   account: string;
   scopes: string[];

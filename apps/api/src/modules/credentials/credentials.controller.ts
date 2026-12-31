@@ -153,6 +153,17 @@ export class CredentialsController {
       );
     }
   }
+  @Post(":id/google/test")
+  async testGoogle(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      return await this.vault.testGoogle(id);
+    } catch {
+      throw new BadRequestException(
+        "Could not verify Google access. Reconnect the account.",
+      );
+    }
+  }
+
   @Post(":id/github/test")
   @HttpCode(200)
   @Header("Cache-Control", "no-store")
