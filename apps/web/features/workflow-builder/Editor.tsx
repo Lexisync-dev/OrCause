@@ -336,6 +336,7 @@ export function Editor({
         (n) =>
           n.data.kind === "webhook" ||
           n.data.kind === "slackTrigger" ||
+          n.data.kind === "postgresTrigger" ||
           n.data.kind === "githubTrigger",
       ),
   });
@@ -361,6 +362,7 @@ export function Editor({
     (n) =>
       n.data.kind === "webhook" ||
       n.data.kind === "slackTrigger" ||
+      n.data.kind === "postgresTrigger" ||
       n.data.kind === "githubTrigger",
   );
   const failure = nodes.find((n) => n.data.kind === "errorTrigger");
@@ -1257,11 +1259,13 @@ export function Editor({
                   ? "Testing workflow…"
                   : requiresRun
                     ? webhook
-                      ? webhook.data.kind === "slackTrigger"
-                        ? "Activate Slack in the trigger settings."
-                        : webhook.data.kind === "githubTrigger"
-                          ? "Activate GitHub in the trigger settings."
-                          : "Listen for a test event in the trigger inspector."
+                      ? webhook.data.kind === "postgresTrigger"
+                        ? "Activate polling in the trigger settings."
+                        : webhook.data.kind === "slackTrigger"
+                          ? "Activate Slack in the trigger settings."
+                          : webhook.data.kind === "githubTrigger"
+                            ? "Activate GitHub in the trigger settings."
+                            : "Listen for a test event in the trigger inspector."
                       : needsApproval
                         ? "Publish and run to request human approval."
                         : waitsForWebhook
@@ -1350,7 +1354,13 @@ export function Editor({
             {settingsTrigger && !run.activeRunId ? (
               <WorkflowAction
                 icon={Settings2}
-                label={failure ? "Error trigger settings" : "Webhook settings"}
+                label={
+                  failure
+                    ? "Error trigger settings"
+                    : webhook?.data.kind === "postgresTrigger"
+                      ? "PostgreSQL trigger settings"
+                      : "Webhook settings"
+                }
                 onClick={() => {
                   choose(settingsTrigger.id);
                   setInspectorView({

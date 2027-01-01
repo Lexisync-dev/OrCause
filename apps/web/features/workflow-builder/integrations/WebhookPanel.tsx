@@ -109,12 +109,14 @@ export function WebhookPanel({
   saved,
   webhook,
   github,
+  postgres,
   slack,
   onUseSample,
 }: {
   version: PlaygroundVersion;
   saved: boolean;
   webhook: boolean;
+  postgres?: Record<string, string>;
   github?: Record<string, string>;
   slack?: boolean;
   onUseSample?: (sample: string) => void;
@@ -139,10 +141,11 @@ export function WebhookPanel({
   const mutation = useApiMutation(changeWebhook, [key]);
   const state = query.data;
   if (!state && !query.error)
-    return webhook || github || slack ? (
-      <p role="status">Loading webhook settings…</p>
+    return webhook || github || slack || postgres ? (
+      <p role="status">Loading trigger settings…</p>
     ) : null;
   if (
+    !postgres &&
     !webhook &&
     !slack &&
     !github &&
@@ -152,6 +155,7 @@ export function WebhookPanel({
   )
     return null;
   const integration = state?.activeVersionId ? state.subscription : selection;
+  const postgresActive = state?.subscription?.provider === "postgres";
   const githubActive = state?.subscription?.provider === "github";
   const slackActive = state?.subscription?.provider === "slack";
   const locked = mutation.isPending || !state;
@@ -162,10 +166,15 @@ export function WebhookPanel({
         version.id,
         {
           action,
+          postgres: postgres && action === "activate" ? true : undefined,
           slack: slack && action === "activate" ? true : undefined,
           github: github && action === "activate" ? true : undefined,
           integration:
-            action === "activate" && !github && !slack && integration
+            action === "activate" &&
+            !postgres &&
+            !github &&
+            !slack &&
+            integration
               ? { provider: integration.provider, event: integration.event }
               : undefined,
           revision: version.revision,
@@ -186,7 +195,7 @@ export function WebhookPanel({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Refresh webhook"
+          aria-label={postgres ? "Refresh polling status" : "Refresh webhook"}
           onClick={() => void query.refetch()}
         >
           <RefreshCw />
@@ -196,6 +205,57 @@ export function WebhookPanel({
         <p role="alert" className="text-sm text-destructive">
           {query.error?.message ?? mutation.error?.message}
         </p>
+      )}
+      {state && (postgres || postgresActive) && (
+        <div className="grid gap-2 text-xs">
+          {postgresActive && state.subscription ? (
+            <>
+              <strong>
+                {state.subscription.failures
+                  ? "Polling delayed"
+                  : state.subscription.lastCheckedAt
+                    ? "Polling active"
+                    : "Waiting for first poll"}
+              </strong>
+              {state.subscription.failures > 0 && (
+                <p role="alert">
+                  Check the connection, table access and cursor columns. Failed
+                  checks: {state.subscription.failures}
+                </p>
+              )}
+              {[
+                ["Last check", state.subscription.lastCheckedAt],
+                ["Last event", state.subscription.lastReceivedAt],
+                ["Next check", state.subscription.nextAt],
+              ].map(([label, date]) => (
+                <div key={label} className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">{label}</span>
+                  {date ? new Date(date).toLocaleString() : "—"}
+                </div>
+              ))}
+            </>
+          ) : null}
+          {state.activeVersionId &&
+            state.activeVersionId !== version.versionId && (
+              <p>Deactivate the pinned version before changing sources.</p>
+            )}
+          {postgres && !state.activeVersionId && (
+            <>
+              <p>
+                Every {postgres.interval}s ·{" "}
+                {postgres.start === "existing"
+                  ? "Existing rows will start runs."
+                  : "The first poll skips existing rows."}
+              </p>
+              <Button
+                disabled={locked || !saved || !version.published}
+                onClick={() => change("activate")}
+              >
+                Activate PostgreSQL v{version.versionNo}
+              </Button>
+            </>
+          )}
+        </div>
       )}
       {state &&
         (github || githubActive || state.github || !!state.githubCleanup) && (
@@ -248,6 +308,8 @@ export function WebhookPanel({
       )}
       {state &&
         !slack &&
+        !postgres &&
+        !postgresActive &&
         !slackActive &&
         !githubActive &&
         !github &&
@@ -277,6 +339,8 @@ export function WebhookPanel({
         </Button>
       )}
       {webhook &&
+        !postgres &&
+        !postgresActive &&
         !slackActive &&
         !githubActive &&
         !state?.github &&

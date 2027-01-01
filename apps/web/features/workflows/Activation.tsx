@@ -74,6 +74,9 @@ function Settings({ id }: { id: string }) {
         <WebhookPanel
           version={data}
           saved
+          postgres={
+            data.nodes.find((n) => n.kind === "postgresTrigger")?.config
+          }
           slack={data.nodes.some((n) => n.kind === "slackTrigger")}
           github={data.nodes.find((n) => n.kind === "githubTrigger")?.config}
           webhook={data.nodes.some((n) => n.kind === "webhook")}

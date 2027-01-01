@@ -183,17 +183,19 @@ export function Inspector({
                       value={data.kind}
                       onValueChange={(chosenValue) => {
                         const kind =
-                          chosenValue === "slackTrigger"
-                            ? "slackTrigger"
-                            : chosenValue === "githubTrigger"
-                              ? "githubTrigger"
-                              : chosenValue === "errorTrigger"
-                                ? "errorTrigger"
-                                : chosenValue === "schedule"
-                                  ? "schedule"
-                                  : chosenValue === "webhook"
-                                    ? "webhook"
-                                    : "manual";
+                          chosenValue === "postgresTrigger"
+                            ? "postgresTrigger"
+                            : chosenValue === "slackTrigger"
+                              ? "slackTrigger"
+                              : chosenValue === "githubTrigger"
+                                ? "githubTrigger"
+                                : chosenValue === "errorTrigger"
+                                  ? "errorTrigger"
+                                  : chosenValue === "schedule"
+                                    ? "schedule"
+                                    : chosenValue === "webhook"
+                                      ? "webhook"
+                                      : "manual";
                         update({
                           kind,
                           label:
@@ -213,6 +215,9 @@ export function Inspector({
                       </ChoiceOption>
                       <ChoiceOption value="slackTrigger">
                         Slack Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="postgresTrigger">
+                        PostgreSQL Trigger
                       </ChoiceOption>
                       <ChoiceOption value="githubTrigger">
                         GitHub Trigger
@@ -322,6 +327,7 @@ export function Inspector({
                   data.kind !== "subWorkflow" &&
                   data.kind !== "errorTrigger" && (
                     <NodeParameters
+                      onUseSample={onUseSample}
                       baseline={
                         baseline?.kind === data.kind ? baseline.config : {}
                       }
@@ -392,6 +398,11 @@ export function Inspector({
                       key={version.id}
                       version={version}
                       saved={!!savedCurrent}
+                      postgres={
+                        data.kind === "postgresTrigger"
+                          ? data.config
+                          : undefined
+                      }
                       slack={data.kind === "slackTrigger"}
                       github={
                         data.kind === "githubTrigger" ? data.config : undefined

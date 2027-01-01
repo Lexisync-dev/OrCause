@@ -279,6 +279,7 @@ export default function Home() {
                   "webhook",
                   "slackTrigger",
                   "githubTrigger",
+                  "postgresTrigger",
                   "errorTrigger",
                 ] as const
               ).map((kind) => (
