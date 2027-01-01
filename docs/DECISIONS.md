@@ -411,3 +411,7 @@ Scope Notion to explicit page IDs and project only useful page and block fields 
 ## 2027-01-02 · Authorize workflow actions against a shared grant policy
 
 Use the same provider and action definitions at SDK registration, publication and execution to prevent permission checks from diverging. Only explicit consent can add access. During refresh, require equivalent grants to avoid silently expanding privileges or breaking published nodes. Keep disconnect local because a remote installation may serve other workflows. Health checks verify identity on demand and return a timestamped result without persisting provider responses.
+
+## 2027-01-02 · Keep Notion OAuth inside the approved connector
+
+Bind consent to the workspace and bot IDs because display names can change. Preserve the manual credential kind and driver so existing published graphs retain their page restrictions. Use one configured target for OAuth rather than letting a workflow choose a profile at execution time. The existing grant scope array authenticates the local target without a new column. Rollback refuses pending grants and stored OAuth records.

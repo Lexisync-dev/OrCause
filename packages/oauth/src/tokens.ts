@@ -5,6 +5,7 @@ const serviceScopes = new Set<string>(Object.values(googleServices));
 export type { ProviderId } from "@workflow/types";
 export interface Tokens {
   access: string;
+  notionSubject?: string;
   refresh?: string;
   expiresAt: number | null;
   refreshExpiresAt: number | null;

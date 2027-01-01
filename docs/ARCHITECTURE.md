@@ -299,3 +299,7 @@ One subscription per bot consumes new and pending messages for an approved chat.
 ### Notion actions
 
 Approved Notion pages support metadata reads, paginated top-level block text and optional paragraph appends. See [configuration](CONNECTORS.md).
+
+## Notion OAuth
+
+[Notion setup](OAUTH.md#notion-account-setup) uses the shared authorization routes. The migration extends pending provider and credential checks while retaining manual Notion credentials. The encrypted grant binds the workspace and bot identity and local `target:<profile>` policy through the existing authenticated metadata. This local scope never goes to Notion. The leased resolver supplies the approved profile and token only to the Notion connector. The driver enforces exact page IDs and append permission on each action.

@@ -1,4 +1,5 @@
 import { coversScopes } from "@workflow/types";
+import { notionSubject, notionVersion } from "./notion";
 import type { Provider } from "./registry";
 import { OAuthError, object, parseTokens, type Tokens } from "./tokens";
 export type Transport = (url: string, init: RequestInit) => Promise<Response>;
@@ -57,9 +58,17 @@ export async function exchange(
     body.set("client_id", provider.clientId);
     body.set("client_secret", provider.secret);
   }
+  if (provider.id === "notion") {
+    headers["Content-Type"] = "application/json";
+    headers["Notion-Version"] = notionVersion;
+  }
   const response = await providerRequest(
     provider.token,
-    { method: "POST", body: body.toString(), headers },
+    {
+      method: "POST",
+      body: provider.id === "notion" ? JSON.stringify(fields) : body.toString(),
+      headers,
+    },
     transport,
   );
   if (
@@ -70,6 +79,19 @@ export async function exchange(
   if (provider.id === "github" && response.token_type !== "bearer")
     throw new OAuthError();
   const tokens = parseTokens(response, Date.now(), previous);
+  if (provider.id === "notion") {
+    const subject = notionSubject(response.workspace_id, response.bot_id);
+    if (
+      (response.token_type !== undefined && response.token_type !== "bearer") ||
+      !response.refresh_token ||
+      (previous &&
+        (previous.notionSubject !== subject ||
+          tokens.refresh === previous.refresh))
+    )
+      throw new OAuthError();
+    tokens.notionSubject = subject;
+    tokens.scopes = provider.scopes;
+  }
   if (provider.id === "google") {
     if (
       typeof response.token_type !== "string" ||
@@ -107,7 +129,7 @@ export async function exchange(
   if (
     previous &&
     (!tokens.refresh ||
-      !tokens.expiresAt ||
+      (!tokens.expiresAt && provider.id !== "notion") ||
       !coversScopes(provider.id, tokens.scopes, previous.scopes) ||
       !coversScopes(provider.id, previous.scopes, tokens.scopes) ||
       (provider.id === "slack" &&

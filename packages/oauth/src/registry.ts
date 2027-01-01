@@ -5,6 +5,14 @@ export { type GoogleService, googleServices } from "@workflow/types";
 import { oauthCatalog, oauthProviderIds } from "@workflow/types";
 import { OAuthError, type ProviderId } from "./tokens";
 export const providers = {
+  notion: {
+    ...oauthCatalog.notion,
+    clientAuth: "basic",
+    allowLocal: true,
+    separator: " ",
+    token: "https://api.notion.com/v1/oauth/token",
+    pkce: false,
+  },
   google: {
     ...oauthCatalog.google,
     clientAuth: "body",
@@ -76,22 +84,31 @@ export function configuration(
     )
   )
     throw new OAuthError();
+  const target = env.OAUTH_NOTION_TARGET;
+  if (
+    id === "notion" &&
+    (!target || !/^[a-zA-Z_][a-zA-Z0-9_-]{0,62}$/.test(target))
+  )
+    throw new OAuthError();
+  // Local policy binding only. Notion uses its own page picker.
   const scopes =
-    id === "google"
-      ? [
-          "openid",
-          "email",
-          ...serviceNames
-            .filter((key) => services.includes(key))
-            .map((key) => googleServices[key]),
-        ]
-      : id === "github"
-        ? [env.OAUTH_GITHUB_SCOPE || "public_repo"]
-        : [
-            "chat:write",
-            "channels:read",
-            ...(env.OAUTH_SLACK_PRIVATE === "true" ? ["groups:read"] : []),
-          ];
+    id === "notion"
+      ? [`target:${target}`]
+      : id === "google"
+        ? [
+            "openid",
+            "email",
+            ...serviceNames
+              .filter((key) => services.includes(key))
+              .map((key) => googleServices[key]),
+          ]
+        : id === "github"
+          ? [env.OAUTH_GITHUB_SCOPE || "public_repo"]
+          : [
+              "chat:write",
+              "channels:read",
+              ...(env.OAUTH_SLACK_PRIVATE === "true" ? ["groups:read"] : []),
+            ];
   if (id === "github" && !["repo", "public_repo"].includes(scopes[0]))
     throw new OAuthError();
   return {

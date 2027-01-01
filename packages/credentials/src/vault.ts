@@ -22,6 +22,7 @@ import {
   mongodbChanges,
   mongodbTarget,
   mysqlTarget,
+  notionTargetConfigured,
   type PollSource,
   postgresTarget,
   rabbitmqSource,
@@ -52,7 +53,7 @@ import {
 import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
-import { accessToken, sealGrant } from "./oauth-tokens";
+import { accessToken, executionSecret, sealGrant } from "./oauth-tokens";
 
 export class InvalidCredential extends Error {}
 export class CredentialConflict extends Error {}
@@ -289,7 +290,7 @@ export class CredentialVault {
     const keys = this.keys();
     let token: string;
     try {
-      token = await accessToken(this.db, keys, row);
+      token = await executionSecret(this.db, keys, row);
     } catch {
       throw new InvalidCredential();
     }
@@ -393,7 +394,13 @@ export class CredentialVault {
     }
   }
   providers() {
-    return this.#keys ? availableProviders() : [];
+    return this.#keys
+      ? availableProviders().filter(
+          (p) =>
+            p.id !== "notion" ||
+            notionTargetConfigured(process.env.OAUTH_NOTION_TARGET ?? ""),
+        )
+      : [];
   }
   async startOAuth(body: unknown) {
     this.keys();
@@ -407,6 +414,11 @@ export class CredentialVault {
       reconnect,
     } = StartOAuthSchema.parse(body);
     let provider = configuration(id, process.env, services ?? service);
+    if (
+      id === "notion" &&
+      !notionTargetConfigured(process.env.OAUTH_NOTION_TARGET ?? "")
+    )
+      throw new InvalidCredential();
     if (origin !== provider.origin) throw new InvalidCredential();
     if (reconnect) {
       const row = await this.db.getRepository(CredentialEntity).findOneBy({
@@ -424,7 +436,11 @@ export class CredentialVault {
         ]);
         provider = configuration(id, process.env, [...union]);
       }
-      if (!preservesAccess(provider, row.oauth.scopes))
+      if (
+        (id === "notion" &&
+          !coversScopes(id, provider.scopes, row.oauth.scopes)) ||
+        !preservesAccess(provider, row.oauth.scopes)
+      )
         throw new CredentialConflict();
     }
     const { url, digest } = beginAuthorization(provider, binding);
@@ -457,7 +473,17 @@ export class CredentialVault {
       code,
       (digest) => attempts.take(digest, id),
     );
+    if (
+      id === "notion" &&
+      !notionTargetConfigured(process.env.OAUTH_NOTION_TARGET ?? "")
+    )
+      throw new InvalidCredential();
     const tokens = await exchange(provider, fields);
+    if (id === "notion")
+      validateSecret(
+        "notion",
+        process.env.OAUTH_NOTION_TARGET + ":" + tokens.access,
+      );
     const { subject, account } = await identifyAccount(id, tokens);
     if (
       !subject ||

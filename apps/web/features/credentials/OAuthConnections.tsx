@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   GitBranch,
   MessagesSquare,
+  NotebookText,
   TriangleAlert,
 } from "lucide-react";
 import { checkOAuthConnection } from "../../lib/api/credentials";
@@ -17,7 +18,12 @@ import { workflowKeys } from "../../lib/query/keys";
 import { useApiMutation } from "../../lib/query/useApi";
 import { GoogleConnection, googleAccess } from "./GoogleConnection";
 
-const icons = { github: GitBranch, slack: MessagesSquare, google: AtSign };
+const icons = {
+  notion: NotebookText,
+  github: GitBranch,
+  slack: MessagesSquare,
+  google: AtSign,
+};
 const scopeNames: Record<string, string> = {
   repo: "Public and private repositories",
   public_repo: "Public repositories",
@@ -89,7 +95,9 @@ export function ConnectedApps({ options }: { options: OAuthOption[] }) {
                   <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
                     {option.id === "google"
                       ? "Verify your email and choose the services this account can use."
-                      : describe(option.scopes)}
+                      : option.id === "notion"
+                        ? "Choose pages in Notion. Only server-approved pages can be used."
+                        : describe(option.scopes)}
                   </p>
                 </div>
               </div>
@@ -110,7 +118,9 @@ export function AccessSummary({ row }: { row: CredentialMetadata }) {
         <span className="text-muted-foreground">Access · </span>
         {grant.provider === "google"
           ? googleAccess(row)
-          : describe(grant.scopes)}
+          : grant.provider === "notion"
+            ? "Selected pages · " + grant.scopes[0]?.slice(7)
+            : describe(grant.scopes)}
       </span>
       {grant.expiresAt !== null && (
         <span

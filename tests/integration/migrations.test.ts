@@ -403,3 +403,55 @@ for (const [kind, stamp] of Object.entries({
     }
   });
 }
+
+test("Notion OAuth migration rejects mismatched grants and protects rollback", async () => {
+  const db = await new DataSource(databaseOptions()).initialize();
+  const runner = db.createQueryRunner();
+  try {
+    await runner.startTransaction();
+    const migration = db.migrations.find(
+      (m) => m.constructor.name === "NotionOAuth1797840000000",
+    );
+    if (!migration) throw Error("Missing Notion OAuth migration");
+    await migration.down(runner);
+    await migration.up(runner);
+    const workspace = await runner.manager.save(WorkspaceEntity, {
+      name: "OAuth fixture",
+    });
+    async function rejected(op: () => Promise<unknown>, message: string) {
+      await runner.query("SAVEPOINT fixture");
+      await expect(op()).rejects.toThrow(message);
+      await runner.query("ROLLBACK TO SAVEPOINT fixture");
+    }
+    const insert = (oauth: unknown) =>
+      runner.query(
+        "INSERT INTO credentials (id,workspace_id,name,kind,revoked_at,oauth) VALUES ($1,$2,'fixture','notion',now(),$3)",
+        [crypto.randomUUID(), workspace.id, oauth],
+      );
+    await insert(null);
+    await rejected(
+      () => insert({ provider: "github", subject: "123" }),
+      "credentials_oauth_provider",
+    );
+    await runner.query(
+      "INSERT INTO oauth_authorizations (digest,workspace_id,provider) VALUES ($1,$2,'notion')",
+      ["a".repeat(43), workspace.id],
+    );
+    await rejected(
+      () => migration.down(runner),
+      "oauth_authorizations_provider_check",
+    );
+    await runner.query(
+      "DELETE FROM oauth_authorizations WHERE workspace_id=$1",
+      [workspace.id],
+    );
+    await migration.down(runner);
+    await migration.up(runner);
+    await insert({ provider: "notion", subject: "workspace:bot" });
+    await rejected(() => migration.down(runner), "credentials_oauth_provider");
+  } finally {
+    if (runner.isTransactionActive) await runner.rollbackTransaction();
+    await runner.release();
+    await db.destroy();
+  }
+});

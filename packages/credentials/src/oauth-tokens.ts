@@ -1,4 +1,5 @@
 import { CredentialEntity } from "@workflow/database";
+import { notionTargetConfigured } from "@workflow/database-adapters";
 import {
   configuration,
   needsRefresh,
@@ -27,6 +28,15 @@ export function sealGrant(
   if (Buffer.byteLength(encoded) > 4096) throw new OAuthError();
   return { oauth, ...keys.seal({ ...row, oauth }, encoded) };
 }
+export async function executionSecret(
+  db: DataSource,
+  keys: Keyring,
+  row: CredentialEntity,
+) {
+  const token = await accessToken(db, keys, row);
+  if (row.oauth?.provider !== "notion") return token;
+  return row.oauth.scopes[0].slice("target:".length) + ":" + token;
+}
 export async function accessToken(
   db: DataSource,
   keys: Keyring,
@@ -35,6 +45,18 @@ export async function accessToken(
   const secret = keys.open(row);
   if (!row.oauth) return secret;
   const grant = JSON.parse(secret) as Tokens;
+  if (row.oauth.provider === "notion") {
+    const target = process.env.OAUTH_NOTION_TARGET;
+    if (
+      row.kind !== "notion" ||
+      grant.notionSubject !== row.oauth.subject ||
+      !target ||
+      row.oauth.scopes.length !== 1 ||
+      row.oauth.scopes[0] !== `target:${target}` ||
+      !notionTargetConfigured(target)
+    )
+      throw new OAuthError();
+  }
   if (!needsRefresh(grant)) return grant.access;
   return db.transaction(async (manager) => {
     const repo = manager.getRepository(CredentialEntity);

@@ -40,3 +40,32 @@ test("SDK rejects cross-provider grants and action substitution", () => {
     }),
   ).toBe(false);
 });
+
+test("Notion credentials stay inside the approved connector", () => {
+  const credentials = [
+    defineCredential({
+      type: "notion",
+      kind: "notion",
+      name: "Notion",
+      version: 1,
+      oauthAction: "notion",
+    }),
+  ];
+  const node = {
+    type: "notion",
+    version: 1,
+    name: "Notion",
+    ports: ["out"],
+    properties: [],
+    credentials,
+  };
+  expect(() => defineNode({ ...node, http: "authenticated" })).toThrow();
+  expect(defineNode({ ...node, connector: "notion" }).connector).toBe("notion");
+  expect(acceptsActionCredential("notion", { kind: "notion" })).toBe(true);
+  expect(
+    acceptsActionCredential("notion", {
+      kind: "notion",
+      oauth: { provider: "notion", scopes: [] },
+    }),
+  ).toBe(false);
+});

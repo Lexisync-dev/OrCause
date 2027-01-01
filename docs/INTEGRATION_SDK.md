@@ -96,6 +96,6 @@ An approved target can set `requestsPerMinute` to an integer from 1 to 10000. Qu
 
 ## OAuth action declarations
 
-Set `oauthAction` on a credential definition to a reviewed key in [oauthActions](../packages/types/src/oauth.ts). The current keys are `github`, `slackSend`, `gmailSend` and `googleSheets`. Match the credential kind to the provider. The SDK checks the declaration, publication checks the selected credential and execution checks access again. Manual GitHub and Slack tokens remain supported. Google actions require a scoped OAuth grant.
+Set `oauthAction` on a credential definition to a reviewed key in [oauthActions](../packages/types/src/oauth.ts). The current keys are `github`, `slackSend`, `gmailSend`, `googleSheets` and `notion`. Match the credential kind to the provider. The SDK checks the declaration, publication checks the selected credential and execution checks access again. Manual GitHub and Slack tokens remain supported. Google actions require a scoped OAuth grant. Notion uses its matching connector transport with a server-approved target for both manual tokens and OAuth grants. Generic authenticated HTTP cannot use this action.
 
 For a new provider, define browser-safe metadata and per-action scopes in the shared registry. Keep exchange, refresh and identity checks on the server. Add tests for wrong providers, missing permissions and reauthorization before registering a node. See [connection lifecycle](OAUTH.md#connection-lifecycle-and-api).

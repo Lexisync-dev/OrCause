@@ -200,9 +200,12 @@ export function defineNode<const D extends Definition>(
   }
   if (
     isOAuthAction(definition.type) &&
-    (!credentials?.length || definition.http !== "authenticated")
+    (!credentials?.length ||
+      (definition.type === "notion"
+        ? definition.connector !== "notion" || definition.http !== undefined
+        : definition.http !== "authenticated"))
   )
-    throw TypeError("OAuth actions require authenticated HTTP.");
+    throw TypeError("OAuth actions require their registered transport.");
   if (
     credentials &&
     new Set(credentials.map((c) => c.type)).size !== credentials.length

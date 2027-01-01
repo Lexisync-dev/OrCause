@@ -7,7 +7,7 @@ import {
 import type { CredentialEntity } from "@workflow/database";
 import type { DataSource } from "typeorm";
 import { Keyring } from "./keyring";
-import { accessToken } from "./oauth-tokens";
+import { executionSecret } from "./oauth-tokens";
 
 interface LeasedNode {
   runId: string;
@@ -68,7 +68,7 @@ export function createCredentialResolver(
           : !!row.oauth || row.kind === "googleOAuth"
       )
         throw Error("Wrong action credential.");
-      const token = await accessToken(db, keys, row);
+      const token = await executionSecret(db, keys, row);
       if (row.oauth) {
         // A worker can lose its lease while waiting for a token rotation.
         const [current] = await lookup();

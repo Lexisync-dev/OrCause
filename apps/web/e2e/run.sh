@@ -69,6 +69,7 @@ export REDIS_ADAPTER_FIXTURE_PASSWORD="$(openssl rand -hex 24)"
 external=$("$engine" run --rm -d -e REDIS_ADAPTER_FIXTURE_PASSWORD -p 127.0.0.1::6379 docker.io/library/redis:7-alpine sh -ec 'exec redis-server --requirepass "$REDIS_ADAPTER_FIXTURE_PASSWORD"')
 external_port=$("$engine" port "$external" 6379/tcp |cut -d: -f2)
 [[ "$external_port" =~ ^[0-9]+$ ]]
+export OAUTH_NOTION_CLIENT_ID=demo OAUTH_NOTION_CLIENT_SECRET="$(openssl rand -hex 24)" OAUTH_NOTION_TARGET=notes
 export WORKFLOW_NOTION_TARGETS='[{"id":"notes","pages":["11111111-1111-4111-8111-111111111111"]}]'
 export WORKFLOW_REDIS_TARGETS='[{"id":"example","host":"127.0.0.1","user":"default","prefix":"demo:","port":'"$external_port"',"tls":"disable","allowWrites":true}]'
 export REDIS_E2E_CONTAINER="$external"

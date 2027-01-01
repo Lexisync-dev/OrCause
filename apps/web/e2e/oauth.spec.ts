@@ -154,3 +154,39 @@ test("provider permissions and actions fit narrow credential pages", async ({
       .toBeLessThanOrEqual(width);
   }
 });
+
+test("Notion page selection uses a browser bound redirect without exposing the target", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto("/credentials");
+  const form = page.locator('form[action="/oauth/start/notion"]');
+  await expect(
+    form.getByRole("button", { name: "Connect Notion" }),
+  ).toBeEnabled();
+  const res = await page.request.post("/oauth/start/notion", {
+    form: {},
+    headers: { origin: String(baseURL) },
+    maxRedirects: 0,
+  });
+  expect(res.status()).toBe(303);
+  const url = new URL(res.headers().location);
+  expect(url.origin + url.pathname).toBe(
+    "https://api.notion.com/v1/oauth/authorize",
+  );
+  expect(url.searchParams.get("owner")).toBe("user");
+  expect(url.searchParams.has("scope")).toBe(false);
+  expect(url.searchParams.get("redirect_uri")).toBe(
+    baseURL + "/oauth/callback/notion",
+  );
+  const binding = async () =>
+    (await context.cookies()).find((c) => c.name === "orcause-oauth-notion");
+  expect((await binding())?.httpOnly).toBe(true);
+  await page.goto(
+    "/oauth/callback/notion?error=access_denied&state=" +
+      url.searchParams.get("state"),
+  );
+  await expect(page).toHaveURL("/credentials?oauth=failed");
+  expect(await binding()).toBeUndefined();
+});

@@ -247,8 +247,8 @@ export function CredentialManager({
         providers.data && (
           <details className="text-xs text-muted-foreground">
             <summary className="cursor-pointer">Set up OAuth</summary>Configure
-            a workspace origin, credential encryption and Google, GitHub or
-            Slack app credentials on the server.
+            a workspace origin, credential encryption and Google, GitHub, Notion
+            or Slack app credentials on the server.
           </details>
         )
       )}
@@ -414,11 +414,12 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
-                    {(isConnector(row.kind) ||
-                      row.kind === "redis" ||
-                      row.kind === "mongodb" ||
-                      row.kind === "mysql" ||
-                      row.kind === "postgres") &&
+                    {!row.oauth &&
+                      (isConnector(row.kind) ||
+                        row.kind === "redis" ||
+                        row.kind === "mongodb" ||
+                        row.kind === "mysql" ||
+                        row.kind === "postgres") &&
                       query.data.enabled && (
                         <DatabaseTest
                           provider={row.kind}

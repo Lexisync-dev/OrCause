@@ -1,6 +1,11 @@
 import type { Json } from "@workflow/contracts";
 import { z } from "zod";
-import { type Driver, profile, profileId } from "../core/connector";
+import {
+  approvedTarget,
+  type Driver,
+  profile,
+  profileId,
+} from "../core/connector";
 import { requestJson, type Transport } from "../core/http";
 
 const pageId = z
@@ -12,6 +17,14 @@ const schema = z.strictObject({
   pages: z.array(pageId).min(1).max(50),
   allowAppend: z.boolean().default(false),
 });
+export function notionTargetConfigured(id: string) {
+  try {
+    approvedTarget(process.env.WORKFLOW_NOTION_TARGETS, schema, id);
+    return true;
+  } catch {
+    return false;
+  }
+}
 function connection(secret: string) {
   const p = profile(process.env.WORKFLOW_NOTION_TARGETS, schema, secret);
   z.string()
@@ -44,7 +57,7 @@ const blocks = z.object({
     )
     .max(20),
 });
-export function notionDriver(send: Transport = fetch): Driver {
+export function notionDriver(send?: Transport): Driver {
   return {
     validate: connection,
     async test(secret, signal) {
@@ -61,7 +74,7 @@ export function notionDriver(send: Transport = fetch): Driver {
       if (!target.pages.includes(page)) throw Error();
       const call = (path: string, body?: object) =>
         requestJson(
-          send,
+          send ?? fetch,
           "https://api.notion.com/v1/" + path,
           {
             signal,

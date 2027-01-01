@@ -20,19 +20,29 @@ export function profile<T extends { id: string; tls?: string }>(
   schema: z.ZodType<T>,
   secret: string,
 ) {
+  const cut = secret.indexOf(":");
+  if (cut < 1 || cut === secret.length - 1)
+    throw Error("Invalid connector target.");
+  return {
+    target: approvedTarget(raw, schema, secret.slice(0, cut)),
+    password: secret.slice(cut + 1),
+  };
+}
+export function approvedTarget<T extends { id: string; tls?: string }>(
+  raw: string | undefined,
+  schema: z.ZodType<T>,
+  id: string,
+) {
   const list = z
     .array(schema)
     .max(32)
     .parse(JSON.parse(raw ?? "[]"));
-  const cut = secret.indexOf(":");
-  const target = list.find((t) => t.id === secret.slice(0, cut));
+  const target = list.find((t) => t.id === id);
   if (
     !target ||
-    cut < 1 ||
-    cut === secret.length - 1 ||
     new Set(list.map((t) => t.id)).size !== list.length ||
     (target.tls === "disable" && process.env.WORKFLOW_ENV !== "local")
   )
     throw Error("Invalid connector target.");
-  return { target, password: secret.slice(cut + 1) };
+  return target;
 }

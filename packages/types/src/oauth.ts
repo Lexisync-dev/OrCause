@@ -1,6 +1,16 @@
-export const oauthProviderIds = ["github", "slack", "google"] as const;
+export const oauthProviderIds = [
+  "github",
+  "slack",
+  "google",
+  "notion",
+] as const;
 export type ProviderId = (typeof oauthProviderIds)[number];
 export const oauthCatalog = {
+  notion: {
+    name: "Notion",
+    kind: "notion",
+    authorize: "https://api.notion.com/v1/oauth/authorize",
+  },
   github: {
     name: "GitHub",
     kind: "githubPat",
@@ -39,6 +49,7 @@ export const googleScopes = {
   gmailSend: googleServices.gmail,
 } as const;
 export const oauthActions = {
+  notion: { provider: "notion", scopes: [] },
   github: { provider: "github", scopes: ["public_repo"] },
   slackSend: { provider: "slack", scopes: ["chat:write"] },
   googleSheets: { provider: "google", scopes: [googleScopes.googleSheets] },
@@ -67,6 +78,12 @@ export function supportsOAuthAction(
 ) {
   if (!Object.hasOwn(oauthActions, action)) return false;
   const requirement = oauthActions[action];
+  if (
+    action === "notion" &&
+    (grant.scopes.length !== 1 ||
+      !/^target:[a-zA-Z_][a-zA-Z0-9_-]{0,62}$/.test(grant.scopes[0]))
+  )
+    return false;
   return (
     grant.provider === requirement.provider &&
     coversScopes(grant.provider, grant.scopes, requirement.scopes)

@@ -1,11 +1,37 @@
 import { providerRequest, type Transport } from "./exchange";
-import { OAuthError, type ProviderId, type Tokens } from "./tokens";
+import { notionSubject, notionVersion } from "./notion";
+import { OAuthError, object, type ProviderId, type Tokens } from "./tokens";
 
 export async function identifyAccount(
   id: ProviderId,
-  tokens: Pick<Tokens, "access">,
+  tokens: Pick<Tokens, "access" | "notionSubject">,
   transport?: Transport,
 ) {
+  if (id === "notion") {
+    const user = await providerRequest(
+      "https://api.notion.com/v1/users/me",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${tokens.access}`,
+          "Notion-Version": notionVersion,
+        },
+      },
+      transport,
+    );
+    const bot = object(user.bot);
+    const subject = notionSubject(bot.workspace_id, user.id);
+    if (
+      user.object !== "user" ||
+      user.type !== "bot" ||
+      (tokens.notionSubject && tokens.notionSubject !== subject)
+    )
+      throw new OAuthError();
+    const account =
+      (typeof bot.workspace_name === "string" && bot.workspace_name.trim()) ||
+      "Workspace " + subject.slice(0, 8);
+    return { subject, account };
+  }
   if (id === "google") {
     const user = await providerRequest(
       "https://openidconnect.googleapis.com/v1/userinfo",

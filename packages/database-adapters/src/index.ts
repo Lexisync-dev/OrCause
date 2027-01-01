@@ -12,6 +12,7 @@ export { withMysql } from "./mysql/connection";
 export { readMysqlRows } from "./mysql/poll";
 export { runMysql } from "./mysql/run";
 export { mysqlTarget } from "./mysql/target";
+export { notionTargetConfigured } from "./notion/client";
 export {
   discoverPostgres,
   runPostgres,

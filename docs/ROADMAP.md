@@ -2,7 +2,7 @@
 
 ## Integration sequence after Phase 41
 
-[OAuth refinement](OAUTH.md) is implemented for GitHub, Slack and Google. The proposed next step is Phase 42, Notion OAuth alongside existing manual credentials. Confirm the workspace identity model and approved page restrictions first. Follow with Notion Trigger (43), Microsoft OAuth (44), additional Google scopes (45), binary data handling (46), Drive actions and triggers (47–48), Gmail Trigger (49) and Sheets Trigger (50). These are proposals.
+[Notion OAuth](OAUTH.md#notion-account-setup) joins GitHub, Slack and Google. The next proposed phase is Notion Trigger (43), followed by Microsoft OAuth (44), additional Google scopes (45), binary data handling (46), Drive actions and triggers (47–48), Gmail Trigger (49) and Sheets Trigger (50).
 
 ## Workspace follow-up
 

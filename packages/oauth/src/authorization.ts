@@ -23,7 +23,9 @@ export function beginAuthorization(provider: Provider, binding: string) {
     state,
     client_id: provider.clientId,
     redirect_uri: provider.redirect,
-    scope: provider.scopes.join(provider.separator),
+    ...(provider.id === "notion"
+      ? { response_type: "code", owner: "user" }
+      : { scope: provider.scopes.join(provider.separator) }),
   }).toString();
   if (provider.id === "google") {
     url.searchParams.set("response_type", "code");
@@ -61,7 +63,8 @@ export async function finishAuthorization<T>(
     code,
     redirect_uri: provider.redirect,
   };
-  if (provider.id === "google") fields.grant_type = "authorization_code";
+  if (provider.id === "google" || provider.id === "notion")
+    fields.grant_type = "authorization_code";
   if (provider.pkce) fields.code_verifier = verifier;
   return { pending, fields };
 }

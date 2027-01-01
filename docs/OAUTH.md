@@ -1,12 +1,12 @@
-# Connect GitHub, Slack and Google with OAuth
+# Connect GitHub, Slack, Google and Notion with OAuth
 
 OAuth grants workspace workflows access to a provider account. Workspace login stays separate. Existing [GitHub personal tokens](GITHUB.md) and [Slack bot tokens](SLACK.md) still work.
 
 ## Configure the deployment
 
 1. Set the existing WORKFLOW_CREDENTIAL_KEYS keyring consistently on the API and worker. Keep old keys until rewrapping is complete. Apply migration OAuth1797680000000 through normal API startup before starting workers.
-2. Set OAUTH_WEB_ORIGIN on web, API and worker to the exact browser origin, such as `https://work.example`. Omit a trailing slash, path, query or fragment. For GitHub and Google, WORKFLOW_ENV=local also accepts HTTP on localhost or 127.0.0.1. Use the same hostname throughout.
-3. Register the app and exact callback below. Supply Google settings to API and worker, Slack settings to API and worker, and GitHub settings to API, worker and scheduler. Compose maps the variables from [.env.example](../.env.example). Keep populated files private. Recreate affected services after configuration changes.
+2. Set OAUTH_WEB_ORIGIN on web, API and worker to the exact browser origin, such as `https://work.example`. Omit a trailing slash, path, query or fragment. For GitHub, Google and Notion, WORKFLOW_ENV=local also accepts HTTP on localhost or 127.0.0.1. Use the same hostname throughout.
+3. Register the app and exact callback below. Supply Google, Notion and Slack settings to API and worker, and GitHub settings to API, worker and scheduler. Compose maps the variables from [.env.example](../.env.example). Keep populated files private. Recreate affected services after configuration changes.
 4. Keep the workspace access controls enabled on HTTPS deployments. Preserve request origin, cookies and workspace authorization at the proxy. Exclude callback query strings, cookies, authorization headers and OAuth request bodies from access logs and tracing. The browser must return to the same authenticated workspace.
 
 | Provider                                                                                                  | Callback example                             | Server configuration                                                                                                                                                                                 |
@@ -16,6 +16,16 @@ OAuth grants workspace workflows access to a provider account. Workspace login s
 | [Slack app](https://docs.slack.dev/authentication/installing-with-oauth/)                                 | `https://work.example/oauth/callback/slack`  | OAUTH_SLACK_CLIENT_ID and OAUTH_SLACK_CLIENT_SECRET. Add bot scopes chat:write and channels:read. Set OAUTH_SLACK_PRIVATE=true and add groups:read for private channel discovery. HTTPS is required. |
 
 Use Slack's confidential server installation flow for a workspace bot. Leave the [public-client PKCE option](https://docs.slack.dev/authentication/using-pkce/) off. [Slack token rotation](https://docs.slack.dev/authentication/using-token-rotation/) is supported when the provider issues refresh tokens.
+
+## Notion account setup
+
+1. Register a [public Notion connection](https://developers.notion.com/guides/authorization/overview) with the exact callback `https://work.example/oauth/callback/notion`. Replace the origin with your configured web origin. Request Read content. Enable Insert content only if workflows need to append paragraphs.
+2. Configure matching settings on the API and workers. Use server secret storage for `OAUTH_NOTION_CLIENT_ID` and `OAUTH_NOTION_CLIENT_SECRET`. Set `OAUTH_NOTION_TARGET` to one existing profile ID, for example `notes` in [WORKFLOW_NOTION_TARGETS](CONNECTORS.md#notion-actions). This is a deployment-wide choice for new OAuth connections. Missing or invalid profiles hide the connect button. Keep the profile ID stable. Changing it disables access for old grants until the original configuration is restored.
+3. Apply `NotionOAuth1797840000000` with the normal API migrations. Open **Credentials → Connect Notion**, select a workspace and share the approved pages. The client receives a browser-bound redirect. The API exchanges the code and compares the returned workspace and bot with [the authenticated bot](https://developers.notion.com/reference/get-self).
+4. **Test connection** checks the account identity. Publish and run **Get page** on an approved page to confirm actual access. A shared page must also appear in the server profile. Append requires both Insert content and `allowAppend: true`. Reselect all required pages on reconnect. Notion can change page grants independently.
+5. Reconnect requires the same workspace, bot and target. If a token has an expiry, the normal renewal window applies and refresh requires a replacement token pair for the same identity. Without an expiry, reconnect if access stops working. Disconnect removes local access. Review the installation separately in Notion before removing it remotely.
+
+Internal integration tokens still work. A pending Notion authorization or any stored Notion OAuth grant, including a revoked record, prevents migration rollback. Manual credentials alone do not block this migration's rollback.
 
 ## Google account setup
 
