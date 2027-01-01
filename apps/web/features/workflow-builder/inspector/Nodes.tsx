@@ -2,9 +2,11 @@ import type { PlaygroundVersion } from "@workflow/contracts";
 import {
   definitions,
   initialConfig,
+  isSourceKind,
   isTransform,
   isTrigger,
   type NodeDefinition,
+  sourceTriggers,
 } from "@workflow/node-definitions";
 import {
   Button,
@@ -183,23 +185,25 @@ export function Inspector({
                       value={data.kind}
                       onValueChange={(chosenValue) => {
                         const kind =
-                          chosenValue === "mongodbTrigger"
-                            ? "mongodbTrigger"
-                            : chosenValue === "mysqlTrigger"
-                              ? "mysqlTrigger"
-                              : chosenValue === "postgresTrigger"
-                                ? "postgresTrigger"
-                                : chosenValue === "slackTrigger"
-                                  ? "slackTrigger"
-                                  : chosenValue === "githubTrigger"
-                                    ? "githubTrigger"
-                                    : chosenValue === "errorTrigger"
-                                      ? "errorTrigger"
-                                      : chosenValue === "schedule"
-                                        ? "schedule"
-                                        : chosenValue === "webhook"
-                                          ? "webhook"
-                                          : "manual";
+                          chosenValue === "redisTrigger"
+                            ? "redisTrigger"
+                            : chosenValue === "mongodbTrigger"
+                              ? "mongodbTrigger"
+                              : chosenValue === "mysqlTrigger"
+                                ? "mysqlTrigger"
+                                : chosenValue === "postgresTrigger"
+                                  ? "postgresTrigger"
+                                  : chosenValue === "slackTrigger"
+                                    ? "slackTrigger"
+                                    : chosenValue === "githubTrigger"
+                                      ? "githubTrigger"
+                                      : chosenValue === "errorTrigger"
+                                        ? "errorTrigger"
+                                        : chosenValue === "schedule"
+                                          ? "schedule"
+                                          : chosenValue === "webhook"
+                                            ? "webhook"
+                                            : "manual";
                         update({
                           kind,
                           label:
@@ -219,6 +223,9 @@ export function Inspector({
                       </ChoiceOption>
                       <ChoiceOption value="slackTrigger">
                         Slack Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="redisTrigger">
+                        Redis Trigger
                       </ChoiceOption>
                       <ChoiceOption value="mongodbTrigger">
                         MongoDB Trigger
@@ -408,6 +415,11 @@ export function Inspector({
                       key={version.id}
                       version={version}
                       saved={!!savedCurrent}
+                      source={
+                        isSourceKind(data.kind)
+                          ? sourceTriggers[data.kind]
+                          : undefined
+                      }
                       mongodb={
                         data.kind === "mongodbTrigger" ? data.config : undefined
                       }

@@ -88,6 +88,7 @@ export class WorkflowPublicationService {
         if (
           (node.kind === "redis" ||
             node.kind === "mongodb" ||
+            node.kind === "redisTrigger" ||
             node.kind === "mongodbTrigger" ||
             node.kind === "mysql" ||
             node.kind === "mysqlTrigger" ||
@@ -100,11 +101,13 @@ export class WorkflowPublicationService {
               kind:
                 node.kind === "redis"
                   ? "redis"
-                  : node.kind === "mongodb" || node.kind === "mongodbTrigger"
-                    ? "mongodb"
-                    : node.kind === "mysql" || node.kind === "mysqlTrigger"
-                      ? "mysql"
-                      : "postgres",
+                  : node.kind === "redisTrigger"
+                    ? "redis"
+                    : node.kind === "mongodb" || node.kind === "mongodbTrigger"
+                      ? "mongodb"
+                      : node.kind === "mysql" || node.kind === "mysqlTrigger"
+                        ? "mysql"
+                        : "postgres",
               revokedAt: IsNull(),
             })))
         )
@@ -113,9 +116,11 @@ export class WorkflowPublicationService {
               ? "Choose an active Redis connection."
               : node.kind === "mysql" || node.kind === "mysqlTrigger"
                 ? "Choose an active MySQL connection."
-                : node.kind === "mongodb" || node.kind === "mongodbTrigger"
-                  ? "Choose an active MongoDB connection."
-                  : "Choose an active PostgreSQL connection.",
+                : node.kind === "redisTrigger"
+                  ? "Choose an active Redis connection."
+                  : node.kind === "mongodb" || node.kind === "mongodbTrigger"
+                    ? "Choose an active MongoDB connection."
+                    : "Choose an active PostgreSQL connection.",
           );
         if (!isGoogleAction(node.kind)) continue;
         const grant = await manager.findOneBy(CredentialEntity, {

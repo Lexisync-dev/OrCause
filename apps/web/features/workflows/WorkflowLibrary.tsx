@@ -279,6 +279,7 @@ export default function Home() {
                   "webhook",
                   "slackTrigger",
                   "githubTrigger",
+                  "redisTrigger",
                   "mongodbTrigger",
                   "mysqlTrigger",
                   "postgresTrigger",

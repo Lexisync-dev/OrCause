@@ -1,6 +1,7 @@
-import { CredentialVault } from "@workflow/credentials";
+import { CredentialVault, SourceLost } from "@workflow/credentials";
 import { LOCAL_WORKSPACE_ID } from "@workflow/database";
 import { pollGithubIssues } from "@workflow/integrations";
+import { sourceTriggers } from "@workflow/node-definitions";
 import { observe } from "@workflow/observability";
 import {
   githubPolicy,
@@ -10,6 +11,7 @@ import {
 import {
   pollMysql,
   pollPostgres,
+  StreamCheckpointError,
   streamMongodb,
   type TriggerAdapter,
   TriggerRegistry,
@@ -54,6 +56,27 @@ export function schedulerTriggers(
       ),
   });
   return new TriggerRegistry([
+    ...Object.values(sourceTriggers).map(
+      ({ provider, name, events }): TriggerAdapter => ({
+        id: provider,
+        label: name,
+        events: Object.keys(events),
+        mode: "stream",
+        async read(ctx) {
+          if (
+            ctx.config.credentialId !== ctx.credentialId ||
+            ctx.config.event !== ctx.event
+          )
+            throw new StreamCheckpointError();
+          try {
+            return await vault.source(provider, ctx.credentialId, ctx);
+          } catch (error) {
+            if (error instanceof SourceLost) throw new StreamCheckpointError();
+            throw Error("Unavailable event source.");
+          }
+        },
+      }),
+    ),
     {
       id: "mongodb",
       label: "MongoDB",

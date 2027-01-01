@@ -76,23 +76,26 @@ export function Form({
                   ? c.kind === "githubPat"
                   : n.kind === "redis"
                     ? c.kind === "redis"
-                    : n.kind === "mongodbTrigger" || n.kind === "mongodb"
-                      ? c.kind === "mongodb"
-                      : n.kind === "mysqlTrigger" || n.kind === "mysql"
-                        ? c.kind === "mysql"
-                        : n.kind === "postgres" || n.kind === "postgresTrigger"
-                          ? c.kind === "postgres"
-                          : isGoogleAction(n.kind)
-                            ? supportsGoogleAction(c, n.kind)
-                            : n.kind === "slackSend"
-                              ? c.kind === "slackBot"
-                              : policy.data?.targets.some(
-                                  (t) =>
-                                    t.method === n.config.method &&
-                                    t.url === n.config.url &&
-                                    t.credentialId === c.id &&
-                                    t.kind === c.kind,
-                                )),
+                    : n.kind === "redisTrigger"
+                      ? c.kind === "redis"
+                      : n.kind === "mongodbTrigger" || n.kind === "mongodb"
+                        ? c.kind === "mongodb"
+                        : n.kind === "mysqlTrigger" || n.kind === "mysql"
+                          ? c.kind === "mysql"
+                          : n.kind === "postgres" ||
+                              n.kind === "postgresTrigger"
+                            ? c.kind === "postgres"
+                            : isGoogleAction(n.kind)
+                              ? supportsGoogleAction(c, n.kind)
+                              : n.kind === "slackSend"
+                                ? c.kind === "slackBot"
+                                : policy.data?.targets.some(
+                                    (t) =>
+                                      t.method === n.config.method &&
+                                      t.url === n.config.url &&
+                                      t.credentialId === c.id &&
+                                      t.kind === c.kind,
+                                  )),
           ) ?? [],
       })) ?? [];
   return (

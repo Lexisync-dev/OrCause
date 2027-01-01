@@ -3,6 +3,7 @@ import type {
   ProviderSelection,
   WebhookAction,
 } from "@workflow/contracts";
+import type { sourceTriggers } from "@workflow/node-definitions";
 import {
   Button,
   Choice,
@@ -109,6 +110,7 @@ export function WebhookPanel({
   saved,
   webhook,
   github,
+  source,
   mongodb,
   mysql,
   postgres,
@@ -118,6 +120,7 @@ export function WebhookPanel({
   version: PlaygroundVersion;
   saved: boolean;
   webhook: boolean;
+  source?: (typeof sourceTriggers)[keyof typeof sourceTriggers];
   mongodb?: Record<string, string>;
   mysql?: Record<string, string>;
   postgres?: Record<string, string>;
@@ -125,7 +128,11 @@ export function WebhookPanel({
   slack?: boolean;
   onUseSample?: (sample: string) => void;
 }) {
-  const database = mongodb ?? mysql ?? postgres;
+  const database =
+    mongodb ??
+    mysql ??
+    postgres ??
+    (source ? { interval: "", start: "" } : undefined);
   const [selection, setSelection] = useState<ProviderSelection>();
   const key = ["webhook", version.id, version.revision];
   const query = useApiQuery(key, () => webhookStatus(version.id), {
@@ -177,6 +184,7 @@ export function WebhookPanel({
         version.id,
         {
           action,
+          source: action === "activate" ? source?.provider : undefined,
           mongodb: mongodb && action === "activate" ? true : undefined,
           mysql: mysql && action === "activate" ? true : undefined,
           postgres: postgres && action === "activate" ? true : undefined,
@@ -209,7 +217,7 @@ export function WebhookPanel({
           variant="ghost"
           size="icon-sm"
           aria-label={
-            mongodb || stream
+            source || mongodb || stream
               ? "Refresh stream status"
               : database
                 ? "Refresh polling status"
@@ -247,7 +255,7 @@ export function WebhookPanel({
                   {paused
                     ? "Checkpoint unavailable. Reconcile missed changes before deactivating and starting a new stream."
                     : stream
-                      ? "Check the replica set, permissions and document size."
+                      ? "Check source availability, permissions and event size."
                       : "Check the connection, table access and cursor columns."}{" "}
                   Failed checks · {state.subscription.failures}
                 </p>
@@ -271,7 +279,9 @@ export function WebhookPanel({
           {database && !state.activeVersionId && (
             <>
               <p>
-                {mongodb ? (
+                {source ? (
+                  source.hint
+                ) : mongodb ? (
                   "Only changes after activation are captured. Deactivating discards the checkpoint."
                 ) : (
                   <>
@@ -286,7 +296,14 @@ export function WebhookPanel({
                 disabled={locked || !saved || !version.published}
                 onClick={() => change("activate")}
               >
-                Activate {mongodb ? "MongoDB" : mysql ? "MySQL" : "PostgreSQL"}{" "}
+                Activate{" "}
+                {source
+                  ? source.name
+                  : mongodb
+                    ? "MongoDB"
+                    : mysql
+                      ? "MySQL"
+                      : "PostgreSQL"}{" "}
                 v{version.versionNo}
               </Button>
             </>

@@ -99,6 +99,15 @@ const icons = {
       </g>
     ),
   },
+  redisTrigger: {
+    ink: "coral",
+    art: (
+      <>
+        <path d="M3 7l13-5 13 5-13 5zM3 14l10 4M3 21l10 4" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
   mongodbTrigger: {
     ink: "green",
     art: (

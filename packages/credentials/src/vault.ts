@@ -21,7 +21,9 @@ import {
   postgresTarget,
   readMysqlRows,
   readPostgresRows,
+  redisSource,
   redisTarget,
+  type SourceQuery,
   withMongodb,
   withMysql,
   withPostgres,
@@ -145,6 +147,10 @@ export class CredentialVault {
     return this.withProvider("postgres", id, (secret) =>
       readPostgresRows(secret, source, position, signal),
     );
+  }
+  async source(provider: "redis", id: string, query: SourceQuery) {
+    const read = { redis: redisSource }[provider];
+    return this.withProvider(provider, id, (secret) => read(secret, query));
   }
   async redisCatalog(
     id: string,

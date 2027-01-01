@@ -17,9 +17,11 @@ import {
   WorkflowVersionEntity,
 } from "@workflow/database";
 import {
+  isSourceProvider,
   object,
   validateMysqlTrigger,
   validatePostgresTrigger,
+  validateSource,
   validCredentialId,
 } from "@workflow/node-definitions";
 import {
@@ -157,7 +159,9 @@ export class Webhooks {
   // Establish the baseline before taking any locks. Recheck the pinned
   // version and credential revision in the activation transaction.
   private async streamBaseline(workflowId: string, request: WebhookAction) {
+    const provider = request.source ?? "mongodb";
     if (
+      (request.source && request.mongodb) ||
       request.action !== "activate" ||
       request.activeVersionId ||
       request.integration ||
@@ -166,7 +170,7 @@ export class Webhooks {
       request.postgres ||
       request.mysql
     )
-      throw new WebhookError(400, "Choose only the MongoDB trigger.");
+      throw new WebhookError(400, "Choose only one stream provider.");
     const manager = this.db.manager;
     const workflow = await findWorkflow(manager, workflowId, false);
     if (!workflow) throw missing();
@@ -176,37 +180,49 @@ export class Webhooks {
       throw new WebhookError(409, "Publish before activating.");
     const node = await manager.findOneBy(WorkflowNodeEntity, {
       versionId: version.id,
-      kind: "mongodbTrigger",
+      kind: `${provider}Trigger`,
     });
-    if (!node) throw new WebhookError(400, "Add a MongoDB Trigger.");
+    if (!node) throw new WebhookError(400, "Add the matching stream trigger.");
     const config = node.config as Record<string, string>;
     const credential = await manager.findOneBy(CredentialEntity, {
       workspaceId: workflow.workspaceId,
       id: config.credentialId,
-      kind: "mongodb",
+      kind: provider,
       revokedAt: IsNull(),
     });
     if (!credential)
-      throw new WebhookError(400, "Choose an active MongoDB connection.");
+      throw new WebhookError(400, "Choose an active stream connection.");
     try {
-      const { cursor } = await this.vault.mongodbStream(
-        credential.id,
-        watchSource(config),
-        null,
-        AbortSignal.timeout(10000),
-      );
+      if (isSourceProvider(provider))
+        validateSource(`${provider}Trigger`, config);
+      const { cursor } = isSourceProvider(provider)
+        ? await this.vault.source(provider, credential.id, {
+            subscriptionId: "",
+            config,
+            cursor: null,
+            signal: AbortSignal.timeout(10000),
+          })
+        : await this.vault.mongodbStream(
+            credential.id,
+            watchSource(config),
+            null,
+            AbortSignal.timeout(10000),
+          );
       return { cursor, versionId: version.id, revision: credential.revision };
     } catch {
       throw new WebhookError(
         400,
-        "Cannot open MongoDB Change Stream. Check replica set, target and read/changeStream privileges.",
+        request.source
+          ? "Cannot open source. Check connection, name and permissions."
+          : "Cannot open MongoDB Change Stream. Check replica set, target and read/changeStream privileges.",
       );
     }
   }
   async change(workflowId: string, request: WebhookAction) {
-    const baseline = request.mongodb
-      ? await this.streamBaseline(workflowId, request)
-      : undefined;
+    const baseline =
+      request.source || request.mongodb
+        ? await this.streamBaseline(workflowId, request)
+        : undefined;
     return this.db.transaction(async (manager) => {
       const workflow = await findWorkflow(manager, workflowId, true);
       if (!workflow) throw missing();
@@ -224,13 +240,15 @@ export class Webhooks {
           ...cleared,
         });
       const selection = request.integration;
-      const database = request.mongodb
-        ? "mongodb"
-        : request.mysql
-          ? "mysql"
-          : request.postgres
-            ? "postgres"
-            : undefined;
+      const database = request.source
+        ? request.source
+        : request.mongodb
+          ? "mongodb"
+          : request.mysql
+            ? "mysql"
+            : request.postgres
+              ? "postgres"
+              : undefined;
       if (
         database &&
         ((request.mysql && request.postgres) ||
@@ -296,17 +314,19 @@ export class Webhooks {
         const version = await latestVersion(manager, workflowId, true);
         const node = await manager.findOneBy(WorkflowNodeEntity, {
           versionId: version.id,
-          kind: request.mongodb
-            ? "mongodbTrigger"
-            : request.mysql
-              ? "mysqlTrigger"
-              : request.postgres
-                ? "postgresTrigger"
-                : request.slack
-                  ? "slackTrigger"
-                  : request.github
-                    ? "githubTrigger"
-                    : "webhook",
+          kind: request.source
+            ? `${request.source}Trigger`
+            : request.mongodb
+              ? "mongodbTrigger"
+              : request.mysql
+                ? "mysqlTrigger"
+                : request.postgres
+                  ? "postgresTrigger"
+                  : request.slack
+                    ? "slackTrigger"
+                    : request.github
+                      ? "githubTrigger"
+                      : "webhook",
         });
         if (!node)
           throw new WebhookError(
@@ -354,7 +374,7 @@ export class Webhooks {
           row.activeVersionId = version.id;
           if (database) {
             const config = node.config as Record<string, string>;
-            if (database === "mongodb") {
+            if (database === "mongodb" || isSourceProvider(database)) {
               if (
                 !baseline ||
                 version.id !== baseline.versionId ||
@@ -363,7 +383,7 @@ export class Webhooks {
                     workspaceId: workflow.workspaceId,
                     id: config.credentialId,
                     revision: baseline.revision,
-                    kind: "mongodb",
+                    kind: database,
                     revokedAt: IsNull(),
                   },
                   lock: { mode: "pessimistic_read" },

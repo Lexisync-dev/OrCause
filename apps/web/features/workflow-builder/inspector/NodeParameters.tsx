@@ -1,8 +1,10 @@
 import {
   definitions,
   hasRequestBody,
+  isSourceKind,
   type NodeProperty,
   ports,
+  sourceTriggers,
   supportsMapping,
 } from "@workflow/node-definitions";
 import { NodeForm } from "@workflow/node-forms";
@@ -11,6 +13,7 @@ import { ExpressionField } from "../expressions/ExpressionField";
 import { DatabaseSettings } from "../integrations/DatabaseSettings";
 import { MongodbSettings } from "../integrations/MongodbSettings";
 import { RedisSettings } from "../integrations/RedisSettings";
+import { SourceConnection } from "../integrations/SourceConnection";
 import { WebhookCredential } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
 import { AggregateSettings } from "./AggregateSettings";
@@ -72,6 +75,7 @@ export function NodeParameters({
       )
         return false;
       // These composite editors own the other properties as well.
+      if (isSourceKind(kind)) return property.key !== "credentialId";
       if (kind === "mongodbTrigger")
         return ["event", "filter"].includes(property.key);
       if (kind === "mysqlTrigger" || kind === "postgresTrigger")
@@ -134,6 +138,13 @@ export function NodeParameters({
           id={node.id}
           config={config}
           change={change}
+        />
+      )}
+      {isSourceKind(kind) && (
+        <SourceConnection
+          provider={sourceTriggers[kind].provider}
+          id={config.credentialId}
+          onChange={(credentialId) => change({ ...config, credentialId })}
         />
       )}
       <NodeForm

@@ -54,6 +54,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
   bindExecutors<PlaygroundKind, NodeExecutor>(definitions, {
     manual: [manual, "preview", "retry", "replay"],
     slackTrigger: [eventTrigger, "retry", "replay"],
+    redisTrigger: [eventTrigger, "retry", "replay"],
     mongodbTrigger: [eventTrigger, "retry", "replay"],
     mysqlTrigger: [eventTrigger, "retry", "replay"],
     postgresTrigger: [eventTrigger, "retry", "replay"],

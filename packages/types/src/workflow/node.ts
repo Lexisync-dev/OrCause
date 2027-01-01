@@ -1,6 +1,7 @@
 export type PlaygroundKind =
   | "manual"
   | "webhook"
+  | "redisTrigger"
   | "mongodbTrigger"
   | "mysqlTrigger"
   | "postgresTrigger"

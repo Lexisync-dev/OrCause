@@ -107,3 +107,4 @@ export * from "./triggers/github";
 export * from "./triggers/mongodb";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";
 export * from "./triggers/slack";
+export * from "./triggers/sources";
