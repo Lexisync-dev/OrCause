@@ -1,0 +1,20 @@
+import { expect, test } from "bun:test";
+import { rowQuery } from "../src/postgres-poll";
+
+const source = {
+  schema: "public",
+  table: "orders",
+  key: "id",
+  event: "insert",
+  start: "latest",
+};
+test("new rows baseline skips history, including the initially empty table case", () => {
+  expect(rowQuery(source, null).text).toContain('ORDER BY r."id" DESC LIMIT 1');
+  expect(rowQuery(source, []).text).toContain('ORDER BY r."id" ASC LIMIT 51');
+  expect(rowQuery({ ...source, start: "existing" }, null).baseline).toBe(false);
+  const q = rowQuery(source, ["9007199254740993"]);
+  expect(q.values).toEqual(["9007199254740993"]);
+  expect(q.text).toContain('WHERE r."id">$1');
+  expect(() => rowQuery({ ...source, table: 'a"b' }, null)).toThrow();
+  expect(() => rowQuery(source, ["1", "2"])).toThrow();
+});
