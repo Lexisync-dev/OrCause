@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-telegram-integration` through `a754755` plus Phase 38 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-02.** Local `workflow-telegram-trigger` through `9ce439c` plus Phase 39 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 38 [Telegram actions](CONNECTORS.md). Telegram profiles allow bot identification, scoped chat inspection and opt-in plain text sends. Injected Bot API tests, all workspace typechecks and web, node and trigger suites passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
+Phase 39 [Telegram Trigger](CONNECTORS.md). One subscription per bot consumes new and pending messages for an approved chat. Checkpoints advance with run admission. Injected delivery tests and all workspace typechecks, web, node and trigger suites passed. The branches are stacked locally. Hosted CI and real provider accounts remain unverified. Next validate approved staging credentials and provider permissions before rollout.
 
 ## Previous MongoDB actions checkpoint
 

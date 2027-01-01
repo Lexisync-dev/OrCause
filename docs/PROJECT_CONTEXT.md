@@ -125,3 +125,5 @@ GitHub issue polling is the exception to the public HTTPS requirement for GitHub
 [Discord actions](CONNECTORS.md) · Discord bot profiles allow channel lookup, bounded message history and opt-in sends with mentions suppressed.
 
 [Telegram actions](CONNECTORS.md) · Telegram profiles allow bot identification, scoped chat inspection and opt-in plain text sends.
+
+[Telegram Trigger](CONNECTORS.md) · One subscription per bot consumes new and pending messages for an approved chat. Checkpoints advance with run admission.

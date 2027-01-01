@@ -282,6 +282,7 @@ export default function Home() {
                   "redisTrigger",
                   "rabbitmqTrigger",
                   "kafkaTrigger",
+                  "telegramTrigger",
                   "s3Trigger",
                   "mongodbTrigger",
                   "mysqlTrigger",

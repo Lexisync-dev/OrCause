@@ -126,6 +126,15 @@ const icons = {
       </>
     ),
   },
+  telegramTrigger: {
+    ink: "blue",
+    art: (
+      <>
+        <path d="M2 14L30 3l-1 7M2 14l7 3 1 9 3-4M9 17L24 9" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
   s3Trigger: {
     ink: "teal",
     art: (

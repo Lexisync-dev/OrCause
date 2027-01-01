@@ -72,6 +72,7 @@ export class ExecutionsService {
           "redisTrigger",
           "rabbitmqTrigger",
           "kafkaTrigger",
+          "telegramTrigger",
           "s3Trigger",
           "mongodbTrigger",
           "mysqlTrigger",

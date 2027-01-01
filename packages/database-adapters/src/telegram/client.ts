@@ -10,6 +10,7 @@ const chat = z
 const schema = z.strictObject({
   id: profileId,
   chats: z.array(chat).min(1).max(50),
+  allowPolling: z.boolean().default(false),
   allowSend: z.boolean().default(false),
 });
 export function telegramProfile(secret: string) {

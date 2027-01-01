@@ -98,6 +98,7 @@ export function TemplateDetail({
                     n.kind === "redisTrigger" ||
                     n.kind === "rabbitmqTrigger" ||
                     n.kind === "kafkaTrigger" ||
+                    n.kind === "telegramTrigger" ||
                     n.kind === "s3Trigger" ||
                     n.kind === "mongodbTrigger" ||
                     n.kind === "mysqlTrigger" ||

@@ -34,6 +34,7 @@ export function viewOf(raw: Partial<View> | null): View {
       "redisTrigger",
       "rabbitmqTrigger",
       "kafkaTrigger",
+      "telegramTrigger",
       "s3Trigger",
       "mongodbTrigger",
       "mysqlTrigger",

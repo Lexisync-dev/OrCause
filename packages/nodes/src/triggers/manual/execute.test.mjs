@@ -33,6 +33,7 @@ test("every definition has a handler, valid draft defaults and matching form fie
         "redisTrigger",
         "rabbitmqTrigger",
         "kafkaTrigger",
+        "telegramTrigger",
         "s3Trigger",
         "mongodbTrigger",
         "mysqlTrigger",

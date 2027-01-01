@@ -35,6 +35,7 @@ export interface PlaygroundEntry extends WorkflowIdentity {
     | "redisTrigger"
     | "rabbitmqTrigger"
     | "kafkaTrigger"
+    | "telegramTrigger"
     | "s3Trigger"
     | "mongodbTrigger"
     | "mysqlTrigger"

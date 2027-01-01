@@ -399,3 +399,7 @@ Bound and sanitize provider responses centrally because error bodies and transpo
 ## 2027-01-01 · Telegram actions
 
 Keep complete bot tokens in the credential vault and discard transport errors containing authenticated URLs.
+
+## 2027-01-02 · Telegram Trigger
+
+Serialize activation by bot identity because aliases share one Telegram update queue. Send only committed offsets to Telegram.

@@ -12,6 +12,7 @@ export const builtIns = templates.map((t) => {
         n.data.kind === "redisTrigger" ||
         n.data.kind === "rabbitmqTrigger" ||
         n.data.kind === "kafkaTrigger" ||
+        n.data.kind === "telegramTrigger" ||
         n.data.kind === "s3Trigger" ||
         n.data.kind === "mongodbTrigger" ||
         n.data.kind === "mysqlTrigger" ||

@@ -8,7 +8,7 @@ import {
 export const WebhookActionSchema = z.strictObject({
   action: z.enum(["activate", "deactivate", "listen", "stop"]),
   integration: ProviderSelectionSchema.optional(),
-  source: z.enum(["redis", "s3", "kafka", "rabbitmq"]).optional(),
+  source: z.enum(["redis", "telegram", "s3", "kafka", "rabbitmq"]).optional(),
   mongodb: z.literal(true).optional(),
   mysql: z.literal(true).optional(),
   postgres: z.literal(true).optional(),

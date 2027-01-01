@@ -410,6 +410,23 @@ export class Webhooks {
                     : "Choose an active PostgreSQL connection.",
                 );
             }
+            if (database === "telegram" && baseline) {
+              // A bot owns a single update queue even across credential aliases.
+              const bot = baseline.cursor.split(":")[0];
+              await manager.query(
+                "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+                ["telegram:" + bot],
+              );
+              const [other] = await manager.query(
+                "SELECT 1 FROM trigger_subscriptions WHERE provider='telegram' AND split_part(cursor, ':', 1)=$1 LIMIT 1",
+                [bot],
+              );
+              if (other)
+                throw new WebhookError(
+                  409,
+                  "This Telegram bot already has an active trigger.",
+                );
+            }
             Object.assign(row, cleared);
             await manager.save(row);
             await manager.insert(TriggerSubscriptionEntity, {

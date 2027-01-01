@@ -18,6 +18,14 @@ export const sourceTriggers = {
     events: { record: "Topic record" },
     hint: "Consume new keyed JSON records from one approved topic.",
   },
+  telegramTrigger: {
+    provider: "telegram",
+    name: "Telegram",
+    color: "#269bdb",
+    label: "Chat ID",
+    events: { message: "Incoming message" },
+    hint: "Use a dedicated polling bot. Other chats and updates are acknowledged without starting runs.",
+  },
   s3Trigger: {
     provider: "s3",
     name: "Amazon S3",
@@ -48,6 +56,12 @@ export function validateSource(
   c: Record<string, string>,
   draft = false,
 ) {
+  if (
+    kind === "telegramTrigger" &&
+    (!draft || c.key) &&
+    !/^-[1-9][0-9]{0,15}$|^[1-9][0-9]{0,15}$/.test(c.key)
+  )
+    invalid("Enter a numeric chat ID.");
   const spec = sourceTriggers[kind];
   if ((!draft || c.credentialId) && !validCredentialId(c.credentialId))
     invalid("Choose a connection.");

@@ -290,3 +290,7 @@ Discord bot profiles allow channel lookup, bounded message history and opt-in se
 ### Telegram actions
 
 Telegram profiles allow bot identification, scoped chat inspection and opt-in plain text sends. See [configuration](CONNECTORS.md).
+
+### Telegram Trigger
+
+One subscription per bot consumes new and pending messages for an approved chat. Checkpoints advance with run admission. See [configuration](CONNECTORS.md).

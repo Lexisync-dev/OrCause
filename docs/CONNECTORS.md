@@ -82,3 +82,9 @@ Use WORKFLOW_DISCORD_TARGETS with an array such as `[{"id":"alerts","channels":[
 ## Telegram
 
 Set WORKFLOW_TELEGRAM_TARGETS to `[{"id":"alerts","chats":["-1001234567890"],"allowSend":true}]` with your actual chat IDs as strings. Save the credential as profile ID, colon and complete BotFather token including its internal colon. Test uses getMe. Get chat returns selected public details. Send uses plain text with link previews disabled and returns the chat ID, message ID and date. The bot must already have access to the chat. The [Bot API](https://core.telegram.org/bots/api) embeds tokens in request paths. Keep proxy URL logging off.
+
+### Telegram Trigger
+
+Enable allowPolling in WORKFLOW_TELEGRAM_TARGETS on the API and scheduler. Use a dedicated bot with no webhook or other poller. Select Telegram Trigger, its credential and an approved numeric chat ID, then publish and activate. Activation checks getWebhookInfo and getChat without fetching messages. The scheduler requests up to 20 updates, including pending ones. Only matching messages create runs. Other updates on the bot are consumed too. Input includes chatId, messageId, updateId, date and text or caption. Media is not downloaded.
+
+The [Bot API](https://core.telegram.org/bots/api#getupdates) acknowledges prior updates on the next request with the committed offset. A rollback can redeliver the same update. Delivery relies on Telegram retention. Deactivate before switching bots or moving a trigger.

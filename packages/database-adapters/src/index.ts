@@ -25,3 +25,4 @@ export { runRedis } from "./redis/run";
 export { redisSource } from "./redis/source";
 export { redisTarget } from "./redis/target";
 export { s3Source } from "./s3/source";
+export { telegramSource } from "./telegram/source";

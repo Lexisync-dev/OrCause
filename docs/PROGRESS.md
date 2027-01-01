@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-telegram-integration` following `a754755`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-02 on `workflow-telegram-trigger` following `9ce439c`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Telegram Trigger · 2027-01-02
+
+Phase 39. One subscription per bot consumes new and pending messages for an approved chat. Checkpoints advance with run admission. Injected delivery tests and all workspace typechecks, web, node and trigger suites passed.
 
 ## Telegram actions · 2027-01-01
 
