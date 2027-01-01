@@ -29,6 +29,7 @@ export class CredentialEntity {
     | "githubPat"
     | "rabbitmq"
     | "kafka"
+    | "s3"
     | "redis"
     | "mongodb"
     | "mysql"

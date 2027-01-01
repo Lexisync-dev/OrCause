@@ -38,6 +38,24 @@ export const connectors: Record<ConnectorKind, Spec> = {
       },
     },
   },
+  s3: {
+    name: "Amazon S3",
+    color: "#17816c",
+    hint: "Use full object keys inside the approved prefix. Text objects up to 48 KB.",
+    operations: {
+      list: {
+        label: "List objects",
+        example: { prefix: "orders/", limit: 20, token: "" },
+        optional: ["prefix", "limit", "token"],
+      },
+      head: { label: "Object metadata", example: { key: "orders/42.txt" } },
+      get: { label: "Read text", example: { key: "orders/42.txt" } },
+      put: {
+        label: "Write text",
+        example: { key: "orders/42.txt", text: "Received" },
+      },
+    },
+  },
   rabbitmq: {
     name: "RabbitMQ",
     color: "#f97316",
@@ -68,7 +86,8 @@ export function connectorArgs(kind: ConnectorKind, op: string, value: unknown) {
     if (!Object.hasOwn(value, key)) invalid("Missing " + key);
     if (
       typeof ex === "string" &&
-      (typeof value[key] !== "string" || !value[key])
+      (typeof value[key] !== "string" ||
+        (!value[key] && !optional.includes(key)))
     )
       invalid("Expected nonempty " + key);
     if (typeof ex === "number" && !Number.isSafeInteger(value[key]))

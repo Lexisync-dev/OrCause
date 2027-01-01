@@ -50,3 +50,21 @@ The bootstrap broker defaults to verified TLS on port 9093. Choose mechanism scr
 ### Kafka Trigger
 
 Set allowConsume on the API and scheduler profile. Grant topic read and group access for orcause- prefixed groups. Use a dedicated non-compacted topic with up to 24 partitions. Activation starts at each high watermark. Subsequent reads seek to the PostgreSQL checkpoints and admit up to 50 records per batch. The input data includes topic, partition, string offset, UTF-8 key and JSON message (null for tombstones). Invalid or oversized JSON blocks progress. Retention gaps, cluster endpoint changes and partition count changes pause polling. Reconcile missing records before reactivating. Never recreate a topic under an active subscription.
+
+## Amazon S3
+
+Set WORKFLOW_S3_TARGETS on the API and worker to an array like this.
+
+```json
+[
+  {
+    "id": "sales",
+    "region": "us-east-1",
+    "bucket": "example-data",
+    "prefix": "orders/",
+    "accessKeyId": "EXAMPLEFIXTUREID"
+  }
+]
+```
+
+Replace the example access key ID and use the matching secret access key as the credential password. Scope IAM ListBucket to the prefix and GetObject to matching objects. Test connection lists one key. Use full keys including the prefix. List pages contain at most 40 objects. Supply the returned token for the next page. Head reads metadata. Get decodes UTF-8 up to 48,000 bytes. Put overwrites text and needs both allowWrites and PutObject. Enable bucket versioning for recovery. The driver uses one attempt with signed HTTPS requests and standard regional endpoints, without ambient AWS credentials.

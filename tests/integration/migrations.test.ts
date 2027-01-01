@@ -448,3 +448,31 @@ test("Kafka credentials protect rollback even after revocation", async () => {
     await db.destroy();
   }
 });
+
+test("S3 credentials protect rollback even after revocation", async () => {
+  const db = await new DataSource(databaseOptions()).initialize();
+  const runner = db.createQueryRunner();
+  try {
+    await runner.startTransaction();
+    const migration = db.migrations.find(
+      (m) => m.constructor.name === "S3Credential1797800000000",
+    );
+    if (!migration) throw Error("Missing Redis credential migration");
+    await migration.down(runner);
+    await migration.up(runner);
+    const workspace = await runner.manager.save(WorkspaceEntity, {
+      name: "Redis fixture",
+    });
+    await runner.query(
+      "INSERT INTO credentials (id,workspace_id,name,kind,revoked_at) VALUES ($1,$2,'fixture','s3',now())",
+      [crypto.randomUUID(), workspace.id],
+    );
+    await expect(migration.down(runner)).rejects.toThrow(
+      "credentials_kind_check",
+    );
+  } finally {
+    if (runner.isTransactionActive) await runner.rollbackTransaction();
+    await runner.release();
+    await db.destroy();
+  }
+});

@@ -9,6 +9,7 @@
     "test": "bun test tests"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1200.0",
     "@workflow/contracts": "workspace:*",
     "amqplib": "0.10.9",
     "ioredis": "5.11.1",

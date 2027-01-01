@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-kafka-trigger` following `9e9d822`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-01 on `workflow-s3-integration` following `1b7b039`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Amazon S3 actions · 2027-01-01
+
+Phase 35. S3 profiles restrict object listing, metadata, UTF-8 reads and opt-in writes by bucket and prefix. Signed local SDK fixture, workspace typechecks and node, web and trigger suites passed.
 
 ## Kafka Trigger · 2027-01-01
 

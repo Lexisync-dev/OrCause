@@ -383,3 +383,7 @@ Require exact topic grants and disable implicit producer retries to keep ambiguo
 ## 2027-01-01 · Kafka Trigger
 
 Use the admission transaction for offsets to avoid acknowledging uncommitted runs.
+
+## 2027-01-01 · Amazon S3 actions
+
+Require an explicit prefix and limit payload size to keep object contents within workflow history budgets.

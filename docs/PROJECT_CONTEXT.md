@@ -117,3 +117,5 @@ GitHub issue polling is the exception to the public HTTPS requirement for GitHub
 [Kafka actions](CONNECTORS.md) · Approved Kafka profiles support keyed JSON publishing and partition offset inspection with broker acknowledgments.
 
 [Kafka Trigger](CONNECTORS.md) · Partition checkpoints advance with run admission and drive consumer seeks without automatic broker commits.
+
+[Amazon S3 actions](CONNECTORS.md) · S3 profiles restrict object listing, metadata, UTF-8 reads and opt-in writes by bucket and prefix.

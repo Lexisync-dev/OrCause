@@ -56,3 +56,5 @@ Phase 32 delivered [RabbitMQ Trigger](CONNECTORS.md). Verify staging permissions
 Phase 33 delivered [Kafka actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
 
 Phase 34 delivered [Kafka Trigger](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 35 delivered [Amazon S3 actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
