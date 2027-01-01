@@ -1,3 +1,7 @@
+import { type GoogleService, googleServices } from "@workflow/types";
+
+export { type GoogleService, googleServices } from "@workflow/types";
+
 import { oauthCatalog, oauthProviderIds } from "@workflow/types";
 import { OAuthError, type ProviderId } from "./tokens";
 export const providers = {
@@ -27,11 +31,6 @@ export const providers = {
   },
 } as const;
 export type Environment = Record<string, string | undefined>;
-export const googleServices = {
-  sheets: "https://www.googleapis.com/auth/spreadsheets",
-  gmail: "https://www.googleapis.com/auth/gmail.send",
-} as const;
-export type GoogleService = keyof typeof googleServices;
 const serviceNames = Object.keys(googleServices) as GoogleService[];
 export function servicesFor(scopes: string[]) {
   return serviceNames.filter((key) => scopes.includes(googleServices[key]));

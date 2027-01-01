@@ -28,3 +28,47 @@ export interface OAuthMetadata {
   expiresAt: number | null;
   refreshable: boolean;
 }
+
+export const googleServices = {
+  sheets: "https://www.googleapis.com/auth/spreadsheets",
+  gmail: "https://www.googleapis.com/auth/gmail.send",
+} as const;
+export type GoogleService = keyof typeof googleServices;
+export const googleScopes = {
+  googleSheets: googleServices.sheets,
+  gmailSend: googleServices.gmail,
+} as const;
+export const oauthActions = {
+  github: { provider: "github", scopes: ["public_repo"] },
+  slackSend: { provider: "slack", scopes: ["chat:write"] },
+  googleSheets: { provider: "google", scopes: [googleScopes.googleSheets] },
+  gmailSend: { provider: "google", scopes: [googleScopes.gmailSend] },
+} as const satisfies Record<
+  string,
+  { provider: ProviderId; scopes: readonly string[] }
+>;
+export type OAuthAction = keyof typeof oauthActions;
+export function coversScopes(
+  provider: ProviderId,
+  granted: readonly string[],
+  required: readonly string[],
+) {
+  return required.every(
+    (scope) =>
+      granted.includes(scope) ||
+      (provider === "github" &&
+        scope === "public_repo" &&
+        granted.includes("repo")),
+  );
+}
+export function supportsOAuthAction(
+  grant: Pick<OAuthMetadata, "provider" | "scopes">,
+  action: OAuthAction,
+) {
+  if (!Object.hasOwn(oauthActions, action)) return false;
+  const requirement = oauthActions[action];
+  return (
+    grant.provider === requirement.provider &&
+    coversScopes(grant.provider, grant.scopes, requirement.scopes)
+  );
+}

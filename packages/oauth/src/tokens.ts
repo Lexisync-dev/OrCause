@@ -1,3 +1,7 @@
+import { googleServices } from "@workflow/types";
+
+const serviceScopes = new Set<string>(Object.values(googleServices));
+
 export type { ProviderId } from "@workflow/types";
 export interface Tokens {
   access: string;
@@ -51,8 +55,7 @@ export function parseTokens(
     scopes.some(
       (s) =>
         !/^[-a-zA-Z0-9:._]{1,80}$/.test(s) &&
-        s !== "https://www.googleapis.com/auth/spreadsheets" &&
-        s !== "https://www.googleapis.com/auth/gmail.send" &&
+        !serviceScopes.has(s) &&
         s !== "https://www.googleapis.com/auth/userinfo.email",
     )
   )

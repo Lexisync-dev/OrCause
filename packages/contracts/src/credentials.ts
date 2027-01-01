@@ -1,4 +1,12 @@
 import {
+  googleScopes,
+  googleServices,
+  supportsOAuthAction,
+} from "@workflow/types";
+
+export { googleScopes, googleServices } from "@workflow/types";
+
+import {
   type ConnectorKind,
   connectorKinds,
   oauthProviderIds,
@@ -114,10 +122,6 @@ export interface CredentialUse {
 export { oauthCatalog } from "@workflow/types";
 export const OAuthProviderSchema = z.enum(oauthProviderIds);
 export type OAuthProvider = z.infer<typeof OAuthProviderSchema>;
-export const googleScopes = {
-  googleSheets: "https://www.googleapis.com/auth/spreadsheets",
-  gmailSend: "https://www.googleapis.com/auth/gmail.send",
-} as const;
 export type GoogleAction = keyof typeof googleScopes;
 export function isGoogleAction(kind: string): kind is GoogleAction {
   return Object.hasOwn(googleScopes, kind);
@@ -129,10 +133,12 @@ export function supportsGoogleAction(
   return (
     row.kind === "googleOAuth" &&
     row.oauth?.provider === "google" &&
-    row.oauth.scopes.includes(googleScopes[kind])
+    supportsOAuthAction(row.oauth, kind)
   );
 }
-const googleService = z.enum(["gmail", "sheets"]);
+const googleService = z.enum(
+  Object.keys(googleServices) as (keyof typeof googleServices)[],
+);
 export type GoogleService = z.infer<typeof googleService>;
 const selection = {
   service: googleService.optional(),

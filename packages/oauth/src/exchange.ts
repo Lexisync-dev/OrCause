@@ -1,3 +1,4 @@
+import { coversScopes } from "@workflow/types";
 import type { Provider } from "./registry";
 import { OAuthError, object, parseTokens, type Tokens } from "./tokens";
 export type Transport = (url: string, init: RequestInit) => Promise<Response>;
@@ -100,18 +101,7 @@ export async function exchange(
   )
     throw new OAuthError();
   // Consent can be narrower than requested. GitHub normalizes nested scopes.
-  if (
-    !previous &&
-    provider.scopes.some(
-      (scope) =>
-        !tokens.scopes.includes(scope) &&
-        !(
-          provider.id === "github" &&
-          scope === "public_repo" &&
-          tokens.scopes.includes("repo")
-        ),
-    )
-  )
+  if (!previous && !coversScopes(provider.id, tokens.scopes, provider.scopes))
     throw new OAuthError();
   if (previous && (!tokens.refresh || !tokens.expiresAt))
     throw new OAuthError();
