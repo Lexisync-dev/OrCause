@@ -31,6 +31,7 @@ import {
 } from "typeorm";
 import { type Delivery, eventInput, WebhookError } from "./event";
 import { githubStatus, registerGithub } from "./providers/github-lifecycle";
+import { watchSource } from "./providers/mongodb-stream";
 import { publicWebhookBase } from "./providers/public-base";
 import {
   integrationTriggers,
@@ -153,7 +154,59 @@ export class Webhooks {
       this.registry,
     );
   }
+  // Establish the baseline before taking any locks. Recheck the pinned
+  // version and credential revision in the activation transaction.
+  private async streamBaseline(workflowId: string, request: WebhookAction) {
+    if (
+      request.action !== "activate" ||
+      request.activeVersionId ||
+      request.integration ||
+      request.github ||
+      request.slack ||
+      request.postgres ||
+      request.mysql
+    )
+      throw new WebhookError(400, "Choose only the MongoDB trigger.");
+    const manager = this.db.manager;
+    const workflow = await findWorkflow(manager, workflowId, false);
+    if (!workflow) throw missing();
+    if (workflow.revision !== request.revision) throw stale();
+    const version = await latestVersion(manager, workflowId, false);
+    if (!version.publishedAt)
+      throw new WebhookError(409, "Publish before activating.");
+    const node = await manager.findOneBy(WorkflowNodeEntity, {
+      versionId: version.id,
+      kind: "mongodbTrigger",
+    });
+    if (!node) throw new WebhookError(400, "Add a MongoDB Trigger.");
+    const config = node.config as Record<string, string>;
+    const credential = await manager.findOneBy(CredentialEntity, {
+      workspaceId: workflow.workspaceId,
+      id: config.credentialId,
+      kind: "mongodb",
+      revokedAt: IsNull(),
+    });
+    if (!credential)
+      throw new WebhookError(400, "Choose an active MongoDB connection.");
+    try {
+      const { cursor } = await this.vault.mongodbStream(
+        credential.id,
+        watchSource(config),
+        null,
+        AbortSignal.timeout(10000),
+      );
+      return { cursor, versionId: version.id, revision: credential.revision };
+    } catch {
+      throw new WebhookError(
+        400,
+        "Cannot open MongoDB Change Stream. Check replica set, target and read/changeStream privileges.",
+      );
+    }
+  }
   async change(workflowId: string, request: WebhookAction) {
+    const baseline = request.mongodb
+      ? await this.streamBaseline(workflowId, request)
+      : undefined;
     return this.db.transaction(async (manager) => {
       const workflow = await findWorkflow(manager, workflowId, true);
       if (!workflow) throw missing();
@@ -171,11 +224,13 @@ export class Webhooks {
           ...cleared,
         });
       const selection = request.integration;
-      const database = request.mysql
-        ? "mysql"
-        : request.postgres
-          ? "postgres"
-          : undefined;
+      const database = request.mongodb
+        ? "mongodb"
+        : request.mysql
+          ? "mysql"
+          : request.postgres
+            ? "postgres"
+            : undefined;
       if (
         database &&
         ((request.mysql && request.postgres) ||
@@ -187,7 +242,7 @@ export class Webhooks {
       )
         throw new WebhookError(
           400,
-          "Deactivate before enabling database polling and choose one provider.",
+          "Deactivate before enabling database triggers and choose one provider.",
         );
       if (
         request.slack &&
@@ -241,15 +296,17 @@ export class Webhooks {
         const version = await latestVersion(manager, workflowId, true);
         const node = await manager.findOneBy(WorkflowNodeEntity, {
           versionId: version.id,
-          kind: request.mysql
-            ? "mysqlTrigger"
-            : request.postgres
-              ? "postgresTrigger"
-              : request.slack
-                ? "slackTrigger"
-                : request.github
-                  ? "githubTrigger"
-                  : "webhook",
+          kind: request.mongodb
+            ? "mongodbTrigger"
+            : request.mysql
+              ? "mysqlTrigger"
+              : request.postgres
+                ? "postgresTrigger"
+                : request.slack
+                  ? "slackTrigger"
+                  : request.github
+                    ? "githubTrigger"
+                    : "webhook",
         });
         if (!node)
           throw new WebhookError(
@@ -297,24 +354,42 @@ export class Webhooks {
           row.activeVersionId = version.id;
           if (database) {
             const config = node.config as Record<string, string>;
-            (database === "mysql"
-              ? validateMysqlTrigger
-              : validatePostgresTrigger)(config);
-            if (
-              !process.env.WORKFLOW_CREDENTIAL_KEYS ||
-              !(await manager.existsBy(CredentialEntity, {
-                workspaceId: workflow.workspaceId,
-                kind: database,
-                id: config.credentialId,
-                revokedAt: IsNull(),
-              }))
-            )
-              throw new WebhookError(
-                400,
-                database === "mysql"
-                  ? "Choose an active MySQL connection."
-                  : "Choose an active PostgreSQL connection.",
-              );
+            if (database === "mongodb") {
+              if (
+                !baseline ||
+                version.id !== baseline.versionId ||
+                !(await manager.findOne(CredentialEntity, {
+                  where: {
+                    workspaceId: workflow.workspaceId,
+                    id: config.credentialId,
+                    revision: baseline.revision,
+                    kind: "mongodb",
+                    revokedAt: IsNull(),
+                  },
+                  lock: { mode: "pessimistic_read" },
+                }))
+              )
+                throw stale();
+            } else {
+              (database === "mysql"
+                ? validateMysqlTrigger
+                : validatePostgresTrigger)(config);
+              if (
+                !process.env.WORKFLOW_CREDENTIAL_KEYS ||
+                !(await manager.existsBy(CredentialEntity, {
+                  workspaceId: workflow.workspaceId,
+                  kind: database,
+                  id: config.credentialId,
+                  revokedAt: IsNull(),
+                }))
+              )
+                throw new WebhookError(
+                  400,
+                  database === "mysql"
+                    ? "Choose an active MySQL connection."
+                    : "Choose an active PostgreSQL connection.",
+                );
+            }
             Object.assign(row, cleared);
             await manager.save(row);
             await manager.insert(TriggerSubscriptionEntity, {
@@ -322,7 +397,8 @@ export class Webhooks {
               sourceId: config.credentialId,
               provider: database,
               event: config.event,
-              mode: "poll",
+              mode: baseline ? "stream" : "poll",
+              cursor: baseline?.cursor ?? null,
               nextAt: new Date(),
             });
             return status(

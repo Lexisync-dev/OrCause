@@ -60,14 +60,21 @@ export async function readStream<T>(
       abort.addEventListener("abort", close, { once: true });
       try {
         const rows: T[] = [];
+        let previous: unknown;
         const deadline = Date.now() + 3000;
         do {
           abort.throwIfAborted();
           const next = await cursor.tryNext();
           abort.throwIfAborted();
           if (!next) break;
-          if (next.operationType === "invalidate") throw new MongoHistoryLost();
+          if (next.operationType === "invalidate") {
+            // Deliver earlier changes first. The next session must still observe invalidation.
+            if (rows.length && previous)
+              return { rows, token: previous, more: true };
+            throw new MongoHistoryLost();
+          }
           if (!after || next.operationType !== event) throw Error();
+          previous = next._id;
           rows.push(consume(next));
         } while (rows.length < 50 && Date.now() < deadline);
         if (!cursor.resumeToken) throw Error();
