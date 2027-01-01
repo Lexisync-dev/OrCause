@@ -25,7 +25,24 @@ export function schedulerTriggers(
       mode: "poll",
       events: ["insert", "change"],
       intervalMs: 60000,
-      poll: (ctx) => pollPostgres(vault, ctx),
+      poll: (ctx) =>
+        observe(
+          "integration.poll",
+          { mode: "postgres" },
+          async (span) => {
+            span.setAttribute("workflow.trigger.provider", "postgres");
+            try {
+              const page = await pollPostgres(vault, ctx);
+              span.setAttribute("workflow.trigger.events", page.events.length);
+              span.setAttribute("workflow.trigger.backlog", !!page.hasMore);
+              return page;
+            } catch {
+              // Errors from the driver may contain hostnames, SQL or data.
+              throw Error("PostgreSQL poll failed.");
+            }
+          },
+          { failure: () => "failed" },
+        ),
     },
     {
       id: "github",

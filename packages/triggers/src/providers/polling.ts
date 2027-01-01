@@ -66,6 +66,16 @@ export function retryDelay(failures: number) {
   return Math.min(3600000, 15000 * 2 ** Math.min(failures, 8));
 }
 
+export function pollRetryMs(failures: number, seconds?: string) {
+  const interval = Number(seconds) * 1000;
+  return Math.max(
+    retryDelay(failures),
+    Number.isSafeInteger(interval) && interval >= 10000 && interval <= 86400000
+      ? interval
+      : 0,
+  );
+}
+
 // Claim briefly under lock, then perform all provider I/O outside the transaction.
 async function pollOne(
   db: DataSource,
@@ -132,7 +142,12 @@ async function pollOne(
         ),
       ]),
     );
-    if (page.hasMore && page.cursor === sub.cursor)
+    if (claim.postgres && page.events.some((e) => e.type !== sub.event))
+      throw Error("Unexpected database event.");
+    if (
+      (page.hasMore || (claim.postgres && page.events.length)) &&
+      page.cursor === sub.cursor
+    )
       throw Error("Polling cursor did not advance.");
     await db.transaction(async (manager) => {
       const current = await lockSubscription(manager, id);
@@ -181,7 +196,9 @@ async function pollOne(
         lease: null,
         lastCheckedAt: new Date(),
         failures: sub.failures + 1,
-        nextAt: new Date(Date.now() + retryDelay(sub.failures)),
+        nextAt: new Date(
+          Date.now() + pollRetryMs(sub.failures, claim.postgres?.interval),
+        ),
       },
     );
     throw Error("Integration poll failed.");

@@ -58,3 +58,14 @@ test("event identities survive rescans but distinguish sources and updates", asy
     pollPostgres(vault, { ...ctx, event: "change" }),
   ).rejects.toThrow();
 });
+
+import { pollRetryMs } from "../src/providers/polling";
+
+test("failure backoff respects slower source intervals and caps exponential growth", () => {
+  expect(pollRetryMs(0, "10")).toBe(15000);
+  expect(pollRetryMs(1, "10")).toBe(30000);
+  expect(pollRetryMs(0, "60")).toBe(60000);
+  expect(pollRetryMs(80, "10")).toBe(3600000);
+  expect(pollRetryMs(80, "86400")).toBe(86400000);
+  expect(pollRetryMs(0, "invalid")).toBe(15000);
+});
