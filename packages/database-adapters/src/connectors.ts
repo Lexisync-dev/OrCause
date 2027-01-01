@@ -2,12 +2,14 @@ import type { ConnectorKind, JsonObject } from "@workflow/contracts";
 import type { Driver } from "./core/connector";
 import { discord } from "./discord/client";
 import { kafka } from "./kafka/client";
+import { notion } from "./notion/client";
 import { rabbitmq } from "./rabbitmq/client";
 import { s3 } from "./s3/client";
 import { telegram } from "./telegram/client";
 
 const drivers: Record<ConnectorKind, Driver> = {
   rabbitmq,
+  notion,
   telegram,
   discord,
   s3,

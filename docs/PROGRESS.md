@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-02 on `workflow-telegram-trigger` following `9ce439c`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-02 on `workflow-notion-integration` following `06f0f43`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Notion actions · 2027-01-02
+
+Phase 40. Approved Notion pages support metadata reads, paginated top-level block text and optional paragraph appends. All 35 typechecks, boundaries, production web build, 14 PostgreSQL migration tests and isolated Notion draft, reload and publish browser test passed. Provider requests used synthetic responses. Podman namespace setup was unavailable for the final pass, so PostgreSQL 17 ran on loopback.
 
 ## Telegram Trigger · 2027-01-02
 

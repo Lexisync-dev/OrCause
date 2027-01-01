@@ -67,6 +67,7 @@ const kinds = {
   kafka: "Kafka",
   s3: "Amazon S3",
   discord: "Discord",
+  notion: "Notion",
   telegram: "Telegram",
   redis: "Redis",
   mongodb: "MongoDB",
@@ -85,6 +86,7 @@ const icons = {
   kafka: KeyRound,
   s3: KeyRound,
   discord: KeyRound,
+  notion: KeyRound,
   telegram: KeyRound,
   redis: KeyRound,
   mongodb: KeyRound,
@@ -670,6 +672,8 @@ export function CredentialManager({
                         s3: "Use the approved S3 profile and secret access key.",
                         discord:
                           "Use an approved Discord profile and bot token.",
+                        notion:
+                          "Use a Notion profile and an internal integration token.",
                         telegram: "Use a Telegram profile and BotFather token.",
                         redis:
                           "Use an approved external Redis target ID and ACL password.",

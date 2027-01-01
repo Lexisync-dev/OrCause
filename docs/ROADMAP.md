@@ -66,3 +66,5 @@ Phase 37 delivered [Discord actions](CONNECTORS.md). Verify staging permissions 
 Phase 38 delivered [Telegram actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
 
 Phase 39 delivered [Telegram Trigger](CONNECTORS.md). Verify permissions before rollout.
+
+Phase 40 delivered [Notion actions](CONNECTORS.md). Verify permissions before rollout.

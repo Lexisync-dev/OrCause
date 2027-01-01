@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-02.** Local `workflow-telegram-trigger` through `9ce439c` plus Phase 39 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-02.** Local `workflow-notion-integration` through `06f0f43` plus Phase 40 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 39 [Telegram Trigger](CONNECTORS.md). One subscription per bot consumes new and pending messages for an approved chat. Checkpoints advance with run admission. Injected delivery tests and all workspace typechecks, web, node and trigger suites passed. The branches are stacked locally. Hosted CI and real provider accounts remain unverified. Next validate approved staging credentials and provider permissions before rollout.
+Phase 40 [Notion actions](CONNECTORS.md). Approved Notion pages support metadata reads, paginated top-level block text and optional paragraph appends. All 35 typechecks, boundaries, production web build, 14 PostgreSQL migration tests and isolated Notion draft, reload and publish browser test passed. Provider requests used synthetic responses. Podman namespace setup was unavailable for the final pass, so PostgreSQL 17 ran on loopback. The branches are stacked locally. Hosted CI and real provider accounts remain unverified. Next validate approved staging credentials and provider permissions before rollout.
 
 ## Previous MongoDB actions checkpoint
 

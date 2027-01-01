@@ -76,6 +76,33 @@ export const connectors: Record<ConnectorKind, Spec> = {
       },
     },
   },
+  notion: {
+    name: "Notion",
+    color: "#8b80dc",
+    hint: "Choose an approved page ID shared with your Notion integration.",
+    operations: {
+      page: {
+        label: "Get page",
+        example: { page: "11111111-1111-4111-8111-111111111111" },
+      },
+      blocks: {
+        label: "List page blocks",
+        example: {
+          page: "11111111-1111-4111-8111-111111111111",
+          limit: 10,
+          cursor: "",
+        },
+        optional: ["cursor", "limit"],
+      },
+      append: {
+        label: "Append paragraph",
+        example: {
+          page: "11111111-1111-4111-8111-111111111111",
+          text: "Order fulfilled",
+        },
+      },
+    },
+  },
   telegram: {
     name: "Telegram",
     color: "#269bdb",

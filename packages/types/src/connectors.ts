@@ -1,5 +1,6 @@
 export const connectorKinds = [
   "rabbitmq",
+  "notion",
   "telegram",
   "discord",
   "s3",

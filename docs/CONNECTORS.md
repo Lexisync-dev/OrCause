@@ -88,3 +88,9 @@ Set WORKFLOW_TELEGRAM_TARGETS to `[{"id":"alerts","chats":["-1001234567890"],"al
 Enable allowPolling in WORKFLOW_TELEGRAM_TARGETS on the API and scheduler. Use a dedicated bot with no webhook or other poller. Select Telegram Trigger, its credential and an approved numeric chat ID, then publish and activate. Activation checks getWebhookInfo and getChat without fetching messages. The scheduler requests up to 20 updates, including pending ones. Only matching messages create runs. Other updates on the bot are consumed too. Input includes chatId, messageId, updateId, date and text or caption. Media is not downloaded.
 
 The [Bot API](https://core.telegram.org/bots/api#getupdates) acknowledges prior updates on the next request with the committed offset. A rollback can redeliver the same update. Delivery relies on Telegram retention. Deactivate before switching bots or moving a trigger.
+
+## Notion actions
+
+Set WORKFLOW_NOTION_TARGETS on API and workers. For example, use `[{"id":"notes","pages":["11111111-1111-4111-8111-111111111111"],"allowAppend":true}]` with actual page IDs. Share each page with an internal integration and save its token in Credentials with the matching profile ID. The driver pins [Notion API version](https://developers.notion.com/reference/versioning) 2025-09-03. Test connection reads the first configured page.
+
+Get page returns ID, title, URL and edit time. List page blocks reads up to 20 direct children and returns the next cursor. Copy that cursor into the next call to continue. Rich text is flattened and unsupported content returns null text. [Append paragraph](https://developers.notion.com/reference/patch-block-children) requires Insert content permission and allowAppend. It accepts up to 2,000 characters and returns the created block ID. Check the destination before rerunning an ambiguous write.

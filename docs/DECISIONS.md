@@ -403,3 +403,7 @@ Keep complete bot tokens in the credential vault and discard transport errors co
 ## 2027-01-02 · Telegram Trigger
 
 Serialize activation by bot identity because aliases share one Telegram update queue. Send only committed offsets to Telegram.
+
+## 2027-01-02 · Notion actions
+
+Scope Notion to explicit page IDs and project only useful page and block fields to avoid exposing unrelated properties or temporary attachment links.

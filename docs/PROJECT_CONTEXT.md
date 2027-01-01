@@ -127,3 +127,5 @@ GitHub issue polling is the exception to the public HTTPS requirement for GitHub
 [Telegram actions](CONNECTORS.md) · Telegram profiles allow bot identification, scoped chat inspection and opt-in plain text sends.
 
 [Telegram Trigger](CONNECTORS.md) · One subscription per bot consumes new and pending messages for an approved chat. Checkpoints advance with run admission.
+
+[Notion actions](CONNECTORS.md) · Approved Notion pages support metadata reads, paginated top-level block text and optional paragraph appends.

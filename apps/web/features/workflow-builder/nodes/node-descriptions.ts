@@ -14,6 +14,7 @@ export const descriptions = {
   kafka: "Kafka · Use an approved Kafka profile and its SASL password.",
   s3: "Amazon S3 · Use the approved S3 profile and secret access key.",
   discord: "Discord · Use an approved Discord profile and bot token.",
+  notion: "Read pages and append text in Notion",
   telegram: "Telegram · Use a Telegram profile and BotFather token.",
   redis: "Read keys, update collections or publish messages",
   mongodb: "Read, aggregate and write MongoDB documents",

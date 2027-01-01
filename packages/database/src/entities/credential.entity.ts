@@ -31,6 +31,7 @@ export class CredentialEntity {
     | "kafka"
     | "s3"
     | "discord"
+    | "notion"
     | "telegram"
     | "redis"
     | "mongodb"
