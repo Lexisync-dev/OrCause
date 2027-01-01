@@ -60,6 +60,7 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       d.kind === "slackTrigger" ||
       d.kind === "githubTrigger" ||
       d.kind === "postgres" ||
+      d.kind === "postgresTrigger" ||
       d.kind === "googleSheets" ||
       d.kind === "gmailSend" ||
       d.kind === "slackSend" ||

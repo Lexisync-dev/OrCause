@@ -74,7 +74,7 @@ export function Form({
                 ? c.kind === "webhook"
                 : n.kind === "github" || n.kind === "githubTrigger"
                   ? c.kind === "githubPat"
-                  : n.kind === "postgres"
+                  : n.kind === "postgres" || n.kind === "postgresTrigger"
                     ? c.kind === "postgres"
                     : isGoogleAction(n.kind)
                       ? supportsGoogleAction(c, n.kind)

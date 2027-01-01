@@ -28,7 +28,12 @@ async function requirePollCredential(
     where: {
       workspaceId: LOCAL_WORKSPACE_ID,
       id,
-      kind: provider === "github" ? "githubPat" : "webhook",
+      kind:
+        provider === "postgres"
+          ? "postgres"
+          : provider === "github"
+            ? "githubPat"
+            : "webhook",
       revokedAt: IsNull(),
     },
   });
@@ -96,7 +101,8 @@ async function pollOne(
     );
     if (
       sub.mode !== "poll" ||
-      (sub.provider === "github" && sub.sourceId !== claim.credentialId)
+      ((sub.provider === "github" || sub.provider === "postgres") &&
+        sub.sourceId !== claim.credentialId)
     )
       throw Error("Invalid polling source.");
     const adapter = registry.resolve(sub);
