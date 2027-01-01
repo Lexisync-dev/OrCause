@@ -124,6 +124,20 @@ const icons = {
       </>
     ),
   },
+  mongodb: {
+    ink: "green",
+    art: (
+      <>
+        <path
+          d="M16 2C3 15 9 24 16 27 24 22 28 15 16 2Z"
+          fill="currentColor"
+          stroke="none"
+        />
+        <path d="M16 11v16" stroke="var(--background)" strokeWidth="1.3" />
+        <path d="M16 27v3" strokeWidth="2" />
+      </>
+    ),
+  },
   mysql: {
     ink: "blue",
     art: (

@@ -319,7 +319,10 @@ export function Editor({
   );
   const github = nodes.some((n) => n.data.kind === "github");
   const databaseAction = nodes.some(
-    (n) => n.data.kind === "mysql" || n.data.kind === "postgres",
+    (n) =>
+      n.data.kind === "mongodb" ||
+      n.data.kind === "mysql" ||
+      n.data.kind === "postgres",
   );
   const sheets = nodes.some((n) => n.data.kind === "googleSheets");
   const google = sheets || nodes.some((n) => n.data.kind === "gmailSend");

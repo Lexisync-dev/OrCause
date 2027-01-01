@@ -76,6 +76,11 @@ test("every insert choice works on an existing merge and keeps its other inputs 
         number: "1",
       });
     }
+    if (kind === "mongodb")
+      Object.assign(next.nodes.find((n) => n.id === "new").data.config, {
+        credentialId: crypto.randomUUID(),
+        collection: "orders",
+      });
     if (kind === "mysql" || kind === "postgres")
       Object.assign(next.nodes.find((n) => n.id === "new").data.config, {
         credentialId: crypto.randomUUID(),
