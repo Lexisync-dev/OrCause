@@ -25,6 +25,12 @@ const schema = z.strictObject({
   region: z.string().regex(/^[a-z]{2}-[a-z]+-\d$/),
   bucket: z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/),
   prefix: path.refine((p) => p.endsWith("/")),
+  queue: z
+    .strictObject({
+      account: z.string().regex(/^[0-9]{12}$/),
+      name: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
+    })
+    .optional(),
   allowWrites: z.boolean().default(false),
 });
 export function s3Profile(secret: string) {

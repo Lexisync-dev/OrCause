@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-s3-integration` through `1b7b039` plus Phase 35 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-s3-trigger` through `bf78027` plus Phase 36 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 35 [Amazon S3 actions](CONNECTORS.md). S3 profiles restrict object listing, metadata, UTF-8 reads and opt-in writes by bucket and prefix. Signed local SDK fixture, workspace typechecks and node, web and trigger suites passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
+Phase 36 [S3 Trigger](CONNECTORS.md). Dedicated SQS queues deliver scoped object creation or removal events. The scheduler settles after database admission. Signed SQS fixture covered rollback, replay, commit and prefix mismatch. All workspace typechecks and web, node and trigger tests passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
 
 ## Previous MongoDB actions checkpoint
 

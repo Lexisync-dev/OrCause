@@ -18,6 +18,14 @@ export const sourceTriggers = {
     events: { record: "Topic record" },
     hint: "Consume new keyed JSON records from one approved topic.",
   },
+  s3Trigger: {
+    provider: "s3",
+    name: "Amazon S3",
+    color: "#7182cf",
+    label: "SQS queue name",
+    events: { created: "Object created", removed: "Object removed" },
+    hint: "Consume direct S3 notifications on a dedicated queue for this event and prefix.",
+  },
   redisTrigger: {
     provider: "redis",
     name: "Redis",

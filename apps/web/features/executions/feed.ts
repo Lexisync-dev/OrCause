@@ -34,6 +34,7 @@ export const triggerNames: Record<ExecutionTrigger, string> = {
   slackTrigger: "Slack",
   rabbitmqTrigger: "RabbitMQ",
   kafkaTrigger: "Kafka",
+  s3Trigger: "Amazon S3",
   redisTrigger: "Redis",
   mongodbTrigger: "MongoDB",
   mysqlTrigger: "MySQL",

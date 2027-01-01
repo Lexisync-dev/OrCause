@@ -3,6 +3,7 @@ export const descriptions = {
   redisTrigger: "Listen for Redis events",
   rabbitmqTrigger: "Listen for RabbitMQ events",
   kafkaTrigger: "Listen for Kafka events",
+  s3Trigger: "Listen for Amazon S3 events",
   mongodbTrigger: "Watch documents with MongoDB Change Streams",
   mysqlTrigger: "Watch MySQL for new or updated rows",
   postgresTrigger: "Watch a table for new or updated rows",

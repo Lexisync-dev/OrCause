@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-s3-integration` following `1b7b039`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-01 on `workflow-s3-trigger` following `bf78027`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## S3 Trigger · 2027-01-01
+
+Phase 36. Dedicated SQS queues deliver scoped object creation or removal events. The scheduler settles after database admission. Signed SQS fixture covered rollback, replay, commit and prefix mismatch. All workspace typechecks and web, node and trigger tests passed.
 
 ## Amazon S3 actions · 2027-01-01
 

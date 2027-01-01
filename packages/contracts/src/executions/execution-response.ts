@@ -137,6 +137,7 @@ export const executionTriggers = [
   "redisTrigger",
   "rabbitmqTrigger",
   "kafkaTrigger",
+  "s3Trigger",
   "mongodbTrigger",
   "mysqlTrigger",
   "postgresTrigger",

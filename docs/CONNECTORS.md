@@ -68,3 +68,9 @@ Set WORKFLOW_S3_TARGETS on the API and worker to an array like this.
 ```
 
 Replace the example access key ID and use the matching secret access key as the credential password. Scope IAM ListBucket to the prefix and GetObject to matching objects. Test connection lists one key. Use full keys including the prefix. List pages contain at most 40 objects. Supply the returned token for the next page. Head reads metadata. Get decodes UTF-8 up to 48,000 bytes. Put overwrites text and needs both allowWrites and PutObject. Enable bucket versioning for recovery. The driver uses one attempt with signed HTTPS requests and standard regional endpoints, without ambient AWS credentials.
+
+### Amazon S3 Trigger
+
+Add `"queue":{"account":"123456789012","name":"sales-created"}` to the approved profile on API and scheduler. Use a dedicated standard SQS queue in the same region with a source account and bucket restricted policy. Configure [direct notifications](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html) for one event family and prefix. Grant GetQueueAttributes, ReceiveMessage and DeleteMessage on that queue. Pick the matching queue name and event in the builder.
+
+Activation checks the queue ARN. Each read leases one message for 60 seconds. The scheduler [decodes object keys](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-content-structure.html) and admits metadata for up to 50 records. It deletes only after commit. Existing notifications are eligible. Duplicate records deduplicate by object identity, operation and sequencer. Delivery order is not guaranteed. Configure a dead-letter queue for malformed, oversized or mismatched notifications. S3 test events are acknowledged without creating runs.

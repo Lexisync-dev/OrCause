@@ -126,6 +126,15 @@ const icons = {
       </>
     ),
   },
+  s3Trigger: {
+    ink: "teal",
+    art: (
+      <>
+        <path d="M4 6Q16 -1 28 6L27 10M4 6Q16 14 28 6M4 6L7 26L13 28" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
   mongodbTrigger: {
     ink: "green",
     art: (

@@ -58,3 +58,5 @@ Phase 33 delivered [Kafka actions](CONNECTORS.md). Verify staging permissions an
 Phase 34 delivered [Kafka Trigger](CONNECTORS.md). Verify staging permissions and handling of connection failures.
 
 Phase 35 delivered [Amazon S3 actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 36 delivered [S3 Trigger](CONNECTORS.md). Verify staging permissions and handling of connection failures.

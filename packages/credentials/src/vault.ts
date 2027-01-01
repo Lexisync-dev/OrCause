@@ -28,6 +28,7 @@ import {
   redisSource,
   redisTarget,
   type SourceQuery,
+  s3Source,
   testConnection,
   validateConnection,
   withMongodb,
@@ -163,12 +164,13 @@ export class CredentialVault {
     );
   }
   async source(
-    provider: "redis" | "kafka" | "rabbitmq",
+    provider: "redis" | "s3" | "kafka" | "rabbitmq",
     id: string,
     query: SourceQuery,
   ) {
     const read = {
       redis: redisSource,
+      s3: s3Source,
       kafka: kafkaSource,
       rabbitmq: rabbitmqSource,
     }[provider];

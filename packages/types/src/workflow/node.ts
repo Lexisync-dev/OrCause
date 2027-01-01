@@ -5,6 +5,7 @@ export type PlaygroundKind =
   | "redisTrigger"
   | "rabbitmqTrigger"
   | "kafkaTrigger"
+  | "s3Trigger"
   | "mongodbTrigger"
   | "mysqlTrigger"
   | "postgresTrigger"

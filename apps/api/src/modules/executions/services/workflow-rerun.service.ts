@@ -35,6 +35,7 @@ export class WorkflowRerunService {
           "redisTrigger",
           "rabbitmqTrigger",
           "kafkaTrigger",
+          "s3Trigger",
           "mongodbTrigger",
           "mysqlTrigger",
           "postgresTrigger",

@@ -352,6 +352,7 @@ export function Editor({
           n.data.kind === "redisTrigger" ||
           n.data.kind === "rabbitmqTrigger" ||
           n.data.kind === "kafkaTrigger" ||
+          n.data.kind === "s3Trigger" ||
           n.data.kind === "mongodbTrigger" ||
           n.data.kind === "mysqlTrigger" ||
           n.data.kind === "postgresTrigger" ||
@@ -383,6 +384,7 @@ export function Editor({
       n.data.kind === "redisTrigger" ||
       n.data.kind === "rabbitmqTrigger" ||
       n.data.kind === "kafkaTrigger" ||
+      n.data.kind === "s3Trigger" ||
       n.data.kind === "mongodbTrigger" ||
       n.data.kind === "mysqlTrigger" ||
       n.data.kind === "postgresTrigger" ||

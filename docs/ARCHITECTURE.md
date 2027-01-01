@@ -278,3 +278,7 @@ Partition checkpoints advance with run admission and drive consumer seeks withou
 ### Amazon S3 actions
 
 S3 profiles restrict object listing, metadata, UTF-8 reads and opt-in writes by bucket and prefix. See [configuration](CONNECTORS.md).
+
+### S3 Trigger
+
+Dedicated SQS queues deliver scoped object creation or removal events. The scheduler settles after database admission. See [configuration](CONNECTORS.md).

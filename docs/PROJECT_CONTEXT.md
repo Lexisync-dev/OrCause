@@ -119,3 +119,5 @@ GitHub issue polling is the exception to the public HTTPS requirement for GitHub
 [Kafka Trigger](CONNECTORS.md) · Partition checkpoints advance with run admission and drive consumer seeks without automatic broker commits.
 
 [Amazon S3 actions](CONNECTORS.md) · S3 profiles restrict object listing, metadata, UTF-8 reads and opt-in writes by bucket and prefix.
+
+[S3 Trigger](CONNECTORS.md) · Dedicated SQS queues deliver scoped object creation or removal events. The scheduler settles after database admission.

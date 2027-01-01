@@ -24,3 +24,4 @@ export { discoverRedis } from "./redis/catalog";
 export { runRedis } from "./redis/run";
 export { redisSource } from "./redis/source";
 export { redisTarget } from "./redis/target";
+export { s3Source } from "./s3/source";

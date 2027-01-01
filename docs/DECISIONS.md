@@ -387,3 +387,7 @@ Use the admission transaction for offsets to avoid acknowledging uncommitted run
 ## 2027-01-01 · Amazon S3 actions
 
 Require an explicit prefix and limit payload size to keep object contents within workflow history budgets.
+
+## 2027-01-01 · S3 Trigger
+
+Use direct notifications to capture deletions and rapid updates without scanning buckets.
