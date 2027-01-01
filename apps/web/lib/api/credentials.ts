@@ -5,6 +5,7 @@ import {
   type CredentialList,
   type CredentialMetadata,
   type CredentialUse,
+  type OAuthHealth,
   type OAuthOption,
   type SlackChannelPage,
 } from "@workflow/contracts";
@@ -13,6 +14,16 @@ import { request } from "./client";
 
 export async function oauthProviders() {
   return request<OAuthOption[]>("credentials/oauth/providers");
+}
+export async function checkOAuthConnection(id: string, revision: number) {
+  if (!CredentialIdSchema.safeParse(id).success)
+    return { error: "Invalid credential ID." };
+  return request<OAuthHealth>(
+    `credentials/oauth/${id}/health`,
+    "POST",
+    { revision },
+    25000,
+  );
 }
 export async function listCredentials() {
   return request<CredentialList>("credentials");
@@ -55,15 +66,6 @@ export async function testDatabaseCredential(
     isConnector(provider)
       ? `credentials/${id}/connector/${provider}/test`
       : `credentials/${id}/${provider}/test`,
-    "POST",
-    {},
-  );
-}
-export async function testGoogleCredential(id: string) {
-  if (!CredentialIdSchema.safeParse(id).success)
-    return { error: "Invalid credential ID." };
-  return request<{ connected: boolean }>(
-    `credentials/${id}/google/test`,
     "POST",
     {},
   );

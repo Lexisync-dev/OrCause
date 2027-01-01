@@ -47,7 +47,11 @@ export function googleAccess(row: CredentialMetadata) {
 
 export function GoogleConnection({ row }: { row?: CredentialMetadata }) {
   const form = (
-    <form method="post" action="/oauth/start/google" className="grid gap-4">
+    <form
+      method="post"
+      action="/oauth/start/google"
+      className="grid w-full min-w-0 gap-3"
+    >
       {row && (
         <>
           <input type="hidden" name="credentialId" value={row.id} />
@@ -63,7 +67,7 @@ export function GoogleConnection({ row }: { row?: CredentialMetadata }) {
               return (
                 <label
                   key={service}
-                  className="flex items-start gap-3 rounded-md border p-3 text-sm has-checked:border-primary/60 has-checked:bg-muted/40 has-enabled:cursor-pointer has-enabled:hover:bg-muted"
+                  className="flex items-start gap-3 rounded-md border p-3 text-sm has-checked:border-primary/60 has-checked:bg-primary/5 has-focus-visible:ring-2 has-enabled:cursor-pointer has-enabled:hover:bg-muted"
                 >
                   <Icon
                     aria-hidden
@@ -97,7 +101,7 @@ export function GoogleConnection({ row }: { row?: CredentialMetadata }) {
         <p className="flex-1 text-xs text-muted-foreground">
           {row
             ? "Existing permissions stay enabled for linked workflows."
-            : "Leave both unchecked to verify your email only."}
+            : "Leave both unchecked for email verification only."}
         </p>
         <Button type="submit" size="sm">
           {row ? "Reconnect Google" : "Connect Google"}
