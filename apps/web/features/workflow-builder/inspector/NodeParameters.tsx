@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import { ExpressionField } from "../expressions/ExpressionField";
 import { DatabaseSettings } from "../integrations/DatabaseSettings";
 import { MongodbSettings } from "../integrations/MongodbSettings";
+import { RedisSettings } from "../integrations/RedisSettings";
 import { WebhookCredential } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
 import { AggregateSettings } from "./AggregateSettings";
@@ -63,6 +64,11 @@ export function NodeParameters({
       if (
         kind === "mongodb" &&
         ["credentialId", "collection", "operation"].includes(property.key)
+      )
+        return false;
+      if (
+        kind === "redis" &&
+        ["credentialId", "operation"].includes(property.key)
       )
         return false;
       // These composite editors own the other properties as well.
@@ -122,9 +128,17 @@ export function NodeParameters({
           change={change}
         />
       )}
+      {kind === "redis" && (
+        <RedisSettings
+          key={node.id}
+          id={node.id}
+          config={config}
+          change={change}
+        />
+      )}
       <NodeForm
         properties={
-          kind === "mongodb"
+          kind === "redis" || kind === "mongodb"
             ? properties.map((p) =>
                 p.key === "value"
                   ? { ...p, control: "json" as const }

@@ -32,6 +32,7 @@ export function diagnostics(
       kind !== "mongodbTrigger" &&
       kind !== "mysqlTrigger" &&
       kind !== "postgresTrigger" &&
+      kind !== "redis" &&
       kind !== "mongodb" &&
       kind !== "mysql" &&
       kind !== "postgres" &&
@@ -53,19 +54,21 @@ export function diagnostics(
             !c.revokedAt &&
             (kind === "githubTrigger" || kind === "github"
               ? c.kind === "githubPat"
-              : kind === "mongodbTrigger" || kind === "mongodb"
-                ? c.kind === "mongodb"
-                : kind === "mysqlTrigger" || kind === "mysql"
-                  ? c.kind === "mysql"
-                  : kind === "postgres" || kind === "postgresTrigger"
-                    ? c.kind === "postgres"
-                    : isGoogleAction(kind)
-                      ? supportsGoogleAction(c, kind)
-                      : kind === "slackSend"
-                        ? c.kind === "slackBot"
-                        : kind === "httpRequest"
-                          ? c.kind === "bearer" || c.kind === "apiKey"
-                          : c.kind === "webhook"),
+              : kind === "redis"
+                ? c.kind === "redis"
+                : kind === "mongodbTrigger" || kind === "mongodb"
+                  ? c.kind === "mongodb"
+                  : kind === "mysqlTrigger" || kind === "mysql"
+                    ? c.kind === "mysql"
+                    : kind === "postgres" || kind === "postgresTrigger"
+                      ? c.kind === "postgres"
+                      : isGoogleAction(kind)
+                        ? supportsGoogleAction(c, kind)
+                        : kind === "slackSend"
+                          ? c.kind === "slackBot"
+                          : kind === "httpRequest"
+                            ? c.kind === "bearer" || c.kind === "apiKey"
+                            : c.kind === "webhook"),
         ))
     )
       warn("Missing or revoked credential. Choose an active replacement.");

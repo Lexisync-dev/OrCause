@@ -59,6 +59,7 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       d.kind === "github" ||
       d.kind === "slackTrigger" ||
       d.kind === "githubTrigger" ||
+      d.kind === "redis" ||
       d.kind === "mongodb" ||
       d.kind === "mysql" ||
       d.kind === "postgres" ||

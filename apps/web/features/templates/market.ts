@@ -11,6 +11,7 @@ export const builtIns = templates.map((t) => {
         n.data.kind === "mongodbTrigger" ||
         n.data.kind === "mysqlTrigger" ||
         n.data.kind === "postgresTrigger" ||
+        n.data.kind === "redis" ||
         n.data.kind === "mongodb" ||
         n.data.kind === "mysql" ||
         n.data.kind === "postgres" ||
