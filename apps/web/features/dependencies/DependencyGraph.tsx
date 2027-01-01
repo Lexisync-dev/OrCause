@@ -62,6 +62,7 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       d.kind === "mongodb" ||
       d.kind === "mysql" ||
       d.kind === "postgres" ||
+      d.kind === "mongodbTrigger" ||
       d.kind === "mysqlTrigger" ||
       d.kind === "postgresTrigger" ||
       d.kind === "googleSheets" ||

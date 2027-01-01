@@ -109,6 +109,7 @@ export function WebhookPanel({
   saved,
   webhook,
   github,
+  mongodb,
   mysql,
   postgres,
   slack,
@@ -117,19 +118,21 @@ export function WebhookPanel({
   version: PlaygroundVersion;
   saved: boolean;
   webhook: boolean;
+  mongodb?: Record<string, string>;
   mysql?: Record<string, string>;
   postgres?: Record<string, string>;
   github?: Record<string, string>;
   slack?: boolean;
   onUseSample?: (sample: string) => void;
 }) {
-  const database = mysql ?? postgres;
+  const database = mongodb ?? mysql ?? postgres;
   const [selection, setSelection] = useState<ProviderSelection>();
   const key = ["webhook", version.id, version.revision];
   const query = useApiQuery(key, () => webhookStatus(version.id), {
     gcTime: 0,
     refetchOnWindowFocus: true,
     refetchInterval: (q) =>
+      q.state.data?.subscription?.mode === "stream" ||
       q.state.data?.githubCleanup ||
       q.state.data?.github?.state === "registering"
         ? 3000
@@ -158,7 +161,10 @@ export function WebhookPanel({
   )
     return null;
   const integration = state?.activeVersionId ? state.subscription : selection;
+  const stream = state?.subscription?.mode === "stream";
+  const paused = stream && !state?.subscription?.nextAt;
   const databaseActive =
+    stream ||
     state?.subscription?.provider === "postgres" ||
     state?.subscription?.provider === "mysql";
   const githubActive = state?.subscription?.provider === "github";
@@ -171,6 +177,7 @@ export function WebhookPanel({
         version.id,
         {
           action,
+          mongodb: mongodb && action === "activate" ? true : undefined,
           mysql: mysql && action === "activate" ? true : undefined,
           postgres: postgres && action === "activate" ? true : undefined,
           slack: slack && action === "activate" ? true : undefined,
@@ -201,7 +208,13 @@ export function WebhookPanel({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={database ? "Refresh polling status" : "Refresh webhook"}
+          aria-label={
+            mongodb || stream
+              ? "Refresh stream status"
+              : database
+                ? "Refresh polling status"
+                : "Refresh webhook"
+          }
           onClick={() => void query.refetch()}
         >
           <RefreshCw />
@@ -217,16 +230,26 @@ export function WebhookPanel({
           {databaseActive && state.subscription ? (
             <>
               <strong>
-                {state.subscription.failures
-                  ? "Polling delayed"
-                  : state.subscription.lastCheckedAt
-                    ? "Polling active"
-                    : "Waiting for first poll"}
+                {stream
+                  ? paused
+                    ? "Stream paused"
+                    : state.subscription.failures
+                      ? "Stream delayed"
+                      : "Stream active"
+                  : state.subscription.failures
+                    ? "Polling delayed"
+                    : state.subscription.lastCheckedAt
+                      ? "Polling active"
+                      : "Waiting for first poll"}
               </strong>
               {state.subscription.failures > 0 && (
                 <p role="alert">
-                  Check the connection, table access and cursor columns. Failed
-                  checks: {state.subscription.failures}
+                  {paused
+                    ? "Checkpoint unavailable. Reconcile missed changes before deactivating and starting a new stream."
+                    : stream
+                      ? "Check the replica set, permissions and document size."
+                      : "Check the connection, table access and cursor columns."}{" "}
+                  Failed checks · {state.subscription.failures}
                 </p>
               )}
               {[
@@ -248,16 +271,23 @@ export function WebhookPanel({
           {database && !state.activeVersionId && (
             <>
               <p>
-                Every {database.interval}s ·{" "}
-                {database.start === "existing"
-                  ? "Existing rows will start runs."
-                  : "The first poll skips existing rows."}
+                {mongodb ? (
+                  "Only changes after activation are captured. Deactivating discards the checkpoint."
+                ) : (
+                  <>
+                    Every {database.interval}s ·{" "}
+                    {database.start === "existing"
+                      ? "Existing rows will start runs."
+                      : "The first poll skips existing rows."}
+                  </>
+                )}
               </p>
               <Button
                 disabled={locked || !saved || !version.published}
                 onClick={() => change("activate")}
               >
-                Activate {mysql ? "MySQL" : "PostgreSQL"} v{version.versionNo}
+                Activate {mongodb ? "MongoDB" : mysql ? "MySQL" : "PostgreSQL"}{" "}
+                v{version.versionNo}
               </Button>
             </>
           )}

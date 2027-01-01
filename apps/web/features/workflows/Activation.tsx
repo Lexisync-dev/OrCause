@@ -74,6 +74,7 @@ function Settings({ id }: { id: string }) {
         <WebhookPanel
           version={data}
           saved
+          mongodb={data.nodes.find((n) => n.kind === "mongodbTrigger")?.config}
           mysql={data.nodes.find((n) => n.kind === "mysqlTrigger")?.config}
           postgres={
             data.nodes.find((n) => n.kind === "postgresTrigger")?.config
