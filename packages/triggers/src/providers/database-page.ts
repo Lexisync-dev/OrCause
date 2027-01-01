@@ -5,7 +5,7 @@ import type { PollContext, PollPage } from "./contracts";
 type ReadPage = CredentialVault["pollPostgres"];
 export async function databasePage(
   ctx: PollContext,
-  config: PollContext["postgres"],
+  config: Readonly<Record<string, string>> | undefined,
   validate: (config: Record<string, string>) => void,
   read: ReadPage,
 ): Promise<PollPage> {

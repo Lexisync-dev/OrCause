@@ -48,3 +48,40 @@ test("draft and activation contracts reject unsafe polling inputs", () => {
     }).success,
   ).toBe(true);
 });
+
+import { validateMysqlTrigger } from "@workflow/node-definitions";
+import { databasePage } from "../src/providers/database-page";
+
+test("source-bound checkpoints preserve exact keys, deduplicate rescans and reject retargeting", async () => {
+  const config = { ...ctx.mysql, event: "change", timestamp: "updated_at" };
+  const pos = ["18446744073709551615", "2027-01-01T01:00:00.000001Z"];
+  const poll = (cursor, origin = "mysql-source", position = pos) =>
+    databasePage(
+      { ...ctx, event: "change", cursor },
+      config,
+      validateMysqlTrigger,
+      async (_id, _source, last) => {
+        if (cursor) expect(last).toEqual(pos);
+        return {
+          origin,
+          baseline: false,
+          hasMore: false,
+          records: [{ position, row: { id: position[0] } }],
+        };
+      },
+    );
+  const first = await poll(null);
+  expect((await poll(null)).events).toEqual(first.events);
+  expect(
+    (
+      await poll(first.cursor, undefined, [
+        pos[0],
+        "2027-01-01T01:00:00.000002Z",
+      ])
+    ).events[0].id,
+  ).not.toEqual(first.events[0].id);
+  await expect(poll(first.cursor, "different")).rejects.toThrow(
+    "source changed",
+  );
+  await expect(poll("{}")).rejects.toThrow("Invalid cursor");
+});

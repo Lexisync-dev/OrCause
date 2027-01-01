@@ -11,7 +11,12 @@ import {
   LessThanOrEqual,
 } from "typeorm";
 
-import { type PollPage, type ProviderEvent, validateEvent } from "./contracts";
+import {
+  isDatabaseProvider,
+  type PollPage,
+  type ProviderEvent,
+  validateEvent,
+} from "./contracts";
 import { lockSubscription } from "./ingress";
 import type { TriggerRegistry } from "./registry";
 
@@ -28,12 +33,11 @@ async function requirePollCredential(
     where: {
       workspaceId: LOCAL_WORKSPACE_ID,
       id,
-      kind:
-        provider === "postgres"
-          ? "postgres"
-          : provider === "github"
-            ? "githubPat"
-            : "webhook",
+      kind: isDatabaseProvider(provider)
+        ? provider
+        : provider === "github"
+          ? "githubPat"
+          : "webhook",
       revokedAt: IsNull(),
     },
   });
@@ -97,10 +101,9 @@ async function pollOne(
       sub,
       versionId,
       credentialId,
-      postgres:
-        sub.provider === "postgres"
-          ? (config as Record<string, string>)
-          : undefined,
+      database: isDatabaseProvider(sub.provider)
+        ? (config as Record<string, string>)
+        : undefined,
       repository:
         typeof config.repository === "string" ? config.repository : undefined,
     };
@@ -115,7 +118,7 @@ async function pollOne(
     );
     if (
       sub.mode !== "poll" ||
-      ((sub.provider === "github" || sub.provider === "postgres") &&
+      ((sub.provider === "github" || isDatabaseProvider(sub.provider)) &&
         sub.sourceId !== claim.credentialId)
     )
       throw Error("Invalid polling source.");
@@ -128,7 +131,7 @@ async function pollOne(
           subscriptionId: id,
           credentialId: claim.credentialId,
           repository: claim.repository,
-          ...(claim.postgres ? { postgres: claim.postgres } : {}),
+          ...(claim.database ? { [sub.provider]: claim.database } : {}),
           event: sub.event,
           cursor: sub.cursor,
           signal,
@@ -142,10 +145,10 @@ async function pollOne(
         ),
       ]),
     );
-    if (claim.postgres && page.events.some((e) => e.type !== sub.event))
+    if (claim.database && page.events.some((e) => e.type !== sub.event))
       throw Error("Unexpected database event.");
     if (
-      (page.hasMore || (claim.postgres && page.events.length)) &&
+      (page.hasMore || (claim.database && page.events.length)) &&
       page.cursor === sub.cursor
     )
       throw Error("Polling cursor did not advance.");
@@ -180,8 +183,8 @@ async function pollOne(
         Date.now() +
           (page.hasMore
             ? 10000
-            : claim.postgres
-              ? Number(claim.postgres.interval) * 1000
+            : claim.database
+              ? Number(claim.database.interval) * 1000
               : adapter.intervalMs),
       );
       row.failures = 0;
@@ -197,7 +200,7 @@ async function pollOne(
         lastCheckedAt: new Date(),
         failures: sub.failures + 1,
         nextAt: new Date(
-          Date.now() + pollRetryMs(sub.failures, claim.postgres?.interval),
+          Date.now() + pollRetryMs(sub.failures, claim.database?.interval),
         ),
       },
     );
