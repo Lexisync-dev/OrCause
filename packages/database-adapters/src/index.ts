@@ -16,3 +16,4 @@ export {
 } from "./postgres/postgres";
 export { readPostgresRows } from "./postgres/postgres-poll";
 export { postgresTarget } from "./postgres/postgres-target";
+export { redisTarget } from "./redis/target";

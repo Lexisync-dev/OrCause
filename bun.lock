@@ -210,6 +210,7 @@
       "name": "@workflow/database-adapters",
       "dependencies": {
         "@workflow/contracts": "workspace:*",
+        "ioredis": "5.11.1",
         "mongodb": "8.0.0",
         "mysql2": "3.27.0",
         "pg": "8.23.1",
