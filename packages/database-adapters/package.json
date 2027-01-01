@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@workflow/contracts": "workspace:*",
+    "mongodb": "8.0.0",
     "mysql2": "3.27.0",
     "pg": "8.23.1",
     "zod": "4"
