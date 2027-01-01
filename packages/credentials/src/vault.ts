@@ -15,6 +15,7 @@ import {
   type PollSource,
   postgresTarget,
   readPostgresRows,
+  withMysql,
   withPostgres,
 } from "@workflow/database-adapters";
 import {
@@ -124,6 +125,14 @@ export class CredentialVault {
       discoverPostgres(secret, query),
     );
   }
+  async testMysql(id: string) {
+    return this.withProvider("mysql", id, (secret) =>
+      withMysql(secret, "read", async (client) => {
+        await client.query("SELECT 1");
+        return { connected: true };
+      }),
+    );
+  }
   async testPostgres(id: string) {
     return this.withProvider("postgres", id, (secret) =>
       withPostgres(secret, "read", async (client) => {
@@ -141,7 +150,7 @@ export class CredentialVault {
     });
   }
   private async withProvider<T>(
-    kind: "postgres" | "slackBot" | "githubPat" | "googleOAuth",
+    kind: "mysql" | "postgres" | "slackBot" | "githubPat" | "googleOAuth",
     id: string,
     operation: (token: string, account: string) => Promise<T>,
   ): Promise<T> {

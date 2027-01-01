@@ -23,3 +23,17 @@ test("MySQL profiles default to verified TLS and restricted access", () => {
   ])
     expect(() => parse(opts)).toThrow();
 });
+test("profiles require explicit opt-ins before getting a connection", async () => {
+  const { withMysql } = await import("../src");
+  const before = process.env.WORKFLOW_MYSQL_TARGETS;
+  try {
+    process.env.WORKFLOW_MYSQL_TARGETS = JSON.stringify([profile]);
+    for (const mode of ["query", "write"])
+      await expect(withMysql("orders:test", mode, () => {})).rejects.toThrow(
+        "Operation disabled",
+      );
+  } finally {
+    if (before === undefined) delete process.env.WORKFLOW_MYSQL_TARGETS;
+    else process.env.WORKFLOW_MYSQL_TARGETS = before;
+  }
+});
