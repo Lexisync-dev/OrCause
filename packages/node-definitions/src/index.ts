@@ -59,6 +59,7 @@ export {
   mongoOperations,
 } from "./integrations/mongodb-plan";
 export * from "./integrations/postgres-plan";
+export * from "./integrations/redis-plan";
 export * from "./integrations/sheets";
 export { slackNode, validateSlackText } from "./integrations/slack";
 export {
