@@ -99,6 +99,20 @@ const icons = {
       </g>
     ),
   },
+  postgresTrigger: {
+    ink: "blue",
+    art: (
+      <>
+        <ellipse cx="14" cy="7" rx="11" ry="4" />
+        <path d="M3 7v17q0 5 12 5M25 7v6M3 16q0 4 13 4" />
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M23 13h6l-5 7h7L19 32l3-9h-6z"
+        />
+      </>
+    ),
+  },
   postgres: {
     ink: "blue",
     art: (

@@ -19,6 +19,7 @@ export function parseTransfer(text: string) {
           "github",
           "githubTrigger",
           "postgres",
+          "postgresTrigger",
           "googleSheets",
           "gmailSend",
           "slackSend",

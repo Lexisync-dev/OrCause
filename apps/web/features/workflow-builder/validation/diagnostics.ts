@@ -29,6 +29,7 @@ export function diagnostics(
     if (
       kind !== "githubTrigger" &&
       kind !== "github" &&
+      kind !== "postgresTrigger" &&
       kind !== "postgres" &&
       !isGoogleAction(kind) &&
       kind !== "slackSend" &&
@@ -48,7 +49,7 @@ export function diagnostics(
             !c.revokedAt &&
             (kind === "githubTrigger" || kind === "github"
               ? c.kind === "githubPat"
-              : kind === "postgres"
+              : kind === "postgres" || kind === "postgresTrigger"
                 ? c.kind === "postgres"
                 : isGoogleAction(kind)
                   ? supportsGoogleAction(c, kind)

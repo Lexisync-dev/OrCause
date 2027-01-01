@@ -86,7 +86,7 @@ export class WorkflowPublicationService {
           );
       for (const node of graph.nodes) {
         if (
-          node.kind === "postgres" &&
+          (node.kind === "postgres" || node.kind === "postgresTrigger") &&
           (!process.env.WORKFLOW_CREDENTIAL_KEYS ||
             !(await manager.findOneBy(CredentialEntity, {
               workspaceId: workflow.workspaceId,

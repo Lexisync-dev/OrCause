@@ -38,6 +38,9 @@ export async function admitEvent(
   };
   const prior = await manager.findOneBy(IntegrationEventEntity, key);
   if (prior) {
+    // A reactivated scan can see different column values at a previously admitted key.
+    if (sub.provider === "postgres" && sub.mode === "poll")
+      return { runId: prior.runId, duplicate: true };
     const run = await manager.findOneOrFail(WorkflowRunEntity, {
       where: { id: prior.runId },
       select: { input: true },

@@ -23,6 +23,7 @@ export interface PollContext {
   /** References from the pinned version. Never pass secret material to adapters. */
   credentialId: string;
   repository?: string;
+  postgres?: Readonly<Record<string, string>>;
   event: string;
   cursor: string | null;
   signal: AbortSignal;

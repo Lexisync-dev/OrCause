@@ -134,6 +134,7 @@ export const executionTriggers = [
   "webhook",
   "errorTrigger",
   "slackTrigger",
+  "postgresTrigger",
   "githubTrigger",
 ] as const;
 export type ExecutionTrigger = (typeof executionTriggers)[number];

@@ -7,7 +7,7 @@ import {
   type Limiter,
   quotaTransport,
 } from "@workflow/rate-limiter";
-import { TriggerRegistry } from "@workflow/triggers";
+import { pollPostgres, TriggerRegistry } from "@workflow/triggers";
 import type { DataSource } from "typeorm";
 
 // Registered only by the scheduler. Generic webhook activation cannot select
@@ -19,6 +19,31 @@ export function schedulerTriggers(
 ) {
   const vault = new CredentialVault(db, LOCAL_WORKSPACE_ID);
   return new TriggerRegistry([
+    {
+      id: "postgres",
+      label: "PostgreSQL",
+      mode: "poll",
+      events: ["insert", "change"],
+      intervalMs: 60000,
+      poll: (ctx) =>
+        observe(
+          "integration.poll",
+          { mode: "postgres" },
+          async (span) => {
+            span.setAttribute("workflow.trigger.provider", "postgres");
+            try {
+              const page = await pollPostgres(vault, ctx);
+              span.setAttribute("workflow.trigger.events", page.events.length);
+              span.setAttribute("workflow.trigger.backlog", !!page.hasMore);
+              return page;
+            } catch {
+              // Errors from the driver may contain hostnames, SQL or data.
+              throw Error("PostgreSQL poll failed.");
+            }
+          },
+          { failure: () => "failed" },
+        ),
+    },
     {
       id: "github",
       label: "GitHub issues",

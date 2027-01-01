@@ -4,10 +4,10 @@ import { templates } from "../features/templates/catalog";
 import { serialize } from "../features/workflow-builder/model/graph";
 
 for (const t of templates)
-  test(`${t.create().name} creates independent valid manual graphs`, () => {
+  test(`${t.create().name} creates independent valid graphs`, () => {
     const draft = t.create();
     for (const n of draft.nodes)
-      if (n.data.kind === "postgres") {
+      if (n.data.kind === "postgres" || n.data.kind === "postgresTrigger") {
         expect(n.data.config.credentialId).toBe("");
         n.data.config.credentialId = crypto.randomUUID();
       } else if (n.data.kind === "github") {
@@ -28,7 +28,9 @@ for (const t of templates)
         });
       }
     expect(graphIssues(serialize(draft))).toEqual([]);
-    expect(draft.nodes[0].data.kind).toBe("manual");
+    expect(draft.nodes[0].data.kind).toBe(
+      t.id === "postgres-watch" ? "postgresTrigger" : "manual",
+    );
     draft.nodes.pop();
     expect(t.create().nodes.length).toBeGreaterThan(draft.nodes.length);
   });

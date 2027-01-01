@@ -1,5 +1,5 @@
 import { definitions, object } from "@workflow/node-definitions";
-import { Choice, ChoiceOption, Input, Label } from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input, Label } from "@workflow/ui";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -21,10 +21,14 @@ const examples: Record<string, string> = {
     'Bind $1, $2 in order using a JSON array such as [7,"paid"]. Use [] without parameters.',
 };
 export function PostgresSettings({
+  trigger = false,
+  onUseSample,
   id,
   config,
   change,
 }: {
+  trigger?: boolean;
+  onUseSample?: (sample: string) => void;
   id: string;
   config: Record<string, string>;
   change: (data: Record<string, string>) => void;
@@ -62,8 +66,13 @@ export function PostgresSettings({
     { ...options, enabled: enabled && relation.schema === schema && !!schema },
   );
   const columns = useApiQuery(
-    [...key, "columns", schema, table],
-    () => postgresCatalog(credentialId, { schema, table }),
+    [...key, "columns", schema, table, trigger],
+    () =>
+      postgresCatalog(credentialId, {
+        schema,
+        table,
+        ...(trigger ? { polling: true as const } : {}),
+      }),
     {
       ...options,
       enabled:
@@ -79,6 +88,31 @@ export function PostgresSettings({
   const operations = definitions.postgres.properties.find(
     (p) => p.key === "operation",
   )?.options;
+  const source = columns.data?.source;
+  const changeEvent = config.event === "change";
+  const example = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    query: {},
+    eventId: "example",
+    body: {
+      provider: "postgres",
+      type: config.event,
+      data: {
+        schema,
+        table,
+        row: {
+          [config.key || "id"]: 42,
+          ...(changeEvent
+            ? {
+                [config.timestamp || "updated_at"]:
+                  "2026-01-01T00:00:00.000001Z",
+              }
+            : {}),
+        },
+      },
+    },
+  };
   const queries = [schemas, tables, columns];
   return (
     <div className="grid min-w-0 gap-3">
@@ -106,35 +140,58 @@ export function PostgresSettings({
         ))}
       </Choice>
       {vault.error && <small role="alert">Could not load connections.</small>}
-      <Label htmlFor="setting-operation">Operation</Label>
-      <Choice
-        id="setting-operation"
-        value={operation}
-        onValueChange={(next) => {
-          if (next === "query" && config.valueMode === "mapping") {
-            if (
-              window.confirm(
-                "Replace the field mapping with an empty SQL parameter array?",
-              )
-            )
-              set({ operation: next, valueMode: "fixed", value: "[]" });
-            return;
-          }
-          const empty =
-            config.valueMode === "fixed" &&
-            config.value === (operation === "query" ? "[]" : "{}");
-          set({
-            operation: next,
-            ...(empty ? { value: next === "query" ? "[]" : "{}" } : {}),
-          });
-        }}
-      >
-        {Object.entries(operations ?? {}).map(([key, name]) => (
-          <ChoiceOption key={key} value={key}>
-            {name}
-          </ChoiceOption>
-        ))}
-      </Choice>
+      {trigger ? (
+        <>
+          <Label htmlFor="setting-event">Event</Label>
+          <Choice
+            id="setting-event"
+            value={config.event}
+            onValueChange={(event) => set({ event })}
+          >
+            {Object.entries(
+              definitions.postgresTrigger.properties.find(
+                (p) => p.key === "event",
+              )?.options ?? {},
+            ).map(([value, label]) => (
+              <ChoiceOption key={value} value={value}>
+                {label}
+              </ChoiceOption>
+            ))}
+          </Choice>
+        </>
+      ) : (
+        <>
+          <Label htmlFor="setting-operation">Operation</Label>
+          <Choice
+            id="setting-operation"
+            value={operation}
+            onValueChange={(next) => {
+              if (next === "query" && config.valueMode === "mapping") {
+                if (
+                  window.confirm(
+                    "Replace the field mapping with an empty SQL parameter array?",
+                  )
+                )
+                  set({ operation: next, valueMode: "fixed", value: "[]" });
+                return;
+              }
+              const empty =
+                config.valueMode === "fixed" &&
+                config.value === (operation === "query" ? "[]" : "{}");
+              set({
+                operation: next,
+                ...(empty ? { value: next === "query" ? "[]" : "{}" } : {}),
+              });
+            }}
+          >
+            {Object.entries(operations ?? {}).map(([key, name]) => (
+              <ChoiceOption key={key} value={key}>
+                {name}
+              </ChoiceOption>
+            ))}
+          </Choice>
+        </>
+      )}{" "}
       {operation === "query" ? (
         <>
           <Label htmlFor="setting-sql">SQL · read only</Label>
@@ -150,22 +207,30 @@ export function PostgresSettings({
           {[
             "schema",
             "table",
-            ...(operation === "select"
-              ? ["columns", "orderBy"]
-              : operation === "upsert"
-                ? ["conflict"]
-                : []),
+            ...(trigger
+              ? ["key", ...(changeEvent ? ["timestamp"] : [])]
+              : operation === "select"
+                ? ["columns", "orderBy"]
+                : operation === "upsert"
+                  ? ["conflict"]
+                  : []),
           ].map((field) => {
             const names =
-              (field === "schema"
-                ? schemas
-                : field === "table"
-                  ? tables
-                  : columns
-              ).data?.names ?? [];
-            const label = definitions.postgres.properties.find(
-              (p) => p.key === field,
-            )?.label;
+              field === "key" && source
+                ? source.key
+                  ? [source.key]
+                  : []
+                : field === "timestamp" && source
+                  ? source.timestamps
+                  : ((field === "schema"
+                      ? schemas
+                      : field === "table"
+                        ? tables
+                        : columns
+                    ).data?.names ?? []);
+            const label = definitions[
+              trigger ? "postgresTrigger" : "postgres"
+            ].properties.find((p) => p.key === field)?.label;
             return (
               <div className="grid gap-2" key={field}>
                 <Label htmlFor={`setting-${field}`}>{label}</Label>
@@ -198,14 +263,51 @@ export function PostgresSettings({
                   ? "Metadata unavailable. Enter names manually."
                   : queries.some((q) => q.data?.truncated)
                     ? "First 200 suggestions shown. You can also type names."
-                    : columns.data?.names.join(", ")}
+                    : trigger && source
+                      ? !source.key
+                        ? "Choose a readable table with a single integer primary key."
+                        : source.key !== config.key
+                          ? `Use primary key ${source.key}.`
+                          : changeEvent &&
+                              !source.timestamps.includes(config.timestamp)
+                            ? "Choose a non-null timestamp with time zone."
+                            : "Polling columns verified."
+                      : columns.data?.names.join(", ")}
             </small>
           )}
         </>
       )}
-      <p className="break-words rounded-md bg-muted p-3 text-xs leading-relaxed">
-        {examples[operation]}
-      </p>
+      {trigger ? (
+        <div className="grid gap-2 rounded-md border p-3 text-xs leading-relaxed">
+          <p>
+            {changeEvent
+              ? "Advance the timestamp on each insert and update. Polling sees the latest row state."
+              : "Use an increasing key. Only rows above the last key are collected."}
+          </p>
+          <p className="text-muted-foreground">
+            Each run stores the full row. Use a table without sensitive columns.
+          </p>
+          <details>
+            <summary className="cursor-pointer">Example event</summary>
+            <pre className="max-h-48 overflow-auto py-2">
+              {JSON.stringify(example, null, 2)}
+            </pre>
+            {onUseSample && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onUseSample(JSON.stringify(example, null, 2))}
+              >
+                Use example for previews
+              </Button>
+            )}
+          </details>
+        </div>
+      ) : (
+        <p className="break-words rounded-md bg-muted p-3 text-xs leading-relaxed">
+          {examples[operation]}
+        </p>
+      )}
       {object(output) && Array.isArray(output.rows) && (
         <details className="min-w-0 text-xs">
           <summary className="cursor-pointer">

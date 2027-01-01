@@ -23,6 +23,7 @@ import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
 import { accessToken, sealGrant } from "./oauth-tokens";
 import { discoverPostgres, withPostgres } from "./postgres";
+import { type PollSource, readPostgresRows } from "./postgres-poll";
 import { postgresTarget } from "./postgres-target";
 
 export class InvalidCredential extends Error {}
@@ -99,6 +100,16 @@ export class CredentialVault {
     operation: (token: string, account: string) => Promise<T>,
   ) {
     return this.withProvider("githubPat", id, operation);
+  }
+  async pollPostgres(
+    id: string,
+    source: PollSource,
+    position: string[] | null,
+    signal: AbortSignal,
+  ) {
+    return this.withProvider("postgres", id, (secret) =>
+      readPostgresRows(secret, source, position, signal),
+    );
   }
   async postgresCatalog(
     id: string,

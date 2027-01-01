@@ -32,11 +32,13 @@ export function NodeParameters({
   node,
   baseline,
   graph,
+  onUseSample,
   change,
 }: {
   baseline?: Record<string, string>;
   node: Tile;
   graph: Pick<Draft, "nodes" | "edges">;
+  onUseSample?: (sample: string) => void;
   change: (config: Record<string, string>) => void;
 }) {
   const { kind, config } = node.data;
@@ -55,6 +57,8 @@ export function NodeParameters({
       )
         return false;
       // These composite editors own the other properties as well.
+      if (kind === "postgresTrigger")
+        return ["start", "interval"].includes(property.key);
       if (kind === "postgres")
         return ["limit", "direction", "valueMode", "value"].includes(
           property.key,
@@ -81,8 +85,10 @@ export function NodeParameters({
   return (
     <>
       {" "}
-      {kind === "postgres" && (
+      {(kind === "postgresTrigger" || kind === "postgres") && (
         <PostgresSettings
+          trigger={kind === "postgresTrigger"}
+          onUseSample={onUseSample}
           key={node.id}
           id={node.id}
           config={config}

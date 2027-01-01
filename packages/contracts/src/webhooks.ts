@@ -8,6 +8,7 @@ import {
 export const WebhookActionSchema = z.strictObject({
   action: z.enum(["activate", "deactivate", "listen", "stop"]),
   integration: ProviderSelectionSchema.optional(),
+  postgres: z.literal(true).optional(),
   github: z.literal(true).optional(),
   slack: z.literal(true).optional(),
   revision: z.int().positive(),

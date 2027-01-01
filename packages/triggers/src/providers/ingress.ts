@@ -32,11 +32,13 @@ export async function lockSubscription(manager: EntityManager, id: string) {
   const node = await manager.findOneByOrFail(WorkflowNodeEntity, {
     versionId,
     kind:
-      sub.provider === "slack"
-        ? "slackTrigger"
-        : sub.provider === "github"
-          ? "githubTrigger"
-          : "webhook",
+      sub.provider === "postgres"
+        ? "postgresTrigger"
+        : sub.provider === "slack"
+          ? "slackTrigger"
+          : sub.provider === "github"
+            ? "githubTrigger"
+            : "webhook",
   });
   return {
     sub,
@@ -56,7 +58,12 @@ export async function authenticateDelivery(
   if (raw.length > 65536)
     throw new TriggerError(413, "Integration event too large.");
   const { sub, versionId, credentialId } = await lockSubscription(manager, id);
-  if (sub.provider === "github" || sub.provider === "slack") throw missing();
+  if (
+    sub.mode === "poll" ||
+    sub.provider === "github" ||
+    sub.provider === "slack"
+  )
+    throw missing();
   const adapter = registry.resolve(sub);
   if (adapter.mode !== "webhook" || sub.mode !== adapter.mode) throw missing();
   if (

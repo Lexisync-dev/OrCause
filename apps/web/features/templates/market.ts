@@ -8,6 +8,7 @@ export const builtIns = templates.map((t) => {
     nodes: draft.nodes.length,
     credentials: draft.nodes.filter(
       (n) =>
+        n.data.kind === "postgresTrigger" ||
         n.data.kind === "postgres" ||
         n.data.kind === "github" ||
         n.data.kind === "slackSend",

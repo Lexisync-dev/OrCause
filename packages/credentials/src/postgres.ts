@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
+import { postgresSource } from "./postgres-source";
 import { postgresTarget } from "./postgres-target";
 
 type Target = ReturnType<typeof postgresTarget>;
@@ -77,7 +78,7 @@ export async function withPostgres<T>(
 
 export function discoverPostgres(
   secret: string,
-  { schema, table }: import("@workflow/contracts").PostgresDiscovery,
+  { schema, table, polling }: import("@workflow/contracts").PostgresDiscovery,
 ) {
   return withPostgres(secret, "read", async (client) => {
     const column = table
@@ -95,6 +96,9 @@ export function discoverPostgres(
       [schema ?? null, table ?? null],
     );
     return {
+      ...(polling && schema && table
+        ? { source: await postgresSource(client, schema, table) }
+        : {}),
       names: result.rows.slice(0, 200).map((row) => row.name),
       truncated: result.rows.length > 200,
     };

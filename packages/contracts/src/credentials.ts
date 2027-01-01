@@ -75,6 +75,7 @@ export interface CredentialUse {
       | "gmailSend"
       | "slackSend"
       | "github"
+      | "postgresTrigger"
       | "githubTrigger";
   }[];
   credentialId: string;
@@ -164,10 +165,15 @@ export const PostgresDiscoverySchema = z
   .strictObject({
     schema: postgresName.optional(),
     table: postgresName.optional(),
+    polling: z.literal(true).optional(),
   })
-  .refine(({ schema, table }) => !table || !!schema);
+  .refine(
+    ({ schema, table, polling }) =>
+      (!table || !!schema) && (!polling || !!table),
+  );
 export type PostgresDiscovery = z.infer<typeof PostgresDiscoverySchema>;
 export interface PostgresCatalog {
+  source?: { key: string | null; timestamps: string[] };
   names: string[];
   truncated: boolean;
 }
