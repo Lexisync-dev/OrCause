@@ -37,3 +37,12 @@ test("profiles require explicit opt-ins before getting a connection", async () =
     else process.env.WORKFLOW_MYSQL_TARGETS = before;
   }
 });
+test("MySQL catalog validates hierarchy and rejects polling", async () => {
+  const { MysqlDiscoverySchema } = await import("@workflow/contracts");
+  expect(
+    MysqlDiscoverySchema.safeParse({ schema: "sales", table: "orders" })
+      .success,
+  ).toBe(true);
+  for (const bad of [{ table: "x" }, { schema: "x.y" }, { polling: true }])
+    expect(MysqlDiscoverySchema.safeParse(bad).success).toBe(false);
+});

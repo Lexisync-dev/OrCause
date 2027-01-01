@@ -10,6 +10,7 @@ import {
 } from "@workflow/contracts";
 import { CredentialEntity } from "@workflow/database";
 import {
+  discoverMysql,
   discoverPostgres,
   mysqlTarget,
   type PollSource,
@@ -115,6 +116,14 @@ export class CredentialVault {
   ) {
     return this.withProvider("postgres", id, (secret) =>
       readPostgresRows(secret, source, position, signal),
+    );
+  }
+  async mysqlCatalog(
+    id: string,
+    query: import("@workflow/contracts").MysqlDiscovery,
+  ) {
+    return this.withProvider("mysql", id, (secret) =>
+      discoverMysql(secret, query),
     );
   }
   async postgresCatalog(

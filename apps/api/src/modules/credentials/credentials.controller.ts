@@ -17,6 +17,7 @@ import { executionConfig } from "@workflow/config";
 import {
   type CredentialUse,
   GitHubDiscoveryQuery,
+  MysqlDiscoverySchema,
   PostgresDiscoverySchema,
   SlackChannelQuery,
 } from "@workflow/contracts";
@@ -102,6 +103,22 @@ export class CredentialsController {
   @Put(":id")
   replace(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.vault.replace(id, body).catch(handleError);
+  }
+  @Post(":id/mysql/catalog")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async mysqlCatalog(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    try {
+      return await this.vault.mysqlCatalog(
+        id,
+        MysqlDiscoverySchema.parse(body),
+      );
+    } catch {
+      throw new BadRequestException("Unable to load MySQL metadata.");
+    }
   }
   @Post(":id/postgres/catalog")
   @HttpCode(200)
