@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import { withPostgres } from "./postgres";
 import { postgresSource } from "./postgres-source";
+import { postgresTarget } from "./postgres-target";
 
 export interface PollSource {
   schema: string;
@@ -53,6 +55,22 @@ export async function readPostgresRows(
   signal: AbortSignal,
 ) {
   const query = rowQuery(source, position);
+  const { host, port, user, database } = postgresTarget(secret);
+  const origin = createHash("sha256")
+    .update(
+      JSON.stringify([
+        host,
+        port,
+        user,
+        database,
+        source.schema,
+        source.table,
+        source.event,
+        source.key,
+        source.event === "change" ? source.timestamp : null,
+      ]),
+    )
+    .digest("hex");
   return withPostgres(
     secret,
     "read",
@@ -95,7 +113,12 @@ export async function readPostgresRows(
           row: JSON.parse(json),
         };
       });
-      return { baseline: query.baseline, records, hasMore: rows.length > 50 };
+      return {
+        origin,
+        baseline: query.baseline,
+        records,
+        hasMore: rows.length > 50,
+      };
     },
     signal,
   );
