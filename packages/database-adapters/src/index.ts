@@ -1,6 +1,7 @@
 export type { DatabasePlan, PollSource } from "./core/query";
 export { discoverMongodb } from "./mongodb/catalog";
 export { withMongodb } from "./mongodb/connection";
+export { runMongodb } from "./mongodb/run";
 export { mongodbTarget } from "./mongodb/target";
 export { discoverMysql } from "./mysql/catalog";
 export { withMysql } from "./mysql/connection";
