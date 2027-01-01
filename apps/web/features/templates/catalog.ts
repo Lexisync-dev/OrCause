@@ -223,4 +223,18 @@ export const templates = [
     description:
       "Look up recent orders by customer ID. Connect MongoDB and check the orders collection before publishing.",
   },
+  {
+    ...starterIndex[12],
+    description:
+      "Start a run for every new order document. Choose a replica set connection, publish and activate the stream.",
+    create: () => {
+      const watch = tile("mongodbTrigger", "watch", 0, 0, "Watch orders");
+      watch.data.config.collection = "orders";
+      return {
+        name: starterIndex[12].name,
+        nodes: [watch, tile("output", "result", 300, 0, "Order event")],
+        edges: [wire("watch", "result")],
+      };
+    },
+  },
 ];

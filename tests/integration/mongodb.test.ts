@@ -300,6 +300,22 @@ test.skipIf(!port)(
           )
         )[0].cursor;
       const before = await checkpoint();
+      // A downgrade must never discard a live checkpoint.
+      const migration = db.migrations.find(
+        (m) => m.constructor.name === "StreamSubscriptions1797760000000",
+      );
+      if (!migration) throw Error("Missing stream migration");
+      const runner = db.createQueryRunner();
+      await runner.startTransaction();
+      try {
+        await expect(migration.down(runner)).rejects.toMatchObject({
+          code: "23514",
+        });
+      } finally {
+        await runner.rollbackTransaction();
+        await runner.release();
+      }
+      expect(await checkpoint()).toBe(before);
       await action("insertMany", [
         { id: 2, paid: false },
         { id: 3, paid: true },

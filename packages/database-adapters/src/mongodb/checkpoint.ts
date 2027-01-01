@@ -49,7 +49,9 @@ export async function mongodbChanges(
       JSON.stringify([
         origin,
         source.event,
-        Object.entries(source.filter).sort(([a], [b]) => a.localeCompare(b)),
+        Object.entries(source.filter).sort(([a], [b]) =>
+          a < b ? -1 : a > b ? 1 : 0,
+        ),
       ]),
     )
     .digest("hex");

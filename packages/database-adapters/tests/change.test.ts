@@ -38,3 +38,12 @@ test("checkpoints are bounded and bound to the original stream", () => {
   expect(() => resume("a", "bad")).toThrow();
   expect(() => checkpoint("a", { _data: "a".repeat(4096) })).toThrow();
 });
+
+test("replacement events carry the new document without an update delta", () => {
+  const { body } = changeData({ ...change, operationType: "replace" });
+  expect(body).toMatchObject({
+    operationType: "replace",
+    fullDocument: { at: { $date: new Date(0).toISOString() } },
+  });
+  expect(body).not.toHaveProperty("updateDescription");
+});

@@ -36,19 +36,17 @@ export async function readStream<T>(
     secret,
     false,
     async (db, abort) => {
-      // An impossible match gets a high-water mark without reading existing documents.
-      const pipeline = after
-        ? [
-            {
-              $match: {
-                $or: [
-                  { operationType: event, ...source.filter },
-                  { operationType: "invalidate" },
-                ],
-              },
-            },
-          ]
-        : [{ $match: { operationType: "__checkpoint" } }];
+      // Activation and resumption must use the same pipeline and options.
+      const pipeline = [
+        {
+          $match: {
+            $or: [
+              { operationType: event, ...source.filter },
+              { operationType: "invalidate" },
+            ],
+          },
+        },
+      ];
       const cursor = db.collection(collection).watch(pipeline, {
         ...(after ? { resumeAfter: after } : {}),
         fullDocument: "updateLookup",
@@ -73,7 +71,9 @@ export async function readStream<T>(
               return { rows, token: previous, more: true };
             throw new MongoHistoryLost();
           }
-          if (!after || next.operationType !== event) throw Error();
+          if (next.operationType !== event) throw Error();
+          // A change racing activation is itself the starting watermark.
+          if (!after) return { rows, token: next._id, more: false };
           previous = next._id;
           rows.push(consume(next));
         } while (rows.length < 50 && Date.now() < deadline);

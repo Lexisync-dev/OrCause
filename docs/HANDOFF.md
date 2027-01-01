@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-mongodb-integration` from `793f484` (PR #57). Verified through `4f3499b` and accompanying Phase 27.10 changes. Preserve unrelated edits in future.md and database options, local skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-mongodb-trigger` from `2478524` (PR #58). Verified through `06e9463` and accompanying Phase 28.10 changes. Preserve unrelated edits in docs/MONGODB.md, future.md and database options, local skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -17,6 +17,14 @@ git log --oneline 756b513..HEAD
 ```
 
 ## Exact stopping point
+
+Phase 28 implements [MongoDB Trigger](MONGODB_TRIGGER.md) from the stream contract through activation, scheduler recovery, builder and Watch MongoDB orders template. The optional Compose overlay leaves the standalone MongoDB demo intact. No live stack was replaced. The branch is local.
+
+Local checks passed for 35 workspace typechecks (28 cached), boundaries, API/worker builds, production webpack build, 387 focused tests and 8 disposable migration and MongoDB tests. Four Chrome tests passed across the MongoDB and MySQL specs with separate scheduler and queue worker. The combined Compose configuration validated. Hosted CI and staging TLS remain unverified.
+
+Next, validate a read-only approved TLS target in staging and check scheduler lag against the oplog window. For local testing follow the opt-in replica set walkthrough. Preserve active streams when deploying. A downgrade requires intentional deactivation and loses checkpoints.
+
+## Previous MongoDB actions checkpoint
 
 Phase 27.1–27.10 implemented [MongoDB actions](MONGODB.md) and migration 1797750000000. Local commits only. The existing stack was left running unchanged. Next configure matching API and worker target profiles in staging and test the MongoDB order lookup template with a read-only TLS login. Confirm your collection grants before enabling mutations. A MongoDB trigger remains proposed.
 
