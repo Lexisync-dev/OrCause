@@ -24,6 +24,15 @@ const lookup = {
   ],
 };
 const samples = {
+  "redis-watch": {
+    ...lookup,
+    label: "Order ID",
+    result: "Stream entry",
+    trace: (v: number) => [
+      ["Stream", "orders"],
+      ["Order ID", String(v)],
+    ],
+  },
   "redis-cache": {
     ...lookup,
     label: "Order ID",

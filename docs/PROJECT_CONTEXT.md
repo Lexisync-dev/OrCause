@@ -107,3 +107,5 @@ Mirror [CI](../.github/workflows/ci.yml) for code changes. It runs on main pushe
 GitHub issue polling is the exception to the public HTTPS requirement for GitHub Trigger. It uses outbound scheduler requests only. See [setup](GITHUB_TRIGGER.md).
 
 [Redis actions](REDIS.md) · Redis v1 uses approved external profiles, scoped ACL credentials and leased execution for 25 actions.
+
+[Redis Trigger](REDIS.md) · The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints.

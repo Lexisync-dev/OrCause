@@ -254,3 +254,7 @@ The existing OAuth start and callback routes also accept `google`. POST `/playgr
 ### Redis actions
 
 Redis v1 uses approved external profiles, scoped ACL credentials and leased execution for 25 actions. See [configuration](REDIS.md).
+
+### Redis Trigger
+
+The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints. See [configuration](REDIS.md).

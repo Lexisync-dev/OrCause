@@ -363,3 +363,7 @@ Reuse scheduler leases and the integration event transaction so a crash cannot a
 ## 2027-01-01 · Redis actions
 
 Require dedicated targets and prefixes. Grant writes, scan and publish separately. Disable transparent command replay so a lost response cannot cause an automatic second mutation.
+
+## 2027-01-01 · Redis Trigger
+
+Keep Streams durable with inclusive anchor checks. Limit Pub/Sub to best-effort single-scheduler delivery with a bounded expiring buffer.

@@ -1,4 +1,4 @@
-import type { JsonObject } from "@workflow/types";
+import type { JsonObject } from "@workflow/contracts";
 export class SourceLost extends Error {}
 export interface SourceQuery {
   config: Readonly<Record<string, string>>;

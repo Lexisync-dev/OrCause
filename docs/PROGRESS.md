@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-redis-integration` following `4752650`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-01 on `workflow-redis-trigger` following `e73d478`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Redis Trigger · 2027-01-01
+
+Phase 30. The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints. Four Chrome tests passed for MongoDB and Redis with real queue workers. The adapter fixture covered both event modes. Boundaries passed after exposing shared JSON types through contracts.
 
 ## Redis actions · 2027-01-01
 

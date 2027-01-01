@@ -46,3 +46,5 @@ Consider binary storage and AI provider abstractions when concrete integrations 
 For each phase, document the decision and compatibility impact, keep the implementation reviewable, verify it using [the matrix](PROJECT_CONTEXT.md#verification-matrix) and refresh the handoff with the exact point reached. Do not mark a proposal complete solely because a package directory exists.
 
 Phase 29 delivered [Redis actions](REDIS.md). Verify staging permissions and handling of connection failures.
+
+Phase 30 delivered [Redis Trigger](REDIS.md). Verify staging permissions and handling of connection failures.

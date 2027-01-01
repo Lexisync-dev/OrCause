@@ -34,3 +34,15 @@ Use verified TLS (default), a dedicated ACL user and a mandatory prefix ending i
 Use fixed JSON, an expression returning an object, or Build mapping. The builder shows operation-specific examples. Keys and channels omit the prefix. Lists push right and pop left. Ranges have zero-based offsets. TTL and expiration use seconds. SET without TTL clears an existing expiry. Scan uses a string cursor and COUNT hint, repeat until cursor "0". Pages can be empty or contain duplicates. Hash get all and set members allow 100 entries. Stream read starts strictly after the given ID and returns ordered field pairs. Publish returns the live subscriber count. Responses above 60,000 bytes fail. Keep source values small since size validation happens after retrieval.
 
 No automatic retries, replay or draft execution. Cancellation and transport errors can leave a completed mutation on the server. Check the destination before rerunning. Credential changes require an active matching grant at execution. Run `bash scripts/test-redis-adapter.sh` for disposable Redis coverage and the redis.spec.ts browser suite after building the web app.
+
+## Phase 30 · Redis Trigger
+
+Add the same target and credential keyring to the scheduler. Select **Watch Redis orders**, choose a connection, publish and activate the version. Stream entry requires XRANGE and XREVRANGE. It starts at the last existing entry. Add a new entry after activation.
+
+```sh
+./scripts/podman.sh exec -T redis-demo sh -c 'REDISCLI_AUTH="$DEMO_REDIS_PASSWORD" redis-cli --user demo xadd demo:orders "*" id 42'
+```
+
+The scheduler admits up to 50 entries per check and commits their IDs in PostgreSQL. Keep entries until after consumption. Removing the previous checkpoint entry, trimming it or changing source identity pauses delivery. Reconcile missing orders before deactivating and starting over. Use $json.body.data.id and $json.body.data.fields for the entry ID and ordered pairs.
+
+For Pub/Sub, enable allowSubscribe on the profile, grant SUBSCRIBE plus the scoped channel ACL and select **Pub/Sub message**. Use a single scheduler. Wait for its first successful check before publishing. The scheduler maintains up to 32 listeners, each buffering up to 200 messages and expiring after 60 seconds without renewal. Failed admission retries stable IDs while the connection survives. Disconnects, scheduler restart, overflow, messages over 48,000 bytes and activation gaps can lose data. Use Streams for durable processing. Read $json.body.data.channel and $json.body.data.value.

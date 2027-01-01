@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-redis-integration` through `4752650` plus Phase 29 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-redis-trigger` through `e73d478` plus Phase 30 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 29 [Redis actions](REDIS.md). Redis v1 uses approved external profiles, scoped ACL credentials and leased execution for 25 actions. All 35 typechecks, 273 web tests, 9 migration and integration cases, the isolated adapter suite and a queue-backed Chrome lookup passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
+Phase 30 [Redis Trigger](REDIS.md). The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints. Four Chrome tests passed for MongoDB and Redis with real queue workers. The adapter fixture covered both event modes. Boundaries passed after exposing shared JSON types through contracts. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
 
 ## Previous MongoDB actions checkpoint
 

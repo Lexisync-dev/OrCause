@@ -250,4 +250,17 @@ export const templates = [
       edges: [wire("start", "cache")],
     }),
   },
+  {
+    ...starterIndex[14],
+    description: "Consume new entries from the orders stream after activation.",
+    create: () => {
+      const watch = tile("redisTrigger", "watch", 0, 0, "Watch orders");
+      watch.data.config.key = "orders";
+      return {
+        name: starterIndex[14].name,
+        nodes: [watch, tile("output", "result", 300, 0, "Event")],
+        edges: [wire("watch", "result")],
+      };
+    },
+  },
 ];

@@ -9,7 +9,6 @@
     "test": "bun test tests"
   },
   "dependencies": {
-    "@workflow/types": "workspace:*",
     "@workflow/contracts": "workspace:*",
     "ioredis": "5.11.1",
     "mongodb": "8.0.0",
