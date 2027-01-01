@@ -18,6 +18,7 @@ import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as mongodb } from "./integrations/mongodb/execute";
 import { execute as mysql } from "./integrations/mysql/execute";
 import { execute as postgres } from "./integrations/postgres/execute";
+import { execute as redis } from "./integrations/redis/execute";
 import { execute as googleSheets } from "./integrations/sheets/execute";
 import { execute as slackSend } from "./integrations/slack/execute";
 import { execute as output } from "./outputs/output/execute";
@@ -63,6 +64,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
     httpRequest: [httpRequest],
     github: [github],
     postgres: [postgres],
+    redis: [redis],
     mongodb: [mongodb],
     mysql: [mysql],
     googleSheets: [googleSheets],

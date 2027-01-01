@@ -86,7 +86,8 @@ export class WorkflowPublicationService {
           );
       for (const node of graph.nodes) {
         if (
-          (node.kind === "mongodb" ||
+          (node.kind === "redis" ||
+            node.kind === "mongodb" ||
             node.kind === "mongodbTrigger" ||
             node.kind === "mysql" ||
             node.kind === "mysqlTrigger" ||
@@ -97,20 +98,24 @@ export class WorkflowPublicationService {
               workspaceId: workflow.workspaceId,
               id: node.config.credentialId,
               kind:
-                node.kind === "mongodb" || node.kind === "mongodbTrigger"
-                  ? "mongodb"
-                  : node.kind === "mysql" || node.kind === "mysqlTrigger"
-                    ? "mysql"
-                    : "postgres",
+                node.kind === "redis"
+                  ? "redis"
+                  : node.kind === "mongodb" || node.kind === "mongodbTrigger"
+                    ? "mongodb"
+                    : node.kind === "mysql" || node.kind === "mysqlTrigger"
+                      ? "mysql"
+                      : "postgres",
               revokedAt: IsNull(),
             })))
         )
           throw new BadRequestException(
-            node.kind === "mysql" || node.kind === "mysqlTrigger"
-              ? "Choose an active MySQL connection."
-              : node.kind === "mongodb" || node.kind === "mongodbTrigger"
-                ? "Choose an active MongoDB connection."
-                : "Choose an active PostgreSQL connection.",
+            node.kind === "redis"
+              ? "Choose an active Redis connection."
+              : node.kind === "mysql" || node.kind === "mysqlTrigger"
+                ? "Choose an active MySQL connection."
+                : node.kind === "mongodb" || node.kind === "mongodbTrigger"
+                  ? "Choose an active MongoDB connection."
+                  : "Choose an active PostgreSQL connection.",
           );
         if (!isGoogleAction(node.kind)) continue;
         const grant = await manager.findOneBy(CredentialEntity, {

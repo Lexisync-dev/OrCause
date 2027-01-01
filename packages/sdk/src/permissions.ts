@@ -2,7 +2,7 @@ import type { HttpTarget } from "@workflow/types";
 import type { CredentialDefinition } from "./definition";
 
 export interface Permissions {
-  readonly database?: "mongodb" | "mysql" | "postgres";
+  readonly database?: "redis" | "mongodb" | "mysql" | "postgres";
   readonly http?: "authenticated" | "optional" | "anonymous";
   readonly credentials?: readonly CredentialDefinition[];
 }
@@ -14,6 +14,7 @@ export function checkPermissions({
   if (database !== undefined) {
     if (
       (database !== "postgres" &&
+        database !== "redis" &&
         database !== "mongodb" &&
         database !== "mysql") ||
       http !== undefined ||
@@ -26,7 +27,10 @@ export function checkPermissions({
   if (
     credentials.some(
       (c) =>
-        c.kind === "postgres" || c.kind === "mongodb" || c.kind === "mysql",
+        c.kind === "postgres" ||
+        c.kind === "redis" ||
+        c.kind === "mongodb" ||
+        c.kind === "mysql",
     )
   )
     throw new TypeError("Database credentials require database access.");

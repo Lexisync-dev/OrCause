@@ -142,6 +142,15 @@ const icons = {
       </>
     ),
   },
+  redis: {
+    ink: "coral",
+    art: (
+      <>
+        <path d="m2 9 14-6 14 6-14 6Z" fill="currentColor" />
+        <path d="m2 15 14 6 14-6M2 21l14 6 14-6" strokeWidth="3.5" />
+      </>
+    ),
+  },
   mongodb: {
     ink: "green",
     art: (

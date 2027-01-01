@@ -26,6 +26,7 @@ import {
   validateHttpDraft,
 } from "../integrations/http-request";
 import { mongodbDefinition } from "../integrations/mongodb";
+import { redisDefinition } from "../integrations/redis";
 import { sheetsDefinition } from "../integrations/sheets";
 import { slackDefinition, validateSlackDraft } from "../integrations/slack";
 import { outputDefinition } from "../outputs/output";
@@ -78,6 +79,7 @@ export const definitions = indexDefinitions({
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
   postgres: postgresDefinition,
+  redis: redisDefinition,
   mongodb: mongodbDefinition,
   mysql: mysqlDefinition,
   googleSheets: sheetsDefinition,
@@ -161,6 +163,7 @@ export function portPosition(index: number, count: number) {
 }
 export function supportsMapping(kind: PlaygroundKind) {
   return (
+    kind === "redis" ||
     kind === "mongodb" ||
     kind === "mysql" ||
     kind === "postgres" ||
