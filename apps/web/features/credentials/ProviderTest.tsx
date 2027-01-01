@@ -1,19 +1,31 @@
 import { Button } from "@workflow/ui";
 import {
+  testDatabaseCredential,
   testGitHubCredential,
   testGoogleCredential,
-  testPostgresCredential,
   testSlackCredential,
 } from "../../lib/api/credentials";
 import { useApiMutation } from "../../lib/query/useApi";
-export function PostgresTest({ id }: { id: string }) {
-  const test = useApiMutation(testPostgresCredential);
+export function DatabaseTest({
+  id,
+  provider,
+}: {
+  id: string;
+  provider: "postgres" | "mysql";
+}) {
+  const test = useApiMutation(testDatabaseCredential);
   return (
     <ConnectionResult
       pending={test.isPending}
-      run={() => test.mutate([id])}
+      run={() => test.mutate([id, provider])}
       error={test.error?.message}
-      label={test.data?.connected ? "PostgreSQL" : undefined}
+      label={
+        test.data?.connected
+          ? provider === "mysql"
+            ? "MySQL"
+            : "PostgreSQL"
+          : undefined
+      }
     />
   );
 }

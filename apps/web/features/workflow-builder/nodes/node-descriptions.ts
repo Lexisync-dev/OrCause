@@ -3,6 +3,7 @@ export const descriptions = {
   postgresTrigger: "Watch a table for new or updated rows",
   githubTrigger: "Receive GitHub repository events",
   github: "Manage issues and pull requests",
+  mysql: "Query and change rows in MySQL",
   postgres: "Query and change rows in PostgreSQL",
   googleSheets: "Read, append or update spreadsheet rows",
   gmailSend: "Send a plain text email with Gmail",

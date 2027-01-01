@@ -113,6 +113,15 @@ const icons = {
       </>
     ),
   },
+  mysql: {
+    ink: "blue",
+    art: (
+      <>
+        <ellipse cx="15" cy="7" rx="11" ry="4" />
+        <path d="M4 7v17q1 5 12 5M26 7v7M4 15q2 4 11 4M19 28V17l5 6 5-6v11" />
+      </>
+    ),
+  },
   postgres: {
     ink: "blue",
     art: (

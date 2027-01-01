@@ -44,11 +44,14 @@ export async function slackChannels(
     cursor,
   });
 }
-export async function testPostgresCredential(id: string) {
+export async function testDatabaseCredential(
+  id: string,
+  provider: "postgres" | "mysql",
+) {
   if (!CredentialIdSchema.safeParse(id).success)
     return { error: "Invalid credential ID." };
   return request<{ connected: boolean }>(
-    `credentials/${id}/postgres/test`,
+    `credentials/${id}/${provider}/test`,
     "POST",
     {},
   );
@@ -97,14 +100,15 @@ export async function githubOptions(
   );
 }
 
-export async function postgresCatalog(
+export async function databaseCatalog(
+  provider: "postgres" | "mysql",
   id: string,
   query: import("@workflow/contracts").PostgresDiscovery,
 ) {
   if (!CredentialIdSchema.safeParse(id).success)
     return { error: "Invalid credential ID." };
   return request<import("@workflow/contracts").PostgresCatalog>(
-    `credentials/${id}/postgres/catalog`,
+    `credentials/${id}/${provider}/catalog`,
     "POST",
     query,
   );

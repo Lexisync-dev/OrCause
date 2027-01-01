@@ -318,7 +318,9 @@ export function Editor({
     [nodes, edges],
   );
   const github = nodes.some((n) => n.data.kind === "github");
-  const postgres = nodes.some((n) => n.data.kind === "postgres");
+  const databaseAction = nodes.some(
+    (n) => n.data.kind === "mysql" || n.data.kind === "postgres",
+  );
   const sheets = nodes.some((n) => n.data.kind === "googleSheets");
   const google = sheets || nodes.some((n) => n.data.kind === "gmailSend");
   const slack = nodes.some((n) => n.data.kind === "slackSend");
@@ -326,7 +328,7 @@ export function Editor({
   const waitsForWebhook = nodes.some((n) => n.data.kind === "waitForWebhook");
   const vault = useCredentials({
     enabled:
-      postgres ||
+      databaseAction ||
       google ||
       github ||
       slack ||
@@ -379,7 +381,7 @@ export function Editor({
   const needsApproval = nodes.some((n) => n.data.kind === "humanApproval");
   const requiresRun =
     !!webhook ||
-    postgres ||
+    databaseAction ||
     google ||
     github ||
     slack ||
@@ -509,10 +511,10 @@ export function Editor({
       return;
     if (
       action === "run" &&
-      (postgres || google || github || slack || http || callsWorkflow) &&
+      (databaseAction || google || github || slack || http || callsWorkflow) &&
       !window.confirm(
-        postgres
-          ? "This run can read or change real PostgreSQL data and perform other external actions. Continue?"
+        databaseAction
+          ? "This run can read or change real database records and perform other external actions. Continue?"
           : google
             ? sheets
               ? "This run accesses Google Sheets. Writes change real spreadsheets. Other connected actions may also run. Continue?"
@@ -1272,8 +1274,8 @@ export function Editor({
                           ? "Publish and run to receive a webhook callback."
                           : callsWorkflow
                             ? "Publish and run to execute sub-workflows."
-                            : postgres
-                              ? "Publish and run to access PostgreSQL."
+                            : databaseAction
+                              ? "Publish and run to access the database."
                               : google
                                 ? sheets
                                   ? "Publish and run to access Google Sheets."

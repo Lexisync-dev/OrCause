@@ -8,7 +8,7 @@ import {
 import { NodeForm } from "@workflow/node-forms";
 import dynamic from "next/dynamic";
 import { ExpressionField } from "../expressions/ExpressionField";
-import { PostgresSettings } from "../integrations/PostgresSettings";
+import { DatabaseSettings } from "../integrations/DatabaseSettings";
 import { WebhookCredential } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
 import { AggregateSettings } from "./AggregateSettings";
@@ -44,7 +44,7 @@ export function NodeParameters({
   const { kind, config } = node.data;
   const canMap =
     supportsMapping(kind) &&
-    (kind !== "postgres" ||
+    ((kind !== "mysql" && kind !== "postgres") ||
       config.operation !== "query" ||
       config.valueMode === "mapping") &&
     (kind !== "httpRequest" || hasRequestBody(config.method));
@@ -59,8 +59,8 @@ export function NodeParameters({
       // These composite editors own the other properties as well.
       if (kind === "postgresTrigger")
         return ["start", "interval"].includes(property.key);
-      if (kind === "postgres")
-        return ["limit", "direction", "valueMode", "value"].includes(
+      if (kind === "postgres" || kind === "mysql")
+        return ["offset", "limit", "direction", "valueMode", "value"].includes(
           property.key,
         );
       if (kind === "githubTrigger") return false;
@@ -85,8 +85,11 @@ export function NodeParameters({
   return (
     <>
       {" "}
-      {(kind === "postgresTrigger" || kind === "postgres") && (
-        <PostgresSettings
+      {(kind === "postgresTrigger" ||
+        kind === "postgres" ||
+        kind === "mysql") && (
+        <DatabaseSettings
+          provider={kind === "mysql" ? "mysql" : "postgres"}
           trigger={kind === "postgresTrigger"}
           onUseSample={onUseSample}
           key={node.id}

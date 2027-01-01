@@ -252,6 +252,7 @@ function Template({
           !draft.nodes.some(
             (n) =>
               n.data.kind === "github" ||
+              n.data.kind === "mysql" ||
               n.data.kind === "postgres" ||
               n.data.kind === "googleSheets" ||
               n.data.kind === "gmailSend" ||
