@@ -359,3 +359,7 @@ Use an operator-approved direct host and database per credential. Topology disco
 ## 2027-01-01 · Resume MongoDB streams under scheduler leases
 
 Reuse scheduler leases and the integration event transaction so a crash cannot advance a checkpoint past an uncommitted batch. Bounded reads allow other subscriptions to run and release cursors on shutdown. Bind resume tokens to the source and filter. Derive event identity from the physical namespace and change token because document lookups can differ on redelivery. Pause on invalid checkpoints or lost history to make a potential gap visible to operators. This trades continuous listening for scheduler latency and requires adequate oplog retention. See [recovery steps](MONGODB_TRIGGER.md#activation-and-recovery).
+
+## 2027-01-01 · Redis actions
+
+Require dedicated targets and prefixes. Grant writes, scan and publish separately. Disable transparent command replay so a lost response cannot cause an automatic second mutation.

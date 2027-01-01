@@ -44,3 +44,5 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 Consider binary storage and AI provider abstractions when concrete integrations need them. Reuse the shared node registry and shared contracts. AI agents remain optional nodes. Defer new scale-oriented caching, distributed search and infrastructure changes unless explicitly reprioritized.
 
 For each phase, document the decision and compatibility impact, keep the implementation reviewable, verify it using [the matrix](PROJECT_CONTEXT.md#verification-matrix) and refresh the handoff with the exact point reached. Do not mark a proposal complete solely because a package directory exists.
+
+Phase 29 delivered [Redis actions](REDIS.md). Verify staging permissions and handling of connection failures.

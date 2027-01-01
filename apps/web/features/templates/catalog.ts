@@ -237,4 +237,17 @@ export const templates = [
       };
     },
   },
+  {
+    ...starterIndex[13],
+    description:
+      "Read order:42 from a dedicated cache. Choose a Redis connection before publishing.",
+    create: () => ({
+      name: starterIndex[13].name,
+      nodes: [
+        tile("manual", "start", 0, 0, "Start"),
+        tile("redis", "cache", 300, 0, "Read cache"),
+      ],
+      edges: [wire("start", "cache")],
+    }),
+  },
 ];

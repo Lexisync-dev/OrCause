@@ -24,6 +24,14 @@ const lookup = {
   ],
 };
 const samples = {
+  "redis-cache": {
+    ...lookup,
+    label: "Order ID",
+    trace: (v: number) => [
+      ["Operation", "Get"],
+      ["Key", `order:${v}`],
+    ],
+  },
   "mongodb-watch": {
     label: "New order ID",
     initial: 101,

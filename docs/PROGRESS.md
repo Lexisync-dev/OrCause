@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-mongodb-trigger` following `06e9463`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2027-01-01 on `workflow-redis-integration` following `4752650`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Redis actions · 2027-01-01
+
+Phase 29. Redis v1 uses approved external profiles, scoped ACL credentials and leased execution for 25 actions. All 35 typechecks, 273 web tests, 9 migration and integration cases, the isolated adapter suite and a queue-backed Chrome lookup passed.
 
 ## MongoDB Trigger · 2027-01-01
 

@@ -105,3 +105,5 @@ Mirror [CI](../.github/workflows/ci.yml) for code changes. It runs on main pushe
 [Slack Trigger](SLACK_TRIGGER.md) uses the indexed subscription source ID to isolate installations. Deactivate source-bound subscriptions before reverting migration 1797710000000.
 
 GitHub issue polling is the exception to the public HTTPS requirement for GitHub Trigger. It uses outbound scheduler requests only. See [setup](GITHUB_TRIGGER.md).
+
+[Redis actions](REDIS.md) · Redis v1 uses approved external profiles, scoped ACL credentials and leased execution for 25 actions.

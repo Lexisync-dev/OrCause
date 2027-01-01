@@ -8,11 +8,11 @@ fi
 engine=podman
 if [[ "${WORKFLOW_E2E_ENGINE:-}" == docker ]]; then engine=docker;fi
 tmp=$(mktemp -d)
-pg="" redis="" mysql="" mongo=""
+external="" pg="" redis="" mysql="" mongo=""
 pids=()
 cleanup(){
  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
- for id in "$pg" "$redis" "$mysql" "$mongo";do if [[ -n "$id" ]]; then "$engine" stop -t 1 "$id" >/dev/null;fi; done
+ for id in "$external" "$pg" "$redis" "$mysql" "$mongo";do if [[ -n "$id" ]]; then "$engine" stop -t 1 "$id" >/dev/null;fi; done
 }
 trap cleanup EXIT
 export OTEL_EXPORTER_OTLP_ENDPOINT="" WORKFLOW_E2E=1 WORKFLOW_ENV=local API_HOST=127.0.0.1 API_PORT=26301 API_URL=http://127.0.0.1:26301 EXECUTION_MODE=queue
@@ -65,6 +65,16 @@ source ../../scripts/mongodb-fixture.sh
 start_mongodb_fixture
 export WORKFLOW_MONGODB_TARGETS="[{\"id\":\"orders\",\"host\":\"127.0.0.1\",\"port\":$MONGODB_FIXTURE_PORT,\"database\":\"sales\",\"user\":\"app_writer\",\"tls\":\"disable\"}]"
 export MONGODB_E2E_CONTAINER="$mongo"
+export REDIS_ADAPTER_FIXTURE_PASSWORD="$(openssl rand -hex 24)"
+external=$("$engine" run --rm -d -e REDIS_ADAPTER_FIXTURE_PASSWORD -p 127.0.0.1::6379 docker.io/library/redis:7-alpine sh -ec 'exec redis-server --requirepass "$REDIS_ADAPTER_FIXTURE_PASSWORD"')
+external_port=$("$engine" port "$external" 6379/tcp |cut -d: -f2)
+[[ "$external_port" =~ ^[0-9]+$ ]]
+export WORKFLOW_REDIS_TARGETS='[{"id":"example","host":"127.0.0.1","user":"default","prefix":"demo:","port":'"$external_port"',"tls":"disable","allowWrites":true}]'
+export REDIS_E2E_CONTAINER="$external"
+for i in {1..30}; do
+ if "$engine" exec "$external" sh -ec 'export REDISCLI_AUTH="$REDIS_ADAPTER_FIXTURE_PASSWORD"; redis-cli set demo:order:42 paid' | grep -q OK; then break; fi
+ sleep 1
+done
 start(){
  local service=$1
  shift

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-mongodb-trigger` from `2478524` (PR #58). Verified through `06e9463` and accompanying Phase 28.10 changes. Preserve unrelated edits in docs/MONGODB.md, future.md and database options, local skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-redis-integration` through `4752650` plus Phase 29 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,11 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 28 implements [MongoDB Trigger](MONGODB_TRIGGER.md) from the stream contract through activation, scheduler recovery, builder and Watch MongoDB orders template. The optional Compose overlay leaves the standalone MongoDB demo intact. No live stack was replaced. The branch is local.
-
-Local checks passed for 35 workspace typechecks (28 cached), boundaries, API/worker builds, production webpack build, 387 focused tests and 8 disposable migration and MongoDB tests. Four Chrome tests passed across the MongoDB and MySQL specs with separate scheduler and queue worker. The combined Compose configuration validated. Hosted CI and staging TLS remain unverified.
-
-Next, validate a read-only approved TLS target in staging and check scheduler lag against the oplog window. For local testing follow the opt-in replica set walkthrough. Preserve active streams when deploying. A downgrade requires intentional deactivation and loses checkpoints.
+Phase 29 [Redis actions](REDIS.md). Redis v1 uses approved external profiles, scoped ACL credentials and leased execution for 25 actions. All 35 typechecks, 273 web tests, 9 migration and integration cases, the isolated adapter suite and a queue-backed Chrome lookup passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
 
 ## Previous MongoDB actions checkpoint
 
