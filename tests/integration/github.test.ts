@@ -259,8 +259,20 @@ async function runScenario(mode: "manual" | "oauth") {
           )
         ).id,
       ).toBe(google.id);
+      const pendingGoogle = await start("google", {
+        credentialId: google.id,
+        revision: 2,
+      });
       await post(`credentials/${google.id}/revoke`, { revision: 2 }, 200);
       await verifyGoogle(400);
+      expect(
+        await app
+          .get(DataSource)
+          .query("SELECT 1 FROM oauth_authorizations WHERE credential_id=$1", [
+            google.id,
+          ]),
+      ).toEqual([]);
+      await finish(pendingGoogle);
       expect((await health(google.id, 3)).status).toBe("revoked");
       const slack = await finish(await start("slack"), 200);
       await post(`credentials/${slack.id}/slack/test`, {}, 200);
@@ -278,6 +290,13 @@ async function runScenario(mode: "manual" | "oauth") {
       expect((await finish(await start("github", target), 200)).id).toBe(
         result.id,
       );
+      expect(
+        await app
+          .get(DataSource)
+          .query("SELECT 1 FROM oauth_authorizations WHERE credential_id=$1", [
+            result.id,
+          ]),
+      ).toEqual([]);
       await finish(stale);
       await Promise.all(
         [1, 2, 3].map(() =>

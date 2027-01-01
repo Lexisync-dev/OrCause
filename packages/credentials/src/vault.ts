@@ -42,6 +42,7 @@ import {
   availableProviders,
   beginAuthorization,
   configuration,
+  coversScopes,
   exchange,
   finishAuthorization,
   identifyAccount,
@@ -487,10 +488,11 @@ export class CredentialVault {
           !row ||
           row.revision !== pending.revision ||
           row.oauth?.provider !== id ||
-          !preservesAccess(provider, row.oauth.scopes) ||
+          !coversScopes(id, tokens.scopes, row.oauth.scopes) ||
           row.oauth.subject !== subject
         )
           throw new CredentialConflict();
+        await attempts.invalidate(manager, row.id);
         row.revision++;
         await repo.update(row.id, {
           ...sealGrant(keys, row, identity, tokens),
@@ -556,6 +558,11 @@ export class CredentialVault {
       if (secret !== null && row.oauth) throw new InvalidCredential();
       if (secret !== null) validateSecret(row.kind, secret);
       row.revision++;
+      if (row.oauth && secret === null)
+        await new Authorizations(this.db, this.workspaceId).invalidate(
+          manager,
+          id,
+        );
       const changes =
         secret === null
           ? { revokedAt: new Date(), keyId: null, ciphertext: null }

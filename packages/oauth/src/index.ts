@@ -1,3 +1,4 @@
+export { coversScopes } from "@workflow/types";
 export * from "./authorization";
 export * from "./exchange";
 export { identifyAccount } from "./identity";

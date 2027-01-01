@@ -1,4 +1,4 @@
-import type { DataSource } from "typeorm";
+import type { DataSource, EntityManager } from "typeorm";
 export interface Destination {
   credentialId: string | null;
   revision: number | null;
@@ -8,8 +8,21 @@ export class Authorizations {
     private readonly db: DataSource,
     private readonly workspace: string,
   ) {}
+  async invalidate(manager: EntityManager, id: string) {
+    await manager.query(
+      "DELETE FROM oauth_authorizations WHERE workspace_id=$1 AND credential_id=$2",
+      [this.workspace, id],
+    );
+  }
   async save(digest: string, provider: string, target: Destination) {
     await this.db.transaction(async (manager) => {
+      if (target.credentialId) {
+        const [active] = await manager.query(
+          "SELECT id FROM credentials WHERE workspace_id=$1 AND id=$2 AND revision=$3 AND revoked_at IS NULL AND oauth->>'provider'=$4 FOR SHARE",
+          [this.workspace, target.credentialId, target.revision, provider],
+        );
+        if (!active) throw Error("Connection changed.");
+      }
       await manager.query(
         "DELETE FROM oauth_authorizations WHERE expires_at<=now()",
       );
