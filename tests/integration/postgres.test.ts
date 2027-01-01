@@ -249,9 +249,11 @@ test.skipIf(!port)(
       }
       const poll = () =>
         new IntegrationTriggers(db, schedulerTriggers(db)).pollDue();
+      // PostgreSQL now() has microseconds. An immediate JS Date comparison
+      // can fall in the same millisecond and miss a supposedly due poll.
       const due = () =>
         db.query(
-          "UPDATE trigger_subscriptions SET next_at=now() WHERE provider='postgres'",
+          "UPDATE trigger_subscriptions SET next_at=to_timestamp(0) WHERE provider='postgres'",
         );
       const orders = await activate("orders", "insert", "latest");
       await poll();
