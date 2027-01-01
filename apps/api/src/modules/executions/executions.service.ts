@@ -68,11 +68,11 @@ export class ExecutionsService {
     if (
       await this.dataSource.manager.existsBy(WorkflowNodeEntity, {
         versionId,
-        kind: "postgresTrigger",
+        kind: In(["mysqlTrigger", "postgresTrigger"]),
       })
     )
       throw new ConflictException(
-        "Activate the PostgreSQL trigger to start polling.",
+        "Activate the database trigger to start polling.",
       );
     if (
       await this.dataSource.manager.existsBy(WorkflowNodeEntity, {

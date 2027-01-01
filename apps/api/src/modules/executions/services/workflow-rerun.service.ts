@@ -32,6 +32,7 @@ export class WorkflowRerunService {
         versionId,
         kind: In([
           "manual",
+          "mysqlTrigger",
           "postgresTrigger",
           "githubTrigger",
           "slackTrigger",

@@ -43,16 +43,18 @@ import { setDefinition } from "../transformations/set";
 import { sortDefinition, sortRules } from "../transformations/sort";
 import { splitOutDefinition } from "../transformations/split-out";
 import { textDefinition } from "../transformations/text";
+import {
+  mysqlTriggerDefinition,
+  postgresTriggerDefinition,
+  validateMysqlTrigger,
+  validatePostgresTrigger,
+} from "../triggers/database";
 import { errorTriggerDefinition } from "../triggers/error-trigger";
 import {
   githubTriggerDefinition,
   validateGithubTrigger,
 } from "../triggers/github";
 import { manualDefinition } from "../triggers/manual";
-import {
-  postgresTriggerDefinition,
-  validatePostgresTrigger,
-} from "../triggers/postgres";
 import { scheduleDefinition } from "../triggers/schedule";
 import { slackTriggerDefinition } from "../triggers/slack";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
@@ -63,6 +65,7 @@ export const definitions = indexDefinitions({
   schedule: scheduleDefinition,
   errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
+  mysqlTrigger: mysqlTriggerDefinition,
   postgresTrigger: postgresTriggerDefinition,
   githubTrigger: githubTriggerDefinition,
   slackTrigger: slackTriggerDefinition,
@@ -191,6 +194,7 @@ export function validateNode(
   if (config.valueMode === "mapping" && !supportsMapping(kind))
     invalid("This node does not support data mapping.");
   checkJson(config);
+  if (kind === "mysqlTrigger" && draft) validateMysqlTrigger(config, true);
   if (kind === "postgresTrigger" && draft)
     validatePostgresTrigger(config, true);
   if (kind === "githubTrigger" && draft) validateGithubTrigger(config, true);
@@ -217,6 +221,7 @@ export function isTrigger(kind: string) {
     kind === "errorTrigger" ||
     kind === "manual" ||
     kind === "slackTrigger" ||
+    kind === "mysqlTrigger" ||
     kind === "postgresTrigger" ||
     kind === "githubTrigger" ||
     kind === "webhook" ||
