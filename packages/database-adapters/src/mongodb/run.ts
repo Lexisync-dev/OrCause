@@ -47,7 +47,12 @@ export function runMongodb(
   return withMongodb(
     secret,
     !["count", "aggregate", "find", "findOne"].includes(plan.operation),
-    async (db, abort) => {
+    async (
+      db,
+      abort,
+    ): Promise<
+      Awaited<ReturnType<typeof collectDocuments>> | Record<string, number>
+    > => {
       const target = db.collection(collection);
       const options = { signal: abort, maxTimeMS: 5000 };
       const { operation } = plan;

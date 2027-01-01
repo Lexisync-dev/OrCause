@@ -1,5 +1,6 @@
 import {
   createCredentialResolver,
+  runMongodb,
   runMysql,
   runPostgres,
 } from "@workflow/credentials";
@@ -20,6 +21,7 @@ import {
   executeGmail,
   executeHttpRequest,
   executeLoop,
+  executeMongodb,
   executeMysql,
   executePostgres,
   executeSheets,
@@ -69,6 +71,25 @@ export async function executeLeased(
   try {
     const leased = { ...handlers };
     const gate = quota ? admission(handlers, quota, id) : undefined;
+    if (handlers.mongodb === executeMongodb)
+      leased.mongodb = (ctx) =>
+        executeMongodb(ctx, async (plan) => {
+          let result: import("@workflow/types").Json = null;
+          await createCredentialResolver(runs.manager.dataSource)(
+            {
+              runId: ctx.runId,
+              nodeKey: ctx.nodeKey,
+              workerToken: lease.token,
+              nodeKind: "mongodb",
+              credentialKind: "mongodb",
+              credentialId: String(ctx.config.credentialId),
+            },
+            async (secret) => {
+              result = await runMongodb(secret, plan, ctx.signal);
+            },
+          );
+          return result;
+        });
     if (handlers.mysql === executeMysql)
       leased.mysql = (ctx) =>
         executeMysql(ctx, async (plan) => {

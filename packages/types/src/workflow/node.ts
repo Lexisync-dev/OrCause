@@ -34,6 +34,7 @@ export type PlaygroundKind =
   | "respondToWebhook"
   | "output"
   | "github"
+  | "mongodb"
   | "mysql"
   | "postgres"
   | "googleSheets"

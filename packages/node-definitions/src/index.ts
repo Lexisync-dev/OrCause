@@ -52,6 +52,7 @@ export {
   httpRequestNode,
   validHttpUrl,
 } from "./integrations/http-request";
+export { mongodbNode } from "./integrations/mongodb";
 export {
   type MongodbPlan,
   mongodbPlan,

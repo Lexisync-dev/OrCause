@@ -15,6 +15,7 @@ export interface CredentialDefinition extends Identity {
     | "slackBot"
     | "githubPat"
     | "googleOAuth"
+    | "mongodb"
     | "mysql"
     | "postgres";
 }
@@ -61,7 +62,7 @@ export interface DatabaseClient {
 }
 
 export type Context<D extends Definition> = ExecutionInput &
-  (D extends { database: "postgres" | "mysql" }
+  (D extends { database: "postgres" | "mongodb" | "mysql" }
     ? { readonly database: DatabaseClient }
     : unknown) &
   (D extends { http: string } ? { readonly http: HttpClient } : unknown) & {
@@ -82,6 +83,7 @@ export function defineCredential<const C extends CredentialDefinition>(
       "slackBot",
       "githubPat",
       "googleOAuth",
+      "mongodb",
       "mysql",
       "postgres",
     ].includes(credential.kind) ||
