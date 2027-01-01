@@ -53,6 +53,7 @@ test.skipIf(!port)(
         port,
         tls: "disable",
         allowScan: true,
+        allowSubscribe: true,
         allowPublish: true,
         allowWrites: true,
       },
@@ -112,9 +113,44 @@ test.skipIf(!port)(
       await expect(
         runRedis(`read:${password}`, { op: "publish", key, value: "notice" }),
       ).rejects.toThrow();
+      const source = {
+        subscriptionId: "orders",
+        cursor: null as string | null,
+        config: { event: "entry", key },
+        signal: AbortSignal.timeout(8000),
+      };
+      source.cursor = (await redisSource(`example:${password}`, source)).cursor;
+      expect((await redisSource(`example:${password}`, source)).events).toEqual(
+        [],
+      );
+      await run("streamAdd", { fields: ["name", "value"] });
+      const batch = await redisSource(`example:${password}`, source);
+      expect(batch.events.length).toBe(1);
+      expect(await redisSource(`example:${password}`, source)).toEqual(batch);
+      await run("delete");
+      await expect(
+        redisSource(`example:${password}`, source),
+      ).rejects.toBeInstanceOf(SourceLost);
+      source.config.event = "message";
+      source.cursor = null;
+      source.cursor = (await redisSource(`example:${password}`, source)).cursor;
+      await redisSource(`example:${password}`, source);
+      expect(await run("publish", { value: "ping" })).toBe(1);
+      await Bun.sleep(30);
+      const messages = await redisSource(`example:${password}`, source);
+      expect(messages.events[0]?.body.value).toBe("ping");
+      expect(await redisSource(`example:${password}`, source)).toEqual(
+        messages,
+      );
+      source.cursor = messages.cursor;
+      expect((await redisSource(`example:${password}`, source)).events).toEqual(
+        [],
+      );
     } finally {
       if (old === undefined) delete process.env.WORKFLOW_REDIS_TARGETS;
       else process.env.WORKFLOW_REDIS_TARGETS = old;
     }
   },
 );
+
+import { redisSource, SourceLost } from "../src";

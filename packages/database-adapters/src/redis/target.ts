@@ -11,6 +11,7 @@ const profiles = z
       tls: z.enum(["verify-full", "disable"]).default("verify-full"),
       allowWrites: z.boolean().default(false),
       allowPublish: z.boolean().default(false),
+      allowSubscribe: z.boolean().default(false),
       allowScan: z.boolean().default(false),
     }),
   )

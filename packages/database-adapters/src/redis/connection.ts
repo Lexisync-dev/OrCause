@@ -26,28 +26,7 @@ function take(target: RedisTarget) {
     if (!idle) throw Error();
     close(idle);
   }
-  const { host, port, user, password, tls } = target;
-  const client = new Redis({
-    host,
-    port,
-    username: user,
-    password,
-    lazyConnect: true,
-    tls:
-      tls === "verify-full"
-        ? { servername: host, rejectUnauthorized: true }
-        : undefined,
-    enableReadyCheck: false,
-    enableOfflineQueue: false,
-    disableClientInfo: true,
-    connectTimeout: 3000,
-    commandTimeout: 4000,
-    maxRetriesPerRequest: 0,
-    retryStrategy: () => null,
-    autoResendUnfulfilledCommands: false,
-    autoResubscribe: false,
-  });
-  client.on("error", () => {});
+  const client = createRedisClient(target);
   const slot: Slot = { id, client };
   pool.add(slot);
   return slot;
@@ -91,4 +70,29 @@ export async function withRedis<T>(
   } finally {
     abort.removeEventListener("abort", cancel);
   }
+}
+export function createRedisClient(target: RedisTarget) {
+  const { host, port, user, password, tls } = target;
+  const client = new Redis({
+    host,
+    port,
+    username: user,
+    password,
+    lazyConnect: true,
+    tls:
+      tls === "verify-full"
+        ? { servername: host, rejectUnauthorized: true }
+        : undefined,
+    enableReadyCheck: false,
+    enableOfflineQueue: false,
+    disableClientInfo: true,
+    connectTimeout: 3000,
+    commandTimeout: 4000,
+    maxRetriesPerRequest: 0,
+    retryStrategy: () => null,
+    autoResendUnfulfilledCommands: false,
+    autoResubscribe: false,
+  });
+  client.on("error", () => {});
+  return client;
 }
