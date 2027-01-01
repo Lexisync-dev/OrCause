@@ -152,15 +152,14 @@
       "dependencies": {
         "@workflow/contracts": "workspace:*",
         "@workflow/database": "workspace:*",
+        "@workflow/database-adapters": "workspace:*",
         "@workflow/oauth": "workspace:*",
-        "pg": "8.23.1",
         "typeorm": "^1.1.4",
         "zod": "4",
       },
       "devDependencies": {
         "@types/bun": "^1",
         "@types/node": "^24",
-        "@types/pg": "^8.23.1",
       },
     },
     "packages/data-mapping": {
@@ -205,6 +204,19 @@
       "devDependencies": {
         "@types/bun": "^1",
         "@types/node": "^24",
+      },
+    },
+    "packages/database-adapters": {
+      "name": "@workflow/database-adapters",
+      "dependencies": {
+        "@workflow/contracts": "workspace:*",
+        "pg": "8.23.1",
+        "zod": "4",
+      },
+      "devDependencies": {
+        "@types/bun": "^1",
+        "@types/node": "^24",
+        "@types/pg": "^8.23.1",
       },
     },
     "packages/engine": {
@@ -1033,6 +1045,8 @@
     "@workflow/data-viewer": ["@workflow/data-viewer@workspace:packages/data-viewer"],
 
     "@workflow/database": ["@workflow/database@workspace:packages/database"],
+
+    "@workflow/database-adapters": ["@workflow/database-adapters@workspace:packages/database-adapters"],
 
     "@workflow/engine": ["@workflow/engine@workspace:packages/engine"],
 

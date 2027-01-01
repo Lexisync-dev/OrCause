@@ -1,16 +1,9 @@
 import { createHash } from "node:crypto";
+import type { PollSource } from "../core/query";
 import { withPostgres } from "./postgres";
 import { postgresSource } from "./postgres-source";
 import { postgresTarget } from "./postgres-target";
 
-export interface PollSource {
-  schema: string;
-  table: string;
-  key: string;
-  event: string;
-  start: string;
-  timestamp: string;
-}
 function column(name: string) {
   if (!/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(name))
     throw Error("Invalid source identifier.");

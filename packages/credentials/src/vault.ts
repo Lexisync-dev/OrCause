@@ -10,6 +10,13 @@ import {
 } from "@workflow/contracts";
 import { CredentialEntity } from "@workflow/database";
 import {
+  discoverPostgres,
+  type PollSource,
+  postgresTarget,
+  readPostgresRows,
+  withPostgres,
+} from "@workflow/database-adapters";
+import {
   availableProviders,
   beginAuthorization,
   configuration,
@@ -22,9 +29,6 @@ import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
 import { accessToken, sealGrant } from "./oauth-tokens";
-import { discoverPostgres, withPostgres } from "./postgres";
-import { type PollSource, readPostgresRows } from "./postgres-poll";
-import { postgresTarget } from "./postgres-target";
 
 export class InvalidCredential extends Error {}
 export class CredentialConflict extends Error {}

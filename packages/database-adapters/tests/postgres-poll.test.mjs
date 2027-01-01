@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { rowQuery } from "../src/postgres-poll";
+import { rowQuery } from "../src/postgres/postgres-poll";
 
 const source = {
   schema: "public",
