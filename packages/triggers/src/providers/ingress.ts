@@ -61,7 +61,7 @@ export async function authenticateDelivery(
     throw new TriggerError(413, "Integration event too large.");
   const { sub, versionId, credentialId } = await lockSubscription(manager, id);
   if (
-    sub.mode === "poll" ||
+    sub.mode !== "webhook" ||
     sub.provider === "github" ||
     sub.provider === "slack"
   )

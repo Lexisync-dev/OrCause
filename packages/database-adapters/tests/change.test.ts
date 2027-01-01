@@ -27,3 +27,14 @@ test("stream data preserves BSON and excludes the checkpoint", () => {
     changeData({ ...change, fullDocument: { data: "x".repeat(64000) } }),
   ).toThrow();
 });
+
+import { checkpoint, resume } from "../src/mongodb/checkpoint";
+
+test("checkpoints are bounded and bound to the original stream", () => {
+  const token = { _data: "abcdef" };
+  const cursor = checkpoint("a", token);
+  expect(resume("a", cursor)).toEqual(token);
+  expect(() => resume("b", cursor)).toThrow();
+  expect(() => resume("a", "bad")).toThrow();
+  expect(() => checkpoint("a", { _data: "a".repeat(4096) })).toThrow();
+});

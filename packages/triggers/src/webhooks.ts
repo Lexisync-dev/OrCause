@@ -112,7 +112,7 @@ async function status(
         }
       : undefined,
     liveUrl: sub
-      ? sub.mode === "poll" ||
+      ? sub.mode !== "webhook" ||
         sub.provider === "github" ||
         sub.provider === "slack"
         ? null
