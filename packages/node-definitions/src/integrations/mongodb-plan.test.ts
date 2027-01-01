@@ -23,3 +23,29 @@ test("ordered pages and bounded findOne", () => {
     expect(() => mongodbPlan(base, f)).toThrow();
   expect(() => mongodbPlan({ ...base, limit: "501" }, {})).toThrow();
 });
+
+test("guard mutation scopes and update operators", () => {
+  for (const operation of ["deleteOne", "deleteMany"])
+    for (const value of [{}, { cost: { $gt: 0 } }, { id: null }])
+      expect(() => mongodbPlan({ ...base, operation }, value)).toThrow();
+  expect(() =>
+    mongodbPlan({ ...base, operation: "insertMany" }, [
+      { a: 1 },
+      { a: 2 },
+      { a: 3 },
+    ]),
+  ).toThrow();
+  for (const set of [{ _id: 1 }, { $inc: 1 }, { nested: { $where: 1 } }])
+    expect(() =>
+      mongodbPlan(
+        { ...base, operation: "updateMany" },
+        { filter: { id: 1 }, set },
+      ),
+    ).toThrow();
+  expect(
+    mongodbPlan(
+      { ...base, operation: "upsert" },
+      { filter: { id: 1 }, set: { "order.total": 2 } },
+    ).set,
+  ).toEqual({ "order.total": 2 });
+});

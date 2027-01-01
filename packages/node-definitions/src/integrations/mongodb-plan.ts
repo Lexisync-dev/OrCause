@@ -2,7 +2,17 @@ import type { Json } from "@workflow/types";
 import { checkJson, invalid, object } from "../core/validation";
 
 type Doc = Record<string, Json>;
-export const mongoOperations = { find: "Find", findOne: "Find one" };
+export const mongoOperations = {
+  insertOne: "Insert one",
+  insertMany: "Insert many",
+  updateOne: "Update one",
+  updateMany: "Update many",
+  upsert: "Upsert",
+  deleteOne: "Delete one",
+  deleteMany: "Delete many",
+  find: "Find",
+  findOne: "Find one",
+};
 function field(name: string) {
   const parts = name.split(".");
   if (
@@ -103,11 +113,66 @@ export function mongoOptions(c: Record<string, string>) {
     projection: find ? parseFlags(c.projection, false) : {},
   };
 }
+function document(value: unknown, update = false) {
+  const data = doc(value);
+  for (const [key, item] of Object.entries(data)) {
+    field(key);
+    if (update ? key.split(".")[0] === "_id" : key.includes("."))
+      invalid("Invalid document key.");
+    validateNested(item);
+  }
+  return data;
+}
+function validateNested(item: Json) {
+  if (Array.isArray(item)) item.forEach(validateNested);
+  else if (object(item)) document(item);
+}
+function writeFilter(value: unknown) {
+  const where = filter(value);
+  if (!Object.values(where).some((v) => v !== null && typeof v !== "object"))
+    invalid("Writes require a non-null equality field.");
+  return where;
+}
 export function mongodbPlan(c: Record<string, string>, value: Json) {
   checkJson(value);
   if (new TextEncoder().encode(JSON.stringify(value)).length > 60000)
     invalid("MongoDB input exceeds 60000 bytes.");
   const options = mongoOptions(c);
-  return { ...options, filter: filter(value) };
+  const { operation, limit } = options;
+  const insert: Doc[] = [];
+  let set: Doc = {},
+    where: Doc = {};
+  switch (operation) {
+    case "insertOne":
+    case "insertMany": {
+      const rows = operation === "insertOne" ? [value] : value;
+      if (!Array.isArray(rows) || !rows.length || rows.length > limit)
+        invalid("Provide documents within the write limit.");
+      for (const row of rows) {
+        const entry = document(row);
+        if (!Object.keys(entry).length) invalid("Enter a non-empty document.");
+        insert.push(entry);
+      }
+      break;
+    }
+    case "updateOne":
+    case "updateMany":
+    case "upsert": {
+      const data = doc(value);
+      if (Object.keys(data).length !== 2)
+        invalid("Supply filter and set objects.");
+      where = writeFilter(data.filter);
+      set = document(data.set, true);
+      if (!Object.keys(set).length) invalid("Provide fields to set.");
+      break;
+    }
+    case "deleteOne":
+    case "deleteMany":
+      where = writeFilter(value);
+      break;
+    default:
+      where = filter(value);
+  }
+  return { ...options, filter: where, insert, set };
 }
 export type MongodbPlan = ReturnType<typeof mongodbPlan>;
