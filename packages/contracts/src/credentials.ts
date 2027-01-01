@@ -202,3 +202,18 @@ export interface MongodbCatalog {
   collections: string[];
   fields: string[];
 }
+
+export const RedisDiscoverySchema = z.strictObject({
+  key: z
+    .string()
+    .regex(/^[A-Za-z0-9_:./-]{1,256}$/)
+    .optional(),
+});
+export type RedisDiscovery = z.infer<typeof RedisDiscoverySchema>;
+export interface RedisCatalog {
+  allowWrites: boolean;
+  allowPublish: boolean;
+  allowScan: boolean;
+  type?: string;
+  ttl?: number;
+}

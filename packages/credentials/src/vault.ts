@@ -13,6 +13,7 @@ import {
   discoverMongodb,
   discoverMysql,
   discoverPostgres,
+  discoverRedis,
   mongodbChanges,
   mongodbTarget,
   mysqlTarget,
@@ -143,6 +144,14 @@ export class CredentialVault {
   ) {
     return this.withProvider("postgres", id, (secret) =>
       readPostgresRows(secret, source, position, signal),
+    );
+  }
+  async redisCatalog(
+    id: string,
+    query: import("@workflow/contracts").RedisDiscovery,
+  ) {
+    return this.withProvider("redis", id, (secret) =>
+      discoverRedis(secret, query),
     );
   }
   async mongodbStream(

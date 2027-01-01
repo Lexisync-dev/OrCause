@@ -471,7 +471,8 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
-                    {(row.kind === "mongodb" ||
+                    {(row.kind === "redis" ||
+                      row.kind === "mongodb" ||
                       row.kind === "mysql" ||
                       row.kind === "postgres") &&
                       query.data.enabled && (

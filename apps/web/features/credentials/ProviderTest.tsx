@@ -11,7 +11,7 @@ export function DatabaseTest({
   provider,
 }: {
   id: string;
-  provider: "postgres" | "mysql" | "mongodb";
+  provider: "postgres" | "mysql" | "mongodb" | "redis";
 }) {
   const test = useApiMutation(testDatabaseCredential);
   return (
@@ -21,11 +21,13 @@ export function DatabaseTest({
       error={test.error?.message}
       label={
         test.data?.connected
-          ? provider === "mongodb"
-            ? "MongoDB"
-            : provider === "mysql"
-              ? "MySQL"
-              : "PostgreSQL"
+          ? provider === "redis"
+            ? "Redis"
+            : provider === "mongodb"
+              ? "MongoDB"
+              : provider === "mysql"
+                ? "MySQL"
+                : "PostgreSQL"
           : undefined
       }
     />

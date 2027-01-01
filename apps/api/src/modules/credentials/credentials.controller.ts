@@ -20,6 +20,7 @@ import {
   MongodbDiscoverySchema,
   MysqlDiscoverySchema,
   PostgresDiscoverySchema,
+  RedisDiscoverySchema,
   SlackChannelQuery,
 } from "@workflow/contracts";
 import {
@@ -151,6 +152,35 @@ export class CredentialsController {
       );
     } catch {
       throw new BadRequestException("Unable to load PostgreSQL metadata.");
+    }
+  }
+  @Post(":id/redis/catalog")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async redisCatalog(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    try {
+      return await this.vault.redisCatalog(
+        id,
+        RedisDiscoverySchema.parse(body),
+      );
+    } catch {
+      throw new BadRequestException("Unable to load Redis key metadata.");
+    }
+  }
+  @Post(":id/redis/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async redisTest(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      await this.vault.redisCatalog(id, {});
+      return { connected: true };
+    } catch {
+      throw new BadRequestException(
+        "Redis connection failed. Check target, TLS and credentials.",
+      );
     }
   }
   @Post(":id/mongodb/test")

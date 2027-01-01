@@ -46,7 +46,7 @@ export async function slackChannels(
 }
 export async function testDatabaseCredential(
   id: string,
-  provider: "postgres" | "mysql" | "mongodb",
+  provider: "postgres" | "mysql" | "mongodb" | "redis",
 ) {
   if (!CredentialIdSchema.safeParse(id).success)
     return { error: "Invalid credential ID." };
@@ -121,6 +121,18 @@ export async function mongodbCatalog(
     return { error: "Invalid credential ID." };
   return request<import("@workflow/contracts").MongodbCatalog>(
     `credentials/${id}/mongodb/catalog`,
+    "POST",
+    query,
+  );
+}
+export async function redisCatalog(
+  id: string,
+  query: import("@workflow/contracts").RedisDiscovery,
+) {
+  if (!CredentialIdSchema.safeParse(id).success)
+    return { error: "Invalid credential ID." };
+  return request<import("@workflow/contracts").RedisCatalog>(
+    `credentials/${id}/redis/catalog`,
     "POST",
     query,
   );
