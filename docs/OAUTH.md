@@ -41,3 +41,22 @@ The server exchanges the code against fixed endpoints with redirects disabled, a
 On use within 60 seconds of expiry, a transaction locks the credential, checks revision and revocation again, reloads the grant and rotates it if still needed. Automatic rotation preserves the user revision. Workers recheck the published node and active lease after resolution. Provider operations retain their existing retry and side-effect policies.
 
 The [provider tests](../packages/oauth/tests), [API and leased worker tests](../tests/integration/github.test.ts) and [browser test](../apps/web/e2e/oauth.spec.ts) use fixtures. Live provider approval and access require separately authorized accounts.
+
+## Connection lifecycle and API
+
+For an existing Google credential, POST `/playground/credentials/oauth/start` with the normal browser proof, provider and origin, plus `reconnect: { credentialId, revision }`, `incremental: true` and the desired service additions. The vault merges the stored Gmail and Sheets permissions with the selection. The web route keeps the effective services returned by the API in the browser binding for the callback. The flag applies only to Google reconnects. A normal reconnect must preserve existing access. No database migration or new environment variable is required for Phase 41.
+
+The browser checks the exact authorization origin and path against the provider catalog. The callback must match the stored identity and maintain existing permissions. Successful reconnect and local disconnect invalidate pending attempts for that credential. Start over after a concurrent change.
+
+**Test connection** sends `POST /playground/credentials/oauth/:id/health` with `{ "revision": 1 }` using the listed revision. The non-cacheable response contains only `status` and an ISO timestamp `checkedAt`. A stale revision requires a new listing.
+
+| Status      | Meaning and action                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| connected   | The provider confirmed the account identity. Verify resource access separately.                                     |
+| reconnect   | The nonrenewable grant expired or the identity differs. Reconnect the original account.                             |
+| revoked     | Local access has been removed.                                                                                      |
+| unavailable | Verification could not complete. Check provider availability and server settings, retry and reconnect if necessary. |
+
+The check can refresh an expiring token. Rotation requires equivalent permissions in both directions. GitHub `repo` covers `public_repo`. A rotating Slack grant requires a new refresh token. A nonrenewable access token remains usable until expiry. See [Slack rotation](https://docs.slack.dev/authentication/using-token-rotation/), [Google web authorization](https://developers.google.com/identity/protocols/oauth2/web-server) and [OAuth security guidance](https://www.rfc-editor.org/rfc/rfc9700.html).
+
+Before rollout, use approved staging accounts to verify identity, add a single Google service, confirm existing access survives reconnect and test local disconnect on a disposable credential. Avoid using a shared installation for remote revocation tests.

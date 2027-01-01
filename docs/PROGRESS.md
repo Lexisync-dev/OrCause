@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-02 on `workflow-notion-integration` following `06f0f43`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-02 on `workflow-oauth-refinement` following `1589b5c`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Phase 41 · OAuth refinement
+
+[GitHub, Slack and Google connections](OAUTH.md) now share provider metadata and action checks. Google reconnect can add services while retaining existing grants. Refresh rejects permission changes, reconnect and disconnect invalidate stale attempts, and Credentials surfaces approval choices, expiry and on-demand identity checks. [SDK declarations](INTEGRATION_SDK.md#oauth-action-declarations) preserve manual GitHub and Slack credentials. Live consent and provider-side recovery remain staging checks.
 
 ## Notion actions · 2027-01-02
 

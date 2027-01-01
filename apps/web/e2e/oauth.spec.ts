@@ -136,3 +136,21 @@ test("combined Google consent keeps both selections through denial and rejects d
   await expect(page).toHaveURL("/credentials?oauth=failed");
   expect(await cookie()).toBeUndefined();
 });
+
+test("provider permissions and actions fit narrow credential pages", async ({
+  page,
+}) => {
+  await page.goto("/credentials");
+  const action = page.getByRole("button", {
+    name: "Connect Google",
+    exact: true,
+  });
+  await expect(action).toBeEnabled();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 920 });
+    await expect(action).toBeInViewport();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width);
+  }
+});

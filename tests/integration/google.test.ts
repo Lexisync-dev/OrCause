@@ -236,6 +236,19 @@ for (const fixture of cases)
       };
       const start = "credentials/oauth/start";
       const callback = "credentials/oauth/callback";
+      for (const invalid of [
+        { ...request, incremental: true, reconnect: undefined },
+        {
+          ...request,
+          incremental: true,
+          provider: "github",
+          services: undefined,
+        },
+        { ...request, incremental: true, services: ["drive"] },
+        { ...request, incremental: true, services: ["gmail", "gmail"] },
+        { ...request, service: "gmail" },
+      ])
+        await post(start, invalid, 400);
       const upgrade = async () => {
         const { url } = await post(start, request);
         const params = new URL(url).searchParams;

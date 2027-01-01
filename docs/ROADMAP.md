@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Integration sequence after Phase 41
+
+[OAuth refinement](OAUTH.md) is implemented for GitHub, Slack and Google. The proposed next step is Phase 42, Notion OAuth alongside existing manual credentials. Confirm the workspace identity model and approved page restrictions first. Follow with Notion Trigger (43), Microsoft OAuth (44), additional Google scopes (45), binary data handling (46), Drive actions and triggers (47–48), Gmail Trigger (49) and Sheets Trigger (50). These are proposals.
+
 ## Workspace follow-up
 
 See [progress](PROGRESS.md) through Phase 65. Profile very large execution histories under live refresh and verify bulk action recovery after a tab closes. Profile the inbox query, mark-all writes and fuzzy metadata search on long histories. Test folder drag and drop with touch devices and confirm keyboard access with a screen reader. Consider durable empty folders and cross-device saved views. Check very wide objects beyond the 300-field source index, compare array structure across sample windows, and test keyboard and screen reader behavior with long nested paths. Check high-density layouts with dynamic Switch ports and long translated labels. Check touch rerouting on real devices and screen reader announcements for the connection picker. Validate the Linux visual baseline on the hosted CI runner and profile real 40-node workflows on mobile with keyboard and screen readers. Consider nested per-breakpoint conditions and three-way draft merging. Keep worker execution separate from preview fixtures.

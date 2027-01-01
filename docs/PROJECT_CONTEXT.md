@@ -10,7 +10,7 @@
 
 [Google workflow actions](GOOGLE_ACTIONS.md) can share a single Google credential with explicit service permissions.
 
-[Provider account setup](OAUTH.md) covers optional Google, GitHub and Slack OAuth connections, callback URLs and rotation.
+[Provider account setup](OAUTH.md) covers optional Google, GitHub and Slack OAuth connections, callback URLs, incremental consent, account health checks and rotation.
 
 [Shared rate limits](RATE_LIMITS.md) use the queue Redis and durable scheduler. In-process limits remain local.
 

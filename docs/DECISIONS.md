@@ -407,3 +407,7 @@ Serialize activation by bot identity because aliases share one Telegram update q
 ## 2027-01-02 · Notion actions
 
 Scope Notion to explicit page IDs and project only useful page and block fields to avoid exposing unrelated properties or temporary attachment links.
+
+## 2027-01-02 · Authorize workflow actions against a shared grant policy
+
+Use the same provider and action definitions at SDK registration, publication and execution to prevent permission checks from diverging. Only explicit consent can add access. During refresh, require equivalent grants to avoid silently expanding privileges or breaking published nodes. Keep disconnect local because a remote installation may serve other workflows. Health checks verify identity on demand and return a timestamped result without persisting provider responses.
