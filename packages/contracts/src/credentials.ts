@@ -77,6 +77,7 @@ export interface CredentialUse {
       | "gmailSend"
       | "slackSend"
       | "github"
+      | "mysqlTrigger"
       | "postgresTrigger"
       | "githubTrigger";
   }[];
@@ -180,11 +181,6 @@ export interface PostgresCatalog {
   truncated: boolean;
 }
 
-export const MysqlDiscoverySchema = z
-  .strictObject({
-    schema: databaseIdentifier.optional(),
-    table: databaseIdentifier.optional(),
-  })
-  .refine(({ schema, table }) => !table || !!schema);
-export type MysqlDiscovery = z.infer<typeof MysqlDiscoverySchema>;
-export type MysqlCatalog = Pick<PostgresCatalog, "names" | "truncated">;
+export const MysqlDiscoverySchema = PostgresDiscoverySchema;
+export type MysqlDiscovery = PostgresDiscovery;
+export type MysqlCatalog = PostgresCatalog;

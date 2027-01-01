@@ -28,6 +28,12 @@ done
 CREATE USER 'app_writer'@'%' IDENTIFIED BY '$MYSQL_FIXTURE_PASSWORD';
 CREATE TABLE orders(id INT PRIMARY KEY, label VARCHAR(64) NOT NULL) ENGINE=InnoDB;
 CREATE TABLE restricted(id INT);
+CREATE TABLE composite(a INT,b INT,PRIMARY KEY(a,b));
+GRANT SELECT ON sales.composite TO 'app_writer'@'%';
+CREATE TABLE changes(id BIGINT UNSIGNED PRIMARY KEY,updated_at DATETIME(6) NOT NULL,nullable_time TIMESTAMP NULL,label VARCHAR(64));
+INSERT INTO changes (id,updated_at,label) WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<51)
+SELECT 9007199254740992+n,'2026-01-01 00:00:00.000001','new' FROM seq;
+GRANT SELECT, UPDATE ON sales.changes TO 'app_writer'@'%';
 CREATE TABLE legacy(id INT) ENGINE=MyISAM;
 GRANT SELECT,INSERT ON sales.legacy TO 'app_writer'@'%';
 GRANT SELECT,INSERT,UPDATE,DELETE ON sales.orders TO 'app_writer'@'%';

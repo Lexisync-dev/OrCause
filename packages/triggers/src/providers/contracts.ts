@@ -23,6 +23,7 @@ export interface PollContext {
   /** References from the pinned version. Never pass secret material to adapters. */
   credentialId: string;
   repository?: string;
+  mysql?: Readonly<Record<string, string>>;
   postgres?: Readonly<Record<string, string>>;
   event: string;
   cursor: string | null;
@@ -58,4 +59,7 @@ export function validateEvent(value: unknown): ProviderEvent {
   if (Buffer.byteLength(JSON.stringify(event)) > 64000)
     throw new TriggerError(413, "Integration event too large.");
   return event;
+}
+export function isDatabaseProvider(id: string): id is "postgres" | "mysql" {
+  return id === "postgres" || id === "mysql";
 }

@@ -98,7 +98,7 @@ export function DatabaseSettings({
     query: {},
     eventId: "example",
     body: {
-      provider: "postgres",
+      provider,
       type: config.event,
       data: {
         schema,
@@ -153,9 +153,9 @@ export function DatabaseSettings({
             onValueChange={(event) => set({ event })}
           >
             {Object.entries(
-              definitions.postgresTrigger.properties.find(
-                (p) => p.key === "event",
-              )?.options ?? {},
+              definitions[
+                provider === "mysql" ? "mysqlTrigger" : "postgresTrigger"
+              ].properties.find((p) => p.key === "event")?.options ?? {},
             ).map(([value, label]) => (
               <ChoiceOption key={value} value={value}>
                 {label}
@@ -233,7 +233,11 @@ export function DatabaseSettings({
                         : columns
                     ).data?.names ?? []);
             const label = definitions[
-              trigger ? "postgresTrigger" : provider
+              trigger
+                ? provider === "mysql"
+                  ? "mysqlTrigger"
+                  : "postgresTrigger"
+                : provider
             ].properties.find((p) => p.key === field)?.label;
             return (
               <div className="grid gap-2" key={field}>
@@ -274,7 +278,9 @@ export function DatabaseSettings({
                           ? `Use primary key ${source.key}.`
                           : changeEvent &&
                               !source.timestamps.includes(config.timestamp)
-                            ? "Choose a non-null timestamp with time zone."
+                            ? provider === "mysql"
+                              ? "Choose a non-null TIMESTAMP or UTC DATETIME."
+                              : "Choose a non-null timestamp with time zone."
                             : "Polling columns verified."
                       : columns.data?.names.join(", ")}
             </small>
@@ -289,6 +295,9 @@ export function DatabaseSettings({
               : "Use an increasing key. Only rows above the last key are collected."}
           </p>
           <p className="text-muted-foreground">
+            {provider === "mysql" &&
+              changeEvent &&
+              "Store DATETIME in UTC. Use microsecond precision. "}
             Each run stores the full row. Use a table without sensitive columns.
           </p>
           <details>

@@ -6,7 +6,11 @@ import {
 } from "@workflow/database";
 import type { EntityManager } from "typeorm";
 import { eventInput, TriggerError } from "../event";
-import { type ProviderEvent, validateEvent } from "./contracts";
+import {
+  isDatabaseProvider,
+  type ProviderEvent,
+  validateEvent,
+} from "./contracts";
 
 // Caller holds the workflow and subscription locks for this transaction.
 // The identity survives both subscription replacement and version changes.
@@ -39,7 +43,7 @@ export async function admitEvent(
   const prior = await manager.findOneBy(IntegrationEventEntity, key);
   if (prior) {
     // A reactivated scan can see different column values at a previously admitted key.
-    if (sub.provider === "postgres" && sub.mode === "poll")
+    if (isDatabaseProvider(sub.provider) && sub.mode === "poll")
       return { runId: prior.runId, duplicate: true };
     const run = await manager.findOneOrFail(WorkflowRunEntity, {
       where: { id: prior.runId },

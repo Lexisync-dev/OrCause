@@ -18,6 +18,7 @@ import {
 } from "@workflow/database";
 import {
   object,
+  validateMysqlTrigger,
   validatePostgresTrigger,
   validCredentialId,
 } from "@workflow/node-definitions";
@@ -170,9 +171,15 @@ export class Webhooks {
           ...cleared,
         });
       const selection = request.integration;
+      const database = request.mysql
+        ? "mysql"
+        : request.postgres
+          ? "postgres"
+          : undefined;
       if (
-        request.postgres &&
-        (request.action !== "activate" ||
+        database &&
+        ((request.mysql && request.postgres) ||
+          request.action !== "activate" ||
           request.activeVersionId ||
           selection ||
           request.slack ||
@@ -180,7 +187,7 @@ export class Webhooks {
       )
         throw new WebhookError(
           400,
-          "Deactivate before enabling PostgreSQL polling.",
+          "Deactivate before enabling database polling and choose one provider.",
         );
       if (
         request.slack &&
@@ -229,20 +236,22 @@ export class Webhooks {
         const version = await latestVersion(manager, workflowId, true);
         const node = await manager.findOneBy(WorkflowNodeEntity, {
           versionId: version.id,
-          kind: request.postgres
-            ? "postgresTrigger"
-            : request.slack
-              ? "slackTrigger"
-              : request.github
-                ? "githubTrigger"
-                : "webhook",
+          kind: request.mysql
+            ? "mysqlTrigger"
+            : request.postgres
+              ? "postgresTrigger"
+              : request.slack
+                ? "slackTrigger"
+                : request.github
+                  ? "githubTrigger"
+                  : "webhook",
         });
         if (!node)
           throw new WebhookError(
             400,
             "Add a webhook trigger before continuing.",
           );
-        if (!request.postgres && !request.github && !request.slack)
+        if (!database && !request.github && !request.slack)
           await requireWebhookCredential(
             manager,
             workflow.workspaceId,
@@ -281,28 +290,32 @@ export class Webhooks {
               { lease: null, nextAt: new Date() },
             );
           row.activeVersionId = version.id;
-          if (request.postgres) {
+          if (database) {
             const config = node.config as Record<string, string>;
-            validatePostgresTrigger(config);
+            (database === "mysql"
+              ? validateMysqlTrigger
+              : validatePostgresTrigger)(config);
             if (
               !process.env.WORKFLOW_CREDENTIAL_KEYS ||
               !(await manager.existsBy(CredentialEntity, {
                 workspaceId: workflow.workspaceId,
-                kind: "postgres",
+                kind: database,
                 id: config.credentialId,
                 revokedAt: IsNull(),
               }))
             )
               throw new WebhookError(
                 400,
-                "Choose an active PostgreSQL connection.",
+                database === "mysql"
+                  ? "Choose an active MySQL connection."
+                  : "Choose an active PostgreSQL connection.",
               );
             Object.assign(row, cleared);
             await manager.save(row);
             await manager.insert(TriggerSubscriptionEntity, {
               triggerId: row.id,
               sourceId: config.credentialId,
-              provider: "postgres",
+              provider: database,
               event: config.event,
               mode: "poll",
               nextAt: new Date(),

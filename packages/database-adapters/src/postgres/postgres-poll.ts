@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { pollOrigin, pollPage } from "../core/poll";
 import type { PollSource } from "../core/query";
 import { withPostgres } from "./postgres";
 import { postgresSource } from "./postgres-source";
@@ -48,22 +48,7 @@ export async function readPostgresRows(
   signal: AbortSignal,
 ) {
   const query = rowQuery(source, position);
-  const { host, port, user, database } = postgresTarget(secret);
-  const origin = createHash("sha256")
-    .update(
-      JSON.stringify([
-        host,
-        port,
-        user,
-        database,
-        source.schema,
-        source.table,
-        source.event,
-        source.key,
-        source.event === "change" ? source.timestamp : null,
-      ]),
-    )
-    .digest("hex");
+  const origin = pollOrigin(postgresTarget(secret), source, "postgres");
   return withPostgres(
     secret,
     "read",
@@ -81,37 +66,7 @@ export async function readPostgresRows(
         values: query.values,
         rowMode: "array",
       });
-      const names = fields.slice(2).map((f) => f.name);
-      if (
-        names.some(
-          (name) =>
-            Object.hasOwn(Object.prototype, name) || name === "prototype",
-        )
-      )
-        throw Error("Invalid column.");
-      const records = rows.slice(0, 50).map(([id, stamp, ...values]) => {
-        const row = query.baseline
-          ? {}
-          : Object.fromEntries(names.map((k, i) => [k, values[i]]));
-        if (source.event === "change") {
-          if (typeof stamp !== "string" || stamp.length !== 27)
-            throw Error("Invalid timestamp.");
-          if (!query.baseline) row[source.timestamp] = stamp;
-        }
-        const json = JSON.stringify(row);
-        if (Buffer.byteLength(json) > 60000 || json.includes("\\u0000"))
-          throw Error("Row exceeds limits.");
-        return {
-          position: stamp ? [String(id), String(stamp)] : [String(id)],
-          row: JSON.parse(json),
-        };
-      });
-      return {
-        origin,
-        baseline: query.baseline,
-        records,
-        hasMore: rows.length > 50,
-      };
+      return pollPage(source, origin, query.baseline, fields, rows);
     },
     signal,
   );

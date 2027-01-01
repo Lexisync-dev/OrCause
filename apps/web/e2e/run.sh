@@ -8,11 +8,11 @@ fi
 engine=podman
 if [[ "${WORKFLOW_E2E_ENGINE:-}" == docker ]]; then engine=docker;fi
 tmp=$(mktemp -d)
-pg="" redis=""
+pg="" redis="" mysql=""
 pids=()
 cleanup(){
  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
- for id in "$pg" "$redis";do if [[ -n "$id" ]]; then "$engine" stop -t 1 "$id" >/dev/null;fi; done
+ for id in "$pg" "$redis" "$mysql";do if [[ -n "$id" ]]; then "$engine" stop -t 1 "$id" >/dev/null;fi; done
 }
 trap cleanup EXIT
 export OTEL_EXPORTER_OTLP_ENDPOINT="" WORKFLOW_E2E=1 WORKFLOW_ENV=local API_HOST=127.0.0.1 API_PORT=26301 API_URL=http://127.0.0.1:26301 EXECUTION_MODE=queue
@@ -43,6 +43,24 @@ INSERT INTO orders VALUES (42,now());
 GRANT SELECT ON orders TO orders_reader;
 SQL
 export WORKFLOW_POSTGRES_TARGETS='[{"id":"orders","host":"127.0.0.1","database":"orders_fixture","user":"orders_reader","port":'"$POSTGRES_PORT"',"tls":"disable"}]'
+# An isolated read-only account for the MySQL trigger browser test.
+export MYSQL_ROOT_PASSWORD="$(openssl rand -hex 24)" MYSQL_WATCH_PASSWORD="$(openssl rand -hex 24)"
+mysql=$("$engine" run --rm -d -e MYSQL_ROOT_PASSWORD -e MYSQL_DATABASE=sales -p 127.0.0.1::3306 docker.io/library/mysql:8.4)
+MYSQL_PORT=$("$engine" port "$mysql" 3306/tcp |cut -d: -f2)
+export MYSQL_PORT
+for i in {1..90}; do
+ if "$engine" exec "$mysql" mysqladmin ping -h127.0.0.1 >/dev/null 2>&1; then break; fi
+ sleep 1
+done
+"$engine" exec -i "$mysql" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot sales' <<SQL
+CREATE USER 'orders_reader'@'%' IDENTIFIED BY '$MYSQL_WATCH_PASSWORD';
+CREATE TABLE orders(id BIGINT PRIMARY KEY,updated_at TIMESTAMP(6) NOT NULL);
+INSERT INTO orders VALUES (42,NOW(6));
+GRANT SELECT ON sales.orders TO 'orders_reader'@'%';
+SQL
+WORKFLOW_MYSQL_TARGETS=$("$engine" exec "$mysql" cat /var/lib/mysql/public_key.pem | tr -d '\000' | node -e 'console.log(JSON.stringify([{id:"orders",host:"127.0.0.1",database:"sales",user:"orders_reader",port:Number(process.env.MYSQL_PORT),tls:"disable",serverPublicKey:require("fs").readFileSync(0,"utf8")}]))')
+export WORKFLOW_MYSQL_TARGETS
+unset MYSQL_ROOT_PASSWORD
 start(){
  local service=$1
  shift

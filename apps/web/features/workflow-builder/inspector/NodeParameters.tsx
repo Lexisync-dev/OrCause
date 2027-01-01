@@ -57,7 +57,7 @@ export function NodeParameters({
       )
         return false;
       // These composite editors own the other properties as well.
-      if (kind === "postgresTrigger")
+      if (kind === "mysqlTrigger" || kind === "postgresTrigger")
         return ["start", "interval"].includes(property.key);
       if (kind === "postgres" || kind === "mysql")
         return ["offset", "limit", "direction", "valueMode", "value"].includes(
@@ -85,12 +85,15 @@ export function NodeParameters({
   return (
     <>
       {" "}
-      {(kind === "postgresTrigger" ||
+      {(kind === "mysqlTrigger" ||
+        kind === "postgresTrigger" ||
         kind === "postgres" ||
         kind === "mysql") && (
         <DatabaseSettings
-          provider={kind === "mysql" ? "mysql" : "postgres"}
-          trigger={kind === "postgresTrigger"}
+          provider={
+            kind === "mysqlTrigger" || kind === "mysql" ? "mysql" : "postgres"
+          }
+          trigger={kind === "mysqlTrigger" || kind === "postgresTrigger"}
           onUseSample={onUseSample}
           key={node.id}
           id={node.id}

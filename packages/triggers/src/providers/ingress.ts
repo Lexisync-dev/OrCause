@@ -32,13 +32,15 @@ export async function lockSubscription(manager: EntityManager, id: string) {
   const node = await manager.findOneByOrFail(WorkflowNodeEntity, {
     versionId,
     kind:
-      sub.provider === "postgres"
-        ? "postgresTrigger"
-        : sub.provider === "slack"
-          ? "slackTrigger"
-          : sub.provider === "github"
-            ? "githubTrigger"
-            : "webhook",
+      sub.provider === "mysql"
+        ? "mysqlTrigger"
+        : sub.provider === "postgres"
+          ? "postgresTrigger"
+          : sub.provider === "slack"
+            ? "slackTrigger"
+            : sub.provider === "github"
+              ? "githubTrigger"
+              : "webhook",
   });
   return {
     sub,

@@ -87,18 +87,22 @@ export class WorkflowPublicationService {
       for (const node of graph.nodes) {
         if (
           (node.kind === "mysql" ||
+            node.kind === "mysqlTrigger" ||
             node.kind === "postgres" ||
             node.kind === "postgresTrigger") &&
           (!process.env.WORKFLOW_CREDENTIAL_KEYS ||
             !(await manager.findOneBy(CredentialEntity, {
               workspaceId: workflow.workspaceId,
               id: node.config.credentialId,
-              kind: node.kind === "mysql" ? "mysql" : "postgres",
+              kind:
+                node.kind === "mysql" || node.kind === "mysqlTrigger"
+                  ? "mysql"
+                  : "postgres",
               revokedAt: IsNull(),
             })))
         )
           throw new BadRequestException(
-            node.kind === "mysql"
+            node.kind === "mysql" || node.kind === "mysqlTrigger"
               ? "Choose an active MySQL connection."
               : "Choose an active PostgreSQL connection.",
           );

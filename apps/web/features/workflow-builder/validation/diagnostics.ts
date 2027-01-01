@@ -29,6 +29,7 @@ export function diagnostics(
     if (
       kind !== "githubTrigger" &&
       kind !== "github" &&
+      kind !== "mysqlTrigger" &&
       kind !== "postgresTrigger" &&
       kind !== "mysql" &&
       kind !== "postgres" &&
@@ -50,7 +51,7 @@ export function diagnostics(
             !c.revokedAt &&
             (kind === "githubTrigger" || kind === "github"
               ? c.kind === "githubPat"
-              : kind === "mysql"
+              : kind === "mysqlTrigger" || kind === "mysql"
                 ? c.kind === "mysql"
                 : kind === "postgres" || kind === "postgresTrigger"
                   ? c.kind === "postgres"

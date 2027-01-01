@@ -99,6 +99,17 @@ const icons = {
       </g>
     ),
   },
+  mysqlTrigger: {
+    ink: "cyan",
+    art: (
+      <>
+        <ellipse cx="13" cy="7" rx="10" ry="4" />
+        <path d="M3 7v16q0 4 10 4M23 7v4M3 15q0 4 9 4" />
+        <circle cx="23" cy="22" r="8" />
+        <path d="M23 18v4l3 2" />
+      </>
+    ),
+  },
   postgresTrigger: {
     ink: "blue",
     art: (

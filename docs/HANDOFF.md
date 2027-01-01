@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-mysql-integration` from main at `a4bfe1c`. Verified through `cee649a` plus the accompanying Phase 25.10 changes. Preserve unrelated edits in future.md and database options, local skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-mysql-trigger` from main at `9cbd34b` (PR #56). Verified through `825f7cf` plus the accompanying Phase 26.10 changes. Preserve unrelated edits in future.md and database options, local skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -17,6 +17,12 @@ git log --oneline 756b513..HEAD
 ```
 
 ## Exact stopping point
+
+Phase 26.1–26.10 implemented [MySQL Trigger](MYSQL_TRIGGER.md). No new platform migration. Local commits only. The running workspace remains on Phase 25. Before testing locally after deployment, include the scheduler in any MySQL target override. The existing demo override covers API and worker only. Try Watch MySQL orders in new rows mode with Include existing rows on a small synthetic table. Deactivate after testing.
+
+Verified 35 workspace type checks (10 cached), boundaries, Compose config, production web build, 367 scoped tests, seven PostgreSQL regression and migration tests and 236 assertions against isolated MySQL 8.4 and PostgreSQL 17 databases. Four Chrome tests covered MySQL and PostgreSQL actions and polling with a separate scheduler, Redis and worker. Hosted CI and staging TLS remain unverified. Polling misses deletes, intermediate states and commits below the watermark.
+
+## Previous MySQL actions checkpoint
 
 Phase 25.1–25.10 implemented [MySQL actions](MYSQL.md) and extracted the server-only database adapter workspace. Local commits only. The shared running stack was left in place. Next configure matching approved profiles on API and worker in staging, apply migration 1797740000000, and verify a TLS-backed read with the MySQL order lookup template. MySQL polling remains proposed.
 

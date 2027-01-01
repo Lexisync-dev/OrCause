@@ -7,7 +7,12 @@ import {
   type Limiter,
   quotaTransport,
 } from "@workflow/rate-limiter";
-import { pollPostgres, TriggerRegistry } from "@workflow/triggers";
+import {
+  pollMysql,
+  pollPostgres,
+  type TriggerAdapter,
+  TriggerRegistry,
+} from "@workflow/triggers";
 import type { DataSource } from "typeorm";
 
 // Registered only by the scheduler. Generic webhook activation cannot select
@@ -18,32 +23,38 @@ export function schedulerTriggers(
   read = pollGithubIssues,
 ) {
   const vault = new CredentialVault(db, LOCAL_WORKSPACE_ID);
+  const database = (
+    id: "postgres" | "mysql",
+    label: string,
+    poll: typeof pollPostgres | typeof pollMysql,
+  ): TriggerAdapter => ({
+    id,
+    label,
+    mode: "poll",
+    events: ["insert", "change"],
+    intervalMs: 60000,
+    poll: (ctx) =>
+      observe(
+        "integration.poll",
+        { mode: id },
+        async (span) => {
+          span.setAttribute("workflow.trigger.provider", id);
+          try {
+            const page = await poll(vault, ctx);
+            span.setAttribute("workflow.trigger.events", page.events.length);
+            span.setAttribute("workflow.trigger.backlog", !!page.hasMore);
+            return page;
+          } catch {
+            // Errors from the driver may contain hostnames, SQL or data.
+            throw Error(`${label} poll failed.`);
+          }
+        },
+        { failure: () => "failed" },
+      ),
+  });
   return new TriggerRegistry([
-    {
-      id: "postgres",
-      label: "PostgreSQL",
-      mode: "poll",
-      events: ["insert", "change"],
-      intervalMs: 60000,
-      poll: (ctx) =>
-        observe(
-          "integration.poll",
-          { mode: "postgres" },
-          async (span) => {
-            span.setAttribute("workflow.trigger.provider", "postgres");
-            try {
-              const page = await pollPostgres(vault, ctx);
-              span.setAttribute("workflow.trigger.events", page.events.length);
-              span.setAttribute("workflow.trigger.backlog", !!page.hasMore);
-              return page;
-            } catch {
-              // Errors from the driver may contain hostnames, SQL or data.
-              throw Error("PostgreSQL poll failed.");
-            }
-          },
-          { failure: () => "failed" },
-        ),
-    },
+    database("mysql", "MySQL", pollMysql),
+    database("postgres", "PostgreSQL", pollPostgres),
     {
       id: "github",
       label: "GitHub issues",

@@ -15,6 +15,7 @@ import {
   mysqlTarget,
   type PollSource,
   postgresTarget,
+  readMysqlRows,
   readPostgresRows,
   withMysql,
   withPostgres,
@@ -107,6 +108,16 @@ export class CredentialVault {
     operation: (token: string, account: string) => Promise<T>,
   ) {
     return this.withProvider("githubPat", id, operation);
+  }
+  async pollMysql(
+    id: string,
+    source: PollSource,
+    position: string[] | null,
+    signal: AbortSignal,
+  ) {
+    return this.withProvider("mysql", id, (secret) =>
+      readMysqlRows(secret, source, position, signal),
+    );
   }
   async pollPostgres(
     id: string,
