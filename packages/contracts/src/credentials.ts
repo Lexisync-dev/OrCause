@@ -120,7 +120,12 @@ export interface CredentialUse {
   version: number;
   published: boolean;
 }
-export { oauthCatalog } from "@workflow/types";
+export {
+  acceptsActionCredential,
+  isOAuthAction,
+  oauthActions,
+  oauthCatalog,
+} from "@workflow/types";
 export const OAuthProviderSchema = z.enum(oauthProviderIds);
 export type OAuthProvider = z.infer<typeof OAuthProviderSchema>;
 export type GoogleAction = keyof typeof googleScopes;

@@ -72,3 +72,21 @@ export function supportsOAuthAction(
     coversScopes(grant.provider, grant.scopes, requirement.scopes)
   );
 }
+
+export function isOAuthAction(action: string): action is OAuthAction {
+  return Object.hasOwn(oauthActions, action);
+}
+export function acceptsActionCredential(
+  action: OAuthAction,
+  credential: {
+    kind: string;
+    oauth?: Pick<OAuthMetadata, "provider" | "scopes"> | null;
+  },
+) {
+  if (!isOAuthAction(action)) return false;
+  const provider = oauthActions[action].provider;
+  if (credential.kind !== oauthCatalog[provider].kind) return false;
+  return credential.oauth
+    ? supportsOAuthAction(credential.oauth, action)
+    : provider !== "google";
+}
