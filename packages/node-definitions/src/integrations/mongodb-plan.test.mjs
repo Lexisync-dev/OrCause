@@ -19,7 +19,7 @@ test("ordered pages and bounded findOne", () => {
     { $where: "x" },
     { a: { $regex: "x" } },
     { "a.constructor": 1 },
-  ] as const)
+  ])
     expect(() => mongodbPlan(base, f)).toThrow();
   expect(() => mongodbPlan({ ...base, limit: "501" }, {})).toThrow();
 });
@@ -48,4 +48,22 @@ test("guard mutation scopes and update operators", () => {
       { filter: { id: 1 }, set: { "order.total": 2 } },
     ).set,
   ).toEqual({ "order.total": 2 });
+});
+
+test("restrict pipeline stages and extended types", () => {
+  const c = { ...base, operation: "aggregate" };
+  for (const stage of [
+    { $out: "x" },
+    { $merge: "x" },
+    { $lookup: {} },
+    { $group: { _id: null, n: { $function: {} } } },
+    { $match: { x: { $oid: "invalid" } } },
+  ])
+    expect(() => mongodbPlan(c, [stage])).toThrow();
+  expect(
+    mongodbPlan(c, [
+      { $match: { date: { $gte: { $date: "2020-01-01T00:00:00Z" } } } },
+      { $group: { _id: "$kind", n: { $sum: 1 } } },
+    ]).pipeline,
+  ).toHaveLength(2);
 });

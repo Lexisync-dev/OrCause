@@ -3,6 +3,8 @@ import { checkJson, invalid, object } from "../core/validation";
 
 type Doc = Record<string, Json>;
 export const mongoOperations = {
+  count: "Count documents",
+  aggregate: "Aggregate",
   insertOne: "Insert one",
   insertMany: "Insert many",
   updateOne: "Update one",
@@ -32,7 +34,17 @@ function doc(value: unknown): Doc {
     invalid("Use a JSON object with up to 100 fields.");
   return value;
 }
+function extended(v: Json) {
+  if (!object(v) || Object.keys(v).length !== 1) return false;
+  return (
+    (typeof v.$oid === "string" && /^[0-9a-f]{24}$/i.test(v.$oid)) ||
+    (typeof v.$date === "string" &&
+      /^\d{4}-\d\d-\d\dT.*Z$/.test(v.$date) &&
+      Number.isFinite(Date.parse(v.$date)))
+  );
+}
 function scalar(v: Json) {
+  if (extended(v)) return;
   if (typeof v === "object" && v !== null)
     invalid("Use scalar comparison values.");
 }
@@ -40,7 +52,7 @@ function filter(value: unknown) {
   const result = doc(value);
   for (const [key, v] of Object.entries(result)) {
     field(key);
-    if (!object(v)) {
+    if (!object(v) || extended(v)) {
       scalar(v);
       continue;
     }
@@ -125,13 +137,71 @@ function document(value: unknown, update = false) {
 }
 function validateNested(item: Json) {
   if (Array.isArray(item)) item.forEach(validateNested);
-  else if (object(item)) document(item);
+  else if (object(item) && !extended(item)) document(item);
 }
 function writeFilter(value: unknown) {
   const where = filter(value);
-  if (!Object.values(where).some((v) => v !== null && typeof v !== "object"))
+  if (
+    !Object.values(where).some(
+      (v) => extended(v) || (v !== null && typeof v !== "object"),
+    )
+  )
     invalid("Writes require a non-null equality field.");
   return where;
+}
+function reference(value: Json) {
+  if (typeof value !== "string" || !value.startsWith("$"))
+    invalid("Use a field reference.");
+  field(value.slice(1));
+}
+function stages(value: Json) {
+  if (!Array.isArray(value) || !value.length || value.length > 12)
+    invalid("Use 1–12 pipeline stages.");
+  return value.map((stage) => {
+    const data = doc(stage);
+    if (Object.keys(data).length !== 1) invalid("Use one operator per stage.");
+    const [op, arg] = Object.entries(data)[0];
+    switch (op) {
+      case "$match":
+        filter(arg);
+        break;
+      case "$sort":
+      case "$project":
+        flags(arg, op === "$sort");
+        break;
+      case "$skip":
+      case "$limit":
+        if (
+          typeof arg !== "number" ||
+          !Number.isInteger(arg) ||
+          arg < (op === "$skip" ? 0 : 1) ||
+          arg > 1000000
+        )
+          invalid("Invalid pipeline range.");
+        break;
+      case "$group": {
+        const group = doc(arg);
+        if (group._id !== null) reference(group._id);
+        for (const [key, item] of Object.entries(group)) {
+          if (key === "_id") continue;
+          field(key);
+          const accumulator = doc(item);
+          const [name] = Object.keys(accumulator);
+          if (
+            Object.keys(accumulator).length !== 1 ||
+            !["$sum", "$avg", "$min", "$max"].includes(name)
+          )
+            invalid("Invalid accumulator.");
+          if (typeof accumulator[name] !== "number")
+            reference(accumulator[name]);
+        }
+        break;
+      }
+      default:
+        invalid("Unsupported aggregation stage.");
+    }
+    return data;
+  });
 }
 export function mongodbPlan(c: Record<string, string>, value: Json) {
   checkJson(value);
@@ -143,6 +213,8 @@ export function mongodbPlan(c: Record<string, string>, value: Json) {
   let set: Doc = {},
     where: Doc = {};
   switch (operation) {
+    case "aggregate":
+      break;
     case "insertOne":
     case "insertMany": {
       const rows = operation === "insertOne" ? [value] : value;
@@ -173,6 +245,12 @@ export function mongodbPlan(c: Record<string, string>, value: Json) {
     default:
       where = filter(value);
   }
-  return { ...options, filter: where, insert, set };
+  return {
+    ...options,
+    pipeline: operation === "aggregate" ? stages(value) : [],
+    filter: where,
+    insert,
+    set,
+  };
 }
 export type MongodbPlan = ReturnType<typeof mongodbPlan>;
