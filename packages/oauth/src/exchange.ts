@@ -50,7 +50,7 @@ export async function exchange(
     "Content-Type": "application/x-www-form-urlencoded",
     "User-Agent": "orCause-Workflows",
   };
-  if (provider.id === "slack")
+  if (provider.clientAuth === "basic")
     headers.Authorization = `Basic ${Buffer.from(`${provider.clientId}:${provider.secret}`).toString("base64")}`;
   else {
     body.set("client_id", provider.clientId);

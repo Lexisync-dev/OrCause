@@ -1,4 +1,8 @@
-import { type ConnectorKind, connectorKinds } from "@workflow/types";
+import {
+  type ConnectorKind,
+  connectorKinds,
+  oauthProviderIds,
+} from "@workflow/types";
 
 export {
   type ConnectorKind,
@@ -107,7 +111,8 @@ export interface CredentialUse {
   version: number;
   published: boolean;
 }
-export const OAuthProviderSchema = z.enum(["github", "slack", "google"]);
+export { oauthCatalog } from "@workflow/types";
+export const OAuthProviderSchema = z.enum(oauthProviderIds);
 export type OAuthProvider = z.infer<typeof OAuthProviderSchema>;
 export const googleScopes = {
   googleSheets: "https://www.googleapis.com/auth/spreadsheets",

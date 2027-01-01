@@ -23,7 +23,7 @@ export function beginAuthorization(provider: Provider, binding: string) {
     state,
     client_id: provider.clientId,
     redirect_uri: provider.redirect,
-    scope: provider.scopes.join(provider.id === "slack" ? "," : " "),
+    scope: provider.scopes.join(provider.separator),
   }).toString();
   if (provider.id === "google") {
     url.searchParams.set("response_type", "code");

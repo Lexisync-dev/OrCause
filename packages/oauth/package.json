@@ -8,6 +8,9 @@
     "test": "bun test tests",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@workflow/types": "workspace:*"
+  },
   "devDependencies": {
     "@types/bun": "^1",
     "@types/node": "^24"

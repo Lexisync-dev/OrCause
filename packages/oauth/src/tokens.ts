@@ -1,4 +1,4 @@
-export type ProviderId = "github" | "slack" | "google";
+export type { ProviderId } from "@workflow/types";
 export interface Tokens {
   access: string;
   refresh?: string;

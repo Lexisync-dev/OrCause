@@ -457,10 +457,7 @@ export class CredentialVault {
         workspaceId: this.workspaceId,
         revision: 1,
         kind: provider.kind,
-        name: `${id === "github" ? "GitHub" : id === "google" ? "Google" : "Slack"} · ${account}`.slice(
-          0,
-          80,
-        ),
+        name: `${provider.name} · ${account}`.slice(0, 80),
       };
       await repo.insert({ ...row, ...sealGrant(keys, row, identity, tokens) });
       return { id: row.id };

@@ -1,20 +1,27 @@
+import { oauthCatalog, oauthProviderIds } from "@workflow/types";
 import { OAuthError, type ProviderId } from "./tokens";
 export const providers = {
   google: {
-    kind: "googleOAuth",
-    authorize: "https://accounts.google.com/o/oauth2/v2/auth",
+    ...oauthCatalog.google,
+    clientAuth: "body",
+    allowLocal: true,
+    separator: " ",
     token: "https://oauth2.googleapis.com/token",
     pkce: true,
   },
   github: {
-    kind: "githubPat",
-    authorize: "https://github.com/login/oauth/authorize",
+    ...oauthCatalog.github,
+    clientAuth: "body",
+    allowLocal: true,
+    separator: " ",
     token: "https://github.com/login/oauth/access_token",
     pkce: true,
   },
   slack: {
-    kind: "slackBot",
-    authorize: "https://slack.com/oauth/v2/authorize",
+    ...oauthCatalog.slack,
+    clientAuth: "basic",
+    allowLocal: false,
+    separator: ",",
     token: "https://slack.com/api/oauth.v2.access",
     pkce: false,
   },
@@ -63,7 +70,7 @@ export function configuration(
     url.origin !== origin ||
     !(
       url.protocol === "https:" ||
-      (id !== "slack" &&
+      (providers[id].allowLocal &&
         env.WORKFLOW_ENV === "local" &&
         url.protocol === "http:" &&
         ["localhost", "127.0.0.1"].includes(url.hostname))
@@ -100,7 +107,7 @@ export function configuration(
 }
 export type Provider = ReturnType<typeof configuration>;
 export function availableProviders(env: Environment = process.env) {
-  return (["github", "slack", "google"] as const).flatMap((id) => {
+  return oauthProviderIds.flatMap((id) => {
     try {
       const { origin, scopes } = configuration(id, env);
       return [

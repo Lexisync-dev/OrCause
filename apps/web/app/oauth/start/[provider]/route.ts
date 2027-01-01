@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { OAuthProviderSchema } from "@workflow/contracts";
+import { OAuthProviderSchema, oauthCatalog } from "@workflow/contracts";
 import { startOAuth } from "../../../../lib/api/oauth";
 import { cookie, failed, redirectTo } from "../../flow";
 export async function POST(
@@ -34,14 +34,15 @@ export async function POST(
     services: services.length ? services : undefined,
   });
   if ("error" in response) return redirectTo(failed);
-  const url = new URL(response.url);
+  const url = URL.parse(response.url);
+  const allowed = new URL(oauthCatalog[provider].authorize);
   if (
-    url.origin !==
-    (provider === "google"
-      ? "https://accounts.google.com"
-      : provider === "github"
-        ? "https://github.com"
-        : "https://slack.com")
+    !url ||
+    url.origin !== allowed.origin ||
+    url.pathname !== allowed.pathname ||
+    url.username ||
+    url.password ||
+    url.hash
   )
     return redirectTo(failed);
   const redirect = redirectTo(url.href);
