@@ -27,6 +27,7 @@ export class CredentialEntity {
     | "webhook"
     | "slackBot"
     | "githubPat"
+    | "mysql"
     | "postgres"
     | "googleOAuth";
   @Column("jsonb", { nullable: true }) oauth!: OAuthMetadata | null;
