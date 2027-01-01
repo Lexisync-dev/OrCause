@@ -7,7 +7,7 @@ import {
 } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
-import { PostgreSQL, sql } from "@codemirror/lang-sql";
+import { MySQL, PostgreSQL, sql } from "@codemirror/lang-sql";
 import {
   bracketMatching,
   HighlightStyle,
@@ -75,7 +75,8 @@ const theme = EditorView.theme({
   },
 });
 function variables(mode: string) {
-  if (mode === "postgres")
+  if (mode === "mysql") return [{ label: "?", detail: "Bound parameter" }];
+  if (mode === "mysql" || mode === "postgres")
     return [1, 2, 3].map((n) => ({
       label: `$${n}`,
       detail: `Query parameter ${n}`,
@@ -107,7 +108,9 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
       parent: root.current,
       doc: live.current.value,
       extensions: [
-        mode === "postgres" ? sql({ dialect: PostgreSQL }) : javascript(),
+        mode === "mysql" || mode === "postgres"
+          ? sql({ dialect: mode === "mysql" ? MySQL : PostgreSQL })
+          : javascript(),
         lineNumbers(),
         highlightActiveLine(),
         bracketMatching(),
@@ -118,11 +121,16 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({
           id,
-          "aria-label": mode === "postgres" ? "PostgreSQL query" : "JavaScript",
+          "aria-label":
+            mode === "mysql" || mode === "postgres"
+              ? mode === "mysql"
+                ? "MySQL query"
+                : "PostgreSQL query"
+              : "JavaScript",
           "aria-multiline": "true",
           spellcheck: "false",
         }),
-        mode === "postgres"
+        mode === "mysql" || mode === "postgres"
           ? autocompletion()
           : autocompletion({
               override: [
@@ -174,7 +182,8 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
       });
   }, [value]);
   const issue = useMemo(
-    () => (mode === "postgres" ? null : firstCodeIssue(value)),
+    () =>
+      mode === "mysql" || mode === "postgres" ? null : firstCodeIssue(value),
     [value, mode],
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: A new view on mode or node change needs its own diagnostics.
@@ -183,8 +192,10 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
     if (view) view.dispatch(setDiagnostics(view.state, issue ? [issue] : []));
   }, [issue, mode, id]);
   const size =
-    mode === "postgres" ? value.length : new TextEncoder().encode(value).length;
-  const maximum = mode === "postgres" ? 8192 : maxCodeBytes;
+    mode === "mysql" || mode === "postgres"
+      ? value.length
+      : new TextEncoder().encode(value).length;
+  const maximum = mode === "mysql" || mode === "postgres" ? 8192 : maxCodeBytes;
   return (
     <div className="min-w-0 rounded-md border border-border bg-background focus-within:border-ring">
       <div ref={root} className="overflow-hidden rounded-t-md" />
@@ -211,14 +222,16 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
         <span
           className="ml-auto pr-1 tabular-nums"
           title={
-            mode === "postgres" ? "Maximum 8192 characters" : "Maximum 16 KiB"
+            mode === "mysql" || mode === "postgres"
+              ? "Maximum 8192 characters"
+              : "Maximum 16 KiB"
           }
           data-invalid={size > maximum}
           style={{
             color: size > maximum ? "var(--destructive)" : undefined,
           }}
         >
-          {size} {mode === "postgres" ? "chars" : "B"}
+          {size} {mode === "mysql" || mode === "postgres" ? "chars" : "B"}
         </span>
       </div>
       <div
@@ -241,7 +254,7 @@ export default function CodeEditor({ id, mode, value, change }: Props) {
           >
             {issue.message}
           </button>
-        ) : mode === "postgres" ? (
+        ) : mode === "mysql" || mode === "postgres" ? (
           "One SELECT. Bind values below. Ctrl+Space for SQL completions."
         ) : mode === "each" ? (
           "Return one JSON value per item. $index keeps the original position."

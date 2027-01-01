@@ -76,9 +76,10 @@ test("every insert choice works on an existing merge and keeps its other inputs 
         number: "1",
       });
     }
-    if (kind === "postgres")
+    if (kind === "mysql" || kind === "postgres")
       Object.assign(next.nodes.find((n) => n.id === "new").data.config, {
         credentialId: crypto.randomUUID(),
+        schema: "sales",
         table: "orders",
       });
     if (kind === "googleSheets") {

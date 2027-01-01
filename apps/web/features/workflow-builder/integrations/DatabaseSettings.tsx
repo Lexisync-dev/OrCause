@@ -3,7 +3,7 @@ import { Button, Choice, ChoiceOption, Input, Label } from "@workflow/ui";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { postgresCatalog } from "../../../lib/api/credentials";
+import { databaseCatalog } from "../../../lib/api/credentials";
 import { useCredentials } from "../../../lib/query/resources";
 import { useApiQuery } from "../../../lib/query/useApi";
 import { useBuilderStore } from "../stores/useBuilderStore";
@@ -20,13 +20,15 @@ const examples: Record<string, string> = {
   query:
     'Bind $1, $2 in order using a JSON array such as [7,"paid"]. Use [] without parameters.',
 };
-export function PostgresSettings({
+export function DatabaseSettings({
+  provider,
   trigger = false,
   onUseSample,
   id,
   config,
   change,
 }: {
+  provider: "mysql" | "postgres";
   trigger?: boolean;
   onUseSample?: (sample: string) => void;
   id: string;
@@ -42,13 +44,13 @@ export function PostgresSettings({
   const vault = useCredentials();
   const choices =
     vault.data?.credentials.filter(
-      (c) => !c.revokedAt && c.kind === "postgres",
+      (c) => !c.revokedAt && c.kind === provider,
     ) ?? [];
   const active = choices.find((c) => c.id === credentialId);
   const history = useBuilderStore((s) => s.preview.history);
   const output = history?.outputs.get(id);
   const enabled = !!active && operation !== "query";
-  const key = ["postgres-catalog", credentialId, active?.revision];
+  const key = [provider, "catalog", credentialId, active?.revision];
   const options = {
     enabled,
     retry: false,
@@ -57,18 +59,18 @@ export function PostgresSettings({
   };
   const schemas = useApiQuery(
     [...key, "schemas"],
-    () => postgresCatalog(credentialId, {}),
+    () => databaseCatalog(provider, credentialId, {}),
     options,
   );
   const tables = useApiQuery(
     [...key, "tables", schema],
-    () => postgresCatalog(credentialId, { schema }),
+    () => databaseCatalog(provider, credentialId, { schema }),
     { ...options, enabled: enabled && relation.schema === schema && !!schema },
   );
   const columns = useApiQuery(
     [...key, "columns", schema, table, trigger],
     () =>
-      postgresCatalog(credentialId, {
+      databaseCatalog(provider, credentialId, {
         schema,
         table,
         ...(trigger ? { polling: true as const } : {}),
@@ -85,7 +87,7 @@ export function PostgresSettings({
   );
   const set = (patch: Record<string, string>) =>
     change({ ...config, ...patch });
-  const operations = definitions.postgres.properties.find(
+  const operations = definitions[provider].properties.find(
     (p) => p.key === "operation",
   )?.options;
   const source = columns.data?.source;
@@ -127,7 +129,9 @@ export function PostgresSettings({
         value={credentialId}
         onValueChange={(credentialId) => set({ credentialId })}
       >
-        <ChoiceOption value="">Choose PostgreSQL</ChoiceOption>
+        <ChoiceOption value="">
+          Choose {definitions[provider].name}
+        </ChoiceOption>
         {credentialId && !active && (
           <ChoiceOption value={credentialId} disabled>
             Unavailable connection
@@ -196,7 +200,7 @@ export function PostgresSettings({
         <>
           <Label htmlFor="setting-sql">SQL · read only</Label>
           <Editor
-            mode="postgres"
+            mode={provider}
             id="setting-sql"
             value={config.sql}
             change={(sql) => set({ sql })}
@@ -229,7 +233,7 @@ export function PostgresSettings({
                         : columns
                     ).data?.names ?? []);
             const label = definitions[
-              trigger ? "postgresTrigger" : "postgres"
+              trigger ? "postgresTrigger" : provider
             ].properties.find((p) => p.key === field)?.label;
             return (
               <div className="grid gap-2" key={field}>
@@ -305,7 +309,12 @@ export function PostgresSettings({
         </div>
       ) : (
         <p className="break-words rounded-md bg-muted p-3 text-xs leading-relaxed">
-          {examples[operation]}
+          {provider === "mysql" && operation === "query"
+            ? 'Bind each ? with a value from a JSON array, e.g. [7,"paid"]. Use [] without parameters.'
+            : examples[operation]}
+          {provider === "mysql" &&
+            operation === "upsert" &&
+            " Any unique key can trigger an update. Listed key columns stay unchanged."}
         </p>
       )}
       {object(output) && Array.isArray(output.rows) && (

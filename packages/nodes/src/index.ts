@@ -9,6 +9,7 @@ export { execute as executeGmail } from "./integrations/gmail/execute";
 export { createHttpClient, type HttpAccess } from "./integrations/http-client";
 export { execute as executeHttpRequest } from "./integrations/http-request/execute";
 export * from "./integrations/http-request/policy";
+export { execute as executeMysql } from "./integrations/mysql/execute";
 export * from "./integrations/permissions";
 export { execute as executePostgres } from "./integrations/postgres/execute";
 export { execute as executeSheets } from "./integrations/sheets/execute";

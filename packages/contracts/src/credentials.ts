@@ -7,6 +7,7 @@ export const CredentialKindSchema = z.enum([
   "webhook",
   "slackBot",
   "githubPat",
+  "mysql",
   "postgres",
   "googleOAuth",
 ]);
@@ -70,6 +71,7 @@ export interface CredentialUse {
       | "httpRequest"
       | "webhook"
       | "waitForWebhook"
+      | "mysql"
       | "postgres"
       | "googleSheets"
       | "gmailSend"
@@ -160,11 +162,11 @@ export const FinishOAuthSchema = z
   })
   .refine(validSelection);
 
-const postgresName = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,62}$/);
+const databaseIdentifier = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,62}$/);
 export const PostgresDiscoverySchema = z
   .strictObject({
-    schema: postgresName.optional(),
-    table: postgresName.optional(),
+    schema: databaseIdentifier.optional(),
+    table: databaseIdentifier.optional(),
     polling: z.literal(true).optional(),
   })
   .refine(
@@ -177,3 +179,12 @@ export interface PostgresCatalog {
   names: string[];
   truncated: boolean;
 }
+
+export const MysqlDiscoverySchema = z
+  .strictObject({
+    schema: databaseIdentifier.optional(),
+    table: databaseIdentifier.optional(),
+  })
+  .refine(({ schema, table }) => !table || !!schema);
+export type MysqlDiscovery = z.infer<typeof MysqlDiscoverySchema>;
+export type MysqlCatalog = Pick<PostgresCatalog, "names" | "truncated">;

@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-postgres-trigger` following `251737c`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2027-01-01 on `workflow-mysql-integration` following `cee649a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## MySQL actions · 2027-01-01
+
+Phase 25 introduced the server-only database adapter package and [MySQL actions](MYSQL.md) with encrypted credentials, metadata discovery, structured reads and writes, restricted prepared SELECTs, expressions, field mapping, the builder SQL editor and a starter workflow. PostgreSQL actions and polling use the extracted adapter. The integration suite covers API requests and worker execution against MySQL 8.4.
 
 ## PostgreSQL Trigger · 2027-01-01
 

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
+import { type DatabasePlan, normalizeRows } from "../core/query";
 import { postgresSource } from "./postgres-source";
 import { postgresTarget } from "./postgres-target";
 
@@ -108,12 +109,7 @@ export function discoverPostgres(
 // Only called with a trusted compiler result from the leased host adapter.
 export function runPostgres(
   secret: string,
-  plan: {
-    mode: "read" | "query" | "write";
-    text: string;
-    values: unknown[];
-    limit: number;
-  },
+  plan: DatabasePlan,
   signal?: AbortSignal,
 ) {
   return withPostgres(
@@ -144,22 +140,7 @@ export function runPostgres(
         values: mode === "query" ? [] : values,
         rowMode: "array",
       });
-      const names = fields.map((f) => f.name);
-      if (
-        names.length > 64 ||
-        new Set(names).size !== names.length ||
-        names.some(
-          (n) => Object.hasOwn(Object.prototype, n) || n === "prototype",
-        )
-      )
-        throw Error("Invalid result columns.");
-      const data = rows.map((row) =>
-        Object.fromEntries(names.map((key, i) => [key, row[i]])),
-      );
-      const json = JSON.stringify(data);
-      if (Buffer.byteLength(json) > 60000 || json.includes("\\u0000"))
-        throw Error("Invalid PostgreSQL result.");
-      return { rowCount: rows.length, rows: JSON.parse(json) };
+      return normalizeRows(fields, rows);
     },
     signal,
   );

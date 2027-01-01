@@ -94,11 +94,12 @@ function github(report: boolean) {
     edges: [wire("start", "github")],
   };
 }
-function postgresLookup() {
+function orderLookup(provider: "postgres" | "mysql") {
   const start = tile("manual", "start", 0, 0, "Customer ID");
   start.data.config.json = '{"customerId":42}';
-  const read = tile("postgres", "lookup", 270, 0, "Customer orders");
+  const read = tile(provider, "lookup", 270, 0, "Customer orders");
   Object.assign(read.data.config, {
+    ...(provider === "mysql" ? { schema: "sales" } : {}),
     table: "orders",
     columns: "id, status",
     orderBy: "id",
@@ -117,7 +118,7 @@ function postgresLookup() {
     }),
   });
   return {
-    name: starterIndex[7].name,
+    name: starterIndex[provider === "mysql" ? 9 : 7].name,
     nodes: [start, read],
     edges: [wire("start", "lookup")],
   };
@@ -167,7 +168,7 @@ export const templates = [
   },
   {
     ...starterIndex[7],
-    create: postgresLookup,
+    create: () => orderLookup("postgres"),
     description:
       "Find the ten newest orders by ID. Choose a PostgreSQL credential and check the orders table and column names before publishing.",
   },
@@ -184,5 +185,11 @@ export const templates = [
         edges: [wire("watch", "result")],
       };
     },
+  },
+  {
+    ...starterIndex[9],
+    create: () => orderLookup("mysql"),
+    description:
+      "Find recent orders by customer ID. Choose a MySQL connection and check the sales.orders columns before publishing.",
   },
 ];

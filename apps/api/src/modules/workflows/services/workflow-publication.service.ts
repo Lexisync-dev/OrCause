@@ -86,17 +86,21 @@ export class WorkflowPublicationService {
           );
       for (const node of graph.nodes) {
         if (
-          (node.kind === "postgres" || node.kind === "postgresTrigger") &&
+          (node.kind === "mysql" ||
+            node.kind === "postgres" ||
+            node.kind === "postgresTrigger") &&
           (!process.env.WORKFLOW_CREDENTIAL_KEYS ||
             !(await manager.findOneBy(CredentialEntity, {
               workspaceId: workflow.workspaceId,
               id: node.config.credentialId,
-              kind: "postgres",
+              kind: node.kind === "mysql" ? "mysql" : "postgres",
               revokedAt: IsNull(),
             })))
         )
           throw new BadRequestException(
-            "Choose an active PostgreSQL connection.",
+            node.kind === "mysql"
+              ? "Choose an active MySQL connection."
+              : "Choose an active PostgreSQL connection.",
           );
         if (!isGoogleAction(node.kind)) continue;
         const grant = await manager.findOneBy(CredentialEntity, {

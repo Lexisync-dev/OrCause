@@ -51,7 +51,11 @@ export function createCredentialResolver(
           ],
         );
       const [row] = await lookup();
-      if (node.credentialKind === "postgres" && node.nodeKind !== "postgres")
+      if (
+        (node.credentialKind === "postgres" ||
+          node.credentialKind === "mysql") &&
+        node.nodeKind !== node.credentialKind
+      )
         throw new Error();
       if (!row) throw new Error();
       if (

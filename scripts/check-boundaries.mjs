@@ -22,7 +22,7 @@ const browserSafe = new Set(
     "expressions",
   ].map((name) => `@workflow/${name}`),
 );
-const serverOnly = /^(?:@nestjs|typeorm|bullmq|pg|ioredis)(?:\/|$)/;
+const serverOnly = /^(?:@nestjs|typeorm|bullmq|pg|mysql2|ioredis)(?:\/|$)/;
 const ignored = new Set([
   "node_modules",
   ".next",
@@ -82,7 +82,8 @@ const allowed = {
     "expressions",
   ],
   database: ["types", "engine", "fsm", "config"],
-  credentials: ["contracts", "database", "oauth"],
+  "database-adapters": ["contracts"],
+  credentials: ["database-adapters", "contracts", "database", "oauth"],
   triggers: [
     "contracts",
     "credentials",

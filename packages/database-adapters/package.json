@@ -1,0 +1,22 @@
+{
+  "name": "@workflow/database-adapters",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test tests"
+  },
+  "dependencies": {
+    "@workflow/contracts": "workspace:*",
+    "mysql2": "3.27.0",
+    "pg": "8.23.1",
+    "zod": "4"
+  },
+  "devDependencies": {
+    "@types/bun": "^1",
+    "@types/node": "^24",
+    "@types/pg": "^8.23.1"
+  }
+}

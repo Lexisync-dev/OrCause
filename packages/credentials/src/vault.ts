@@ -10,6 +10,16 @@ import {
 } from "@workflow/contracts";
 import { CredentialEntity } from "@workflow/database";
 import {
+  discoverMysql,
+  discoverPostgres,
+  mysqlTarget,
+  type PollSource,
+  postgresTarget,
+  readPostgresRows,
+  withMysql,
+  withPostgres,
+} from "@workflow/database-adapters";
+import {
   availableProviders,
   beginAuthorization,
   configuration,
@@ -22,9 +32,6 @@ import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
 import { accessToken, sealGrant } from "./oauth-tokens";
-import { discoverPostgres, withPostgres } from "./postgres";
-import { type PollSource, readPostgresRows } from "./postgres-poll";
-import { postgresTarget } from "./postgres-target";
 
 export class InvalidCredential extends Error {}
 export class CredentialConflict extends Error {}
@@ -61,9 +68,9 @@ function metadata({
 }
 
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
-  if (kind === "postgres") {
+  if (kind === "postgres" || kind === "mysql") {
     try {
-      postgresTarget(secret);
+      (kind === "postgres" ? postgresTarget : mysqlTarget)(secret);
     } catch {
       throw new InvalidCredential();
     }
@@ -111,12 +118,28 @@ export class CredentialVault {
       readPostgresRows(secret, source, position, signal),
     );
   }
+  async mysqlCatalog(
+    id: string,
+    query: import("@workflow/contracts").MysqlDiscovery,
+  ) {
+    return this.withProvider("mysql", id, (secret) =>
+      discoverMysql(secret, query),
+    );
+  }
   async postgresCatalog(
     id: string,
     query: import("@workflow/contracts").PostgresDiscovery,
   ) {
     return this.withProvider("postgres", id, (secret) =>
       discoverPostgres(secret, query),
+    );
+  }
+  async testMysql(id: string) {
+    return this.withProvider("mysql", id, (secret) =>
+      withMysql(secret, "read", async (client) => {
+        await client.query("SELECT 1");
+        return { connected: true };
+      }),
     );
   }
   async testPostgres(id: string) {
@@ -136,7 +159,7 @@ export class CredentialVault {
     });
   }
   private async withProvider<T>(
-    kind: "postgres" | "slackBot" | "githubPat" | "googleOAuth",
+    kind: "mysql" | "postgres" | "slackBot" | "githubPat" | "googleOAuth",
     id: string,
     operation: (token: string, account: string) => Promise<T>,
   ): Promise<T> {

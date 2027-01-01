@@ -48,9 +48,9 @@ import { ConnectionTest } from "./ConnectionTest";
 import { CredentialUsage } from "./CredentialUsage";
 import { GoogleConnection, googleAccess } from "./GoogleConnection";
 import {
+  DatabaseTest,
   GitHubTest,
   GoogleTest,
-  PostgresTest,
   SlackTest,
 } from "./ProviderTest";
 
@@ -62,6 +62,7 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  mysql: "MySQL",
   postgres: "PostgreSQL",
   googleOAuth: "Google account",
   githubPat: "GitHub personal access token",
@@ -72,6 +73,7 @@ const kinds = {
 };
 
 const icons = {
+  mysql: KeyRound,
   postgres: KeyRound,
   googleOAuth: KeyRound,
   githubPat: KeyRound,
@@ -465,9 +467,14 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
-                    {row.kind === "postgres" && query.data.enabled && (
-                      <PostgresTest key={row.revision} id={row.id} />
-                    )}
+                    {(row.kind === "mysql" || row.kind === "postgres") &&
+                      query.data.enabled && (
+                        <DatabaseTest
+                          provider={row.kind}
+                          key={row.revision}
+                          id={row.id}
+                        />
+                      )}
                     {row.kind === "googleOAuth" && query.data.enabled && (
                       <GoogleTest key={row.revision} id={row.id} />
                     )}
@@ -480,6 +487,7 @@ export function CredentialManager({
                         <SlackTest key={row.revision} id={row.id} />
                       )}
                     {row.kind !== "googleOAuth" &&
+                      row.kind !== "mysql" &&
                       row.kind !== "postgres" &&
                       row.kind !== "webhook" &&
                       row.kind !== "githubPat" &&
@@ -609,8 +617,9 @@ export function CredentialManager({
               )}
               {edit.mode !== "revoke" && (
                 <div className="grid gap-2">
-                  {(edit.mode === "add" ? kind : edit.row.kind) ===
-                  "postgres" ? (
+                  {["mysql", "postgres"].includes(
+                    edit.mode === "add" ? kind : edit.row.kind,
+                  ) ? (
                     <>
                       <Label htmlFor="target">Approved target ID</Label>
                       <Input
@@ -628,6 +637,8 @@ export function CredentialManager({
                   <small className="text-muted-foreground">
                     {
                       {
+                        mysql:
+                          "Use an approved MySQL target and its database password.",
                         postgres:
                           "The server profile determines the database, user and TLS policy.",
                         googleOAuth: "Use Connect Google instead.",

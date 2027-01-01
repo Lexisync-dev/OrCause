@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { postgresTarget } from "../src/postgres-target";
+import { postgresTarget } from "../src/postgres/postgres-target";
 
 test("only configured external roles and targets are accepted, with TLS by default", () => {
   const entry = {
@@ -37,7 +37,7 @@ test("only configured external roles and targets are accepted, with TLS by defau
 });
 
 test("writes and custom queries require separate operator opt-ins before connecting", async () => {
-  const { withPostgres } = await import("../src/postgres");
+  const { withPostgres } = await import("../src/postgres/postgres");
   const before = process.env.WORKFLOW_POSTGRES_TARGETS;
   try {
     process.env.WORKFLOW_POSTGRES_TARGETS = JSON.stringify([

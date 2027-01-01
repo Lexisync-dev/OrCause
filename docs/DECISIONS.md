@@ -343,3 +343,7 @@ Keep connection destinations and write and SQL permissions in [server profiles](
 ## 2027-01-01 · PostgreSQL polling
 
 Use the existing scheduler and transactional integration event store to avoid extra processes and replication privileges. Use an integer primary key and optional non-null timestamptz, preserving microseconds during comparison. Bind progress to the external source without including passwords so password rotation preserves progress. Polling observes visible row states. Use a change log or CDC if deletes, intermediate states or out-of-order commits must be captured.
+
+## 2027-01-01 · External database adapters and MySQL
+
+External pools and result normalization live in `@workflow/database-adapters` to keep customer targets independent of platform TypeORM. Shared browser-safe compilation binds values in the selected dialect. The leased worker injects a database capability matching one credential. MySQL structured writes require InnoDB because the row limit can be checked only after a statement executes. Custom SQL uses an independent permission and disposable read-only sessions. Database grants remain the access boundary. Local fixtures pin their authentication key because accepting an unverified key could expose a credential.

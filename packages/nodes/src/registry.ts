@@ -15,6 +15,7 @@ import { execute as waitForWebhook } from "./flow-control/wait-for-webhook/execu
 import { execute as github } from "./integrations/github/execute";
 import { execute as gmailSend } from "./integrations/gmail/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
+import { execute as mysql } from "./integrations/mysql/execute";
 import { execute as postgres } from "./integrations/postgres/execute";
 import { execute as googleSheets } from "./integrations/sheets/execute";
 import { execute as slackSend } from "./integrations/slack/execute";
@@ -59,6 +60,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
     httpRequest: [httpRequest],
     github: [github],
     postgres: [postgres],
+    mysql: [mysql],
     googleSheets: [googleSheets],
     gmailSend: [gmailSend],
     slackSend: [slackSend],

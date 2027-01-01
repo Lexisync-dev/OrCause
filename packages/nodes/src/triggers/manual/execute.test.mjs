@@ -32,6 +32,7 @@ test("every definition has a handler, valid draft defaults and matching form fie
         "postgresTrigger",
         "githubTrigger",
         "postgres",
+        "mysql",
         "googleSheets",
         "gmailSend",
         "slackSend",

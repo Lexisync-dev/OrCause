@@ -15,6 +15,14 @@ test("database capability is explicit, isolated from HTTP and never retried", as
   };
   for (const patch of [
     { credentials: [] },
+    { database: "mysql" },
+    {
+      database: undefined,
+      http: "authenticated",
+      credentials: [
+        { type: "mysql", kind: "mysql", name: "MySQL", version: 1 },
+      ],
+    },
     { http: "authenticated" },
     { database: undefined, http: "authenticated" },
   ])
