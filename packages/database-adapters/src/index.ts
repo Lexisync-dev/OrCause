@@ -1,6 +1,7 @@
 export * from "./connectors";
 export type { DatabasePlan, PollSource } from "./core/query";
 export * from "./core/source";
+export { kafkaSource } from "./kafka/source";
 export { discoverMongodb } from "./mongodb/catalog";
 export { mongodbChanges } from "./mongodb/checkpoint";
 export { MongoHistoryLost, withMongodb } from "./mongodb/connection";

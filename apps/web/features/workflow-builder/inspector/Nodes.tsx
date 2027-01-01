@@ -189,23 +189,25 @@ export function Inspector({
                             ? "redisTrigger"
                             : chosenValue === "rabbitmqTrigger"
                               ? "rabbitmqTrigger"
-                              : chosenValue === "mongodbTrigger"
-                                ? "mongodbTrigger"
-                                : chosenValue === "mysqlTrigger"
-                                  ? "mysqlTrigger"
-                                  : chosenValue === "postgresTrigger"
-                                    ? "postgresTrigger"
-                                    : chosenValue === "slackTrigger"
-                                      ? "slackTrigger"
-                                      : chosenValue === "githubTrigger"
-                                        ? "githubTrigger"
-                                        : chosenValue === "errorTrigger"
-                                          ? "errorTrigger"
-                                          : chosenValue === "schedule"
-                                            ? "schedule"
-                                            : chosenValue === "webhook"
-                                              ? "webhook"
-                                              : "manual";
+                              : chosenValue === "kafkaTrigger"
+                                ? "kafkaTrigger"
+                                : chosenValue === "mongodbTrigger"
+                                  ? "mongodbTrigger"
+                                  : chosenValue === "mysqlTrigger"
+                                    ? "mysqlTrigger"
+                                    : chosenValue === "postgresTrigger"
+                                      ? "postgresTrigger"
+                                      : chosenValue === "slackTrigger"
+                                        ? "slackTrigger"
+                                        : chosenValue === "githubTrigger"
+                                          ? "githubTrigger"
+                                          : chosenValue === "errorTrigger"
+                                            ? "errorTrigger"
+                                            : chosenValue === "schedule"
+                                              ? "schedule"
+                                              : chosenValue === "webhook"
+                                                ? "webhook"
+                                                : "manual";
                         update({
                           kind,
                           label:
@@ -231,6 +233,9 @@ export function Inspector({
                       </ChoiceOption>
                       <ChoiceOption value="rabbitmqTrigger">
                         RabbitMQ Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="kafkaTrigger">
+                        Kafka Trigger
                       </ChoiceOption>
                       <ChoiceOption value="mongodbTrigger">
                         MongoDB Trigger

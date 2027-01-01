@@ -270,3 +270,7 @@ Dedicated queue sources acknowledge messages after the PostgreSQL admission tran
 ### Kafka actions
 
 Approved Kafka profiles support keyed JSON publishing and partition offset inspection with broker acknowledgments. See [configuration](CONNECTORS.md).
+
+### Kafka Trigger
+
+Partition checkpoints advance with run admission and drive consumer seeks without automatic broker commits. See [configuration](CONNECTORS.md).

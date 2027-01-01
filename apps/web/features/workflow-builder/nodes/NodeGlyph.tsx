@@ -117,6 +117,15 @@ const icons = {
       </>
     ),
   },
+  kafkaTrigger: {
+    ink: "violet",
+    art: (
+      <>
+        <path d="M10 12V6m0 16v-5m3-5 7-6M10 2a2 2 0 1 0 .01 0M10 11a4 4 0 1 0 .01 0M10 22a3 3 0 1 0 .01 0M22 2a3 3 0 1 0 .01 0" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
   mongodbTrigger: {
     ink: "green",
     art: (

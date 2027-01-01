@@ -4,6 +4,7 @@ export type PlaygroundKind =
   | "webhook"
   | "redisTrigger"
   | "rabbitmqTrigger"
+  | "kafkaTrigger"
   | "mongodbTrigger"
   | "mysqlTrigger"
   | "postgresTrigger"

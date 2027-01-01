@@ -57,6 +57,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
     slackTrigger: [eventTrigger, "retry", "replay"],
     redisTrigger: [eventTrigger, "retry", "replay"],
     rabbitmqTrigger: [eventTrigger, "retry", "replay"],
+    kafkaTrigger: [eventTrigger, "retry", "replay"],
     mongodbTrigger: [eventTrigger, "retry", "replay"],
     mysqlTrigger: [eventTrigger, "retry", "replay"],
     postgresTrigger: [eventTrigger, "retry", "replay"],

@@ -115,3 +115,5 @@ GitHub issue polling is the exception to the public HTTPS requirement for GitHub
 [RabbitMQ Trigger](CONNECTORS.md) · Dedicated queue sources acknowledge messages after the PostgreSQL admission transaction.
 
 [Kafka actions](CONNECTORS.md) · Approved Kafka profiles support keyed JSON publishing and partition offset inspection with broker acknowledgments.
+
+[Kafka Trigger](CONNECTORS.md) · Partition checkpoints advance with run admission and drive consumer seeks without automatic broker commits.

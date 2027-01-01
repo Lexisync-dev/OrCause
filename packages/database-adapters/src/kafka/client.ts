@@ -20,6 +20,7 @@ const schema = z.strictObject({
   mechanism: z
     .enum(["plain", "scram-sha-256", "scram-sha-512", "none"])
     .default("scram-sha-512"),
+  allowConsume: z.boolean().default(false),
   allowPublish: z.boolean().default(false),
 });
 export function kafkaProfile(secret: string) {
@@ -50,7 +51,7 @@ export function cluster(secret: string, name: string) {
     logLevel: logLevel.NOTHING,
     connectionTimeout: 3000,
     requestTimeout: 4000,
-    retry: { retries: 0 },
+    retry: { retries: 3 },
   });
   return { kafka, topic, target: t };
 }

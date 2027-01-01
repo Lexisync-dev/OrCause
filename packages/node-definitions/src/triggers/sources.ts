@@ -10,6 +10,14 @@ export const sourceTriggers = {
     events: { message: "Queue message" },
     hint: "Consumes existing and new JSON messages. Use a dedicated queue with unique message IDs.",
   },
+  kafkaTrigger: {
+    provider: "kafka",
+    name: "Kafka",
+    color: "#7182cf",
+    label: "Topic",
+    events: { record: "Topic record" },
+    hint: "Consume new keyed JSON records from one approved topic.",
+  },
   redisTrigger: {
     provider: "redis",
     name: "Redis",

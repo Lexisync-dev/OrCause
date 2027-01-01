@@ -281,6 +281,7 @@ export default function Home() {
                   "githubTrigger",
                   "redisTrigger",
                   "rabbitmqTrigger",
+                  "kafkaTrigger",
                   "mongodbTrigger",
                   "mysqlTrigger",
                   "postgresTrigger",

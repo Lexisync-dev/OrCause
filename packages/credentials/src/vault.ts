@@ -16,6 +16,7 @@ import {
   discoverMysql,
   discoverPostgres,
   discoverRedis,
+  kafkaSource,
   mongodbChanges,
   mongodbTarget,
   mysqlTarget,
@@ -161,8 +162,16 @@ export class CredentialVault {
       readPostgresRows(secret, source, position, signal),
     );
   }
-  async source(provider: "redis" | "rabbitmq", id: string, query: SourceQuery) {
-    const read = { redis: redisSource, rabbitmq: rabbitmqSource }[provider];
+  async source(
+    provider: "redis" | "kafka" | "rabbitmq",
+    id: string,
+    query: SourceQuery,
+  ) {
+    const read = {
+      redis: redisSource,
+      kafka: kafkaSource,
+      rabbitmq: rabbitmqSource,
+    }[provider];
     return this.withProvider(provider, id, (secret) => read(secret, query));
   }
   async testConnector(kind: ConnectorKind, id: string) {

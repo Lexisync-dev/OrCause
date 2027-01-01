@@ -46,3 +46,7 @@ Set WORKFLOW_KAFKA_TARGETS to an array such as:
 ```
 
 The bootstrap broker defaults to verified TLS on port 9093. Choose mechanism scram-sha-512 (default), scram-sha-256 or plain. Restrict network access and trust all brokers advertised by this cluster. The disposable local fixture uses mechanism none with TLS disabled and a placeholder password. Use scoped topic ACLs. Test connection inspects the first topic. Publish requires an existing topic, key of up to 256 characters and JSON message of at most 48,000 bytes. Producer retries and automatic topic creation are disabled. The key selects a partition and does not guarantee deduplication. Inspect offsets returns partition low and high offsets as strings. Run `bash scripts/test-kafka.sh` with an isolated single-broker fixture.
+
+### Kafka Trigger
+
+Set allowConsume on the API and scheduler profile. Grant topic read and group access for orcause- prefixed groups. Use a dedicated non-compacted topic with up to 24 partitions. Activation starts at each high watermark. Subsequent reads seek to the PostgreSQL checkpoints and admit up to 50 records per batch. The input data includes topic, partition, string offset, UTF-8 key and JSON message (null for tombstones). Invalid or oversized JSON blocks progress. Retention gaps, cluster endpoint changes and partition count changes pause polling. Reconcile missing records before reactivating. Never recreate a topic under an active subscription.

@@ -33,6 +33,7 @@ export function viewOf(raw: Partial<View> | null): View {
       "githubTrigger",
       "redisTrigger",
       "rabbitmqTrigger",
+      "kafkaTrigger",
       "mongodbTrigger",
       "mysqlTrigger",
       "postgresTrigger",

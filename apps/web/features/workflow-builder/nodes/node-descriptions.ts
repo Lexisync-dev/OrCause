@@ -2,6 +2,7 @@ export const descriptions = {
   slackTrigger: "React to mentions, messages and reactions",
   redisTrigger: "Listen for Redis events",
   rabbitmqTrigger: "Listen for RabbitMQ events",
+  kafkaTrigger: "Listen for Kafka events",
   mongodbTrigger: "Watch documents with MongoDB Change Streams",
   mysqlTrigger: "Watch MySQL for new or updated rows",
   postgresTrigger: "Watch a table for new or updated rows",

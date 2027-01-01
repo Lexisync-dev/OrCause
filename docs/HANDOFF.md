@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-kafka-integration` through `8be8751` plus Phase 33 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-kafka-trigger` through `9e9d822` plus Phase 34 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 33 [Kafka actions](CONNECTORS.md). Approved Kafka profiles support keyed JSON publishing and partition offset inspection with broker acknowledgments. Disposable broker publish and offset test passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
+Phase 34 [Kafka Trigger](CONNECTORS.md). Partition checkpoints advance with run admission and drive consumer seeks without automatic broker commits. Live Kafka baseline, repeated reads, corrupt cursor and catch-up checks passed along with workspace typechecks and web, node and trigger tests. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
 
 ## Previous MongoDB actions checkpoint
 

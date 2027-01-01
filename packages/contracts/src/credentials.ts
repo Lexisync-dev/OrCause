@@ -93,6 +93,7 @@ export interface CredentialUse {
       | "github"
       | "redisTrigger"
       | "rabbitmqTrigger"
+      | "kafkaTrigger"
       | "mongodbTrigger"
       | "mysqlTrigger"
       | "postgresTrigger"

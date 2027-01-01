@@ -379,3 +379,7 @@ An unsettled delivery remains on its own connection until PostgreSQL confirms ad
 ## 2027-01-01 · Kafka actions
 
 Require exact topic grants and disable implicit producer retries to keep ambiguous writes visible.
+
+## 2027-01-01 · Kafka Trigger
+
+Use the admission transaction for offsets to avoid acknowledging uncommitted runs.

@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-kafka-integration` following `8be8751`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-01 on `workflow-kafka-trigger` following `9e9d822`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Kafka Trigger · 2027-01-01
+
+Phase 34. Partition checkpoints advance with run admission and drive consumer seeks without automatic broker commits. Live Kafka baseline, repeated reads, corrupt cursor and catch-up checks passed along with workspace typechecks and web, node and trigger tests.
 
 ## Kafka actions · 2027-01-01
 

@@ -71,6 +71,7 @@ export class ExecutionsService {
         kind: In([
           "redisTrigger",
           "rabbitmqTrigger",
+          "kafkaTrigger",
           "mongodbTrigger",
           "mysqlTrigger",
           "postgresTrigger",
