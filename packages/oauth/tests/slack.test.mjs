@@ -70,3 +70,20 @@ test("Slack rejects user grants and missing bot identities", async () => {
     ),
   ).rejects.toThrow();
 });
+
+test("Slack rotation requires a new refresh token and stable permissions", async () => {
+  const tokens = await exchange(provider, {}, undefined, async () =>
+    Response.json(grant),
+  );
+  for (const change of [
+    { refresh_token: undefined },
+    { refresh_token: grant.refresh_token },
+    { refresh_token: "new", scope: "chat:write" },
+  ]) {
+    await expect(
+      refresh(provider, tokens, async () =>
+        Response.json({ ...grant, ...change }),
+      ),
+    ).rejects.toThrow();
+  }
+});

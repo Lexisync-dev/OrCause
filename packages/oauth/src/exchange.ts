@@ -103,24 +103,38 @@ export async function exchange(
   // Consent can be narrower than requested. GitHub normalizes nested scopes.
   if (!previous && !coversScopes(provider.id, tokens.scopes, provider.scopes))
     throw new OAuthError();
-  if (previous && (!tokens.refresh || !tokens.expiresAt))
+  // Rotation may change token material, never the authorized capabilities.
+  if (
+    previous &&
+    (!tokens.refresh ||
+      !tokens.expiresAt ||
+      !coversScopes(provider.id, tokens.scopes, previous.scopes) ||
+      !coversScopes(provider.id, previous.scopes, tokens.scopes) ||
+      (provider.id === "slack" &&
+        (!response.refresh_token || tokens.refresh === previous.refresh)))
+  )
     throw new OAuthError();
   return tokens;
 }
+export function rotationState(tokens: Tokens, now = Date.now()) {
+  if (tokens.expiresAt === null) return "valid";
+  const renewable =
+    tokens.refresh &&
+    (tokens.refreshExpiresAt === null || tokens.refreshExpiresAt > now);
+  if (!renewable) return tokens.expiresAt <= now ? "expired" : "valid";
+  return tokens.expiresAt <= now + 60000 ? "refresh" : "valid";
+}
 export function needsRefresh(tokens: Tokens, now = Date.now()) {
-  return tokens.expiresAt !== null && tokens.expiresAt <= now + 60000;
+  return rotationState(tokens, now) !== "valid";
 }
 export async function refresh(
   provider: Provider,
   tokens: Tokens,
   transport?: Transport,
 ) {
-  if (!needsRefresh(tokens)) return tokens;
-  if (
-    !tokens.refresh ||
-    (tokens.refreshExpiresAt !== null && tokens.refreshExpiresAt <= Date.now())
-  )
-    throw new OAuthError();
+  const state = rotationState(tokens);
+  if (state === "valid") return tokens;
+  if (state === "expired" || !tokens.refresh) throw new OAuthError();
   return exchange(
     provider,
     { grant_type: "refresh_token", refresh_token: tokens.refresh },
