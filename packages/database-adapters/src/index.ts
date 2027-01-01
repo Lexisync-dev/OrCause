@@ -1,4 +1,5 @@
 export type { DatabasePlan, PollSource } from "./core/query";
+export { mongodbTarget } from "./mongodb/target";
 export { discoverMysql } from "./mysql/catalog";
 export { withMysql } from "./mysql/connection";
 export { readMysqlRows } from "./mysql/poll";

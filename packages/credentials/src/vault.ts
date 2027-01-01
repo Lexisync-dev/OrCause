@@ -12,6 +12,7 @@ import { CredentialEntity } from "@workflow/database";
 import {
   discoverMysql,
   discoverPostgres,
+  mongodbTarget,
   mysqlTarget,
   type PollSource,
   postgresTarget,
@@ -69,9 +70,13 @@ function metadata({
 }
 
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
-  if (kind === "postgres" || kind === "mysql") {
+  if (kind === "postgres" || kind === "mysql" || kind === "mongodb") {
     try {
-      (kind === "postgres" ? postgresTarget : mysqlTarget)(secret);
+      (kind === "postgres"
+        ? postgresTarget
+        : kind === "mongodb"
+          ? mongodbTarget
+          : mysqlTarget)(secret);
     } catch {
       throw new InvalidCredential();
     }

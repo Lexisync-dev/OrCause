@@ -7,6 +7,7 @@ export const CredentialKindSchema = z.enum([
   "webhook",
   "slackBot",
   "githubPat",
+  "mongodb",
   "mysql",
   "postgres",
   "googleOAuth",
@@ -71,6 +72,7 @@ export interface CredentialUse {
       | "httpRequest"
       | "webhook"
       | "waitForWebhook"
+      | "mongodb"
       | "mysql"
       | "postgres"
       | "googleSheets"

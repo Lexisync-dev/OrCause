@@ -56,6 +56,7 @@ import { SubscriptionSource1797710000000 } from "./migrations/1797710000000-subs
 import { GoogleOAuth1797720000000 } from "./migrations/1797720000000-google-oauth";
 import { PostgresCredential1797730000000 } from "./migrations/1797730000000-postgres-credential";
 import { MysqlCredential1797740000000 } from "./migrations/1797740000000-mysql-credential";
+import { MongodbCredential1797750000000 } from "./migrations/1797750000000-mongodb-credential";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -120,6 +121,7 @@ export function databaseOptions() {
       GoogleOAuth1797720000000,
       PostgresCredential1797730000000,
       MysqlCredential1797740000000,
+      MongodbCredential1797750000000,
     ],
     migrationsRun: true,
   };
