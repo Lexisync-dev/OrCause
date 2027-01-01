@@ -233,6 +233,10 @@ The API and worker export to the [Collector stack](../infrastructure/observabili
 
 Keep stores private and Grafana on loopback. Production disables anonymous access and uses a separate Grafana account database. See [provisioning and retention](../packages/observability/README.md).
 
+### MySQL polling
+
+[MySQL Trigger](MYSQL_TRIGGER.md) shares the database page decoder, source-bound cursors and leased event admission with PostgreSQL. The scheduler resolves the published MySQL credential and approved target. The adapter validates the base table, single integer primary key and optional non-null TIMESTAMP or DATETIME, then reads bounded pages in UTC. Use `polling: true` with the MySQL catalog and `mysql: true` on activation. No binlog, public ingress or additional platform migration is used.
+
 ### PostgreSQL polling
 
 [PostgreSQL Trigger](POSTGRES_TRIGGER.md) reuses workflow triggers, subscriptions, integration event admission and pending dispatch. The scheduler resolves a PostgreSQL credential from the pinned version, reads the approved table outside the platform transaction, and verifies the lease and credential revision before saving events and the source-bound cursor atomically. Read-only connections require neither custom SQL nor write permissions. A key watermark handles inserts. A timestamp and key pair handles changes. The API exposes polling metadata through the existing catalog and activation via the workflow webhook endpoint with the postgres flag. No public ingress is registered.

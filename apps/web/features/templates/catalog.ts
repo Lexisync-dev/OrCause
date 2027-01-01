@@ -192,4 +192,19 @@ export const templates = [
     description:
       "Find recent orders by customer ID. Choose a MySQL connection and check the sales.orders columns before publishing.",
   },
+  {
+    ...starterIndex[10],
+    description:
+      "Poll sales.orders for new IDs and output the event. Choose a connection, publish and activate polling.",
+    create: () => {
+      const watch = tile("mysqlTrigger", "watch", 0, 0, "Watch orders");
+      watch.data.config.schema = "sales";
+      watch.data.config.table = "orders";
+      return {
+        name: starterIndex[10].name,
+        nodes: [watch, tile("output", "result", 300, 0, "Order event")],
+        edges: [wire("watch", "result")],
+      };
+    },
+  },
 ];

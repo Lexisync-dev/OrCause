@@ -347,3 +347,7 @@ Use the existing scheduler and transactional integration event store to avoid ex
 ## 2027-01-01 · External database adapters and MySQL
 
 External pools and result normalization live in `@workflow/database-adapters` to keep customer targets independent of platform TypeORM. Shared browser-safe compilation binds values in the selected dialect. The leased worker injects a database capability matching one credential. MySQL structured writes require InnoDB because the row limit can be checked only after a statement executes. Custom SQL uses an independent permission and disposable read-only sessions. Database grants remain the access boundary. Local fixtures pin their authentication key because accepting an unverified key could expose a credential.
+
+## 2027-01-01 · MySQL polling
+
+Use read-only table polling to reuse the existing scheduler and durable admission transaction without binlog privileges. Retain the PostgreSQL cursor format and separate MySQL origins by provider. Compare integer keys using exact decimal casts and format timestamps with six fractional digits in UTC so paging cannot round away key or time differences. Require a stable primary key and a timestamp maintained by the source for changes. This design intentionally omits deletes and intermediate versions.

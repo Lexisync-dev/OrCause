@@ -1,6 +1,6 @@
 # MySQL actions
 
-Use the **MySQL** node to work with an external MySQL 8.4 database. The platform still stores workflows and execution state in PostgreSQL. Phase 25 adds actions only. No scheduler configuration is needed.
+Use the **MySQL** node to work with an external MySQL 8.4 database. The platform still stores workflows and execution state in PostgreSQL. Actions require no scheduler configuration. For event-driven runs, configure the scheduler as described in [MySQL Trigger](MYSQL_TRIGGER.md).
 
 ## Set up a connection
 

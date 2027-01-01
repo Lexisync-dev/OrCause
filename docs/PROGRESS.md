@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-mysql-integration` following `cee649a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2027-01-01 on `workflow-mysql-trigger` following `825f7cf`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## MySQL Trigger · 2027-01-01
+
+Phase 26 added [MySQL Trigger](MYSQL_TRIGGER.md), shared database polling, metadata validation, precise key and timestamp cursors, scheduler registration, version-pinned activation, monitoring and the Watch MySQL orders template. Isolated MySQL 8.4 tests cover multi-page scans, duplicate suppression, source failures, recovery and revocation.
 
 ## MySQL actions · 2027-01-01
 
