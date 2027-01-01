@@ -25,7 +25,7 @@ export function runMysql(
         // Hold a metadata lock through commit so a concurrent DDL cannot swap in a nontransactional table.
         await client.query(`SELECT 1 FROM \`${plan.table}\` LIMIT 0`);
         const [tables] = await client.execute<RowDataPacket[]>(
-          "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?",
+          "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND CAST(TABLE_NAME AS BINARY)=CAST(? AS BINARY)",
           [plan.table],
         );
         if (tables.length !== 1 || tables[0].ENGINE !== "InnoDB")

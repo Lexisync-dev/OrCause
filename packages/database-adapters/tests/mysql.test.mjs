@@ -16,6 +16,8 @@ test("MySQL profiles default to verified TLS and restricted access", () => {
   });
   for (const opts of [
     { user: "root" },
+    { host: "127.0.0.1" },
+    { serverPublicKey: "bad" },
     { database: "sys" },
     { id: "other" },
     { tls: "disable" },

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-postgres-trigger` from merged PR #54 on main at `756b513`. Verified through `251737c` plus the accompanying Phase 24.10 changes. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2027-01-01.** Local `workflow-mysql-integration` from main at `a4bfe1c`. Verified through `cee649a` plus the accompanying Phase 25.10 changes. Preserve unrelated edits in future.md and database options, local skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -17,6 +17,12 @@ git log --oneline 756b513..HEAD
 ```
 
 ## Exact stopping point
+
+Phase 25.1–25.10 implemented [MySQL actions](MYSQL.md) and extracted the server-only database adapter workspace. Local commits only. The shared running stack was left in place. Next configure matching approved profiles on API and worker in staging, apply migration 1797740000000, and verify a TLS-backed read with the MySQL order lookup template. MySQL polling remains proposed.
+
+Verified frozen installation, boundaries, 35 workspace type checks (20 cached), 362 scoped tests, the production web build, three isolated Chrome tests, seven PostgreSQL and migration tests and the isolated MySQL 8.4 API and leased processor test (172 assertions). MySQL tests used local transport with a pinned public key and in-process worker processing. Production TLS, a separate queue-backed MySQL worker and hosted CI remain unverified.
+
+## Previous PostgreSQL Trigger checkpoint
 
 Phase 24.1–24.10 implemented [PostgreSQL Trigger](POSTGRES_TRIGGER.md). No platform migration. Local commits only. The running workspace still uses the previous release. Next, when deploying, configure matching approved targets and vault keys on scheduler, API and worker. The existing local demo override may only list API and worker. Include the scheduler before testing polling. Use the Watch PostgreSQL orders template and opt into existing rows only on disposable data.
 

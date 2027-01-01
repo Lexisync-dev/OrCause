@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { databaseTarget } from "../core/target";
 export function mysqlTarget(secret: string, env?: NodeJS.ProcessEnv) {
   const target = databaseTarget("mysql", secret, env);
@@ -6,6 +7,8 @@ export function mysqlTarget(secret: string, env?: NodeJS.ProcessEnv) {
     /^(mysql|information_schema|performance_schema|sys)$/i.test(
       target.database,
     ) ||
+    (target.tls === "verify-full" &&
+      (isIP(target.host) || target.serverPublicKey)) ||
     target.user.toLowerCase() === "root"
   )
     throw Error("Invalid MySQL target.");

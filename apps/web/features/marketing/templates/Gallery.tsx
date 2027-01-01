@@ -8,6 +8,21 @@ import s from "../styles/site.module.css";
 import g from "./gallery.module.css";
 import type { Template } from "./public-templates";
 
+const lookup = {
+  label: "Customer ID",
+  initial: 42,
+  min: 1,
+  max: 100,
+  step: 1,
+  unit: "",
+  result: "Example lookup",
+  trace: (v: number) => [
+    ["Filter", `customer_id = ${v}`],
+    ["Columns", "id, status"],
+    ["Sort", "id descending"],
+    ["Row limit", "10"],
+  ],
+};
 const samples = {
   "postgres-watch": {
     label: "New order ID",
@@ -23,21 +38,8 @@ const samples = {
       ["Row ID", String(v)],
     ],
   },
-  "postgres-orders": {
-    label: "Customer ID",
-    initial: 42,
-    min: 1,
-    max: 100,
-    step: 1,
-    unit: "",
-    result: "Example lookup",
-    trace: (v: number) => [
-      ["Filter", `customer_id = ${v}`],
-      ["Columns", "id, status"],
-      ["Sort", "id descending"],
-      ["Row limit", "10"],
-    ],
-  },
+  "mysql-orders": lookup,
+  "postgres-orders": lookup,
   "github-open-issues": {
     label: "Page",
     initial: 1,

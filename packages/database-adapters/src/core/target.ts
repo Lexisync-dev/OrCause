@@ -1,16 +1,29 @@
 import { z } from "zod";
 
 const name = z.string().regex(/^[A-Za-z_][A-Za-z0-9_-]{0,62}$/);
-const targets = (port: number) =>
+const targets = (mysql: boolean) =>
   z
     .array(
       z.strictObject({
         id: name,
         host: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/),
-        port: z.int().min(1).max(65535).default(port),
+        port: z
+          .int()
+          .min(1)
+          .max(65535)
+          .default(mysql ? 3306 : 5432),
         database: name,
         user: name,
         tls: z.enum(["verify-full", "disable"]).default("verify-full"),
+        serverPublicKey: (mysql
+          ? z
+              .string()
+              .max(4096)
+              .regex(
+                /^-----BEGIN PUBLIC KEY-----[A-Za-z0-9+/=\r\n]+-----END PUBLIC KEY-----\s*$/,
+              )
+          : z.never()
+        ).optional(),
         allowQuery: z.boolean().default(false),
         allowWrites: z.boolean().default(false),
       }),
@@ -25,7 +38,7 @@ export function databaseTarget(
   const split = secret.indexOf(":");
   const id = secret.slice(0, split);
   const pg = provider === "postgres";
-  const entries = targets(pg ? 5432 : 3306).parse(
+  const entries = targets(!pg).parse(
     JSON.parse(
       (pg ? env.WORKFLOW_POSTGRES_TARGETS : env.WORKFLOW_MYSQL_TARGETS) ?? "[]",
     ),

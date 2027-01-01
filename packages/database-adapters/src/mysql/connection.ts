@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isIP } from "node:net";
+
 import { createPool, type Pool, type PoolConnection } from "mysql2/promise";
 import type { DatabasePlan } from "../core/query";
 import { mysqlTarget } from "./target";
@@ -17,8 +17,7 @@ function poolFor(target: Target) {
     void idle[1].pool.end().catch(() => {});
   }
   const { host, port, user, database, password, tls } = target;
-  if (tls !== "disable" && isIP(host))
-    throw Error("Use a DNS hostname for verified TLS.");
+
   const pool = createPool({
     host,
     port,
@@ -29,6 +28,7 @@ function poolFor(target: Target) {
       tls === "disable"
         ? undefined
         : { rejectUnauthorized: true, verifyIdentity: true },
+    serverPublicKey: target.serverPublicKey,
     flags: ["-LOCAL_FILES"],
     multipleStatements: false,
     charset: "utf8mb4",
