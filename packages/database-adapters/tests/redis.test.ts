@@ -29,3 +29,83 @@ test("external profiles isolate queue hosts, key prefixes and permissions", () =
   ])
     expect(() => read(bad)).toThrow();
 });
+
+import { accessFor, runRedis } from "../src/redis/run";
+
+test("Redis commands default to write permission and never share publish or scan permission", () => {
+  expect(accessFor({ op: "get", key: "k" })).toBe("read");
+  expect(accessFor({ op: "pop", key: "k" })).toBe("write");
+  expect(accessFor({ op: "publish", key: "k", value: "v" })).toBe("publish");
+  expect(accessFor({ op: "scan", key: "", cursor: "0", limit: 10 })).toBe(
+    "scan",
+  );
+});
+const port = Number(process.env.REDIS_ADAPTER_FIXTURE_PORT);
+test.skipIf(!port)(
+  "isolated Redis commands enforce permissions, scope and output shapes",
+  async () => {
+    const old = process.env.WORKFLOW_REDIS_TARGETS;
+    process.env.WORKFLOW_REDIS_TARGETS = JSON.stringify([
+      {
+        ...profile,
+        user: "default",
+        host: "127.0.0.1",
+        port,
+        tls: "disable",
+        allowScan: true,
+        allowPublish: true,
+        allowWrites: true,
+      },
+      {
+        ...profile,
+        id: "read",
+        user: "default",
+        host: "127.0.0.1",
+        port,
+        tls: "disable",
+      },
+    ]);
+    const password = process.env.REDIS_ADAPTER_FIXTURE_PASSWORD;
+    const key = "k";
+    const run = async (op: string, args = {}) =>
+      (
+        await runRedis("example:" + password, {
+          op,
+          key,
+          ...args,
+        } as Parameters<typeof runRedis>[1])
+      ).result;
+    try {
+      await expect(
+        runRedis("read:" + password, { op: "delete", key }),
+      ).rejects.toThrow();
+      expect(await run("set", { value: "2", ttl: 300 })).toBe("OK");
+      expect(await run("get")).toBe("2");
+      expect(await run("exists")).toBe(true);
+      expect(await run("increment", { amount: 3 })).toBe(5);
+      expect(await run("decrement", { amount: 2 })).toBe(3);
+      expect(await run("expire", { ttl: 100 })).toBe(1);
+      expect(await run("ttl")).toBeGreaterThan(0);
+      expect(await run("scan", { cursor: "0", limit: 100 })).toMatchObject({
+        keys: [key],
+      });
+      expect(await run("delete")).toBe(1);
+      expect(await run("push", { value: "a" })).toBe(1);
+      expect(await run("range", { offset: 0, limit: 5 })).toEqual(["a"]);
+      expect(await run("pop")).toBe("a");
+      expect(await run("hashSet", { field: "a", value: "b" })).toBe(1);
+      expect(await run("hashGet", { field: "a" })).toBe("b");
+      expect(await run("hashGetAll")).toEqual({ a: "b" });
+      expect(await run("hashDelete", { field: "a" })).toBe(1);
+      expect(await run("add", { value: "x" })).toBe(1);
+      expect(await run("members")).toEqual(["x"]);
+      expect(await run("remove", { value: "x" })).toBe(1);
+      expect(await run("sortedAdd", { value: "x", score: 4 })).toBe(1);
+      expect(await run("sortedRange", { offset: 0, limit: 1 })).toEqual(["x"]);
+      expect(await run("sortedRemove", { value: "x" })).toBe(1);
+    } finally {
+      if (old === undefined) delete process.env.WORKFLOW_REDIS_TARGETS;
+      else process.env.WORKFLOW_REDIS_TARGETS = old;
+    }
+  },
+);
