@@ -26,6 +26,18 @@ interface Spec {
   >;
 }
 export const connectors: Record<ConnectorKind, Spec> = {
+  kafka: {
+    name: "Kafka",
+    color: "#8764cb",
+    hint: "Publish keyed JSON or inspect partition offsets. Confirm the topic on your approved cluster.",
+    operations: {
+      offsets: { label: "Inspect offsets", example: { topic: "orders" } },
+      publish: {
+        label: "Publish record",
+        example: { topic: "orders", key: "order-42", message: { orderId: 42 } },
+      },
+    },
+  },
   rabbitmq: {
     name: "RabbitMQ",
     color: "#f97316",

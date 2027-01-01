@@ -28,6 +28,7 @@ export class CredentialEntity {
     | "slackBot"
     | "githubPat"
     | "rabbitmq"
+    | "kafka"
     | "redis"
     | "mongodb"
     | "mysql"

@@ -28,3 +28,21 @@ Use a dedicated AMQP password. Defaults to AMQPS 5671. Inspect checks an existin
 Enable allowConsume for the profile on both API and scheduler. Choose a dedicated existing queue, publish, then activate from Manage triggers. Existing messages are eligible. Each scheduler check fetches one message with manual acknowledgments. Use unique stable AMQP messageId values (up to 128 characters) and UTF-8 JSON bodies up to 48,000 bytes. Workflow input contains queue, messageId and message under $json.body.data.
 
 Acknowledge only after event and run admission commit. A disconnected broker can redeliver. The same messageId on the same source and trigger deduplicates, including across version changes. Workflow failure after admission does not requeue messages. Invalid messages can block the queue. Configure broker redelivery limits and dead-letter handling. Do not share a queue between workflows expecting independent copies.
+
+## Kafka
+
+Set WORKFLOW_KAFKA_TARGETS to an array such as:
+
+```json
+[
+  {
+    "id": "sales",
+    "host": "kafka.example.org",
+    "user": "producer",
+    "topics": ["orders"],
+    "allowPublish": true
+  }
+]
+```
+
+The bootstrap broker defaults to verified TLS on port 9093. Choose mechanism scram-sha-512 (default), scram-sha-256 or plain. Restrict network access and trust all brokers advertised by this cluster. The disposable local fixture uses mechanism none with TLS disabled and a placeholder password. Use scoped topic ACLs. Test connection inspects the first topic. Publish requires an existing topic, key of up to 256 characters and JSON message of at most 48,000 bytes. Producer retries and automatic topic creation are disabled. The key selects a partition and does not guarantee deduplication. Inspect offsets returns partition low and high offsets as strings. Run `bash scripts/test-kafka.sh` with an isolated single-broker fixture.

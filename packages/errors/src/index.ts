@@ -45,6 +45,7 @@ export function supportsPolicy(kind: string) {
     kind === "httpRequest" ||
     kind === "github" ||
     kind === "rabbitmq" ||
+    kind === "kafka" ||
     kind === "redis" ||
     kind === "mongodb" ||
     kind === "mysql" ||

@@ -164,6 +164,12 @@ const icons = {
     ink: "orange",
     art: <path d="M4 3h5v10h5V3h5v10h9v15H4ZM18 18v5h5v-5Z" />,
   },
+  kafka: {
+    ink: "violet",
+    art: (
+      <path d="M14 11V7m0 18v-4m5-8 5-4m-5 10 5 4M14 2a3 3 0 1 0 .1 0M14 11a5 5 0 1 0 .1 0M14 25a3 3 0 1 0 .1 0M26 4a3 3 0 1 0 .1 0M26 22a3 3 0 1 0 .1 0" />
+    ),
+  },
   redis: {
     ink: "coral",
     art: (

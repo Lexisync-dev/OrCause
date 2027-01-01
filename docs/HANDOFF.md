@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-rabbitmq-trigger` through `6ab83d7` plus Phase 32 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-kafka-integration` through `8be8751` plus Phase 33 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 32 [RabbitMQ Trigger](CONNECTORS.md). Dedicated queue sources acknowledge messages after the PostgreSQL admission transaction. The broker test verified rollback redelivery, stable IDs and successful acknowledgement. All workspace typechecks passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
+Phase 33 [Kafka actions](CONNECTORS.md). Approved Kafka profiles support keyed JSON publishing and partition offset inspection with broker acknowledgments. Disposable broker publish and offset test passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
 
 ## Previous MongoDB actions checkpoint
 

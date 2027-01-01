@@ -12,6 +12,7 @@
     "@workflow/contracts": "workspace:*",
     "amqplib": "0.10.9",
     "ioredis": "5.11.1",
+    "kafkajs": "2.2.4",
     "mongodb": "8.0.0",
     "mysql2": "3.27.0",
     "pg": "8.23.1",

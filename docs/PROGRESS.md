@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-rabbitmq-trigger` following `6ab83d7`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-01 on `workflow-kafka-integration` following `8be8751`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Kafka actions · 2027-01-01
+
+Phase 33. Approved Kafka profiles support keyed JSON publishing and partition offset inspection with broker acknowledgments. Disposable broker publish and offset test passed.
 
 ## RabbitMQ Trigger · 2027-01-01
 

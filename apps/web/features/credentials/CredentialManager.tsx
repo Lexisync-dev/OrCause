@@ -64,6 +64,7 @@ const titles = {
 };
 const kinds = {
   rabbitmq: "RabbitMQ",
+  kafka: "Kafka",
   redis: "Redis",
   mongodb: "MongoDB",
   mysql: "MySQL",
@@ -78,6 +79,7 @@ const kinds = {
 
 const icons = {
   rabbitmq: KeyRound,
+  kafka: KeyRound,
   redis: KeyRound,
   mongodb: KeyRound,
   mysql: KeyRound,
@@ -657,6 +659,8 @@ export function CredentialManager({
                       {
                         rabbitmq:
                           "Use an approved RabbitMQ target and its AMQP password.",
+                        kafka:
+                          "Use an approved Kafka profile and its SASL password.",
                         redis:
                           "Use an approved external Redis target ID and ACL password.",
                         mongodb:

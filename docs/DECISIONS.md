@@ -375,3 +375,7 @@ Separate connector access from HTTP and database capabilities. Require an active
 ## 2027-01-01 · RabbitMQ Trigger
 
 An unsettled delivery remains on its own connection until PostgreSQL confirms admission. Lost replies can redeliver safely with stable producer IDs.
+
+## 2027-01-01 · Kafka actions
+
+Require exact topic grants and disable implicit producer retries to keep ambiguous writes visible.
