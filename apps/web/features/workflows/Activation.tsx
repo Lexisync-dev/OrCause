@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { PlaygroundEntry } from "@workflow/contracts";
+import { isSourceKind, sourceTriggers } from "@workflow/node-definitions";
 import {
   Button,
   Sheet,
@@ -74,6 +75,11 @@ function Settings({ id }: { id: string }) {
         <WebhookPanel
           version={data}
           saved
+          source={
+            data.nodes.flatMap((n) =>
+              isSourceKind(n.kind) ? [sourceTriggers[n.kind]] : [],
+            )[0]
+          }
           mongodb={data.nodes.find((n) => n.kind === "mongodbTrigger")?.config}
           mysql={data.nodes.find((n) => n.kind === "mysqlTrigger")?.config}
           postgres={

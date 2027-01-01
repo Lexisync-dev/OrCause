@@ -5,6 +5,7 @@ import {
   WorkflowNodeEntity,
   WorkflowTriggerEntity,
 } from "@workflow/database";
+import { isSourceProvider } from "@workflow/node-definitions";
 import type { EntityManager } from "typeorm";
 import { TriggerError } from "../event";
 import type { SignedDelivery } from "./contracts";
@@ -31,8 +32,9 @@ export async function lockSubscription(manager: EntityManager, id: string) {
   const versionId = trigger.activeVersionId;
   const node = await manager.findOneByOrFail(WorkflowNodeEntity, {
     versionId,
-    kind:
-      sub.provider === "mongodb"
+    kind: isSourceProvider(sub.provider)
+      ? `${sub.provider}Trigger`
+      : sub.provider === "mongodb"
         ? "mongodbTrigger"
         : sub.provider === "mysql"
           ? "mysqlTrigger"

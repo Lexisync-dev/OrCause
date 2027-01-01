@@ -1,8 +1,10 @@
 import {
   createCredentialResolver,
+  runConnector,
   runMongodb,
   runMysql,
   runPostgres,
+  runRedis,
 } from "@workflow/credentials";
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
@@ -17,6 +19,7 @@ import {
 import { createLogger } from "@workflow/logger";
 import {
   acceptsChildInput,
+  connectorHandlers,
   executeGitHub,
   executeGmail,
   executeHttpRequest,
@@ -24,12 +27,14 @@ import {
   executeMongodb,
   executeMysql,
   executePostgres,
+  executeRedis,
   executeSheets,
   executeSlack,
   replayableKinds,
   waitUntil,
 } from "@workflow/nodes";
 import type { Limiter } from "@workflow/rate-limiter";
+import { connectorKinds } from "@workflow/types";
 import type { Repository } from "typeorm";
 import { admission } from "./admission";
 import { heartbeat } from "./heartbeat";
@@ -71,6 +76,47 @@ export async function executeLeased(
   try {
     const leased = { ...handlers };
     const gate = quota ? admission(handlers, quota, id) : undefined;
+    for (const kind of connectorKinds) {
+      const handler = connectorHandlers[kind];
+      if (handlers[kind] !== handler) continue;
+      leased[kind] = (ctx) =>
+        handler(ctx, async (op, args) => {
+          let result: import("@workflow/types").Json = null;
+          await createCredentialResolver(runs.manager.dataSource)(
+            {
+              runId: ctx.runId,
+              nodeKey: ctx.nodeKey,
+              workerToken: lease.token,
+              nodeKind: kind,
+              credentialKind: kind,
+              credentialId: String(ctx.config.credentialId),
+            },
+            async (secret) => {
+              result = await runConnector(kind, secret, op, args, ctx.signal);
+            },
+          );
+          return result;
+        });
+    }
+    if (handlers.redis === executeRedis)
+      leased.redis = (ctx) =>
+        executeRedis(ctx, async (plan) => {
+          let result: import("@workflow/types").Json = null;
+          await createCredentialResolver(runs.manager.dataSource)(
+            {
+              runId: ctx.runId,
+              nodeKey: ctx.nodeKey,
+              workerToken: lease.token,
+              nodeKind: "redis",
+              credentialKind: "redis",
+              credentialId: String(ctx.config.credentialId),
+            },
+            async (secret) => {
+              result = await runRedis(secret, plan, ctx.signal);
+            },
+          );
+          return result;
+        });
     if (handlers.mongodb === executeMongodb)
       leased.mongodb = (ctx) =>
         executeMongodb(ctx, async (plan) => {

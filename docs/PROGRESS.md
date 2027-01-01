@@ -1,6 +1,54 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-mongodb-trigger` following `06e9463`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2027-01-02 on `workflow-notion-integration` following `06f0f43`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Notion actions · 2027-01-02
+
+Phase 40. Approved Notion pages support metadata reads, paginated top-level block text and optional paragraph appends. All 35 typechecks, boundaries, production web build, 14 PostgreSQL migration tests and isolated Notion draft, reload and publish browser test passed. Provider requests used synthetic responses. Podman namespace setup was unavailable for the final pass, so PostgreSQL 17 ran on loopback.
+
+## Telegram Trigger · 2027-01-02
+
+Phase 39. One subscription per bot consumes new and pending messages for an approved chat. Checkpoints advance with run admission. Injected delivery tests and all workspace typechecks, web, node and trigger suites passed.
+
+## Telegram actions · 2027-01-01
+
+Phase 38. Telegram profiles allow bot identification, scoped chat inspection and opt-in plain text sends. Injected Bot API tests, all workspace typechecks and web, node and trigger suites passed.
+
+## Discord actions · 2027-01-01
+
+Phase 37. Discord bot profiles allow channel lookup, bounded message history and opt-in sends with mentions suppressed. Injected requests covered permissions, projection, redirects, token echoes and size limits. Workspace typechecks and boundaries passed.
+
+## S3 Trigger · 2027-01-01
+
+Phase 36. Dedicated SQS queues deliver scoped object creation or removal events. The scheduler settles after database admission. Signed SQS fixture covered rollback, replay, commit and prefix mismatch. All workspace typechecks and web, node and trigger tests passed.
+
+## Amazon S3 actions · 2027-01-01
+
+Phase 35. S3 profiles restrict object listing, metadata, UTF-8 reads and opt-in writes by bucket and prefix. Signed local SDK fixture, workspace typechecks and node, web and trigger suites passed.
+
+## Kafka Trigger · 2027-01-01
+
+Phase 34. Partition checkpoints advance with run admission and drive consumer seeks without automatic broker commits. Live Kafka baseline, repeated reads, corrupt cursor and catch-up checks passed along with workspace typechecks and web, node and trigger tests.
+
+## Kafka actions · 2027-01-01
+
+Phase 33. Approved Kafka profiles support keyed JSON publishing and partition offset inspection with broker acknowledgments. Disposable broker publish and offset test passed.
+
+## RabbitMQ Trigger · 2027-01-01
+
+Phase 32. Dedicated queue sources acknowledge messages after the PostgreSQL admission transaction. The broker test verified rollback redelivery, stable IDs and successful acknowledgement. All workspace typechecks passed.
+
+## RabbitMQ actions · 2027-01-01
+
+Phase 31. Approved AMQP profiles support queue inspection and confirmed JSON publication via the new scoped connector capability. A disposable RabbitMQ broker passed routing, confirmation and denial checks. Web typecheck and boundary checks passed.
+
+## Redis Trigger · 2027-01-01
+
+Phase 30. The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints. Four Chrome tests passed for MongoDB and Redis with real queue workers. The adapter fixture covered both event modes. Boundaries passed after exposing shared JSON types through contracts.
+
+## Redis actions · 2027-01-01
+
+Phase 29. Redis v1 uses approved external profiles, scoped ACL credentials and leased execution for 25 actions. All 35 typechecks, 273 web tests, 9 migration and integration cases, the isolated adapter suite and a queue-backed Chrome lookup passed.
 
 ## MongoDB Trigger · 2027-01-01
 

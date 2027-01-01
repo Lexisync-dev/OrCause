@@ -58,6 +58,13 @@ import { PostgresCredential1797730000000 } from "./migrations/1797730000000-post
 import { MysqlCredential1797740000000 } from "./migrations/1797740000000-mysql-credential";
 import { MongodbCredential1797750000000 } from "./migrations/1797750000000-mongodb-credential";
 import { StreamSubscriptions1797760000000 } from "./migrations/1797760000000-stream-subscriptions";
+import { RedisCredential1797770000000 } from "./migrations/1797770000000-redis-credential";
+import { RabbitmqCredential1797780000000 } from "./migrations/1797780000000-rabbitmq-credential";
+import { KafkaCredential1797790000000 } from "./migrations/1797790000000-kafka-credential";
+import { S3Credential1797800000000 } from "./migrations/1797800000000-s3-credential";
+import { DiscordCredential1797810000000 } from "./migrations/1797810000000-discord-credential";
+import { TelegramCredential1797820000000 } from "./migrations/1797820000000-telegram-credential";
+import { NotionCredential1797830000000 } from "./migrations/1797830000000-notion-credential";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -124,6 +131,13 @@ export function databaseOptions() {
       MysqlCredential1797740000000,
       MongodbCredential1797750000000,
       StreamSubscriptions1797760000000,
+      RedisCredential1797770000000,
+      RabbitmqCredential1797780000000,
+      KafkaCredential1797790000000,
+      S3Credential1797800000000,
+      DiscordCredential1797810000000,
+      TelegramCredential1797820000000,
+      NotionCredential1797830000000,
     ],
     migrationsRun: true,
   };

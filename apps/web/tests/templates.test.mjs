@@ -8,6 +8,8 @@ for (const t of templates)
     const draft = t.create();
     for (const n of draft.nodes)
       if (
+        n.data.kind === "redisTrigger" ||
+        n.data.kind === "redis" ||
         n.data.kind === "mongodb" ||
         n.data.kind === "mysql" ||
         n.data.kind === "postgres" ||
@@ -36,13 +38,15 @@ for (const t of templates)
       }
     expect(graphIssues(serialize(draft))).toEqual([]);
     expect(draft.nodes[0].data.kind).toBe(
-      t.id === "mongodb-watch"
-        ? "mongodbTrigger"
-        : t.id === "mysql-watch"
-          ? "mysqlTrigger"
-          : t.id === "postgres-watch"
-            ? "postgresTrigger"
-            : "manual",
+      t.id === "redis-watch"
+        ? "redisTrigger"
+        : t.id === "mongodb-watch"
+          ? "mongodbTrigger"
+          : t.id === "mysql-watch"
+            ? "mysqlTrigger"
+            : t.id === "postgres-watch"
+              ? "postgresTrigger"
+              : "manual",
     );
     draft.nodes.pop();
     expect(t.create().nodes.length).toBeGreaterThan(draft.nodes.length);

@@ -364,3 +364,42 @@ test("MongoDB credentials protect rollback even after revocation", async () => {
     await db.destroy();
   }
 });
+
+for (const [kind, stamp] of Object.entries({
+  redis: 1797770000000,
+  rabbitmq: 1797780000000,
+  kafka: 1797790000000,
+  s3: 1797800000000,
+  discord: 1797810000000,
+  telegram: 1797820000000,
+  notion: 1797830000000,
+})) {
+  const name = kind.charAt(0).toUpperCase() + kind.slice(1);
+  test(`${name} credentials protect rollback even after revocation`, async () => {
+    const db = await new DataSource(databaseOptions()).initialize();
+    const runner = db.createQueryRunner();
+    try {
+      await runner.startTransaction();
+      const migration = db.migrations.find(
+        (m) => m.constructor.name === `${name}Credential${stamp}`,
+      );
+      if (!migration) throw Error(`Missing ${name} credential migration`);
+      await migration.down(runner);
+      await migration.up(runner);
+      const workspace = await runner.manager.save(WorkspaceEntity, {
+        name: `${name} fixture`,
+      });
+      await runner.query(
+        "INSERT INTO credentials (id,workspace_id,name,kind,revoked_at) VALUES ($1,$2,'fixture',$3,now())",
+        [crypto.randomUUID(), workspace.id, kind],
+      );
+      await expect(migration.down(runner)).rejects.toThrow(
+        "credentials_kind_check",
+      );
+    } finally {
+      if (runner.isTransactionActive) await runner.rollbackTransaction();
+      await runner.release();
+      await db.destroy();
+    }
+  });
+}

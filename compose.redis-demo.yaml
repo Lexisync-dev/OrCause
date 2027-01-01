@@ -1,0 +1,24 @@
+services:
+  redis-demo:
+    image: docker.io/library/redis:7-alpine
+    environment:
+      DEMO_REDIS_PASSWORD: ${DEMO_REDIS_PASSWORD:?Set a dedicated local Redis demo password}
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        umask 077
+        printf 'user default off\nuser demo on >%s ~demo:* &demo:* +ping +type +ttl +get +set +exists +del +expire +scan +incrby +decrby +rpush +lpop +lrange +hget +hset +hlen +hgetall +hdel +sadd +srem +scard +smembers +zadd +zrange +zrem +publish +xadd +xrange +xrevrange +subscribe\n' "$$DEMO_REDIS_PASSWORD" >/tmp/demo.acl
+        chown redis /tmp/demo.acl
+        exec docker-entrypoint.sh redis-server --aclfile /tmp/demo.acl --appendonly yes
+    volumes:
+      - redis-demo-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'REDISCLI_AUTH="$$DEMO_REDIS_PASSWORD" redis-cli --user demo ping | grep -q PONG',
+        ]
+      interval: 5s
+      retries: 10
+volumes:
+  redis-demo-data:

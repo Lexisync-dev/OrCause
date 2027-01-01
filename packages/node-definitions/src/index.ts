@@ -36,6 +36,7 @@ export {
   switchRules,
 } from "./flow-control/switch";
 export { waitUntil } from "./flow-control/wait";
+export * from "./integrations/connectors";
 export { mysqlNode, postgresNode } from "./integrations/database";
 export { mysqlPlan } from "./integrations/database-plan";
 export {
@@ -59,6 +60,8 @@ export {
   mongoOperations,
 } from "./integrations/mongodb-plan";
 export * from "./integrations/postgres-plan";
+export { redisNode } from "./integrations/redis";
+export * from "./integrations/redis-plan";
 export * from "./integrations/sheets";
 export { slackNode, validateSlackText } from "./integrations/slack";
 export {
@@ -105,3 +108,4 @@ export * from "./triggers/github";
 export * from "./triggers/mongodb";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";
 export * from "./triggers/slack";
+export * from "./triggers/sources";

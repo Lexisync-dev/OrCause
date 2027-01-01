@@ -99,6 +99,51 @@ const icons = {
       </g>
     ),
   },
+  redisTrigger: {
+    ink: "coral",
+    art: (
+      <>
+        <path d="M3 7l13-5 13 5-13 5zM3 14l10 4M3 21l10 4" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
+  rabbitmqTrigger: {
+    ink: "orange",
+    art: (
+      <>
+        <path d="M2 3h5v10h4V3h5v10h3M2 3v24h10" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
+  kafkaTrigger: {
+    ink: "violet",
+    art: (
+      <>
+        <path d="M10 12V6m0 16v-5m3-5 7-6M10 2a2 2 0 1 0 .01 0M10 11a4 4 0 1 0 .01 0M10 22a3 3 0 1 0 .01 0M22 2a3 3 0 1 0 .01 0" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
+  telegramTrigger: {
+    ink: "blue",
+    art: (
+      <>
+        <path d="M2 14L30 3l-1 7M2 14l7 3 1 9 3-4M9 17L24 9" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
+  s3Trigger: {
+    ink: "teal",
+    art: (
+      <>
+        <path d="M4 6Q16 -1 28 6L27 10M4 6Q16 14 28 6M4 6L7 26L13 28" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
   mongodbTrigger: {
     ink: "green",
     art: (
@@ -139,6 +184,47 @@ const icons = {
           stroke="none"
           d="M23 13h6l-5 7h7L19 32l3-9h-6z"
         />
+      </>
+    ),
+  },
+  rabbitmq: {
+    ink: "orange",
+    art: <path d="M4 3h5v10h5V3h5v10h9v15H4ZM18 18v5h5v-5Z" />,
+  },
+  kafka: {
+    ink: "violet",
+    art: (
+      <path d="M14 11V7m0 18v-4m5-8 5-4m-5 10 5 4M14 2a3 3 0 1 0 .1 0M14 11a5 5 0 1 0 .1 0M14 25a3 3 0 1 0 .1 0M26 4a3 3 0 1 0 .1 0M26 22a3 3 0 1 0 .1 0" />
+    ),
+  },
+  s3: {
+    ink: "teal",
+    art: (
+      <path d="M5 6Q16 -1 27 6L24 26Q16 32 8 26ZM5 6Q16 13 27 6M10 14v5q6 8 12 0v-5" />
+    ),
+  },
+  discord: {
+    ink: "violet",
+    art: (
+      <path d="M5 8l7-3 1 3h6l1-3 7 3 3 15-7 4-3-4H12l-3 4-7-4zM10 14a2 2 0 1 0 .01 0M22 14a2 2 0 1 0 .01 0" />
+    ),
+  },
+  notion: {
+    ink: "violet",
+    art: (
+      <path d="M4 3h22l2 4v22H6L4 25zM4 3l3 5h21M7 8v20M11 23V13l10 10V13M9 13h3M19 13h4" />
+    ),
+  },
+  telegram: {
+    ink: "blue",
+    art: <path d="M2 14L30 3l-5 26-10-8-5 5-1-9zM9 17L24 9 15 21" />,
+  },
+  redis: {
+    ink: "coral",
+    art: (
+      <>
+        <path d="m2 9 14-6 14 6-14 6Z" fill="currentColor" />
+        <path d="m2 15 14 6 14-6M2 21l14 6 14-6" strokeWidth="3.5" />
       </>
     ),
   },

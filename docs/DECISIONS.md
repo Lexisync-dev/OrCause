@@ -359,3 +359,51 @@ Use an operator-approved direct host and database per credential. Topology disco
 ## 2027-01-01 · Resume MongoDB streams under scheduler leases
 
 Reuse scheduler leases and the integration event transaction so a crash cannot advance a checkpoint past an uncommitted batch. Bounded reads allow other subscriptions to run and release cursors on shutdown. Bind resume tokens to the source and filter. Derive event identity from the physical namespace and change token because document lookups can differ on redelivery. Pause on invalid checkpoints or lost history to make a potential gap visible to operators. This trades continuous listening for scheduler latency and requires adequate oplog retention. See [recovery steps](MONGODB_TRIGGER.md#activation-and-recovery).
+
+## 2027-01-01 · Redis actions
+
+Require dedicated targets and prefixes. Grant writes, scan and publish separately. Disable transparent command replay so a lost response cannot cause an automatic second mutation.
+
+## 2027-01-01 · Redis Trigger
+
+Keep Streams durable with inclusive anchor checks. Limit Pub/Sub to best-effort single-scheduler delivery with a bounded expiring buffer.
+
+## 2027-01-01 · RabbitMQ actions
+
+Separate connector access from HTTP and database capabilities. Require an active worker lease and stable message identity.
+
+## 2027-01-01 · RabbitMQ Trigger
+
+An unsettled delivery remains on its own connection until PostgreSQL confirms admission. Lost replies can redeliver safely with stable producer IDs.
+
+## 2027-01-01 · Kafka actions
+
+Require exact topic grants and disable implicit producer retries to keep ambiguous writes visible.
+
+## 2027-01-01 · Kafka Trigger
+
+Use the admission transaction for offsets to avoid acknowledging uncommitted runs.
+
+## 2027-01-01 · Amazon S3 actions
+
+Require an explicit prefix and limit payload size to keep object contents within workflow history budgets.
+
+## 2027-01-01 · S3 Trigger
+
+Use direct notifications to capture deletions and rapid updates without scanning buckets.
+
+## 2027-01-01 · Discord actions
+
+Bound and sanitize provider responses centrally because error bodies and transport exceptions can contain private data.
+
+## 2027-01-01 · Telegram actions
+
+Keep complete bot tokens in the credential vault and discard transport errors containing authenticated URLs.
+
+## 2027-01-02 · Telegram Trigger
+
+Serialize activation by bot identity because aliases share one Telegram update queue. Send only committed offsets to Telegram.
+
+## 2027-01-02 · Notion actions
+
+Scope Notion to explicit page IDs and project only useful page and block fields to avoid exposing unrelated properties or temporary attachment links.

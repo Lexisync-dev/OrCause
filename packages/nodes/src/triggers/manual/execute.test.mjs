@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { definitions, validateNode } from "@workflow/node-definitions";
+import { connectorKinds } from "@workflow/types";
 import {
   handlers,
   previewHandlers,
@@ -29,11 +30,18 @@ test("every definition has a handler, valid draft defaults and matching form fie
       [
         "httpRequest",
         "github",
+        "redisTrigger",
+        "rabbitmqTrigger",
+        "kafkaTrigger",
+        "telegramTrigger",
+        "s3Trigger",
         "mongodbTrigger",
         "mysqlTrigger",
         "postgresTrigger",
         "githubTrigger",
         "postgres",
+        ...connectorKinds,
+        "redis",
         "mongodb",
         "mysql",
         "googleSheets",

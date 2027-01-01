@@ -44,3 +44,27 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 Consider binary storage and AI provider abstractions when concrete integrations need them. Reuse the shared node registry and shared contracts. AI agents remain optional nodes. Defer new scale-oriented caching, distributed search and infrastructure changes unless explicitly reprioritized.
 
 For each phase, document the decision and compatibility impact, keep the implementation reviewable, verify it using [the matrix](PROJECT_CONTEXT.md#verification-matrix) and refresh the handoff with the exact point reached. Do not mark a proposal complete solely because a package directory exists.
+
+Phase 29 delivered [Redis actions](REDIS.md). Verify staging permissions and handling of connection failures.
+
+Phase 30 delivered [Redis Trigger](REDIS.md). Verify staging permissions and handling of connection failures.
+
+Phase 31 delivered [RabbitMQ actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 32 delivered [RabbitMQ Trigger](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 33 delivered [Kafka actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 34 delivered [Kafka Trigger](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 35 delivered [Amazon S3 actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 36 delivered [S3 Trigger](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 37 delivered [Discord actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 38 delivered [Telegram actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 39 delivered [Telegram Trigger](CONNECTORS.md). Verify permissions before rollout.
+
+Phase 40 delivered [Notion actions](CONNECTORS.md). Verify permissions before rollout.

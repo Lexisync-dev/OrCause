@@ -105,3 +105,27 @@ Mirror [CI](../.github/workflows/ci.yml) for code changes. It runs on main pushe
 [Slack Trigger](SLACK_TRIGGER.md) uses the indexed subscription source ID to isolate installations. Deactivate source-bound subscriptions before reverting migration 1797710000000.
 
 GitHub issue polling is the exception to the public HTTPS requirement for GitHub Trigger. It uses outbound scheduler requests only. See [setup](GITHUB_TRIGGER.md).
+
+[Redis actions](REDIS.md) · Redis v1 uses approved external profiles, scoped ACL credentials and leased execution for 25 actions.
+
+[Redis Trigger](REDIS.md) · The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints.
+
+[RabbitMQ actions](CONNECTORS.md) · Approved AMQP profiles support queue inspection and confirmed JSON publication via the new scoped connector capability.
+
+[RabbitMQ Trigger](CONNECTORS.md) · Dedicated queue sources acknowledge messages after the PostgreSQL admission transaction.
+
+[Kafka actions](CONNECTORS.md) · Approved Kafka profiles support keyed JSON publishing and partition offset inspection with broker acknowledgments.
+
+[Kafka Trigger](CONNECTORS.md) · Partition checkpoints advance with run admission and drive consumer seeks without automatic broker commits.
+
+[Amazon S3 actions](CONNECTORS.md) · S3 profiles restrict object listing, metadata, UTF-8 reads and opt-in writes by bucket and prefix.
+
+[S3 Trigger](CONNECTORS.md) · Dedicated SQS queues deliver scoped object creation or removal events. The scheduler settles after database admission.
+
+[Discord actions](CONNECTORS.md) · Discord bot profiles allow channel lookup, bounded message history and opt-in sends with mentions suppressed.
+
+[Telegram actions](CONNECTORS.md) · Telegram profiles allow bot identification, scoped chat inspection and opt-in plain text sends.
+
+[Telegram Trigger](CONNECTORS.md) · One subscription per bot consumes new and pending messages for an approved chat. Checkpoints advance with run admission.
+
+[Notion actions](CONNECTORS.md) · Approved Notion pages support metadata reads, paginated top-level block text and optional paragraph appends.

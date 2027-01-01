@@ -17,9 +17,11 @@ import { executionConfig } from "@workflow/config";
 import {
   type CredentialUse,
   GitHubDiscoveryQuery,
+  isConnector,
   MongodbDiscoverySchema,
   MysqlDiscoverySchema,
   PostgresDiscoverySchema,
+  RedisDiscoverySchema,
   SlackChannelQuery,
 } from "@workflow/contracts";
 import {
@@ -87,7 +89,7 @@ export class CredentialsController {
  FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id
  JOIN workflow_nodes n ON n.version_id=v.id
  JOIN credentials c ON c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId'
- WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('github','githubTrigger','mongodbTrigger','mysqlTrigger','postgresTrigger','postgres','mongodb','mysql','googleSheets','gmailSend','slackSend','httpRequest','webhook','waitForWebhook')
+ WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('github','githubTrigger','redisTrigger','rabbitmqTrigger','kafkaTrigger','telegramTrigger','s3Trigger','mongodbTrigger','mysqlTrigger','postgresTrigger','postgres','rabbitmq','kafka','s3','discord','telegram','notion','redis','mongodb','mysql','googleSheets','gmailSend','slackSend','httpRequest','webhook','waitForWebhook')
  GROUP BY c.id,w.id,w.name,v.version_no,v.published ORDER BY w.name,w.id,version DESC`,
       [LOCAL_WORKSPACE_ID],
     );
@@ -151,6 +153,49 @@ export class CredentialsController {
       );
     } catch {
       throw new BadRequestException("Unable to load PostgreSQL metadata.");
+    }
+  }
+  @Post(":id/connector/:kind/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async connectorTest(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("kind") kind: string,
+  ) {
+    try {
+      if (isConnector(kind)) return await this.vault.testConnector(kind, id);
+    } catch {}
+    throw new BadRequestException(
+      "Connection failed. Check the approved target and credential.",
+    );
+  }
+  @Post(":id/redis/catalog")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async redisCatalog(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    try {
+      return await this.vault.redisCatalog(
+        id,
+        RedisDiscoverySchema.parse(body),
+      );
+    } catch {
+      throw new BadRequestException("Unable to load Redis key metadata.");
+    }
+  }
+  @Post(":id/redis/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async redisTest(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      await this.vault.redisCatalog(id, {});
+      return { connected: true };
+    } catch {
+      throw new BadRequestException(
+        "Redis connection failed. Check target, TLS and credentials.",
+      );
     }
   }
   @Post(":id/mongodb/test")

@@ -1,3 +1,11 @@
+import { type ConnectorKind, connectorKinds } from "@workflow/types";
+
+export {
+  type ConnectorKind,
+  connectorKinds,
+  isConnector,
+} from "@workflow/types";
+
 import type { OAuthMetadata } from "@workflow/types";
 import { z } from "zod";
 
@@ -7,6 +15,8 @@ export const CredentialKindSchema = z.enum([
   "webhook",
   "slackBot",
   "githubPat",
+  ...connectorKinds,
+  "redis",
   "mongodb",
   "mysql",
   "postgres",
@@ -72,6 +82,8 @@ export interface CredentialUse {
       | "httpRequest"
       | "webhook"
       | "waitForWebhook"
+      | ConnectorKind
+      | "redis"
       | "mongodb"
       | "mysql"
       | "postgres"
@@ -79,6 +91,11 @@ export interface CredentialUse {
       | "gmailSend"
       | "slackSend"
       | "github"
+      | "redisTrigger"
+      | "rabbitmqTrigger"
+      | "kafkaTrigger"
+      | "telegramTrigger"
+      | "s3Trigger"
       | "mongodbTrigger"
       | "mysqlTrigger"
       | "postgresTrigger"
@@ -199,4 +216,19 @@ export interface MongodbCatalog {
   database: string;
   collections: string[];
   fields: string[];
+}
+
+export const RedisDiscoverySchema = z.strictObject({
+  key: z
+    .string()
+    .regex(/^[A-Za-z0-9_:./-]{1,256}$/)
+    .optional(),
+});
+export type RedisDiscovery = z.infer<typeof RedisDiscoverySchema>;
+export interface RedisCatalog {
+  allowWrites: boolean;
+  allowPublish: boolean;
+  allowScan: boolean;
+  type?: string;
+  ttl?: number;
 }

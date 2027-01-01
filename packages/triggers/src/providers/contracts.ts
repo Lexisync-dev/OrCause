@@ -1,5 +1,10 @@
 import type { TriggerDescriptor } from "@workflow/contracts";
-import { checkJson, object } from "@workflow/node-definitions";
+import {
+  checkJson,
+  isSourceProvider,
+  object,
+  type SourceProvider,
+} from "@workflow/node-definitions";
 import type { JsonObject } from "@workflow/types";
 import { TriggerError } from "../event";
 
@@ -15,6 +20,7 @@ export interface SignedDelivery {
 }
 export interface PollPage {
   hasMore?: boolean;
+  settle?: (committed: boolean) => Promise<void>;
   events: ProviderEvent[];
   cursor: string;
 }
@@ -74,6 +80,11 @@ export function validateEvent(value: unknown): ProviderEvent {
 }
 export function isDatabaseProvider(
   id: string,
-): id is "mongodb" | "postgres" | "mysql" {
-  return id === "mongodb" || id === "postgres" || id === "mysql";
+): id is SourceProvider | "mongodb" | "postgres" | "mysql" {
+  return (
+    isSourceProvider(id) ||
+    id === "mongodb" ||
+    id === "postgres" ||
+    id === "mysql"
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
 import type { CredentialMetadata, OAuthOption } from "@workflow/contracts";
+import { connectorKinds, isConnector } from "@workflow/node-definitions";
 import {
   ActionToolbar,
   Button,
@@ -62,6 +63,13 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  rabbitmq: "RabbitMQ",
+  kafka: "Kafka",
+  s3: "Amazon S3",
+  discord: "Discord",
+  notion: "Notion",
+  telegram: "Telegram",
+  redis: "Redis",
   mongodb: "MongoDB",
   mysql: "MySQL",
   postgres: "PostgreSQL",
@@ -74,6 +82,13 @@ const kinds = {
 };
 
 const icons = {
+  rabbitmq: KeyRound,
+  kafka: KeyRound,
+  s3: KeyRound,
+  discord: KeyRound,
+  notion: KeyRound,
+  telegram: KeyRound,
+  redis: KeyRound,
   mongodb: KeyRound,
   mysql: KeyRound,
   postgres: KeyRound,
@@ -469,7 +484,9 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
-                    {(row.kind === "mongodb" ||
+                    {(isConnector(row.kind) ||
+                      row.kind === "redis" ||
+                      row.kind === "mongodb" ||
                       row.kind === "mysql" ||
                       row.kind === "postgres") &&
                       query.data.enabled && (
@@ -491,6 +508,8 @@ export function CredentialManager({
                         <SlackTest key={row.revision} id={row.id} />
                       )}
                     {row.kind !== "googleOAuth" &&
+                      !isConnector(row.kind) &&
+                      row.kind !== "redis" &&
                       row.kind !== "mongodb" &&
                       row.kind !== "mysql" &&
                       row.kind !== "postgres" &&
@@ -622,9 +641,13 @@ export function CredentialManager({
               )}
               {edit.mode !== "revoke" && (
                 <div className="grid gap-2">
-                  {["mongodb", "mysql", "postgres"].includes(
-                    edit.mode === "add" ? kind : edit.row.kind,
-                  ) ? (
+                  {[
+                    ...connectorKinds,
+                    "redis",
+                    "mongodb",
+                    "mysql",
+                    "postgres",
+                  ].includes(edit.mode === "add" ? kind : edit.row.kind) ? (
                     <>
                       <Label htmlFor="target">Approved target ID</Label>
                       <Input
@@ -634,7 +657,7 @@ export function CredentialManager({
                         maxLength={63}
                         placeholder="reporting"
                       />
-                      <Label htmlFor="secret">Database password</Label>
+                      <Label htmlFor="secret">Password or access token</Label>
                     </>
                   ) : (
                     <Label htmlFor="secret">Secret</Label>
@@ -642,6 +665,18 @@ export function CredentialManager({
                   <small className="text-muted-foreground">
                     {
                       {
+                        rabbitmq:
+                          "Use an approved RabbitMQ target and its AMQP password.",
+                        kafka:
+                          "Use an approved Kafka profile and its SASL password.",
+                        s3: "Use the approved S3 profile and secret access key.",
+                        discord:
+                          "Use an approved Discord profile and bot token.",
+                        notion:
+                          "Use a Notion profile and an internal integration token.",
+                        telegram: "Use a Telegram profile and BotFather token.",
+                        redis:
+                          "Use an approved external Redis target ID and ACL password.",
                         mongodb:
                           "Use an approved MongoDB target and its database password.",
                         mysql:

@@ -1,3 +1,4 @@
+import { type ConnectorKind, connectorKinds } from "@workflow/types";
 import {
   assertIdentity,
   assertKey,
@@ -15,6 +16,8 @@ export interface CredentialDefinition extends Identity {
     | "slackBot"
     | "githubPat"
     | "googleOAuth"
+    | ConnectorKind
+    | "redis"
     | "mongodb"
     | "mysql"
     | "postgres";
@@ -62,7 +65,10 @@ export interface DatabaseClient {
 }
 
 export type Context<D extends Definition> = ExecutionInput &
-  (D extends { database: "postgres" | "mongodb" | "mysql" }
+  (D extends { connector: ConnectorKind }
+    ? { readonly connector: DatabaseClient }
+    : unknown) &
+  (D extends { database: "postgres" | "redis" | "mongodb" | "mysql" }
     ? { readonly database: DatabaseClient }
     : unknown) &
   (D extends { http: string } ? { readonly http: HttpClient } : unknown) & {
@@ -83,6 +89,8 @@ export function defineCredential<const C extends CredentialDefinition>(
       "slackBot",
       "githubPat",
       "googleOAuth",
+      ...connectorKinds,
+      "redis",
       "mongodb",
       "mysql",
       "postgres",

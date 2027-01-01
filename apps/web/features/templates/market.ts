@@ -1,4 +1,5 @@
 import type { TemplateEntry } from "@workflow/contracts";
+import { isConnector } from "@workflow/node-definitions";
 import { templates } from "./catalog";
 export const builtIns = templates.map((t) => {
   const draft = t.create();
@@ -8,9 +9,16 @@ export const builtIns = templates.map((t) => {
     nodes: draft.nodes.length,
     credentials: draft.nodes.filter(
       (n) =>
+        n.data.kind === "redisTrigger" ||
+        n.data.kind === "rabbitmqTrigger" ||
+        n.data.kind === "kafkaTrigger" ||
+        n.data.kind === "telegramTrigger" ||
+        n.data.kind === "s3Trigger" ||
         n.data.kind === "mongodbTrigger" ||
         n.data.kind === "mysqlTrigger" ||
         n.data.kind === "postgresTrigger" ||
+        isConnector(n.data.kind) ||
+        n.data.kind === "redis" ||
         n.data.kind === "mongodb" ||
         n.data.kind === "mysql" ||
         n.data.kind === "postgres" ||

@@ -1,9 +1,11 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
+  type ConnectorKind,
   CreateCredentialSchema,
   type CredentialList,
   type CredentialMetadata,
   FinishOAuthSchema,
+  isConnector,
   ReplaceCredentialSchema,
   RevokeCredentialSchema,
   StartOAuthSchema,
@@ -13,13 +15,23 @@ import {
   discoverMongodb,
   discoverMysql,
   discoverPostgres,
+  discoverRedis,
+  kafkaSource,
   mongodbChanges,
   mongodbTarget,
   mysqlTarget,
   type PollSource,
   postgresTarget,
+  rabbitmqSource,
   readMysqlRows,
   readPostgresRows,
+  redisSource,
+  redisTarget,
+  type SourceQuery,
+  s3Source,
+  telegramSource,
+  testConnection,
+  validateConnection,
   withMongodb,
   withMysql,
   withPostgres,
@@ -73,13 +85,28 @@ function metadata({
 }
 
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
-  if (kind === "postgres" || kind === "mysql" || kind === "mongodb") {
+  if (isConnector(kind)) {
     try {
-      (kind === "postgres"
-        ? postgresTarget
-        : kind === "mongodb"
-          ? mongodbTarget
-          : mysqlTarget)(secret);
+      validateConnection(kind, secret);
+      return;
+    } catch {
+      throw new InvalidCredential();
+    }
+  }
+  if (
+    kind === "redis" ||
+    kind === "postgres" ||
+    kind === "mysql" ||
+    kind === "mongodb"
+  ) {
+    try {
+      (kind === "redis"
+        ? redisTarget
+        : kind === "postgres"
+          ? postgresTarget
+          : kind === "mongodb"
+            ? mongodbTarget
+            : mysqlTarget)(secret);
     } catch {
       throw new InvalidCredential();
     }
@@ -135,6 +162,33 @@ export class CredentialVault {
   ) {
     return this.withProvider("postgres", id, (secret) =>
       readPostgresRows(secret, source, position, signal),
+    );
+  }
+  async source(
+    provider: "telegram" | "redis" | "s3" | "kafka" | "rabbitmq",
+    id: string,
+    query: SourceQuery,
+  ) {
+    const read = {
+      redis: redisSource,
+      telegram: telegramSource,
+      s3: s3Source,
+      kafka: kafkaSource,
+      rabbitmq: rabbitmqSource,
+    }[provider];
+    return this.withProvider(provider, id, (secret) => read(secret, query));
+  }
+  async testConnector(kind: ConnectorKind, id: string) {
+    return this.withProvider(kind, id, (secret) =>
+      testConnection(kind, secret),
+    );
+  }
+  async redisCatalog(
+    id: string,
+    query: import("@workflow/contracts").RedisDiscovery,
+  ) {
+    return this.withProvider("redis", id, (secret) =>
+      discoverRedis(secret, query),
     );
   }
   async mongodbStream(
@@ -205,6 +259,8 @@ export class CredentialVault {
   }
   private async withProvider<T>(
     kind:
+      | ConnectorKind
+      | "redis"
       | "mongodb"
       | "mysql"
       | "postgres"

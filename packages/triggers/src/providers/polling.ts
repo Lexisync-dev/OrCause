@@ -112,6 +112,8 @@ async function pollOne(
   });
   if (!claim) return;
   const { sub, versionId } = claim;
+  let settle: PollPage["settle"];
+  let committed = false;
   try {
     const revision = await requirePollCredential(
       db.manager,
@@ -138,30 +140,28 @@ async function pollOne(
     };
     if (adapter.mode === "stream" && (!sub.cursor || !claim.database))
       throw new StreamCheckpointError();
-    const page = validatePage(
-      await Promise.race([
-        adapter.mode === "stream"
-          ? adapter.read({
-              ...context,
-              cursor: sub.cursor as string,
-              config: claim.database as Record<string, string>,
-            })
-          : adapter.poll({
-              ...context,
-              ...(claim.database ? { [sub.provider]: claim.database } : {}),
-              event: sub.event,
-              cursor: sub.cursor,
-              signal,
-            }),
-        new Promise<never>((_, reject) =>
-          signal.addEventListener(
-            "abort",
-            () => reject(Error("Poll timeout.")),
-            { once: true },
-          ),
-        ),
-      ]),
-    );
+    const raw = await Promise.race([
+      adapter.mode === "stream"
+        ? adapter.read({
+            ...context,
+            cursor: sub.cursor as string,
+            config: claim.database as Record<string, string>,
+          })
+        : adapter.poll({
+            ...context,
+            ...(claim.database ? { [sub.provider]: claim.database } : {}),
+            event: sub.event,
+            cursor: sub.cursor,
+            signal,
+          }),
+      new Promise<never>((_, reject) =>
+        signal.addEventListener("abort", () => reject(Error("Poll timeout.")), {
+          once: true,
+        }),
+      ),
+    ]);
+    settle = raw.settle;
+    const page = validatePage(raw);
     if (adapter.mode === "stream" && !page.cursor)
       throw new StreamCheckpointError();
     if (claim.database && page.events.some((e) => e.type !== sub.event))
@@ -171,7 +171,7 @@ async function pollOne(
       page.cursor === sub.cursor
     )
       throw Error("Polling cursor did not advance.");
-    await db.transaction(async (manager) => {
+    committed = !!(await db.transaction(async (manager) => {
       const current = await lockSubscription(manager, id);
       const row = current.sub;
       if (
@@ -211,7 +211,8 @@ async function pollOne(
       row.failures = 0;
       row.lease = null;
       await manager.save(row);
-    });
+      return true;
+    }));
   } catch (error) {
     await db.manager.update(
       TriggerSubscriptionEntity,
@@ -230,6 +231,9 @@ async function pollOne(
       },
     );
     throw Error("Integration poll failed.");
+  } finally {
+    // A broker delivery remains unacknowledged until the admission transaction commits.
+    if (settle) await settle(committed);
   }
 }
 

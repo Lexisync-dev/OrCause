@@ -1,4 +1,5 @@
 "use client";
+import { isConnector } from "@workflow/node-definitions";
 import "@xyflow/react/dist/style.css";
 import type { Dependency } from "@workflow/contracts";
 import { Button } from "@workflow/ui";
@@ -59,6 +60,8 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       d.kind === "github" ||
       d.kind === "slackTrigger" ||
       d.kind === "githubTrigger" ||
+      (d.kind && isConnector(d.kind)) ||
+      d.kind === "redis" ||
       d.kind === "mongodb" ||
       d.kind === "mysql" ||
       d.kind === "postgres" ||

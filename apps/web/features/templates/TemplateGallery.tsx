@@ -1,5 +1,6 @@
 "use client";
 import { JsonBlock } from "@workflow/data-viewer";
+import { isConnector } from "@workflow/node-definitions";
 import {
   Button,
   Choice,
@@ -252,6 +253,8 @@ function Template({
           !draft.nodes.some(
             (n) =>
               n.data.kind === "github" ||
+              isConnector(n.data.kind) ||
+              n.data.kind === "redis" ||
               n.data.kind === "mongodb" ||
               n.data.kind === "mysql" ||
               n.data.kind === "postgres" ||

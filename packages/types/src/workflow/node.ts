@@ -1,6 +1,12 @@
+import type { ConnectorKind } from "../connectors";
 export type PlaygroundKind =
   | "manual"
   | "webhook"
+  | "redisTrigger"
+  | "rabbitmqTrigger"
+  | "kafkaTrigger"
+  | "telegramTrigger"
+  | "s3Trigger"
   | "mongodbTrigger"
   | "mysqlTrigger"
   | "postgresTrigger"
@@ -35,6 +41,8 @@ export type PlaygroundKind =
   | "respondToWebhook"
   | "output"
   | "github"
+  | ConnectorKind
+  | "redis"
   | "mongodb"
   | "mysql"
   | "postgres"

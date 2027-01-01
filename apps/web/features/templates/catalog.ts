@@ -237,4 +237,30 @@ export const templates = [
       };
     },
   },
+  {
+    ...starterIndex[13],
+    description:
+      "Read order:42 from a dedicated cache. Choose a Redis connection before publishing.",
+    create: () => ({
+      name: starterIndex[13].name,
+      nodes: [
+        tile("manual", "start", 0, 0, "Start"),
+        tile("redis", "cache", 300, 0, "Read cache"),
+      ],
+      edges: [wire("start", "cache")],
+    }),
+  },
+  {
+    ...starterIndex[14],
+    description: "Consume new entries from the orders stream after activation.",
+    create: () => {
+      const watch = tile("redisTrigger", "watch", 0, 0, "Watch orders");
+      watch.data.config.key = "orders";
+      return {
+        name: starterIndex[14].name,
+        nodes: [watch, tile("output", "result", 300, 0, "Event")],
+        edges: [wire("watch", "result")],
+      };
+    },
+  },
 ];

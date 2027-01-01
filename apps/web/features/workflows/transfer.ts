@@ -2,6 +2,7 @@ import {
   CreateWorkflowSchema,
   type PlaygroundDraft,
 } from "@workflow/contracts";
+import { connectorKinds } from "@workflow/node-definitions";
 import { fromDraft, restore, toDraft } from "../workflow-builder/model/graph";
 
 export { portable } from "@workflow/contracts";
@@ -18,9 +19,16 @@ export function parseTransfer(text: string) {
         ![
           "github",
           "githubTrigger",
+          ...connectorKinds,
+          "redis",
           "mongodb",
           "mysql",
           "postgres",
+          "redisTrigger",
+          "rabbitmqTrigger",
+          "kafkaTrigger",
+          "telegramTrigger",
+          "s3Trigger",
           "mongodbTrigger",
           "mysqlTrigger",
           "postgresTrigger",

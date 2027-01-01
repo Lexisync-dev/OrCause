@@ -12,12 +12,14 @@ import { execute as subWorkflow } from "./flow-control/sub-workflow/execute";
 import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as wait } from "./flow-control/wait/execute";
 import { execute as waitForWebhook } from "./flow-control/wait-for-webhook/execute";
+import { connectorBindings } from "./integrations/connectors";
 import { execute as github } from "./integrations/github/execute";
 import { execute as gmailSend } from "./integrations/gmail/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as mongodb } from "./integrations/mongodb/execute";
 import { execute as mysql } from "./integrations/mysql/execute";
 import { execute as postgres } from "./integrations/postgres/execute";
+import { execute as redis } from "./integrations/redis/execute";
 import { execute as googleSheets } from "./integrations/sheets/execute";
 import { execute as slackSend } from "./integrations/slack/execute";
 import { execute as output } from "./outputs/output/execute";
@@ -53,6 +55,11 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
   bindExecutors<PlaygroundKind, NodeExecutor>(definitions, {
     manual: [manual, "preview", "retry", "replay"],
     slackTrigger: [eventTrigger, "retry", "replay"],
+    redisTrigger: [eventTrigger, "retry", "replay"],
+    rabbitmqTrigger: [eventTrigger, "retry", "replay"],
+    kafkaTrigger: [eventTrigger, "retry", "replay"],
+    telegramTrigger: [eventTrigger, "retry", "replay"],
+    s3Trigger: [eventTrigger, "retry", "replay"],
     mongodbTrigger: [eventTrigger, "retry", "replay"],
     mysqlTrigger: [eventTrigger, "retry", "replay"],
     postgresTrigger: [eventTrigger, "retry", "replay"],
@@ -63,6 +70,8 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
     httpRequest: [httpRequest],
     github: [github],
     postgres: [postgres],
+    ...connectorBindings,
+    redis: [redis],
     mongodb: [mongodb],
     mysql: [mysql],
     googleSheets: [googleSheets],

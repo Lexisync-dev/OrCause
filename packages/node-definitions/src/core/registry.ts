@@ -18,6 +18,7 @@ import {
   validateCallback,
   waitForWebhookDefinition,
 } from "../flow-control/wait-for-webhook";
+import { connectorDefinitions, isConnector } from "../integrations/connectors";
 import { mysqlDefinition, postgresDefinition } from "../integrations/database";
 import { githubDefinition, validateGitHubDraft } from "../integrations/github";
 import { gmailDefinition } from "../integrations/gmail";
@@ -26,6 +27,7 @@ import {
   validateHttpDraft,
 } from "../integrations/http-request";
 import { mongodbDefinition } from "../integrations/mongodb";
+import { redisDefinition } from "../integrations/redis";
 import { sheetsDefinition } from "../integrations/sheets";
 import { slackDefinition, validateSlackDraft } from "../integrations/slack";
 import { outputDefinition } from "../outputs/output";
@@ -62,6 +64,11 @@ import {
 } from "../triggers/mongodb";
 import { scheduleDefinition } from "../triggers/schedule";
 import { slackTriggerDefinition } from "../triggers/slack";
+import {
+  isSourceKind,
+  sourceDefinitions,
+  validateSource,
+} from "../triggers/sources";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
 import type { InputPort, NodeDefinition } from "./node-definition";
 import { checkJson, invalid, object } from "./validation";
@@ -70,6 +77,7 @@ export const definitions = indexDefinitions({
   schedule: scheduleDefinition,
   errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
+  ...sourceDefinitions,
   mongodbTrigger: mongodbTriggerDefinition,
   mysqlTrigger: mysqlTriggerDefinition,
   postgresTrigger: postgresTriggerDefinition,
@@ -78,6 +86,8 @@ export const definitions = indexDefinitions({
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
   postgres: postgresDefinition,
+  ...connectorDefinitions,
+  redis: redisDefinition,
   mongodb: mongodbDefinition,
   mysql: mysqlDefinition,
   googleSheets: sheetsDefinition,
@@ -161,6 +171,8 @@ export function portPosition(index: number, count: number) {
 }
 export function supportsMapping(kind: PlaygroundKind) {
   return (
+    isConnector(kind) ||
+    kind === "redis" ||
     kind === "mongodb" ||
     kind === "mysql" ||
     kind === "postgres" ||
@@ -202,6 +214,7 @@ export function validateNode(
   if (config.valueMode === "mapping" && !supportsMapping(kind))
     invalid("This node does not support data mapping.");
   checkJson(config);
+  if (isSourceKind(kind) && draft) validateSource(kind, config, true);
   if (kind === "mongodbTrigger" && draft) validateMongodbTrigger(config, true);
   if (kind === "mysqlTrigger" && draft) validateMysqlTrigger(config, true);
   if (kind === "postgresTrigger" && draft)
@@ -230,6 +243,7 @@ export function isTrigger(kind: string) {
     kind === "errorTrigger" ||
     kind === "manual" ||
     kind === "slackTrigger" ||
+    isSourceKind(kind) ||
     kind === "mongodbTrigger" ||
     kind === "mysqlTrigger" ||
     kind === "postgresTrigger" ||

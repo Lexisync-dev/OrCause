@@ -3,7 +3,13 @@ import type {
   PlaygroundKind,
   PlaygroundVersion,
 } from "@workflow/contracts";
-import { definitions, isTrigger } from "@workflow/node-definitions";
+import {
+  definitions,
+  isConnector,
+  isSourceKind,
+  isTrigger,
+  sourceTriggers,
+} from "@workflow/node-definitions";
 import {
   Button,
   motionPresets,
@@ -320,6 +326,8 @@ export function Editor({
   const github = nodes.some((n) => n.data.kind === "github");
   const databaseAction = nodes.some(
     (n) =>
+      isConnector(n.data.kind) ||
+      n.data.kind === "redis" ||
       n.data.kind === "mongodb" ||
       n.data.kind === "mysql" ||
       n.data.kind === "postgres",
@@ -341,6 +349,11 @@ export function Editor({
         (n) =>
           n.data.kind === "webhook" ||
           n.data.kind === "slackTrigger" ||
+          n.data.kind === "redisTrigger" ||
+          n.data.kind === "rabbitmqTrigger" ||
+          n.data.kind === "kafkaTrigger" ||
+          n.data.kind === "telegramTrigger" ||
+          n.data.kind === "s3Trigger" ||
           n.data.kind === "mongodbTrigger" ||
           n.data.kind === "mysqlTrigger" ||
           n.data.kind === "postgresTrigger" ||
@@ -369,6 +382,11 @@ export function Editor({
     (n) =>
       n.data.kind === "webhook" ||
       n.data.kind === "slackTrigger" ||
+      n.data.kind === "redisTrigger" ||
+      n.data.kind === "rabbitmqTrigger" ||
+      n.data.kind === "kafkaTrigger" ||
+      n.data.kind === "telegramTrigger" ||
+      n.data.kind === "s3Trigger" ||
       n.data.kind === "mongodbTrigger" ||
       n.data.kind === "mysqlTrigger" ||
       n.data.kind === "postgresTrigger" ||
@@ -1268,16 +1286,18 @@ export function Editor({
                   ? "Testing workflow…"
                   : requiresRun
                     ? webhook
-                      ? webhook.data.kind === "mongodbTrigger"
-                        ? "Activate the change stream in trigger settings."
-                        : webhook.data.kind === "mysqlTrigger" ||
-                            webhook.data.kind === "postgresTrigger"
-                          ? "Activate polling in the trigger settings."
-                          : webhook.data.kind === "slackTrigger"
-                            ? "Activate Slack in the trigger settings."
-                            : webhook.data.kind === "githubTrigger"
-                              ? "Activate GitHub in the trigger settings."
-                              : "Listen for a test event in the trigger inspector."
+                      ? isSourceKind(webhook.data.kind)
+                        ? "Activate the source in trigger settings."
+                        : webhook.data.kind === "mongodbTrigger"
+                          ? "Activate the change stream in trigger settings."
+                          : webhook.data.kind === "mysqlTrigger" ||
+                              webhook.data.kind === "postgresTrigger"
+                            ? "Activate polling in the trigger settings."
+                            : webhook.data.kind === "slackTrigger"
+                              ? "Activate Slack in the trigger settings."
+                              : webhook.data.kind === "githubTrigger"
+                                ? "Activate GitHub in the trigger settings."
+                                : "Listen for a test event in the trigger inspector."
                       : needsApproval
                         ? "Publish and run to request human approval."
                         : waitsForWebhook
@@ -1369,13 +1389,16 @@ export function Editor({
                 label={
                   failure
                     ? "Error trigger settings"
-                    : webhook?.data.kind === "mongodbTrigger"
-                      ? "MongoDB trigger settings"
-                      : webhook?.data.kind === "mysqlTrigger"
-                        ? "MySQL trigger settings"
-                        : webhook?.data.kind === "postgresTrigger"
-                          ? "PostgreSQL trigger settings"
-                          : "Webhook settings"
+                    : webhook && isSourceKind(webhook.data.kind)
+                      ? sourceTriggers[webhook.data.kind].name +
+                        " trigger settings"
+                      : webhook?.data.kind === "mongodbTrigger"
+                        ? "MongoDB trigger settings"
+                        : webhook?.data.kind === "mysqlTrigger"
+                          ? "MySQL trigger settings"
+                          : webhook?.data.kind === "postgresTrigger"
+                            ? "PostgreSQL trigger settings"
+                            : "Webhook settings"
                 }
                 onClick={() => {
                   choose(settingsTrigger.id);

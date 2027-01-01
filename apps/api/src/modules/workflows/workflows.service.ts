@@ -172,7 +172,7 @@ export class WorkflowsService {
       .addSelect("v.published", "published")
       .addSelect("a.versionNo", "activeVersionNo")
       .addSelect(
-        "(SELECT n.kind FROM workflow_nodes n WHERE n.version_id=v.id AND n.kind IN ('manual','mongodbTrigger','mysqlTrigger','postgresTrigger','slackTrigger','githubTrigger','webhook','schedule','errorTrigger') ORDER BY n.node_key LIMIT 1)",
+        "(SELECT n.kind FROM workflow_nodes n WHERE n.version_id=v.id AND n.kind IN ('manual','redisTrigger','rabbitmqTrigger','kafkaTrigger','telegramTrigger','s3Trigger','mongodbTrigger','mysqlTrigger','postgresTrigger','slackTrigger','githubTrigger','webhook','schedule','errorTrigger') ORDER BY n.node_key LIMIT 1)",
         "trigger",
       )
       .orderBy("w.updatedAt", "DESC")
