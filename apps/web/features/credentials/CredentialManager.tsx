@@ -62,6 +62,7 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  redis: "Redis",
   mongodb: "MongoDB",
   mysql: "MySQL",
   postgres: "PostgreSQL",
@@ -74,6 +75,7 @@ const kinds = {
 };
 
 const icons = {
+  redis: KeyRound,
   mongodb: KeyRound,
   mysql: KeyRound,
   postgres: KeyRound,
@@ -491,6 +493,7 @@ export function CredentialManager({
                         <SlackTest key={row.revision} id={row.id} />
                       )}
                     {row.kind !== "googleOAuth" &&
+                      row.kind !== "redis" &&
                       row.kind !== "mongodb" &&
                       row.kind !== "mysql" &&
                       row.kind !== "postgres" &&
@@ -622,7 +625,7 @@ export function CredentialManager({
               )}
               {edit.mode !== "revoke" && (
                 <div className="grid gap-2">
-                  {["mongodb", "mysql", "postgres"].includes(
+                  {["redis", "mongodb", "mysql", "postgres"].includes(
                     edit.mode === "add" ? kind : edit.row.kind,
                   ) ? (
                     <>
@@ -642,6 +645,8 @@ export function CredentialManager({
                   <small className="text-muted-foreground">
                     {
                       {
+                        redis:
+                          "Use an approved external Redis target ID and ACL password.",
                         mongodb:
                           "Use an approved MongoDB target and its database password.",
                         mysql:

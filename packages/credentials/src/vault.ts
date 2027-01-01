@@ -20,6 +20,7 @@ import {
   postgresTarget,
   readMysqlRows,
   readPostgresRows,
+  redisTarget,
   withMongodb,
   withMysql,
   withPostgres,
@@ -73,13 +74,20 @@ function metadata({
 }
 
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
-  if (kind === "postgres" || kind === "mysql" || kind === "mongodb") {
+  if (
+    kind === "redis" ||
+    kind === "postgres" ||
+    kind === "mysql" ||
+    kind === "mongodb"
+  ) {
     try {
-      (kind === "postgres"
-        ? postgresTarget
-        : kind === "mongodb"
-          ? mongodbTarget
-          : mysqlTarget)(secret);
+      (kind === "redis"
+        ? redisTarget
+        : kind === "postgres"
+          ? postgresTarget
+          : kind === "mongodb"
+            ? mongodbTarget
+            : mysqlTarget)(secret);
     } catch {
       throw new InvalidCredential();
     }
@@ -205,6 +213,7 @@ export class CredentialVault {
   }
   private async withProvider<T>(
     kind:
+      | "redis"
       | "mongodb"
       | "mysql"
       | "postgres"

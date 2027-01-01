@@ -58,6 +58,7 @@ import { PostgresCredential1797730000000 } from "./migrations/1797730000000-post
 import { MysqlCredential1797740000000 } from "./migrations/1797740000000-mysql-credential";
 import { MongodbCredential1797750000000 } from "./migrations/1797750000000-mongodb-credential";
 import { StreamSubscriptions1797760000000 } from "./migrations/1797760000000-stream-subscriptions";
+import { RedisCredential1797770000000 } from "./migrations/1797770000000-redis-credential";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -124,6 +125,7 @@ export function databaseOptions() {
       MysqlCredential1797740000000,
       MongodbCredential1797750000000,
       StreamSubscriptions1797760000000,
+      RedisCredential1797770000000,
     ],
     migrationsRun: true,
   };
