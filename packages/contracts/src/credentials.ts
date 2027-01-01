@@ -75,6 +75,7 @@ export interface CredentialUse {
       | "gmailSend"
       | "slackSend"
       | "github"
+      | "postgresTrigger"
       | "githubTrigger";
   }[];
   credentialId: string;

@@ -94,5 +94,6 @@ export {
   transform,
 } from "./transformations/transform";
 export * from "./triggers/github";
+export * from "./triggers/postgres";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";
 export * from "./triggers/slack";
