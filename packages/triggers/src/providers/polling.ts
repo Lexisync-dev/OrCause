@@ -15,6 +15,7 @@ import {
   isDatabaseProvider,
   type PollPage,
   type ProviderEvent,
+  StreamCheckpointError,
   validateEvent,
 } from "./contracts";
 import { lockSubscription } from "./ingress";
@@ -86,6 +87,7 @@ async function pollOne(
   registry: TriggerRegistry,
   admit: Admit,
   id: string,
+  stop?: AbortSignal,
 ) {
   const lease = randomUUID();
   const claim = await db.transaction(async (manager) => {
@@ -117,25 +119,40 @@ async function pollOne(
       claim.credentialId,
     );
     if (
-      sub.mode !== "poll" ||
+      sub.mode === "webhook" ||
       ((sub.provider === "github" || isDatabaseProvider(sub.provider)) &&
         sub.sourceId !== claim.credentialId)
     )
       throw Error("Invalid polling source.");
     const adapter = registry.resolve(sub);
-    if (adapter.mode !== "poll") throw Error("Missing poll adapter.");
-    const signal = AbortSignal.timeout(10000);
+    if (adapter.mode !== sub.mode) throw Error("Mismatched delivery mode.");
+    const timeout = AbortSignal.timeout(10000);
+    const signal = stop ? AbortSignal.any([stop, timeout]) : timeout;
+    signal.throwIfAborted();
+    const context = {
+      subscriptionId: id,
+      credentialId: claim.credentialId,
+      repository: claim.repository,
+      event: sub.event,
+      signal,
+    };
+    if (adapter.mode === "stream" && (!sub.cursor || !claim.database))
+      throw new StreamCheckpointError();
     const page = validatePage(
       await Promise.race([
-        adapter.poll({
-          subscriptionId: id,
-          credentialId: claim.credentialId,
-          repository: claim.repository,
-          ...(claim.database ? { [sub.provider]: claim.database } : {}),
-          event: sub.event,
-          cursor: sub.cursor,
-          signal,
-        }),
+        adapter.mode === "stream"
+          ? adapter.read({
+              ...context,
+              cursor: sub.cursor as string,
+              config: claim.database as Record<string, string>,
+            })
+          : adapter.poll({
+              ...context,
+              ...(claim.database ? { [sub.provider]: claim.database } : {}),
+              event: sub.event,
+              cursor: sub.cursor,
+              signal,
+            }),
         new Promise<never>((_, reject) =>
           signal.addEventListener(
             "abort",
@@ -145,6 +162,8 @@ async function pollOne(
         ),
       ]),
     );
+    if (adapter.mode === "stream" && !page.cursor)
+      throw new StreamCheckpointError();
     if (claim.database && page.events.some((e) => e.type !== sub.event))
       throw Error("Unexpected database event.");
     if (
@@ -181,17 +200,19 @@ async function pollOne(
       // A backlog can use the SDK minimum interval while yielding to other subscriptions.
       row.nextAt = new Date(
         Date.now() +
-          (page.hasMore
-            ? 10000
-            : claim.database
-              ? Number(claim.database.interval) * 1000
-              : adapter.intervalMs),
+          (adapter.mode === "stream"
+            ? 0
+            : page.hasMore
+              ? 10000
+              : claim.database
+                ? Number(claim.database.interval) * 1000
+                : adapter.intervalMs),
       );
       row.failures = 0;
       row.lease = null;
       await manager.save(row);
     });
-  } catch {
+  } catch (error) {
     await db.manager.update(
       TriggerSubscriptionEntity,
       { id, lease },
@@ -199,9 +220,13 @@ async function pollOne(
         lease: null,
         lastCheckedAt: new Date(),
         failures: sub.failures + 1,
-        nextAt: new Date(
-          Date.now() + pollRetryMs(sub.failures, claim.database?.interval),
-        ),
+        nextAt:
+          sub.mode === "stream" && error instanceof StreamCheckpointError
+            ? null
+            : new Date(
+                Date.now() +
+                  pollRetryMs(sub.failures, claim.database?.interval),
+              ),
       },
     );
     throw Error("Integration poll failed.");
@@ -212,6 +237,7 @@ export async function pollDue(
   db: DataSource,
   registry: TriggerRegistry,
   admit: Admit,
+  stop?: AbortSignal,
 ) {
   const rows = await db.manager.find(TriggerSubscriptionEntity, {
     where: { nextAt: LessThanOrEqual(new Date()) },
@@ -220,7 +246,7 @@ export async function pollDue(
     take: 5,
   });
   const results = await Promise.allSettled(
-    rows.map(({ id }) => pollOne(db, registry, admit, id)),
+    rows.map(({ id }) => pollOne(db, registry, admit, id, stop)),
   );
   if (results.some((r) => r.status === "rejected"))
     throw Error("One or more integration polls failed.");

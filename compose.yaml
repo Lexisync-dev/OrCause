@@ -136,6 +136,7 @@ services:
     image: localhost/workflow-engine-api:latest
     command: ["bun", "dist/scheduler.js"]
     environment:
+      WORKFLOW_MONGODB_TARGETS: ${WORKFLOW_MONGODB_TARGETS:-[]}
       WORKFLOW_MYSQL_TARGETS: ${WORKFLOW_MYSQL_TARGETS:-[]}
       WORKFLOW_POSTGRES_TARGETS: ${WORKFLOW_POSTGRES_TARGETS:-[]}
       <<: *database

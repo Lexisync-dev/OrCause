@@ -10,6 +10,7 @@ import {
 import {
   pollMysql,
   pollPostgres,
+  streamMongodb,
   type TriggerAdapter,
   TriggerRegistry,
 } from "@workflow/triggers";
@@ -53,6 +54,20 @@ export function schedulerTriggers(
       ),
   });
   return new TriggerRegistry([
+    {
+      id: "mongodb",
+      label: "MongoDB",
+      mode: "stream",
+      events: ["insert", "update", "replace", "delete"],
+      read: (ctx) =>
+        observe("integration.stream", { mode: "mongodb" }, async (span) => {
+          span.setAttribute("workflow.trigger.provider", "mongodb");
+          const page = await streamMongodb(vault, ctx);
+          span.setAttribute("workflow.trigger.events", page.events.length);
+          span.setAttribute("workflow.trigger.backlog", !!page.hasMore);
+          return page;
+        }),
+    },
     database("mysql", "MySQL", pollMysql),
     database("postgres", "PostgreSQL", pollPostgres),
     {

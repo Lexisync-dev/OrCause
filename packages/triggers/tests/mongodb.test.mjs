@@ -55,3 +55,34 @@ test("redelivery ignores mutable lookups but separates namespaces and tokens", (
   expect(event("a", "two", 1).id).not.toBe(first.id);
   expect(first.id).toMatch(/^[a-f0-9]{64}$/);
 });
+
+import { MongoHistoryLost } from "@workflow/credentials";
+import { StreamCheckpointError, streamMongodb } from "../src";
+
+test("stream sessions distinguish history loss from transient errors", async () => {
+  const ctx = {
+    config,
+    event: config.event,
+    credentialId: config.credentialId,
+    cursor: "before",
+    signal: new AbortController().signal,
+  };
+  for (const [error, expected] of [
+    [new MongoHistoryLost(), StreamCheckpointError],
+    [new Error("private error"), "MongoDB stream unavailable"],
+  ]) {
+    await expect(
+      streamMongodb(
+        {
+          mongodbStream: async () => {
+            throw error;
+          },
+        },
+        ctx,
+      ),
+    ).rejects.toThrow(expected);
+  }
+  await expect(streamMongodb({}, { ...ctx, event: "delete" })).rejects.toThrow(
+    StreamCheckpointError,
+  );
+});

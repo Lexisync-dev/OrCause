@@ -53,8 +53,8 @@ export class IntegrationTriggers {
     }
     if (failed) throw Error("Integration dispatch pending.");
   }
-  pollDue() {
-    return pollDue(this.db, this.registry, admitEvent);
+  pollDue(stop?: AbortSignal) {
+    return pollDue(this.db, this.registry, admitEvent, stop);
   }
   receiveSlack(delivery: SignedDelivery) {
     return receiveSlack(this.db, delivery);

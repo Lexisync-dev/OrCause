@@ -72,6 +72,8 @@ export function validateEvent(value: unknown): ProviderEvent {
     throw new TriggerError(413, "Integration event too large.");
   return event;
 }
-export function isDatabaseProvider(id: string): id is "postgres" | "mysql" {
-  return id === "postgres" || id === "mysql";
+export function isDatabaseProvider(
+  id: string,
+): id is "mongodb" | "postgres" | "mysql" {
+  return id === "mongodb" || id === "postgres" || id === "mysql";
 }

@@ -1,6 +1,7 @@
 export * from "./error-triggers";
 export * from "./event";
 export * from "./providers/contracts";
+export { streamMongodb } from "./providers/mongodb-stream";
 export { pollMysql } from "./providers/mysql-poll";
 export { pollPostgres } from "./providers/postgres-poll";
 export * from "./providers/registry";
