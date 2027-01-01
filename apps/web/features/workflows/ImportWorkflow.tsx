@@ -74,7 +74,7 @@ export function Form({
                 ? c.kind === "webhook"
                 : n.kind === "github" || n.kind === "githubTrigger"
                   ? c.kind === "githubPat"
-                  : n.kind === "mysql"
+                  : n.kind === "mysqlTrigger" || n.kind === "mysql"
                     ? c.kind === "mysql"
                     : n.kind === "postgres" || n.kind === "postgresTrigger"
                       ? c.kind === "postgres"

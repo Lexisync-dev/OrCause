@@ -92,6 +92,7 @@ export function TemplateDetail({
                     n.kind === "githubTrigger" ||
                     n.kind === "mysql" ||
                     n.kind === "postgres" ||
+                    n.kind === "mysqlTrigger" ||
                     n.kind === "postgresTrigger" ||
                     n.kind === "googleSheets" ||
                     n.kind === "gmailSend" ||

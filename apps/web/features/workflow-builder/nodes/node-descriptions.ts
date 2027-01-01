@@ -1,5 +1,6 @@
 export const descriptions = {
   slackTrigger: "React to mentions, messages and reactions",
+  mysqlTrigger: "Watch MySQL for new or updated rows",
   postgresTrigger: "Watch a table for new or updated rows",
   githubTrigger: "Receive GitHub repository events",
   github: "Manage issues and pull requests",

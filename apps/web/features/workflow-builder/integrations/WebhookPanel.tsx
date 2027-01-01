@@ -109,6 +109,7 @@ export function WebhookPanel({
   saved,
   webhook,
   github,
+  mysql,
   postgres,
   slack,
   onUseSample,
@@ -116,11 +117,13 @@ export function WebhookPanel({
   version: PlaygroundVersion;
   saved: boolean;
   webhook: boolean;
+  mysql?: Record<string, string>;
   postgres?: Record<string, string>;
   github?: Record<string, string>;
   slack?: boolean;
   onUseSample?: (sample: string) => void;
 }) {
+  const database = mysql ?? postgres;
   const [selection, setSelection] = useState<ProviderSelection>();
   const key = ["webhook", version.id, version.revision];
   const query = useApiQuery(key, () => webhookStatus(version.id), {
@@ -141,11 +144,11 @@ export function WebhookPanel({
   const mutation = useApiMutation(changeWebhook, [key]);
   const state = query.data;
   if (!state && !query.error)
-    return webhook || github || slack || postgres ? (
+    return webhook || github || slack || database ? (
       <p role="status">Loading trigger settings…</p>
     ) : null;
   if (
-    !postgres &&
+    !database &&
     !webhook &&
     !slack &&
     !github &&
@@ -155,7 +158,9 @@ export function WebhookPanel({
   )
     return null;
   const integration = state?.activeVersionId ? state.subscription : selection;
-  const postgresActive = state?.subscription?.provider === "postgres";
+  const databaseActive =
+    state?.subscription?.provider === "postgres" ||
+    state?.subscription?.provider === "mysql";
   const githubActive = state?.subscription?.provider === "github";
   const slackActive = state?.subscription?.provider === "slack";
   const locked = mutation.isPending || !state;
@@ -166,12 +171,13 @@ export function WebhookPanel({
         version.id,
         {
           action,
+          mysql: mysql && action === "activate" ? true : undefined,
           postgres: postgres && action === "activate" ? true : undefined,
           slack: slack && action === "activate" ? true : undefined,
           github: github && action === "activate" ? true : undefined,
           integration:
             action === "activate" &&
-            !postgres &&
+            !database &&
             !github &&
             !slack &&
             integration
@@ -195,7 +201,7 @@ export function WebhookPanel({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={postgres ? "Refresh polling status" : "Refresh webhook"}
+          aria-label={database ? "Refresh polling status" : "Refresh webhook"}
           onClick={() => void query.refetch()}
         >
           <RefreshCw />
@@ -206,9 +212,9 @@ export function WebhookPanel({
           {query.error?.message ?? mutation.error?.message}
         </p>
       )}
-      {state && (postgres || postgresActive) && (
+      {state && (database || databaseActive) && (
         <div className="grid gap-2 text-xs">
-          {postgresActive && state.subscription ? (
+          {databaseActive && state.subscription ? (
             <>
               <strong>
                 {state.subscription.failures
@@ -239,11 +245,11 @@ export function WebhookPanel({
             state.activeVersionId !== version.versionId && (
               <p>Deactivate the pinned version before changing sources.</p>
             )}
-          {postgres && !state.activeVersionId && (
+          {database && !state.activeVersionId && (
             <>
               <p>
-                Every {postgres.interval}s ·{" "}
-                {postgres.start === "existing"
+                Every {database.interval}s ·{" "}
+                {database.start === "existing"
                   ? "Existing rows will start runs."
                   : "The first poll skips existing rows."}
               </p>
@@ -251,7 +257,7 @@ export function WebhookPanel({
                 disabled={locked || !saved || !version.published}
                 onClick={() => change("activate")}
               >
-                Activate PostgreSQL v{version.versionNo}
+                Activate {mysql ? "MySQL" : "PostgreSQL"} v{version.versionNo}
               </Button>
             </>
           )}
@@ -308,8 +314,8 @@ export function WebhookPanel({
       )}
       {state &&
         !slack &&
-        !postgres &&
-        !postgresActive &&
+        !database &&
+        !databaseActive &&
         !slackActive &&
         !githubActive &&
         !github &&
@@ -339,8 +345,8 @@ export function WebhookPanel({
         </Button>
       )}
       {webhook &&
-        !postgres &&
-        !postgresActive &&
+        !database &&
+        !databaseActive &&
         !slackActive &&
         !githubActive &&
         !state?.github &&

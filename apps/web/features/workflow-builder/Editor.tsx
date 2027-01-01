@@ -338,6 +338,7 @@ export function Editor({
         (n) =>
           n.data.kind === "webhook" ||
           n.data.kind === "slackTrigger" ||
+          n.data.kind === "mysqlTrigger" ||
           n.data.kind === "postgresTrigger" ||
           n.data.kind === "githubTrigger",
       ),
@@ -364,6 +365,7 @@ export function Editor({
     (n) =>
       n.data.kind === "webhook" ||
       n.data.kind === "slackTrigger" ||
+      n.data.kind === "mysqlTrigger" ||
       n.data.kind === "postgresTrigger" ||
       n.data.kind === "githubTrigger",
   );
@@ -1261,7 +1263,8 @@ export function Editor({
                   ? "Testing workflow…"
                   : requiresRun
                     ? webhook
-                      ? webhook.data.kind === "postgresTrigger"
+                      ? webhook.data.kind === "mysqlTrigger" ||
+                        webhook.data.kind === "postgresTrigger"
                         ? "Activate polling in the trigger settings."
                         : webhook.data.kind === "slackTrigger"
                           ? "Activate Slack in the trigger settings."
@@ -1359,9 +1362,11 @@ export function Editor({
                 label={
                   failure
                     ? "Error trigger settings"
-                    : webhook?.data.kind === "postgresTrigger"
-                      ? "PostgreSQL trigger settings"
-                      : "Webhook settings"
+                    : webhook?.data.kind === "mysqlTrigger"
+                      ? "MySQL trigger settings"
+                      : webhook?.data.kind === "postgresTrigger"
+                        ? "PostgreSQL trigger settings"
+                        : "Webhook settings"
                 }
                 onClick={() => {
                   choose(settingsTrigger.id);
