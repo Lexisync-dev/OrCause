@@ -99,6 +99,24 @@ const icons = {
       </g>
     ),
   },
+  mongodbTrigger: {
+    ink: "green",
+    art: (
+      <>
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M13 1C2 11 4 21 13 26C22 21 23 12 13 1Z"
+        />
+        <path d="M13 10V29" stroke="var(--background)" strokeWidth="1.6" />
+        <path
+          d="m26 14-7 9h6l-2 7 8-10h-6z"
+          fill="currentColor"
+          strokeWidth="1.2"
+        />
+      </>
+    ),
+  },
   mysqlTrigger: {
     ink: "cyan",
     art: (

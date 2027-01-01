@@ -21,6 +21,7 @@ const kinds = {
   "sandbox.execute": SpanKind.CLIENT,
   "github.hook_sync": SpanKind.CLIENT,
   "integration.poll": SpanKind.CLIENT,
+  "integration.stream": SpanKind.CLIENT,
   "integration.receive": SpanKind.INTERNAL,
   "quota.acquire": SpanKind.CLIENT,
   "quota.cooldown": SpanKind.CLIENT,

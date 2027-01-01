@@ -13,6 +13,7 @@ import {
   discoverMongodb,
   discoverMysql,
   discoverPostgres,
+  mongodbChanges,
   mongodbTarget,
   mysqlTarget,
   type PollSource,
@@ -134,6 +135,16 @@ export class CredentialVault {
   ) {
     return this.withProvider("postgres", id, (secret) =>
       readPostgresRows(secret, source, position, signal),
+    );
+  }
+  async mongodbStream(
+    id: string,
+    source: Parameters<typeof mongodbChanges>[1],
+    cursor: string | null,
+    signal: AbortSignal,
+  ) {
+    return this.withProvider("mongodb", id, (secret) =>
+      mongodbChanges(secret, source, cursor, signal),
     );
   }
   async mongodbCatalog(

@@ -1,5 +1,5 @@
 import { mongoOperations, object } from "@workflow/node-definitions";
-import { Choice, ChoiceOption, Input, Label } from "@workflow/ui";
+import { Button, Choice, ChoiceOption, Input, Label } from "@workflow/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { mongodbCatalog } from "../../../lib/api/credentials";
@@ -8,10 +8,14 @@ import { useApiQuery } from "../../../lib/query/useApi";
 import { useBuilderStore } from "../stores/useBuilderStore";
 
 export function MongodbSettings({
+  trigger = false,
+  onUseSample,
   id,
   config,
   change,
 }: {
+  trigger?: boolean;
+  onUseSample?: (s: string) => void;
   id: string;
   config: Record<string, string>;
   change: (config: Record<string, string>) => void;
@@ -76,33 +80,40 @@ export function MongodbSettings({
         ))}
       </Choice>
       {vault.error && <small role="alert">Could not load connections.</small>}
-
-      <Label htmlFor="setting-operation">Operation</Label>
-      <Choice
-        id="setting-operation"
-        value={operation}
-        onValueChange={(operation) => {
-          const array = ["insertMany", "aggregate"].includes(operation);
-          if (array && config.valueMode === "mapping") {
-            if (
-              window.confirm(
-                "Replace the field mapping with an empty JSON array?",
-              )
-            )
-              set({ operation, valueMode: "fixed", value: "[]" });
-            return;
-          }
-          const empty =
-            config.valueMode === "fixed" && ["{}", "[]"].includes(config.value);
-          set({ operation, ...(empty ? { value: array ? "[]" : "{}" } : {}) });
-        }}
-      >
-        {Object.entries(mongoOperations).map(([key, title]) => (
-          <ChoiceOption key={key} value={key}>
-            {title}
-          </ChoiceOption>
-        ))}
-      </Choice>
+      {!trigger && (
+        <>
+          <Label htmlFor="setting-operation">Operation</Label>
+          <Choice
+            id="setting-operation"
+            value={operation}
+            onValueChange={(operation) => {
+              const array = ["insertMany", "aggregate"].includes(operation);
+              if (array && config.valueMode === "mapping") {
+                if (
+                  window.confirm(
+                    "Replace the field mapping with an empty JSON array?",
+                  )
+                )
+                  set({ operation, valueMode: "fixed", value: "[]" });
+                return;
+              }
+              const empty =
+                config.valueMode === "fixed" &&
+                ["{}", "[]"].includes(config.value);
+              set({
+                operation,
+                ...(empty ? { value: array ? "[]" : "{}" } : {}),
+              });
+            }}
+          >
+            {Object.entries(mongoOperations).map(([key, title]) => (
+              <ChoiceOption key={key} value={key}>
+                {title}
+              </ChoiceOption>
+            ))}
+          </Choice>
+        </>
+      )}
       <Label htmlFor="setting-collection">
         Collection{" "}
         {catalog.data?.database && (
@@ -136,24 +147,34 @@ export function MongodbSettings({
           </div>
         </details>
       )}
-      {!read && (
-        <small role="alert" className="text-destructive">
-          Changes live documents. Batch writes may partially succeed.
-        </small>
-      )}
-      <small className="text-muted-foreground break-words">
-        {operation === "aggregate"
-          ? 'Pipeline · [{"$match":{"paid":true}}]'
-          : operation === "insertMany"
-            ? 'Array · [{"id":1},{"id":2}]'
-            : operation === "insertOne"
-              ? 'Document · {"id":1,"paid":false}'
-              : operation === "upsert" || operation.startsWith("update")
-                ? 'Update · {"filter":{"id":1},"set":{"paid":true}}'
-                : read
-                  ? 'Filter · {"total":{"$gte":50}} or {} for all'
-                  : 'Required filter · {"id":1}'}
-      </small>
+      {trigger ? (
+        <StreamSample
+          config={config}
+          database={catalog.data?.database}
+          onUseSample={onUseSample}
+        />
+      ) : (
+        <>
+          {!read && (
+            <small role="alert" className="text-destructive">
+              Changes live documents. Batch writes may partially succeed.
+            </small>
+          )}
+          <small className="text-muted-foreground break-words">
+            {operation === "aggregate"
+              ? 'Pipeline · [{"$match":{"paid":true}}]'
+              : operation === "insertMany"
+                ? 'Array · [{"id":1},{"id":2}]'
+                : operation === "insertOne"
+                  ? 'Document · {"id":1,"paid":false}'
+                  : operation === "upsert" || operation.startsWith("update")
+                    ? 'Update · {"filter":{"id":1},"set":{"paid":true}}'
+                    : read
+                      ? 'Filter · {"total":{"$gte":50}} or {} for all'
+                      : 'Required filter · {"id":1}'}
+          </small>
+        </>
+      )}{" "}
       {object(output) && (
         <details className="min-w-0 text-xs">
           <summary>Recorded result · {history?.label}</summary>
@@ -168,6 +189,71 @@ export function MongodbSettings({
           </pre>
         </details>
       )}
+    </div>
+  );
+}
+function StreamSample({
+  config,
+  database,
+  onUseSample,
+}: {
+  config: Record<string, string>;
+  database?: string;
+  onUseSample?: (s: string) => void;
+}) {
+  const { event, collection } = config;
+  const documentKey = { _id: { $oid: "507f1f77bcf86cd799439011" } };
+  const data = {
+    database: database ?? "sales",
+    collection: collection || "orders",
+    operationType: event,
+    documentKey,
+    fullDocument:
+      event === "delete"
+        ? null
+        : { ...documentKey, customer_id: 42, paid: true },
+    ...(event === "update"
+      ? {
+          updateDescription: {
+            updatedFields: { paid: true },
+            removedFields: [],
+            truncatedArrays: [],
+          },
+        }
+      : {}),
+  };
+  const sample = JSON.stringify(
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      query: {},
+      eventId: "example",
+      body: { provider: "mongodb", type: event, data },
+    },
+    null,
+    2,
+  );
+  return (
+    <div className="grid min-w-0 gap-2 text-xs text-muted-foreground">
+      <p>
+        Requires a replica set or sharded cluster. Matching changes can save
+        full documents in run history.
+      </p>
+      <details>
+        <summary className="cursor-pointer">Example event · synthetic</summary>
+        <pre className="my-2 max-h-48 overflow-auto rounded-md bg-muted p-2">
+          {sample}
+        </pre>
+        {onUseSample && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onUseSample(sample)}
+          >
+            Use for previews
+          </Button>
+        )}
+      </details>
     </div>
   );
 }

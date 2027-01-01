@@ -24,6 +24,20 @@ const lookup = {
   ],
 };
 const samples = {
+  "mongodb-watch": {
+    label: "New order ID",
+    initial: 101,
+    min: 1,
+    max: 200,
+    step: 1,
+    unit: "",
+    result: "Example event",
+    trace: (v: number) => [
+      ["Source", "sales.orders"],
+      ["Event", "Document inserted"],
+      ["Document ID", String(v)],
+    ],
+  },
   "mysql-watch": {
     label: "New order ID",
     initial: 101,

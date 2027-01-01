@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-mongodb-integration` following `4f3499b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2027-01-01 on `workflow-mongodb-trigger` following `06e9463`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## MongoDB Trigger · 2027-01-01
+
+Phase 28 added [MongoDB Trigger](MONGODB_TRIGGER.md) for inserts, updates, replacements and deletes. The scheduler resumes bounded sessions using a source-bound BSON checkpoint. PostgreSQL commits deduplicated admissions and checkpoints together. Lost history pauses the subscription. Tests exercise concurrency, rollback, checkpoint replay, pagination, credential revocation, downgrade protection and a queue-backed browser run from the starter template.
 
 ## MongoDB actions · 2027-01-01
 

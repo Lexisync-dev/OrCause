@@ -49,7 +49,7 @@ async function main() {
           syncing = undefined;
         });
       polling ??= integrations
-        .pollDue()
+        .pollDue(stop.signal)
         .catch(() => {
           log.error("integration.poll_failed");
         })

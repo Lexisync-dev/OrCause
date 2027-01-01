@@ -29,3 +29,23 @@ test("metadata excludes values and unsafe paths", () => {
   fieldPaths({ user: { email: "hidden" }, constructor: 1, $bad: 1 }, fields);
   expect([...fields]).toEqual(["user", "user.email"]);
 });
+
+import { readStream } from "../src/mongodb/stream";
+
+test("stream guards reject pipeline injection before opening a client", async () => {
+  for (const filter of [
+    { $where: "x" },
+    { "fullDocument.name": { $gt: "x" } },
+    { operationType: "delete" },
+  ]) {
+    await expect(
+      readStream(
+        "",
+        { event: "insert", collection: "orders", filter },
+        null,
+        new AbortController().signal,
+        () => null,
+      ),
+    ).rejects.toThrow("Invalid change filter");
+  }
+});

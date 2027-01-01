@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { type Db, MongoClient } from "mongodb";
 import { mongodbTarget } from "./target";
 
+export class MongoHistoryLost extends Error {}
 const pools = new Map<string, { client: MongoClient; active: number }>();
 function poolFor(target: ReturnType<typeof mongodbTarget>) {
   const key = createHash("sha256").update(JSON.stringify(target)).digest("hex");
@@ -55,7 +56,8 @@ export async function withMongodb<T>(
     } finally {
       pool.active--;
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof MongoHistoryLost) throw error;
     throw Error("MongoDB operation failed.");
   }
 }

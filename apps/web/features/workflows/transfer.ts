@@ -21,6 +21,7 @@ export function parseTransfer(text: string) {
           "mongodb",
           "mysql",
           "postgres",
+          "mongodbTrigger",
           "mysqlTrigger",
           "postgresTrigger",
           "googleSheets",

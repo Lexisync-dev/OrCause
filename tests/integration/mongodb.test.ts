@@ -5,10 +5,12 @@ import { NodeAttemptEntity, WorkflowRunEntity } from "@workflow/database";
 import { initialConfig } from "@workflow/node-definitions";
 import { executeLeased } from "@workflow/orchestrator";
 import { jobName } from "@workflow/queue";
+import { IntegrationTriggers } from "@workflow/triggers";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
 import { ExecutionEngineService } from "../../apps/api/src/modules/executions/services/execution-engine.service";
+import { schedulerTriggers } from "../../apps/api/src/modules/webhooks/integration-poll.provider";
 import { processRun } from "../../apps/worker/src/processors/workflow.processor";
 import { useTestDatabase } from "./fixtures/database";
 
@@ -208,6 +210,196 @@ test.skipIf(!port)(
         expect((await run(await publish("deleteMany", filter))).status).toBe(
           "failed",
         );
+      async function activate(event: string, filter = "{}") {
+        const draft = await post(
+          "workflows",
+          {
+            name: `Watch ${event}`,
+            nodes: [
+              {
+                id: "watch",
+                label: "Watch",
+                kind: "mongodbTrigger",
+                x: 0,
+                y: 0,
+                config: {
+                  ...initialConfig("mongodbTrigger"),
+
+                  credentialId: id,
+                  collection: "orders",
+                  event,
+                  filter,
+                },
+              },
+              {
+                id: "end",
+                kind: "output",
+                label: "Result",
+                config: {},
+                x: 300,
+                y: 0,
+              },
+            ],
+            edges: [{ source: "watch", target: "end", sourcePort: "out" }],
+          },
+          201,
+        );
+        const path = `workflows/${draft.id}`;
+        const pub = await post(
+          `${path}/publish`,
+          { revision: draft.revision },
+          201,
+        );
+        await post(
+          `${path}/webhook`,
+          {
+            revision: pub.revision,
+            action: "activate",
+            mongodb: true,
+            postgres: true,
+            activeVersionId: null,
+          },
+          400,
+        );
+        const enable = () =>
+          post(`${path}/webhook`, {
+            revision: pub.revision,
+            action: "activate",
+            mongodb: true,
+            activeVersionId: null,
+          });
+        expect((await enable()).subscription.provider).toBe("mongodb");
+        return {
+          enable,
+          versionId: draft.versionId,
+          count: () => runs.countBy({ versionId: draft.versionId }),
+          disable: () =>
+            post(`${path}/webhook`, {
+              revision: pub.revision,
+              action: "deactivate",
+              activeVersionId: draft.versionId,
+            }),
+        };
+      }
+      const poll = () =>
+        new IntegrationTriggers(db, schedulerTriggers(db)).pollDue();
+      // PostgreSQL now() has microseconds. An immediate JS Date comparison
+      // can fall in the same millisecond and miss a supposedly due poll.
+      const due = () =>
+        db.query(
+          "UPDATE trigger_subscriptions SET next_at=to_timestamp(0) WHERE provider='mongodb'",
+        );
+      const orders = await activate("insert", '{"paid":true}');
+      await due();
+      await poll();
+      expect(await orders.count()).toBe(0);
+      const checkpoint = async () =>
+        (
+          await db.query(
+            "SELECT cursor FROM trigger_subscriptions WHERE provider='mongodb'",
+          )
+        )[0].cursor;
+      const before = await checkpoint();
+      // A downgrade must never discard a live checkpoint.
+      const migration = db.migrations.find(
+        (m) => m.constructor.name === "StreamSubscriptions1797760000000",
+      );
+      if (!migration) throw Error("Missing stream migration");
+      const runner = db.createQueryRunner();
+      await runner.startTransaction();
+      try {
+        await expect(migration.down(runner)).rejects.toMatchObject({
+          code: "23514",
+        });
+      } finally {
+        await runner.rollbackTransaction();
+        await runner.release();
+      }
+      expect(await checkpoint()).toBe(before);
+      await action("insertMany", [
+        { id: 2, paid: false },
+        { id: 3, paid: true },
+      ]);
+      await due();
+      await Promise.all([poll(), poll()]);
+      expect(await orders.count()).toBe(1);
+      const eventRun = await runs.findOneByOrFail({
+        versionId: orders.versionId,
+      });
+      await processRun(
+        { execute: (key, handlers) => executeLeased(runs, key, handlers) },
+        { id: eventRun.id, name: jobName, data: { runId: eventRun.id } },
+      );
+      expect(
+        (await runs.findOneByOrFail({ id: eventRun.id })).output?.end.out,
+      ).toMatchObject({
+        body: {
+          provider: "mongodb",
+          type: "insert",
+          data: { fullDocument: { id: 3, paid: true } },
+        },
+      });
+      expect(await checkpoint()).not.toBe(before);
+      await db.query(
+        "UPDATE trigger_subscriptions SET cursor=$1 WHERE provider='mongodb'",
+        [before],
+      );
+      await due();
+      await poll();
+      expect(await orders.count()).toBe(1);
+      // Force the event insert to fail after the run insert. Both must roll back.
+      const prior = await checkpoint();
+      await action("insertOne", { id: 12, paid: true });
+      await db.query(
+        "ALTER TABLE integration_events ADD CONSTRAINT simulate_failure CHECK(provider<>'mongodb') NOT VALID",
+      );
+      await due();
+      await expect(poll()).rejects.toThrow();
+      expect(await orders.count()).toBe(1);
+      expect(await checkpoint()).toBe(prior);
+      await db.query(
+        "ALTER TABLE integration_events DROP CONSTRAINT simulate_failure",
+      );
+      await due();
+      await poll();
+      expect(await orders.count()).toBe(2);
+      await action(
+        "insertMany",
+        Array.from({ length: 51 }, (_, i) => ({ id: 100 + i, paid: true })),
+        { limit: "60" },
+      );
+      await due();
+      await poll();
+      expect(await orders.count()).toBe(52);
+      await due();
+      await poll();
+      expect(await orders.count()).toBe(53);
+      await orders.disable();
+      const updates = await activate("update");
+      await action("updateOne", { filter: { id: 3 }, set: { paid: false } });
+      await due();
+      await poll();
+      expect(await updates.count()).toBe(1);
+      await updates.disable();
+      const deletes = await activate("delete");
+      await action("deleteOne", { id: 3 });
+      await due();
+      await poll();
+      expect(await deletes.count()).toBe(1);
+      await db.query(
+        "UPDATE trigger_subscriptions SET cursor='invalid' WHERE provider='mongodb'",
+      );
+      await due();
+      await expect(poll()).rejects.toThrow();
+      expect(
+        (
+          await db.query(
+            "SELECT next_at,failures FROM trigger_subscriptions WHERE provider='mongodb'",
+          )
+        )[0],
+      ).toMatchObject({ next_at: null, failures: 1 });
+      await deletes.disable();
+
       process.env.WORKFLOW_MONGODB_TARGETS =
         process.env.WORKFLOW_MONGODB_TARGETS.replace(
           '"allowWrites":true',
@@ -217,7 +409,13 @@ test.skipIf(!port)(
         "failed",
       );
       const query = await publish("count", {});
+      const revoked = await activate("insert");
+      const saved = await checkpoint();
       await post(`credentials/${id}/revoke`, { revision: 1 });
+      await due();
+      await expect(poll()).rejects.toThrow();
+      expect(await checkpoint()).toBe(saved);
+      await revoked.disable();
       await post(`${target}/test`, {}, 400);
       expect((await run(query)).status).toBe("failed");
     } finally {
@@ -226,5 +424,5 @@ test.skipIf(!port)(
       else process.env.WORKFLOW_MONGODB_TARGETS = previous;
     }
   },
-  30000,
+  60000,
 );

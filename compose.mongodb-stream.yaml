@@ -1,0 +1,52 @@
+# Optional local replica set. Use a fresh volume independent of standalone demos.
+services:
+  mongodb-stream:
+    image: docker.io/library/mongo:8.0
+    environment:
+      STREAM_ADMIN_PASSWORD: ${STREAM_ADMIN_PASSWORD:?Set a dedicated MongoDB demo admin password}
+      STREAM_READER_PASSWORD: ${STREAM_READER_PASSWORD:?Set a dedicated MongoDB demo reader password}
+    volumes:
+      - mongo-stream-data:/data/db
+    entrypoint: ["bash", "-ec"]
+    command:
+      - |
+        umask 077
+        if [ ! -s /data/db/repl-key ]; then
+          openssl rand -base64 512 > /data/db/repl-key
+        fi
+        chown mongodb /data/db /data/db/repl-key
+        gosu mongodb mongod --bind_ip_all --replSet demo --keyFile /data/db/repl-key &
+        pid=$$!
+        trap 'kill -TERM "$$pid" 2>/dev/null || true; wait "$$pid" || true' TERM INT EXIT
+        for i in {1..45}; do
+          if mongosh --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+          sleep 1
+        done
+        mongosh --quiet --eval '
+          const admin=db.getSiblingDB("admin");
+          if (!db.hello().setName) {
+            rs.initiate({_id:"demo",members:[{_id:0,host:"mongodb-stream:27017"}]});
+          }
+          for(let i=0;i<60&&!db.hello().isWritablePrimary;i++)sleep(500);
+          try {admin.auth("demo_admin",process.env.STREAM_ADMIN_PASSWORD)}
+          catch {
+            admin.createUser({user:"demo_admin",pwd:process.env.STREAM_ADMIN_PASSWORD,roles:["root"]});
+            admin.auth("demo_admin",process.env.STREAM_ADMIN_PASSWORD);
+          }
+          const sales=db.getSiblingDB("sales");
+          if(!sales.getUser("orders_reader"))sales.createUser({user:"orders_reader",pwd:process.env.STREAM_READER_PASSWORD,roles:["read"]});
+          if(!sales.getCollectionNames().includes("orders"))sales.createCollection("orders");
+        ' >/dev/null
+        wait "$$pid"
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - 'db.getSiblingDB("sales").auth("orders_reader",process.env.STREAM_READER_PASSWORD); if(!db.hello().isWritablePrimary)quit(1)'
+      interval: 10s
+      timeout: 8s
+      retries: 10
+volumes:
+  mongo-stream-data:

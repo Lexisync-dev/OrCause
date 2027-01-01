@@ -11,6 +11,7 @@ for (const t of templates)
         n.data.kind === "mongodb" ||
         n.data.kind === "mysql" ||
         n.data.kind === "postgres" ||
+        n.data.kind === "mongodbTrigger" ||
         n.data.kind === "mysqlTrigger" ||
         n.data.kind === "postgresTrigger"
       ) {
@@ -35,11 +36,13 @@ for (const t of templates)
       }
     expect(graphIssues(serialize(draft))).toEqual([]);
     expect(draft.nodes[0].data.kind).toBe(
-      t.id === "mysql-watch"
-        ? "mysqlTrigger"
-        : t.id === "postgres-watch"
-          ? "postgresTrigger"
-          : "manual",
+      t.id === "mongodb-watch"
+        ? "mongodbTrigger"
+        : t.id === "mysql-watch"
+          ? "mysqlTrigger"
+          : t.id === "postgres-watch"
+            ? "postgresTrigger"
+            : "manual",
     );
     draft.nodes.pop();
     expect(t.create().nodes.length).toBeGreaterThan(draft.nodes.length);

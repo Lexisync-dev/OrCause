@@ -183,21 +183,23 @@ export function Inspector({
                       value={data.kind}
                       onValueChange={(chosenValue) => {
                         const kind =
-                          chosenValue === "mysqlTrigger"
-                            ? "mysqlTrigger"
-                            : chosenValue === "postgresTrigger"
-                              ? "postgresTrigger"
-                              : chosenValue === "slackTrigger"
-                                ? "slackTrigger"
-                                : chosenValue === "githubTrigger"
-                                  ? "githubTrigger"
-                                  : chosenValue === "errorTrigger"
-                                    ? "errorTrigger"
-                                    : chosenValue === "schedule"
-                                      ? "schedule"
-                                      : chosenValue === "webhook"
-                                        ? "webhook"
-                                        : "manual";
+                          chosenValue === "mongodbTrigger"
+                            ? "mongodbTrigger"
+                            : chosenValue === "mysqlTrigger"
+                              ? "mysqlTrigger"
+                              : chosenValue === "postgresTrigger"
+                                ? "postgresTrigger"
+                                : chosenValue === "slackTrigger"
+                                  ? "slackTrigger"
+                                  : chosenValue === "githubTrigger"
+                                    ? "githubTrigger"
+                                    : chosenValue === "errorTrigger"
+                                      ? "errorTrigger"
+                                      : chosenValue === "schedule"
+                                        ? "schedule"
+                                        : chosenValue === "webhook"
+                                          ? "webhook"
+                                          : "manual";
                         update({
                           kind,
                           label:
@@ -217,6 +219,9 @@ export function Inspector({
                       </ChoiceOption>
                       <ChoiceOption value="slackTrigger">
                         Slack Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="mongodbTrigger">
+                        MongoDB Trigger
                       </ChoiceOption>
                       <ChoiceOption value="mysqlTrigger">
                         MySQL Trigger
@@ -403,6 +408,9 @@ export function Inspector({
                       key={version.id}
                       version={version}
                       saved={!!savedCurrent}
+                      mongodb={
+                        data.kind === "mongodbTrigger" ? data.config : undefined
+                      }
                       mysql={
                         data.kind === "mysqlTrigger" ? data.config : undefined
                       }

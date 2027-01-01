@@ -68,7 +68,7 @@ export class ExecutionsService {
     if (
       await this.dataSource.manager.existsBy(WorkflowNodeEntity, {
         versionId,
-        kind: In(["mysqlTrigger", "postgresTrigger"]),
+        kind: In(["mongodbTrigger", "mysqlTrigger", "postgresTrigger"]),
       })
     )
       throw new ConflictException(

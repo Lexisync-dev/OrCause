@@ -2,6 +2,8 @@
 
 Phase 15 extends the [Webhook Trigger](WEBHOOK_TRIGGER.md). Use **Standard webhook** for an existing sender with an X-Webhook-Secret. Choose **Signed JSON** for a sender you control that can sign an event envelope. The two modes use different URLs and authentication. Use the dedicated [GitHub Trigger](GITHUB_TRIGGER.md) for GitHub repository hooks.
 
+For scheduler-managed streams see [MongoDB Trigger](MONGODB_TRIGGER.md). The following activation steps apply to webhook senders.
+
 ## Activate and test
 
 1. Save a POST Webhook Trigger with an active webhook credential and connect it to Output. Omit Respond to Webhook because subscription deliveries always acknowledge asynchronously.

@@ -29,8 +29,20 @@ export interface PollContext {
   cursor: string | null;
   signal: AbortSignal;
 }
+// A bounded stream session starts at the last committed checkpoint.
+// Never retain a cursor across lease boundaries or acknowledge events here.
+export interface StreamContext extends PollContext {
+  cursor: string;
+  config: Readonly<Record<string, string>>;
+}
+export class StreamCheckpointError extends Error {
+  constructor() {
+    super("Stream requires a new checkpoint.");
+  }
+}
 export type TriggerAdapter = TriggerDescriptor &
   (
+    | { mode: "stream"; read: (ctx: StreamContext) => Promise<PollPage> }
     | { mode: "webhook"; decode: (raw: Buffer) => ProviderEvent }
     | {
         mode: "poll";
@@ -60,6 +72,8 @@ export function validateEvent(value: unknown): ProviderEvent {
     throw new TriggerError(413, "Integration event too large.");
   return event;
 }
-export function isDatabaseProvider(id: string): id is "postgres" | "mysql" {
-  return id === "postgres" || id === "mysql";
+export function isDatabaseProvider(
+  id: string,
+): id is "mongodb" | "postgres" | "mysql" {
+  return id === "mongodb" || id === "postgres" || id === "mysql";
 }

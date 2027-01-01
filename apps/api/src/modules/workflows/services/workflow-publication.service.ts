@@ -87,6 +87,7 @@ export class WorkflowPublicationService {
       for (const node of graph.nodes) {
         if (
           (node.kind === "mongodb" ||
+            node.kind === "mongodbTrigger" ||
             node.kind === "mysql" ||
             node.kind === "mysqlTrigger" ||
             node.kind === "postgres" ||
@@ -96,7 +97,7 @@ export class WorkflowPublicationService {
               workspaceId: workflow.workspaceId,
               id: node.config.credentialId,
               kind:
-                node.kind === "mongodb"
+                node.kind === "mongodb" || node.kind === "mongodbTrigger"
                   ? "mongodb"
                   : node.kind === "mysql" || node.kind === "mysqlTrigger"
                     ? "mysql"
@@ -107,7 +108,7 @@ export class WorkflowPublicationService {
           throw new BadRequestException(
             node.kind === "mysql" || node.kind === "mysqlTrigger"
               ? "Choose an active MySQL connection."
-              : node.kind === "mongodb"
+              : node.kind === "mongodb" || node.kind === "mongodbTrigger"
                 ? "Choose an active MongoDB connection."
                 : "Choose an active PostgreSQL connection.",
           );

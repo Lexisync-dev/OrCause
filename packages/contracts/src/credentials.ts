@@ -79,6 +79,7 @@ export interface CredentialUse {
       | "gmailSend"
       | "slackSend"
       | "github"
+      | "mongodbTrigger"
       | "mysqlTrigger"
       | "postgresTrigger"
       | "githubTrigger";

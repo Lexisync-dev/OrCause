@@ -8,7 +8,7 @@ export class TriggerSubscriptionEntity {
     | string
     | null;
   @Column("text") event!: string;
-  @Column("text") mode!: "webhook" | "poll";
+  @Column("text") mode!: "webhook" | "poll" | "stream";
   @Column("text", { nullable: true }) cursor!: string | null;
   @Column("timestamptz", { name: "next_at", nullable: true })
   nextAt!: Date | null;

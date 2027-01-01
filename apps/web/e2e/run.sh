@@ -8,11 +8,11 @@ fi
 engine=podman
 if [[ "${WORKFLOW_E2E_ENGINE:-}" == docker ]]; then engine=docker;fi
 tmp=$(mktemp -d)
-pg="" redis="" mysql=""
+pg="" redis="" mysql="" mongo=""
 pids=()
 cleanup(){
  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
- for id in "$pg" "$redis" "$mysql";do if [[ -n "$id" ]]; then "$engine" stop -t 1 "$id" >/dev/null;fi; done
+ for id in "$pg" "$redis" "$mysql" "$mongo";do if [[ -n "$id" ]]; then "$engine" stop -t 1 "$id" >/dev/null;fi; done
 }
 trap cleanup EXIT
 export OTEL_EXPORTER_OTLP_ENDPOINT="" WORKFLOW_E2E=1 WORKFLOW_ENV=local API_HOST=127.0.0.1 API_PORT=26301 API_URL=http://127.0.0.1:26301 EXECUTION_MODE=queue
@@ -61,6 +61,10 @@ SQL
 WORKFLOW_MYSQL_TARGETS=$("$engine" exec "$mysql" cat /var/lib/mysql/public_key.pem | tr -d '\000' | node -e 'console.log(JSON.stringify([{id:"orders",host:"127.0.0.1",database:"sales",user:"orders_reader",port:Number(process.env.MYSQL_PORT),tls:"disable",serverPublicKey:require("fs").readFileSync(0,"utf8")}]))')
 export WORKFLOW_MYSQL_TARGETS
 unset MYSQL_ROOT_PASSWORD
+source ../../scripts/mongodb-fixture.sh
+start_mongodb_fixture
+export WORKFLOW_MONGODB_TARGETS="[{\"id\":\"orders\",\"host\":\"127.0.0.1\",\"port\":$MONGODB_FIXTURE_PORT,\"database\":\"sales\",\"user\":\"app_writer\",\"tls\":\"disable\"}]"
+export MONGODB_E2E_CONTAINER="$mongo"
 start(){
  local service=$1
  shift

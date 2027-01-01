@@ -66,6 +66,8 @@ export function NodeParameters({
       )
         return false;
       // These composite editors own the other properties as well.
+      if (kind === "mongodbTrigger")
+        return ["event", "filter"].includes(property.key);
       if (kind === "mysqlTrigger" || kind === "postgresTrigger")
         return ["start", "interval"].includes(property.key);
       if (kind === "postgres" || kind === "mysql")
@@ -110,8 +112,10 @@ export function NodeParameters({
           change={change}
         />
       )}
-      {kind === "mongodb" && (
+      {(kind === "mongodb" || kind === "mongodbTrigger") && (
         <MongodbSettings
+          trigger={kind === "mongodbTrigger"}
+          onUseSample={onUseSample}
           key={node.id}
           id={node.id}
           config={config}
