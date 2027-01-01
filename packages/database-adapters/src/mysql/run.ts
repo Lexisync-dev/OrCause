@@ -16,8 +16,9 @@ export function runMysql(
     mode,
     async (client, database) => {
       if (
-        plan.schema !== database ||
-        !/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(plan.table)
+        mode !== "query" &&
+        (plan.schema !== database ||
+          !/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(plan.table))
       )
         throw Error("Invalid database target.");
       if (mode === "write") {
@@ -42,7 +43,10 @@ export function runMysql(
         return { rowCount, rows: [] };
       }
       const [rows, fields] = await client.execute<RowDataPacket[][]>({
-        sql: text,
+        sql:
+          mode === "query"
+            ? `SELECT * FROM (${text}) AS workflow_rows LIMIT ${limit}`
+            : text,
         rowsAsArray: true,
         values,
       });

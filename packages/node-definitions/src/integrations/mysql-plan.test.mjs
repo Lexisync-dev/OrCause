@@ -47,3 +47,20 @@ test("writes bind parameters, bound matches and guard keys", () => {
   ])
     expect(() => write(op, data)).toThrow();
 });
+
+test("read-only SQL requires exactly matching positional parameters", () => {
+  const query = (sql, values = []) =>
+    mysqlPlan({ ...config, operation: "query", sql }, values);
+  expect(query("SELECT ? AS name;", ["A"]).text).toBe("SELECT ? AS name");
+  for (const sql of [
+    "SELECT ?",
+    "SELECT 1; DELETE FROM orders",
+    "SELECT 1 INTO OUTFILE x",
+    "SELECT /*!50000 sleep(1) */ 1",
+    "SELECT @@version",
+    "SELECT 1) UNION SELECT (1",
+    "SELECT {{x}}",
+    "CALL f()",
+  ])
+    expect(() => query(sql)).toThrow();
+});

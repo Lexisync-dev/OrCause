@@ -53,13 +53,34 @@ export function postgresPlan(config: Settings, input: unknown): PostgresPlan {
   return compile(config, input, false);
 }
 export function mysqlPlan(config: Settings, input: unknown) {
-  if (config.operation === "query") invalid("Unsupported MySQL operation.");
   return {
     ...compile(config, input, true),
     schema: config.schema,
     table: config.table,
     operation: config.operation,
   };
+}
+// Keep SQL structure static. Bind all text literals through placeholders.
+export function mysqlParameterCount(text: string) {
+  if (
+    !/^select\s/i.test(text) ||
+    text.length > 8192 ||
+    /[;\0@#'"\\]|--|\/\*|\{\{|\b(?:into|load_file|sleep|benchmark|get_lock|release_lock|for|lock)\b/i.test(
+      text,
+    )
+  )
+    invalid(
+      "Use a single read-only SELECT. Bind literal values with ? and omit comments.",
+    );
+  const simple = text.replace(/`[A-Za-z_][A-Za-z0-9_]*`/g, "");
+  if (simple.includes("`")) invalid("Use simple quoted identifiers.");
+  let depth = 0;
+  for (const ch of simple) {
+    if (ch === "(") depth++;
+    if (ch === ")" && --depth < 0) invalid("Unbalanced SQL parentheses.");
+  }
+  if (depth) invalid("Unbalanced SQL parentheses.");
+  return simple.split("?").length - 1;
 }
 function compile(
   config: Settings,
@@ -93,13 +114,16 @@ function compile(
   if (operation === "query") {
     const text = config.sql.trim().replace(/;$/, "");
     if (
-      !/^select\s/i.test(text) ||
-      text.length > 8192 ||
-      /[;\0]|\{\{/.test(text)
+      !mysql &&
+      (!/^select\s/i.test(text) ||
+        text.length > 8192 ||
+        /[;\0]|\{\{/.test(text))
     )
       invalid("Use one SELECT with $1, $2 parameters, up to 8192 characters.");
     if (!Array.isArray(input) || input.length > 64)
       invalid("Provide up to 64 positional parameters as a JSON array.");
+    if (mysql && mysqlParameterCount(text) !== input.length)
+      invalid("Provide one parameter per ? placeholder.");
     return { mode: "query", text, values: input.map(scalar), limit };
   }
   const table = validateRelation(config, mysql);
