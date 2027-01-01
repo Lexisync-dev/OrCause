@@ -3,6 +3,7 @@ import {
   runMongodb,
   runMysql,
   runPostgres,
+  runRedis,
 } from "@workflow/credentials";
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
@@ -24,6 +25,7 @@ import {
   executeMongodb,
   executeMysql,
   executePostgres,
+  executeRedis,
   executeSheets,
   executeSlack,
   replayableKinds,
@@ -71,6 +73,25 @@ export async function executeLeased(
   try {
     const leased = { ...handlers };
     const gate = quota ? admission(handlers, quota, id) : undefined;
+    if (handlers.redis === executeRedis)
+      leased.redis = (ctx) =>
+        executeRedis(ctx, async (plan) => {
+          let result: import("@workflow/types").Json = null;
+          await createCredentialResolver(runs.manager.dataSource)(
+            {
+              runId: ctx.runId,
+              nodeKey: ctx.nodeKey,
+              workerToken: lease.token,
+              nodeKind: "redis",
+              credentialKind: "redis",
+              credentialId: String(ctx.config.credentialId),
+            },
+            async (secret) => {
+              result = await runRedis(secret, plan, ctx.signal);
+            },
+          );
+          return result;
+        });
     if (handlers.mongodb === executeMongodb)
       leased.mongodb = (ctx) =>
         executeMongodb(ctx, async (plan) => {
