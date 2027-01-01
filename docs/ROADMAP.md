@@ -50,3 +50,5 @@ Phase 29 delivered [Redis actions](REDIS.md). Verify staging permissions and han
 Phase 30 delivered [Redis Trigger](REDIS.md). Verify staging permissions and handling of connection failures.
 
 Phase 31 delivered [RabbitMQ actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 32 delivered [RabbitMQ Trigger](CONNECTORS.md). Verify staging permissions and handling of connection failures.

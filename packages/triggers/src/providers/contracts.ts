@@ -20,6 +20,7 @@ export interface SignedDelivery {
 }
 export interface PollPage {
   hasMore?: boolean;
+  settle?: (committed: boolean) => Promise<void>;
   events: ProviderEvent[];
   cursor: string;
 }

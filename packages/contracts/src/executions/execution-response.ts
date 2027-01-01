@@ -135,6 +135,7 @@ export const executionTriggers = [
   "errorTrigger",
   "slackTrigger",
   "redisTrigger",
+  "rabbitmqTrigger",
   "mongodbTrigger",
   "mysqlTrigger",
   "postgresTrigger",

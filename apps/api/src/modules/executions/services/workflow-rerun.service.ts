@@ -33,6 +33,7 @@ export class WorkflowRerunService {
         kind: In([
           "manual",
           "redisTrigger",
+          "rabbitmqTrigger",
           "mongodbTrigger",
           "mysqlTrigger",
           "postgresTrigger",

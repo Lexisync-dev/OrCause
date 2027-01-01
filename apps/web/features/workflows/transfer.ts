@@ -25,6 +25,7 @@ export function parseTransfer(text: string) {
           "mysql",
           "postgres",
           "redisTrigger",
+          "rabbitmqTrigger",
           "mongodbTrigger",
           "mysqlTrigger",
           "postgresTrigger",

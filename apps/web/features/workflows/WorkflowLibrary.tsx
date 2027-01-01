@@ -280,6 +280,7 @@ export default function Home() {
                   "slackTrigger",
                   "githubTrigger",
                   "redisTrigger",
+                  "rabbitmqTrigger",
                   "mongodbTrigger",
                   "mysqlTrigger",
                   "postgresTrigger",

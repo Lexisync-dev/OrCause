@@ -350,6 +350,7 @@ export function Editor({
           n.data.kind === "webhook" ||
           n.data.kind === "slackTrigger" ||
           n.data.kind === "redisTrigger" ||
+          n.data.kind === "rabbitmqTrigger" ||
           n.data.kind === "mongodbTrigger" ||
           n.data.kind === "mysqlTrigger" ||
           n.data.kind === "postgresTrigger" ||
@@ -379,6 +380,7 @@ export function Editor({
       n.data.kind === "webhook" ||
       n.data.kind === "slackTrigger" ||
       n.data.kind === "redisTrigger" ||
+      n.data.kind === "rabbitmqTrigger" ||
       n.data.kind === "mongodbTrigger" ||
       n.data.kind === "mysqlTrigger" ||
       n.data.kind === "postgresTrigger" ||

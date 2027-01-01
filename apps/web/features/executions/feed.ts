@@ -32,6 +32,7 @@ export const triggerNames: Record<ExecutionTrigger, string> = {
   manual: "Manual",
   webhook: "Webhook",
   slackTrigger: "Slack",
+  rabbitmqTrigger: "RabbitMQ",
   redisTrigger: "Redis",
   mongodbTrigger: "MongoDB",
   mysqlTrigger: "MySQL",

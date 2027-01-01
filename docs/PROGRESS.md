@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-rabbitmq-integration` following `b64177e`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-01 on `workflow-rabbitmq-trigger` following `6ab83d7`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## RabbitMQ Trigger · 2027-01-01
+
+Phase 32. Dedicated queue sources acknowledge messages after the PostgreSQL admission transaction. The broker test verified rollback redelivery, stable IDs and successful acknowledgement. All workspace typechecks passed.
 
 ## RabbitMQ actions · 2027-01-01
 

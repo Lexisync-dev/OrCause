@@ -17,6 +17,7 @@ const schema = z.strictObject({
   tls: tlsMode,
   vhost: z.string().min(1).max(128).default("/"),
   queues: z.array(destination).max(50),
+  allowConsume: z.boolean().default(false),
   allowPublish: z.boolean().default(false),
 });
 export function rabbitProfile(secret: string) {

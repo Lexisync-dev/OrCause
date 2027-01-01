@@ -21,6 +21,7 @@ import {
   mysqlTarget,
   type PollSource,
   postgresTarget,
+  rabbitmqSource,
   readMysqlRows,
   readPostgresRows,
   redisSource,
@@ -160,8 +161,8 @@ export class CredentialVault {
       readPostgresRows(secret, source, position, signal),
     );
   }
-  async source(provider: "redis", id: string, query: SourceQuery) {
-    const read = { redis: redisSource }[provider];
+  async source(provider: "redis" | "rabbitmq", id: string, query: SourceQuery) {
+    const read = { redis: redisSource, rabbitmq: rabbitmqSource }[provider];
     return this.withProvider(provider, id, (secret) => read(secret, query));
   }
   async testConnector(kind: ConnectorKind, id: string) {

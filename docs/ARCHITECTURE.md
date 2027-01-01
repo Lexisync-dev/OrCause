@@ -262,3 +262,7 @@ The scheduler consumes scoped Redis streams or live Pub/Sub messages through enc
 ### RabbitMQ actions
 
 Approved AMQP profiles support queue inspection and confirmed JSON publication via the new scoped connector capability. See [configuration](CONNECTORS.md).
+
+### RabbitMQ Trigger
+
+Dedicated queue sources acknowledge messages after the PostgreSQL admission transaction. See [configuration](CONNECTORS.md).

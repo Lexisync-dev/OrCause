@@ -2,6 +2,14 @@ import type { NodeDefinition } from "../core/node-definition";
 import { invalid, validCredentialId } from "../core/validation";
 
 export const sourceTriggers = {
+  rabbitmqTrigger: {
+    provider: "rabbitmq",
+    name: "RabbitMQ",
+    color: "#7182cf",
+    label: "Queue",
+    events: { message: "Queue message" },
+    hint: "Consumes existing and new JSON messages. Use a dedicated queue with unique message IDs.",
+  },
   redisTrigger: {
     provider: "redis",
     name: "Redis",

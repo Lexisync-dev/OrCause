@@ -96,6 +96,7 @@ export function TemplateDetail({
                     n.kind === "mysql" ||
                     n.kind === "postgres" ||
                     n.kind === "redisTrigger" ||
+                    n.kind === "rabbitmqTrigger" ||
                     n.kind === "mongodbTrigger" ||
                     n.kind === "mysqlTrigger" ||
                     n.kind === "postgresTrigger" ||

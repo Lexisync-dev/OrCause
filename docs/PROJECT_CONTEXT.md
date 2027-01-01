@@ -111,3 +111,5 @@ GitHub issue polling is the exception to the public HTTPS requirement for GitHub
 [Redis Trigger](REDIS.md) · The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints.
 
 [RabbitMQ actions](CONNECTORS.md) · Approved AMQP profiles support queue inspection and confirmed JSON publication via the new scoped connector capability.
+
+[RabbitMQ Trigger](CONNECTORS.md) · Dedicated queue sources acknowledge messages after the PostgreSQL admission transaction.

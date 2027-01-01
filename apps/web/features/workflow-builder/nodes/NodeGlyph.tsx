@@ -108,6 +108,15 @@ const icons = {
       </>
     ),
   },
+  rabbitmqTrigger: {
+    ink: "orange",
+    art: (
+      <>
+        <path d="M2 3h5v10h4V3h5v10h3M2 3v24h10" />
+        <path fill="currentColor" d="M21 13h7l-5 7h7L17 31l3-8h-6z" />
+      </>
+    ),
+  },
   mongodbTrigger: {
     ink: "green",
     art: (

@@ -14,6 +14,7 @@ test.skipIf(!port)(
         port,
         tls: "disable",
         queues: ["orders", "missing"],
+        allowConsume: true,
         allowPublish: true,
       },
     ]);
@@ -37,9 +38,25 @@ test.skipIf(!port)(
       expect(
         await runConnector("rabbitmq", secret, "inspect", { queue: "orders" }),
       ).toMatchObject({ messageCount: 1 });
+      const query = {
+        subscriptionId: "test",
+        config: { key: "orders", event: "message" },
+        cursor: null as string | null,
+        signal: AbortSignal.timeout(8000),
+      };
+      query.cursor = (await rabbitmqSource(secret, query)).cursor;
+      const batch = await rabbitmqSource(secret, query);
+      expect(batch.events[0].body.messageId).toBe("order-42");
+      await batch.settle?.(false);
+      const again = await rabbitmqSource(secret, query);
+      expect(again.events).toEqual(batch.events);
+      await again.settle?.(true);
+      expect((await rabbitmqSource(secret, query)).events).toEqual([]);
     } finally {
       await closeRabbit(client);
     }
   },
   15000,
 );
+
+import { rabbitmqSource } from "../src/rabbitmq/source";

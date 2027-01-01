@@ -10,4 +10,5 @@ export interface SourceBatch {
   cursor: string;
   events: { id: string; type: string; body: JsonObject }[];
   hasMore?: boolean;
+  settle?: (committed: boolean) => Promise<void>;
 }

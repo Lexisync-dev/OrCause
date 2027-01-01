@@ -371,3 +371,7 @@ Keep Streams durable with inclusive anchor checks. Limit Pub/Sub to best-effort 
 ## 2027-01-01 · RabbitMQ actions
 
 Separate connector access from HTTP and database capabilities. Require an active worker lease and stable message identity.
+
+## 2027-01-01 · RabbitMQ Trigger
+
+An unsettled delivery remains on its own connection until PostgreSQL confirms admission. Lost replies can redeliver safely with stable producer IDs.

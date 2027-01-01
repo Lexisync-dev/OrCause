@@ -70,6 +70,7 @@ export class ExecutionsService {
         versionId,
         kind: In([
           "redisTrigger",
+          "rabbitmqTrigger",
           "mongodbTrigger",
           "mysqlTrigger",
           "postgresTrigger",

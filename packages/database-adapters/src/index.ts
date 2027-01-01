@@ -18,6 +18,7 @@ export {
 } from "./postgres/postgres";
 export { readPostgresRows } from "./postgres/postgres-poll";
 export { postgresTarget } from "./postgres/postgres-target";
+export { rabbitmqSource } from "./rabbitmq/source";
 export { discoverRedis } from "./redis/catalog";
 export { runRedis } from "./redis/run";
 export { redisSource } from "./redis/source";
