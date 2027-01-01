@@ -5,10 +5,12 @@ import { NodeAttemptEntity, WorkflowRunEntity } from "@workflow/database";
 import { initialConfig } from "@workflow/node-definitions";
 import { executeLeased } from "@workflow/orchestrator";
 import { jobName } from "@workflow/queue";
+import { IntegrationTriggers } from "@workflow/triggers";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
 import { ExecutionEngineService } from "../../apps/api/src/modules/executions/services/execution-engine.service";
+import { schedulerTriggers } from "../../apps/api/src/modules/webhooks/integration-poll.provider";
 import { processRun } from "../../apps/worker/src/processors/workflow.processor";
 import { useTestDatabase } from "./fixtures/database";
 
@@ -66,7 +68,7 @@ test.skipIf(!port)(
       await post(`${target}/test`, {});
       expect(
         (await post(`${target}/catalog`, { schema: "public" })).names,
-      ).toEqual(["orders"]);
+      ).toEqual(["changes", "orders"]);
       expect(
         (await post(`${target}/catalog`, { schema: "public", table: "orders" }))
           .names,
@@ -167,7 +169,179 @@ test.skipIf(!port)(
         rowCount: 1,
         rows: [],
       });
+      expect(
+        (
+          await post(`${target}/catalog`, {
+            schema: "public",
+            table: "changes",
+            polling: true,
+          })
+        ).source,
+      ).toEqual({ key: "id", timestamps: ["updated_at"] });
+      expect(
+        (
+          await post(`${target}/catalog`, {
+            schema: "public",
+            table: "restricted",
+            polling: true,
+          })
+        ).source.key,
+      ).toBeNull();
+      async function activate(table: string, event: string, start: string) {
+        const draft = await post(
+          "workflows",
+          {
+            name: "Watch " + table,
+            nodes: [
+              {
+                id: "watch",
+                label: "Watch",
+                kind: "postgresTrigger",
+                x: 0,
+                y: 0,
+                config: {
+                  ...initialConfig("postgresTrigger"),
+                  credentialId: id,
+                  table,
+                  event,
+                  start,
+                  interval: "60",
+                },
+              },
+              {
+                id: "end",
+                kind: "output",
+                label: "Result",
+                config: {},
+                x: 300,
+                y: 0,
+              },
+            ],
+            edges: [{ source: "watch", target: "end", sourcePort: "out" }],
+          },
+          201,
+        );
+        const path = `workflows/${draft.id}`;
+        const pub = await post(
+          path + "/publish",
+          { revision: draft.revision },
+          201,
+        );
+        const enable = () =>
+          post(path + "/webhook", {
+            revision: pub.revision,
+            action: "activate",
+            postgres: true,
+            activeVersionId: null,
+          });
+        expect((await enable()).subscription.provider).toBe("postgres");
+        return {
+          enable,
+          versionId: draft.versionId,
+          count: () => runs.countBy({ versionId: draft.versionId }),
+          disable: () =>
+            post(path + "/webhook", {
+              revision: pub.revision,
+              action: "deactivate",
+              activeVersionId: draft.versionId,
+            }),
+        };
+      }
+      const poll = () =>
+        new IntegrationTriggers(db, schedulerTriggers(db)).pollDue();
+      const due = () =>
+        db.query(
+          "UPDATE trigger_subscriptions SET next_at=now() WHERE provider='postgres'",
+        );
+      const orders = await activate("orders", "insert", "latest");
+      await poll();
+      expect(await orders.count()).toBe(0);
+      await action("insert", { id: 3, label: "fresh" });
+      await due();
+      await Promise.all([poll(), poll()]);
+      expect(await orders.count()).toBe(1);
+      const eventRun = await runs.findOneByOrFail({
+        versionId: orders.versionId,
+      });
+      await processRun(
+        { execute: (key, handlers) => executeLeased(runs, key, handlers) },
+        { id: eventRun.id, name: jobName, data: { runId: eventRun.id } },
+      );
+      expect(
+        (await runs.findOneByOrFail({ id: eventRun.id })).output?.end.out,
+      ).toMatchObject({
+        body: {
+          provider: "postgres",
+          type: "insert",
+          data: { row: { id: 3, label: "fresh" } },
+        },
+      });
+      await orders.disable();
+      const changes = await activate("changes", "change", "existing");
+      await poll();
+      expect(await changes.count()).toBe(50);
+      await due();
+      await poll();
+      expect(await changes.count()).toBe(51);
+      await changes.disable();
+      await changes.enable();
+      await poll();
+      await due();
+      await poll();
+      expect(await changes.count()).toBe(51);
+      const updated = await publish(
+        "update",
+        {
+          set: { updated_at: "2026-01-01T00:00:00.000002Z" },
+          where: { id: "9007199254740993" },
+        },
+        { table: "changes" },
+      );
+      expect((await run(updated)).status).toBe("succeeded");
+      await due();
+      await poll();
+      expect(await changes.count()).toBe(52);
+      const status = async () =>
+        (
+          await db.query(
+            "SELECT cursor,failures,lease,next_at>now() AS delayed FROM trigger_subscriptions WHERE provider='postgres'",
+          )
+        )[0];
+      const before = await status();
+      const profiles = process.env.WORKFLOW_POSTGRES_TARGETS;
+      process.env.WORKFLOW_POSTGRES_TARGETS = "[]";
+      try {
+        await due();
+        await expect(poll()).rejects.toThrow();
+        expect(await status()).toMatchObject({
+          failures: 1,
+          lease: null,
+          delayed: true,
+          cursor: before.cursor,
+        });
+      } finally {
+        process.env.WORKFLOW_POSTGRES_TARGETS = profiles;
+      }
+      await due();
+      await poll();
+      expect(await status()).toMatchObject({
+        failures: 0,
+        lease: null,
+        delayed: true,
+        cursor: before.cursor,
+      });
+      expect(await changes.count()).toBe(52);
+      expect(before.cursor).toContain("000002Z");
       await post(`credentials/${id}/revoke`, { revision: 1 });
+      await due();
+      await expect(poll()).rejects.toThrow();
+      expect(await status()).toMatchObject({
+        failures: 1,
+        lease: null,
+        delayed: true,
+        cursor: before.cursor,
+      });
+      await changes.disable();
       await post(`${target}/test`, {}, 400);
       expect((await run(query)).status).toBe("failed");
     } finally {

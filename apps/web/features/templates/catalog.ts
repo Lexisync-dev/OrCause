@@ -171,4 +171,18 @@ export const templates = [
     description:
       "Find the ten newest orders by ID. Choose a PostgreSQL credential and check the orders table and column names before publishing.",
   },
+  {
+    ...starterIndex[8],
+    description:
+      "Poll public.orders for new IDs and output the event. Choose a connection, publish and activate polling.",
+    create: () => {
+      const watch = tile("postgresTrigger", "watch", 0, 0, "Watch orders");
+      watch.data.config.table = "orders";
+      return {
+        name: starterIndex[8].name,
+        nodes: [watch, tile("output", "result", 300, 0, "Order event")],
+        edges: [wire("watch", "result")],
+      };
+    },
+  },
 ];

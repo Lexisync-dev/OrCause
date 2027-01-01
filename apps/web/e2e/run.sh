@@ -32,6 +32,17 @@ POSTGRES_PORT=$("$engine" port "$pg" 5432/tcp |cut -d: -f2)
 REDIS_PORT=$("$engine" port "$redis" 6379/tcp |cut -d: -f2)
 export POSTGRES_PORT REDIS_PORT
 for i in {1..30};do if "$engine" exec "$pg" pg_isready -h 127.0.0.1 -U workflow >/dev/null;then break;fi;sleep 1;done
+# Separate database and restricted login inside the disposable E2E cluster.
+export PG_WATCH_PASSWORD="$(openssl rand -hex 24)"
+"$engine" exec -i "$pg" psql -Xq -v ON_ERROR_STOP=1 -U workflow -d workflow_e2e <<SQL
+CREATE DATABASE orders_fixture;
+\connect orders_fixture
+CREATE ROLE orders_reader LOGIN PASSWORD '$PG_WATCH_PASSWORD';
+CREATE TABLE orders(id bigint PRIMARY KEY,updated_at timestamptz NOT NULL);
+INSERT INTO orders VALUES (42,now());
+GRANT SELECT ON orders TO orders_reader;
+SQL
+export WORKFLOW_POSTGRES_TARGETS='[{"id":"orders","host":"127.0.0.1","database":"orders_fixture","user":"orders_reader","port":'"$POSTGRES_PORT"',"tls":"disable"}]'
 start(){
  local service=$1
  shift

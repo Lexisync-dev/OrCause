@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-31.** Local `workflow-postgres-integration` from merged PR #53 on main at `d4fe9ab`. Verified through `d082407` plus the accompanying Phase 23.10 changes. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
+**Snapshot taken 2027-01-01.** Local `workflow-postgres-trigger` from merged PR #54 on main at `756b513`. Verified through `251737c` plus the accompanying Phase 24.10 changes. Preserve unrelated edits to `future.md`, comments in `packages/database/src/options.ts`, untracked `.agents/`, `.codex/` and `packages/nodes/src/integrations/sample-message/`.
 
 ## Resume in five minutes
 
@@ -13,10 +13,16 @@ git status -sb
 git log -5 --oneline --decorate
 git diff --stat
 git diff --cached --stat
-git log --oneline d4fe9ab..HEAD
+git log --oneline 756b513..HEAD
 ```
 
 ## Exact stopping point
+
+Phase 24.1–24.10 implemented [PostgreSQL Trigger](POSTGRES_TRIGGER.md). No platform migration. Local commits only. The running workspace still uses the previous release. Next, when deploying, configure matching approved targets and vault keys on scheduler, API and worker. The existing local demo override may only list API and worker. Include the scheduler before testing polling. Use the Watch PostgreSQL orders template and opt into existing rows only on disposable data.
+
+Verified 34 workspace type checks (30 cached on final pass), boundaries, Compose config, production Webpack build, 357 unit tests across web, triggers, credentials, nodes and API, six PostgreSQL migration and integration tests with 336 assertions, and five isolated Chrome tests with API, Redis, scheduler and worker. The browser test found and verified a fix for a template gallery assumption that every starter used manual JSON. External staging TLS and full hosted CI are unverified. Polling misses deletes, intermediate updates and late commits below the cursor.
+
+## Previous PostgreSQL actions checkpoint
 
 Phase 23.1–23.10 implemented [PostgreSQL actions](POSTGRES.md). No push or running stack change. Next, configure an approved staging target on API and worker, deploy with the web app, test TLS and try the PostgreSQL order lookup template. Keep writes and custom SQL disabled unless needed. No PostgreSQL trigger yet.
 

@@ -26,6 +26,9 @@ done
 CREATE ROLE app_writer LOGIN PASSWORD '$PG_FIXTURE_PASSWORD';
 CREATE TABLE orders(id integer PRIMARY KEY, label text NOT NULL);
 CREATE TABLE restricted(id integer);
+CREATE TABLE changes(id bigint PRIMARY KEY,updated_at timestamptz NOT NULL,label text);
+INSERT INTO changes SELECT 9007199254740992+n,'2026-01-01T00:00:00.000001Z','new' FROM generate_series(1,51) n;
+GRANT SELECT,UPDATE ON changes TO app_writer;
 GRANT SELECT, INSERT, UPDATE, DELETE ON orders TO app_writer;
 SQL
 cd tests/integration

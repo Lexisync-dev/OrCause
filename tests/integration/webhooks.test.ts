@@ -19,7 +19,7 @@ import { AppModule } from "../../apps/api/src/app.module";
 import { configureHttp } from "../../apps/api/src/http.config";
 import { RunQueueService } from "../../apps/api/src/infrastructure/queue/run-queue.service";
 import { GithubHooksService } from "../../apps/api/src/modules/webhooks/github-hooks.service";
-import { schedulerTriggers } from "../../apps/api/src/modules/webhooks/github-poll.provider";
+import { schedulerTriggers } from "../../apps/api/src/modules/webhooks/integration-poll.provider";
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();

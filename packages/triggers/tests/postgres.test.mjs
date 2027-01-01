@@ -1,4 +1,10 @@
 import { expect, test } from "bun:test";
+import {
+  PostgresDiscoverySchema,
+  WebhookActionSchema,
+} from "@workflow/contracts";
+import { initialConfig, validateNode } from "@workflow/node-definitions";
+import { pollRetryMs } from "../src/providers/polling";
 import { pollPostgres } from "../src/providers/postgres-poll";
 
 const credentialId = crypto.randomUUID();
@@ -59,8 +65,6 @@ test("event identities survive rescans but distinguish sources and updates", asy
   ).rejects.toThrow();
 });
 
-import { pollRetryMs } from "../src/providers/polling";
-
 test("failure backoff respects slower source intervals and caps exponential growth", () => {
   expect(pollRetryMs(0, "10")).toBe(15000);
   expect(pollRetryMs(1, "10")).toBe(30000);
@@ -68,4 +72,38 @@ test("failure backoff respects slower source intervals and caps exponential grow
   expect(pollRetryMs(80, "10")).toBe(3600000);
   expect(pollRetryMs(80, "86400")).toBe(86400000);
   expect(pollRetryMs(0, "invalid")).toBe(15000);
+});
+
+test("draft and activation contracts reject unsafe polling inputs", () => {
+  const config = { ...initialConfig("postgresTrigger"), ...ctx.postgres };
+  const node = { id: "watch", kind: "postgresTrigger", config };
+  validateNode(node, false);
+  validateNode({ ...node, config: initialConfig(node.kind) }, true);
+  for (const invalid of [
+    { interval: "0" },
+    { interval: "86401" },
+    { interval: "1.5" },
+    { key: "" },
+    { event: "delete" },
+    { schema: 'a"b' },
+    { table: "orders; SELECT 1" },
+    { start: "last" },
+    { credentialId: "" },
+    { event: "change", timestamp: "id" },
+  ]) {
+    expect(() =>
+      validateNode({ ...node, config: { ...config, ...invalid } }, false),
+    ).toThrow();
+  }
+  expect(PostgresDiscoverySchema.safeParse({ polling: true }).success).toBe(
+    false,
+  );
+  expect(
+    WebhookActionSchema.safeParse({
+      action: "activate",
+      postgres: true,
+      revision: 1,
+      activeVersionId: null,
+    }).success,
+  ).toBe(true);
 });

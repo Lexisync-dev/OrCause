@@ -2,6 +2,8 @@
 
 Use this node to access an external PostgreSQL database through a saved credential. Start with a disposable database and a role that can read only the views or columns needed by the workflow. Results become workflow data visible in run history.
 
+To start runs from database changes, see [PostgreSQL Trigger](POSTGRES_TRIGGER.md). Include the same approved profiles and key ring on the scheduler.
+
 ## Connect a database
 
 1. Configure the existing credential vault key ring on API and worker. On both services set the same approved profiles. The default empty list disables new connections. For example, in the local environment file use the following single line, substituting your database details.

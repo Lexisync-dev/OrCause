@@ -339,3 +339,7 @@ Phase 22 supersedes the separate-service recommendation. Request the explicit un
 ## 2026-12-31 · External PostgreSQL actions
 
 Keep connection destinations and write and SQL permissions in [server profiles](POSTGRES.md). Store only the encrypted target reference and password in the credential vault. Resolve credentials at execution under a worker lease. Use bound parameters and transaction-scoped operations. Custom SELECT uses a bounded cursor and discards the session because functions can alter session settings. The external commit and platform checkpoint cannot be atomic, so automatic retry, replay and live draft execution stay disabled.
+
+## 2027-01-01 · PostgreSQL polling
+
+Use the existing scheduler and transactional integration event store to avoid extra processes and replication privileges. Use an integer primary key and optional non-null timestamptz, preserving microseconds during comparison. Bind progress to the external source without including passwords so password rotation preserves progress. Polling observes visible row states. Use a change log or CDC if deletes, intermediate states or out-of-order commits must be captured.

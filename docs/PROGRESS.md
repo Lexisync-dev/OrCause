@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-31 on `workflow-postgres-integration` following `d082407`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2027-01-01 on `workflow-postgres-trigger` following `251737c`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## PostgreSQL Trigger · 2027-01-01
+
+Phase 24 added [PostgreSQL Trigger](POSTGRES_TRIGGER.md), read-only polling, version-pinned activation, durable cursors, recovery, deduplication and the Watch PostgreSQL orders template. Chrome verified discovery, activation and worker execution with a disposable table. See the guide for polling limitations.
 
 ## PostgreSQL actions · 2026-12-31
 

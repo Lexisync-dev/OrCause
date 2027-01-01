@@ -16,7 +16,7 @@ import {
 } from "@workflow/triggers";
 import { DataSource } from "typeorm";
 import { GithubHooksService } from "./modules/webhooks/github-hooks.service";
-import { schedulerTriggers } from "./modules/webhooks/github-poll.provider";
+import { schedulerTriggers } from "./modules/webhooks/integration-poll.provider";
 
 const log = createLogger("scheduler");
 async function main() {

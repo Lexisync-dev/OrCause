@@ -9,6 +9,20 @@ import g from "./gallery.module.css";
 import type { Template } from "./public-templates";
 
 const samples = {
+  "postgres-watch": {
+    label: "New order ID",
+    initial: 101,
+    min: 1,
+    max: 200,
+    step: 1,
+    unit: "",
+    result: "Example event",
+    trace: (v: number) => [
+      ["Source", "public.orders"],
+      ["Event", "New row"],
+      ["Row ID", String(v)],
+    ],
+  },
   "postgres-orders": {
     label: "Customer ID",
     initial: 42,
