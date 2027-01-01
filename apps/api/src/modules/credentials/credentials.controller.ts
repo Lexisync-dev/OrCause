@@ -136,6 +136,18 @@ export class CredentialsController {
       throw new BadRequestException("Unable to load PostgreSQL metadata.");
     }
   }
+  @Post(":id/mongodb/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async mongodbTest(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      return await this.vault.testMongodb(id);
+    } catch {
+      throw new BadRequestException(
+        "MongoDB connection failed. Check target, TLS and credentials.",
+      );
+    }
+  }
   @Post(":id/mysql/test")
   @HttpCode(200)
   @Header("Cache-Control", "no-store")

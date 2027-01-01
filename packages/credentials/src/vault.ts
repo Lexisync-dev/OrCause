@@ -18,6 +18,7 @@ import {
   postgresTarget,
   readMysqlRows,
   readPostgresRows,
+  withMongodb,
   withMysql,
   withPostgres,
 } from "@workflow/database-adapters";
@@ -150,6 +151,14 @@ export class CredentialVault {
       discoverPostgres(secret, query),
     );
   }
+  async testMongodb(id: string) {
+    return this.withProvider("mongodb", id, (secret) =>
+      withMongodb(secret, false, async (db, signal) => {
+        await db.command({ ping: 1 }, { signal });
+        return { connected: true };
+      }),
+    );
+  }
   async testMysql(id: string) {
     return this.withProvider("mysql", id, (secret) =>
       withMysql(secret, "read", async (client) => {
@@ -175,7 +184,13 @@ export class CredentialVault {
     });
   }
   private async withProvider<T>(
-    kind: "mysql" | "postgres" | "slackBot" | "githubPat" | "googleOAuth",
+    kind:
+      | "mongodb"
+      | "mysql"
+      | "postgres"
+      | "slackBot"
+      | "githubPat"
+      | "googleOAuth",
     id: string,
     operation: (token: string, account: string) => Promise<T>,
   ): Promise<T> {
