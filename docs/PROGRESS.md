@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-mysql-trigger` following `825f7cf`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2027-01-01 on `workflow-mongodb-integration` following `4f3499b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## MongoDB actions · 2027-01-01
+
+Phase 27 added [MongoDB actions](MONGODB.md), an encrypted credential kind, approved direct targets, pooled connections, metadata discovery, filtered reads, guarded mutations and bounded aggregation. The builder supports mapped filters, expressions, fixed JSON, recorded previews and the MongoDB order lookup starter. API and leased processor tests cover writes, revoked credentials, BSON conversion and migration rollback.
 
 ## MySQL Trigger · 2027-01-01
 

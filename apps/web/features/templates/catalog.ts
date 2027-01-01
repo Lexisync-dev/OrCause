@@ -94,16 +94,24 @@ function github(report: boolean) {
     edges: [wire("start", "github")],
   };
 }
-function orderLookup(provider: "postgres" | "mysql") {
+function orderLookup(provider: "postgres" | "mysql" | "mongodb") {
   const start = tile("manual", "start", 0, 0, "Customer ID");
   start.data.config.json = '{"customerId":42}';
   const read = tile(provider, "lookup", 270, 0, "Customer orders");
   Object.assign(read.data.config, {
-    ...(provider === "mysql" ? { schema: "sales" } : {}),
-    table: "orders",
-    columns: "id, status",
-    orderBy: "id",
-    direction: "desc",
+    ...(provider === "mongodb"
+      ? {
+          collection: "orders",
+          projection: '{"id":1,"status":1,"_id":0}',
+          sort: '{"id":-1}',
+        }
+      : {
+          ...(provider === "mysql" ? { schema: "sales" } : {}),
+          table: "orders",
+          columns: "id, status",
+          orderBy: "id",
+          direction: "desc",
+        }),
     limit: "10",
     valueMode: "mapping",
     value: JSON.stringify({
@@ -118,7 +126,9 @@ function orderLookup(provider: "postgres" | "mysql") {
     }),
   });
   return {
-    name: starterIndex[provider === "mysql" ? 9 : 7].name,
+    name: starterIndex[
+      provider === "mongodb" ? 11 : provider === "mysql" ? 9 : 7
+    ].name,
     nodes: [start, read],
     edges: [wire("start", "lookup")],
   };
@@ -206,5 +216,11 @@ export const templates = [
         edges: [wire("watch", "result")],
       };
     },
+  },
+  {
+    ...starterIndex[11],
+    create: () => orderLookup("mongodb"),
+    description:
+      "Look up recent orders by customer ID. Connect MongoDB and check the orders collection before publishing.",
   },
 ];

@@ -88,6 +88,11 @@ jobs:
           WORKFLOW_E2E_ENGINE: docker
         run: bash scripts/test-postgres.sh
 
+      - name: Verify MongoDB integration on isolated databases
+        env:
+          WORKFLOW_E2E_ENGINE: docker
+        run: bash scripts/test-mongodb.sh
+
       - name: Verify MySQL integration on isolated databases
         env:
           WORKFLOW_E2E_ENGINE: docker

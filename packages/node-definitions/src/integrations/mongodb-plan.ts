@@ -3,6 +3,8 @@ import { checkJson, invalid, object } from "../core/validation";
 
 type Doc = Record<string, Json>;
 export const mongoOperations = {
+  find: "Find",
+  findOne: "Find one",
   count: "Count documents",
   aggregate: "Aggregate",
   insertOne: "Insert one",
@@ -12,8 +14,6 @@ export const mongoOperations = {
   upsert: "Upsert",
   deleteOne: "Delete one",
   deleteMany: "Delete many",
-  find: "Find",
-  findOne: "Find one",
 };
 function field(name: string) {
   const parts = name.split(".");

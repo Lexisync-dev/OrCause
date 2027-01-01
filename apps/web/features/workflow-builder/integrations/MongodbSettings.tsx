@@ -81,7 +81,21 @@ export function MongodbSettings({
       <Choice
         id="setting-operation"
         value={operation}
-        onValueChange={(operation) => set({ operation })}
+        onValueChange={(operation) => {
+          const array = ["insertMany", "aggregate"].includes(operation);
+          if (array && config.valueMode === "mapping") {
+            if (
+              window.confirm(
+                "Replace the field mapping with an empty JSON array?",
+              )
+            )
+              set({ operation, valueMode: "fixed", value: "[]" });
+            return;
+          }
+          const empty =
+            config.valueMode === "fixed" && ["{}", "[]"].includes(config.value);
+          set({ operation, ...(empty ? { value: array ? "[]" : "{}" } : {}) });
+        }}
       >
         {Object.entries(mongoOperations).map(([key, title]) => (
           <ChoiceOption key={key} value={key}>

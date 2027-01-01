@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-mysql-trigger` from main at `9cbd34b` (PR #56). Verified through `825f7cf` plus the accompanying Phase 26.10 changes. Preserve unrelated edits in future.md and database options, local skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-mongodb-integration` from `793f484` (PR #57). Verified through `4f3499b` and accompanying Phase 27.10 changes. Preserve unrelated edits in future.md and database options, local skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -17,6 +17,12 @@ git log --oneline 756b513..HEAD
 ```
 
 ## Exact stopping point
+
+Phase 27.1–27.10 implemented [MongoDB actions](MONGODB.md) and migration 1797750000000. Local commits only. The existing stack was left running unchanged. Next configure matching API and worker target profiles in staging and test the MongoDB order lookup template with a read-only TLS login. Confirm your collection grants before enabling mutations. A MongoDB trigger remains proposed.
+
+Verification included 35 workspace type checks, boundaries, Compose config, API, worker and production web builds, 373 scoped tests, and eight migration and MongoDB tests with 354 assertions using disposable MongoDB 8 and PostgreSQL 17. MongoDB ran through the leased worker processor in process. Chrome covered template setup and JSON validation plus two MySQL regressions. A separate queue-backed MongoDB execution, production TLS and hosted CI are unverified. Repository-wide lint sees unrelated local skill, demo, browser artifact and sample files. Check tracked files separately.
+
+## Previous MySQL Trigger checkpoint
 
 Phase 26.1–26.10 implemented [MySQL Trigger](MYSQL_TRIGGER.md). No new platform migration. Local commits only. The running workspace remains on Phase 25. Before testing locally after deployment, include the scheduler in any MySQL target override. The existing demo override covers API and worker only. Try Watch MySQL orders in new rows mode with Include existing rows on a small synthetic table. Deactivate after testing.
 
