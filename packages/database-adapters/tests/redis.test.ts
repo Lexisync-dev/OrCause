@@ -69,7 +69,7 @@ test.skipIf(!port)(
     const key = "k";
     const run = async (op: string, args = {}) =>
       (
-        await runRedis("example:" + password, {
+        await runRedis(`example:${password}`, {
           op,
           key,
           ...args,
@@ -77,7 +77,7 @@ test.skipIf(!port)(
       ).result;
     try {
       await expect(
-        runRedis("read:" + password, { op: "delete", key }),
+        runRedis(`read:${password}`, { op: "delete", key }),
       ).rejects.toThrow();
       expect(await run("set", { value: "2", ttl: 300 })).toBe("OK");
       expect(await run("get")).toBe("2");
@@ -103,6 +103,15 @@ test.skipIf(!port)(
       expect(await run("sortedAdd", { value: "x", score: 4 })).toBe(1);
       expect(await run("sortedRange", { offset: 0, limit: 1 })).toEqual(["x"]);
       expect(await run("sortedRemove", { value: "x" })).toBe(1);
+      expect(await run("publish", { value: "notice" })).toBe(0);
+      const id = await run("streamAdd", { fields: ["message", "hello"] });
+      expect(await run("streamRead", { limit: 5, after: "0-0" })).toEqual([
+        { id, fields: [{ name: "message", value: "hello" }] },
+      ]);
+      expect(await run("streamRead", { limit: 5, after: id })).toEqual([]);
+      await expect(
+        runRedis(`read:${password}`, { op: "publish", key, value: "notice" }),
+      ).rejects.toThrow();
     } finally {
       if (old === undefined) delete process.env.WORKFLOW_REDIS_TARGETS;
       else process.env.WORKFLOW_REDIS_TARGETS = old;

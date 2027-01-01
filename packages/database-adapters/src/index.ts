@@ -17,4 +17,5 @@ export {
 export { readPostgresRows } from "./postgres/postgres-poll";
 export { postgresTarget } from "./postgres/postgres-target";
 export { discoverRedis } from "./redis/catalog";
+export { runRedis } from "./redis/run";
 export { redisTarget } from "./redis/target";

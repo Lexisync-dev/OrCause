@@ -42,7 +42,7 @@ async function execute(client: Redis, prefix: string, p: RedisPlan) {
       const [cursor, keys] = await client.scan(
         p.cursor,
         "MATCH",
-        prefix + "*",
+        `${prefix}*`,
         "COUNT",
         p.limit,
       );
@@ -92,6 +92,25 @@ async function execute(client: Redis, prefix: string, p: RedisPlan) {
       return client.zrem(key, p.value);
     case "sortedRange":
       return client.zrange(key, p.offset, p.offset + p.limit - 1);
+    case "publish":
+      return client.publish(key, p.value);
+    case "streamAdd":
+      return client.xadd(key, "*", ...p.fields);
+    case "streamRead": {
+      const rows = await client.xrange(
+        key,
+        `(${p.after}`,
+        "+",
+        "COUNT",
+        p.limit,
+      );
+      return rows.map(([id, values]) => ({
+        id,
+        fields: values.flatMap((name, i) =>
+          i % 2 ? [] : [{ name, value: values[i + 1] }],
+        ),
+      }));
+    }
     default:
       throw Error("Unsupported operation.");
   }
