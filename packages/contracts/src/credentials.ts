@@ -175,6 +175,7 @@ export const StartOAuthSchema = z
     provider: OAuthProviderSchema,
     binding: proof,
     ...selection,
+    incremental: z.literal(true).optional(),
     origin: z.string().max(2048),
     reconnect: z
       .strictObject({
@@ -183,7 +184,12 @@ export const StartOAuthSchema = z
       })
       .optional(),
   })
-  .refine(validSelection);
+  .refine(validSelection)
+  .refine(
+    (r) =>
+      !r.incremental ||
+      (r.provider === "google" && !!r.reconnect && !r.service),
+  );
 export const FinishOAuthSchema = z
   .strictObject({
     provider: OAuthProviderSchema,

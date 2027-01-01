@@ -1,6 +1,10 @@
 import { request } from "./client";
 export function startOAuth(body: unknown) {
-  return request<{ url: string }>("credentials/oauth/start", "POST", body);
+  return request<{ url: string; services?: string[] }>(
+    "credentials/oauth/start",
+    "POST",
+    body,
+  );
 }
 export function completeOAuth(body: unknown) {
   return request<{ id: string }>(

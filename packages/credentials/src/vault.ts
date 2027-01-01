@@ -44,6 +44,7 @@ import {
   finishAuthorization,
   identifyAccount,
   type Provider,
+  servicesFor,
 } from "@workflow/oauth";
 import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
@@ -365,9 +366,10 @@ export class CredentialVault {
       services,
       binding,
       origin,
+      incremental,
       reconnect,
     } = StartOAuthSchema.parse(body);
-    const provider = configuration(id, process.env, services ?? service);
+    let provider = configuration(id, process.env, services ?? service);
     if (origin !== provider.origin) throw new InvalidCredential();
     if (reconnect) {
       const row = await this.db.getRepository(CredentialEntity).findOneBy({
@@ -377,10 +379,15 @@ export class CredentialVault {
         kind: provider.kind,
         revokedAt: IsNull(),
       });
-      if (
-        row?.oauth?.provider !== id ||
-        !preservesAccess(provider, row.oauth.scopes)
-      )
+      if (row?.oauth?.provider !== id) throw new CredentialConflict();
+      if (incremental) {
+        const union = new Set([
+          ...servicesFor(row.oauth.scopes),
+          ...(services ?? []),
+        ]);
+        provider = configuration(id, process.env, [...union]);
+      }
+      if (!preservesAccess(provider, row.oauth.scopes))
         throw new CredentialConflict();
     }
     const { url, digest } = beginAuthorization(provider, binding);
@@ -389,7 +396,10 @@ export class CredentialVault {
       id,
       reconnect ?? { credentialId: null, revision: null },
     );
-    return { url };
+    return {
+      url,
+      ...(incremental ? { services: servicesFor(provider.scopes) } : {}),
+    };
   }
   async finishOAuth(body: unknown) {
     const keys = this.keys();

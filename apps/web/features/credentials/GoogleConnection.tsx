@@ -76,10 +76,7 @@ export function GoogleConnection({ row }: { row?: CredentialMetadata }) {
                     </span>
                   </span>
                   {granted && (
-                    <>
-                      <input type="hidden" name="service" value={service} />
-                      <span className="text-xs text-success">Granted</span>
-                    </>
+                    <span className="text-xs text-success">Granted</span>
                   )}
                   <input
                     type="checkbox"

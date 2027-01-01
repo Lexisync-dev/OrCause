@@ -31,6 +31,7 @@ export async function POST(
     binding,
     provider,
     reconnect,
+    incremental: provider === "google" && reconnect ? true : undefined,
     services: services.length ? services : undefined,
   });
   if ("error" in response) return redirectTo(failed);
@@ -48,7 +49,7 @@ export async function POST(
   const redirect = redirectTo(url.href);
   redirect.cookies.set({
     ...cookie(provider),
-    value: [binding, ...services].join("."),
+    value: [binding, ...(response.services ?? services)].join("."),
     maxAge: 600,
   });
   return redirect;

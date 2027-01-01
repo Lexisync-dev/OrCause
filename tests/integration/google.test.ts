@@ -247,7 +247,18 @@ for (const fixture of cases)
       await post(callback, await upgrade(), 400);
       subject = "123456";
       const stale = await upgrade();
-      const accepted = await upgrade();
+      const added = await post(start, {
+        ...request,
+        incremental: true,
+        services: [fixture.service === "gmail" ? "sheets" : "gmail"],
+      });
+      expect(added.services).toEqual(["sheets", "gmail"]);
+      const accepted = {
+        ...args,
+        services: added.services,
+        state: new URL(added.url).searchParams.get("state"),
+        code: "combined",
+      };
       await post(callback, { ...accepted, services: [fixture.service] }, 400);
       expect((await post(callback, accepted)).id).toBe(credentialId);
       await post(callback, accepted, 400);
