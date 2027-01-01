@@ -56,6 +56,10 @@ import {
   validateGithubTrigger,
 } from "../triggers/github";
 import { manualDefinition } from "../triggers/manual";
+import {
+  mongodbTriggerDefinition,
+  validateMongodbTrigger,
+} from "../triggers/mongodb";
 import { scheduleDefinition } from "../triggers/schedule";
 import { slackTriggerDefinition } from "../triggers/slack";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
@@ -66,6 +70,7 @@ export const definitions = indexDefinitions({
   schedule: scheduleDefinition,
   errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
+  mongodbTrigger: mongodbTriggerDefinition,
   mysqlTrigger: mysqlTriggerDefinition,
   postgresTrigger: postgresTriggerDefinition,
   githubTrigger: githubTriggerDefinition,
@@ -197,6 +202,7 @@ export function validateNode(
   if (config.valueMode === "mapping" && !supportsMapping(kind))
     invalid("This node does not support data mapping.");
   checkJson(config);
+  if (kind === "mongodbTrigger" && draft) validateMongodbTrigger(config, true);
   if (kind === "mysqlTrigger" && draft) validateMysqlTrigger(config, true);
   if (kind === "postgresTrigger" && draft)
     validatePostgresTrigger(config, true);
@@ -224,6 +230,7 @@ export function isTrigger(kind: string) {
     kind === "errorTrigger" ||
     kind === "manual" ||
     kind === "slackTrigger" ||
+    kind === "mongodbTrigger" ||
     kind === "mysqlTrigger" ||
     kind === "postgresTrigger" ||
     kind === "githubTrigger" ||

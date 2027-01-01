@@ -205,6 +205,11 @@ export class Webhooks {
       if (selection && request.action !== "activate")
         throw new WebhookError(400, "Choose a provider only for activation.");
       const adapter = selection ? this.registry.resolve(selection) : null;
+      if (adapter?.mode === "stream")
+        throw new WebhookError(
+          400,
+          "Activate streams through their dedicated trigger.",
+        );
       const current = existing
         ? await manager.findOneBy(TriggerSubscriptionEntity, {
             triggerId: existing.id,
