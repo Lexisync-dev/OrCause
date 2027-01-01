@@ -1,4 +1,4 @@
-import type { RowDataPacket } from "mysql2/promise";
+import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { type DatabasePlan, normalizeRows } from "../core/query";
 import { withMysql } from "./connection";
 
@@ -15,8 +15,32 @@ export function runMysql(
     secret,
     mode,
     async (client, database) => {
-      if (mode !== "read" || plan.schema !== database)
-        throw Error("Invalid read target.");
+      if (
+        plan.schema !== database ||
+        !/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(plan.table)
+      )
+        throw Error("Invalid database target.");
+      if (mode === "write") {
+        // Hold a metadata lock through commit so a concurrent DDL cannot swap in a nontransactional table.
+        await client.query(`SELECT 1 FROM \`${plan.table}\` LIMIT 0`);
+        const [tables] = await client.execute<RowDataPacket[]>(
+          "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?",
+          [plan.table],
+        );
+        if (tables.length !== 1 || tables[0].ENGINE !== "InnoDB")
+          throw Error("Requires InnoDB.");
+        const [result] = await client.execute<ResultSetHeader>({
+          sql: text,
+          values,
+        });
+        const rowCount =
+          plan.operation === "upsert" && result.affectedRows === 2
+            ? 1
+            : result.affectedRows;
+        if (rowCount > limit || result.warningStatus)
+          throw Error("Write rejected.");
+        return { rowCount, rows: [] };
+      }
       const [rows, fields] = await client.execute<RowDataPacket[][]>({
         sql: text,
         rowsAsArray: true,
