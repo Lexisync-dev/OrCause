@@ -17,6 +17,7 @@ import { executionConfig } from "@workflow/config";
 import {
   type CredentialUse,
   GitHubDiscoveryQuery,
+  isConnector,
   MongodbDiscoverySchema,
   MysqlDiscoverySchema,
   PostgresDiscoverySchema,
@@ -153,6 +154,20 @@ export class CredentialsController {
     } catch {
       throw new BadRequestException("Unable to load PostgreSQL metadata.");
     }
+  }
+  @Post(":id/connector/:kind/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async connectorTest(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("kind") kind: string,
+  ) {
+    try {
+      if (isConnector(kind)) return await this.vault.testConnector(kind, id);
+    } catch {}
+    throw new BadRequestException(
+      "Connection failed. Check the approved target and credential.",
+    );
   }
   @Post(":id/redis/catalog")
   @HttpCode(200)

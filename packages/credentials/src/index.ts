@@ -1,5 +1,6 @@
 export {
   MongoHistoryLost,
+  runConnector,
   runMongodb,
   runMysql,
   runPostgres,

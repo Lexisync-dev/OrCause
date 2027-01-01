@@ -1,3 +1,11 @@
+import { type ConnectorKind, connectorKinds } from "@workflow/types";
+
+export {
+  type ConnectorKind,
+  connectorKinds,
+  isConnector,
+} from "@workflow/types";
+
 import type { OAuthMetadata } from "@workflow/types";
 import { z } from "zod";
 
@@ -7,6 +15,7 @@ export const CredentialKindSchema = z.enum([
   "webhook",
   "slackBot",
   "githubPat",
+  ...connectorKinds,
   "redis",
   "mongodb",
   "mysql",
@@ -73,6 +82,7 @@ export interface CredentialUse {
       | "httpRequest"
       | "webhook"
       | "waitForWebhook"
+      | ConnectorKind
       | "redis"
       | "mongodb"
       | "mysql"

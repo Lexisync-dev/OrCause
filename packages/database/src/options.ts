@@ -59,6 +59,7 @@ import { MysqlCredential1797740000000 } from "./migrations/1797740000000-mysql-c
 import { MongodbCredential1797750000000 } from "./migrations/1797750000000-mongodb-credential";
 import { StreamSubscriptions1797760000000 } from "./migrations/1797760000000-stream-subscriptions";
 import { RedisCredential1797770000000 } from "./migrations/1797770000000-redis-credential";
+import { RabbitmqCredential1797780000000 } from "./migrations/1797780000000-rabbitmq-credential";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -126,6 +127,7 @@ export function databaseOptions() {
       MongodbCredential1797750000000,
       StreamSubscriptions1797760000000,
       RedisCredential1797770000000,
+      RabbitmqCredential1797780000000,
     ],
     migrationsRun: true,
   };

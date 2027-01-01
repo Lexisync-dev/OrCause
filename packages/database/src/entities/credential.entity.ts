@@ -27,6 +27,7 @@ export class CredentialEntity {
     | "webhook"
     | "slackBot"
     | "githubPat"
+    | "rabbitmq"
     | "redis"
     | "mongodb"
     | "mysql"

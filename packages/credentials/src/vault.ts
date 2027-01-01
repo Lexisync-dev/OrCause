@@ -1,9 +1,11 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
+  type ConnectorKind,
   CreateCredentialSchema,
   type CredentialList,
   type CredentialMetadata,
   FinishOAuthSchema,
+  isConnector,
   ReplaceCredentialSchema,
   RevokeCredentialSchema,
   StartOAuthSchema,
@@ -24,6 +26,8 @@ import {
   redisSource,
   redisTarget,
   type SourceQuery,
+  testConnection,
+  validateConnection,
   withMongodb,
   withMysql,
   withPostgres,
@@ -77,6 +81,14 @@ function metadata({
 }
 
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
+  if (isConnector(kind)) {
+    try {
+      validateConnection(kind, secret);
+      return;
+    } catch {
+      throw new InvalidCredential();
+    }
+  }
   if (
     kind === "redis" ||
     kind === "postgres" ||
@@ -151,6 +163,11 @@ export class CredentialVault {
   async source(provider: "redis", id: string, query: SourceQuery) {
     const read = { redis: redisSource }[provider];
     return this.withProvider(provider, id, (secret) => read(secret, query));
+  }
+  async testConnector(kind: ConnectorKind, id: string) {
+    return this.withProvider(kind, id, (secret) =>
+      testConnection(kind, secret),
+    );
   }
   async redisCatalog(
     id: string,
@@ -228,6 +245,7 @@ export class CredentialVault {
   }
   private async withProvider<T>(
     kind:
+      | ConnectorKind
       | "redis"
       | "mongodb"
       | "mysql"

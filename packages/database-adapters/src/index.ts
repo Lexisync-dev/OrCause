@@ -1,3 +1,4 @@
+export * from "./connectors";
 export type { DatabasePlan, PollSource } from "./core/query";
 export * from "./core/source";
 export { discoverMongodb } from "./mongodb/catalog";
