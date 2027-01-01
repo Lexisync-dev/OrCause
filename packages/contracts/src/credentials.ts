@@ -54,9 +54,10 @@ export const CreateCredentialSchema = z.strictObject({
   kind: CredentialKindSchema.exclude(["googleOAuth"]),
   secret,
 });
-export const RevokeCredentialSchema = z.strictObject({
+export const CredentialRevisionSchema = z.strictObject({
   revision: z.int().positive().max(2147483646),
 });
+export const RevokeCredentialSchema = CredentialRevisionSchema;
 export const ReplaceCredentialSchema = RevokeCredentialSchema.extend({
   secret,
 });
@@ -162,6 +163,10 @@ function validSelection({
     provider === "google" &&
     (!services || (!service && new Set(services).size === services.length))
   );
+}
+export interface OAuthHealth {
+  status: "connected" | "reconnect" | "revoked" | "unavailable";
+  checkedAt: string;
 }
 export interface OAuthOption {
   service?: GoogleService;

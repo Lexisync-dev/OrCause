@@ -6,6 +6,8 @@ import {
   type CredentialMetadata,
   FinishOAuthSchema,
   isConnector,
+  type OAuthHealth,
+  oauthCatalog,
   ReplaceCredentialSchema,
   RevokeCredentialSchema,
   StartOAuthSchema,
@@ -353,6 +355,40 @@ export class CredentialVault {
       return check(this.#keys.open(row));
     } catch {
       return false;
+    }
+  }
+  async checkOAuth(id: string, revision: number): Promise<OAuthHealth> {
+    const repo = this.db.getRepository(CredentialEntity);
+    const where = { workspaceId: this.workspaceId, id, revision };
+    const row = await repo
+      .createQueryBuilder("c")
+      .addSelect(["c.keyId", "c.ciphertext"])
+      .where(where)
+      .getOne();
+    if (!row?.oauth || oauthCatalog[row.oauth.provider]?.kind !== row.kind)
+      throw new InvalidCredential();
+    const result = (status: OAuthHealth["status"]) => ({
+      status,
+      checkedAt: new Date().toISOString(),
+    });
+    if (row.revokedAt) return result("revoked");
+    if (!this.#keys) return result("unavailable");
+    if (
+      !row.oauth.refreshable &&
+      row.oauth.expiresAt !== null &&
+      row.oauth.expiresAt <= Date.now()
+    )
+      return result("reconnect");
+    try {
+      const access = await accessToken(this.db, this.#keys, row);
+      const identity = await identifyAccount(row.oauth.provider, { access });
+      if (!(await repo.existsBy({ ...where, revokedAt: IsNull() })))
+        return result("unavailable");
+      return result(
+        identity.subject === row.oauth.subject ? "connected" : "reconnect",
+      );
+    } catch {
+      return result("unavailable");
     }
   }
   providers() {
