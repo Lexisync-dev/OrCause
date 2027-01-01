@@ -68,6 +68,15 @@ export class ExecutionsService {
     if (
       await this.dataSource.manager.existsBy(WorkflowNodeEntity, {
         versionId,
+        kind: "postgresTrigger",
+      })
+    )
+      throw new ConflictException(
+        "Activate the PostgreSQL trigger to start polling.",
+      );
+    if (
+      await this.dataSource.manager.existsBy(WorkflowNodeEntity, {
+        versionId,
         kind: In(["webhook", "slackTrigger", "githubTrigger"]),
       })
     )

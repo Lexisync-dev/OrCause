@@ -19,8 +19,7 @@ export async function pollPostgres(
   const last = ctx.cursor === null ? null : JSON.parse(ctx.cursor);
   if (
     ctx.cursor !== null &&
-    (!last ||
-      last.v !== 1 ||
+    (last?.v !== 1 ||
       !Array.isArray(last.position) ||
       !last.position.every((x: unknown) => typeof x === "string"))
   )

@@ -87,6 +87,10 @@ async function pollOne(
       sub,
       versionId,
       credentialId,
+      postgres:
+        sub.provider === "postgres"
+          ? (config as Record<string, string>)
+          : undefined,
       repository:
         typeof config.repository === "string" ? config.repository : undefined,
     };
@@ -114,6 +118,7 @@ async function pollOne(
           subscriptionId: id,
           credentialId: claim.credentialId,
           repository: claim.repository,
+          ...(claim.postgres ? { postgres: claim.postgres } : {}),
           event: sub.event,
           cursor: sub.cursor,
           signal,
@@ -157,7 +162,12 @@ async function pollOne(
       row.lastCheckedAt = new Date();
       // A backlog can use the SDK minimum interval while yielding to other subscriptions.
       row.nextAt = new Date(
-        Date.now() + (page.hasMore ? 10000 : adapter.intervalMs),
+        Date.now() +
+          (page.hasMore
+            ? 10000
+            : claim.postgres
+              ? Number(claim.postgres.interval) * 1000
+              : adapter.intervalMs),
       );
       row.failures = 0;
       row.lease = null;

@@ -7,7 +7,7 @@ import {
   type Limiter,
   quotaTransport,
 } from "@workflow/rate-limiter";
-import { TriggerRegistry } from "@workflow/triggers";
+import { pollPostgres, TriggerRegistry } from "@workflow/triggers";
 import type { DataSource } from "typeorm";
 
 // Registered only by the scheduler. Generic webhook activation cannot select
@@ -19,6 +19,14 @@ export function schedulerTriggers(
 ) {
   const vault = new CredentialVault(db, LOCAL_WORKSPACE_ID);
   return new TriggerRegistry([
+    {
+      id: "postgres",
+      label: "PostgreSQL",
+      mode: "poll",
+      events: ["insert", "change"],
+      intervalMs: 60000,
+      poll: (ctx) => pollPostgres(vault, ctx),
+    },
     {
       id: "github",
       label: "GitHub issues",
