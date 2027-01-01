@@ -17,6 +17,7 @@ import { executionConfig } from "@workflow/config";
 import {
   type CredentialUse,
   GitHubDiscoveryQuery,
+  MongodbDiscoverySchema,
   MysqlDiscoverySchema,
   PostgresDiscoverySchema,
   SlackChannelQuery,
@@ -103,6 +104,22 @@ export class CredentialsController {
   @Put(":id")
   replace(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.vault.replace(id, body).catch(handleError);
+  }
+  @Post(":id/mongodb/catalog")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async mongodbCatalog(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    try {
+      return await this.vault.mongodbCatalog(
+        id,
+        MongodbDiscoverySchema.parse(body),
+      );
+    } catch {
+      throw new BadRequestException("Unable to load MongoDB metadata.");
+    }
   }
   @Post(":id/mysql/catalog")
   @HttpCode(200)

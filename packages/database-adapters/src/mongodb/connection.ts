@@ -14,7 +14,7 @@ function poolFor(target: ReturnType<typeof mongodbTarget>) {
     void idle[1].client.close().catch(() => {});
   }
   const { host, port, user, password, database, tls } = target;
-  const client = new MongoClient("mongodb://" + host + ":" + port, {
+  const client = new MongoClient(`mongodb://${host}:${port}`, {
     auth: { username: user, password },
     authSource: database,
     directConnection: true,

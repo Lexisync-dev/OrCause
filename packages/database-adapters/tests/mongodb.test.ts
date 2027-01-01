@@ -21,3 +21,11 @@ test("MongoDB profiles fail closed", () => {
   ])
     expect(() => target(o)).toThrow();
 });
+
+import { fieldPaths } from "../src/mongodb/catalog";
+
+test("metadata excludes values and unsafe paths", () => {
+  const fields = new Set<string>();
+  fieldPaths({ user: { email: "hidden" }, constructor: 1, $bad: 1 }, fields);
+  expect([...fields]).toEqual(["user", "user.email"]);
+});
