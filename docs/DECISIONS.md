@@ -391,3 +391,7 @@ Require an explicit prefix and limit payload size to keep object contents within
 ## 2027-01-01 · S3 Trigger
 
 Use direct notifications to capture deletions and rapid updates without scanning buckets.
+
+## 2027-01-01 · Discord actions
+
+Bound and sanitize provider responses centrally because error bodies and transport exceptions can contain private data.

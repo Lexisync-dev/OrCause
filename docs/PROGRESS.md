@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-s3-trigger` following `bf78027`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-01 on `workflow-discord-integration` following `a91200b`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Discord actions · 2027-01-01
+
+Phase 37. Discord bot profiles allow channel lookup, bounded message history and opt-in sends with mentions suppressed. Injected requests covered permissions, projection, redirects, token echoes and size limits. Workspace typechecks and boundaries passed.
 
 ## S3 Trigger · 2027-01-01
 

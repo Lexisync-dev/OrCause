@@ -12,6 +12,7 @@ export const descriptions = {
   rabbitmq: "RabbitMQ · Use an approved RabbitMQ target and its AMQP password.",
   kafka: "Kafka · Use an approved Kafka profile and its SASL password.",
   s3: "Amazon S3 · Use the approved S3 profile and secret access key.",
+  discord: "Discord · Use an approved Discord profile and bot token.",
   redis: "Read keys, update collections or publish messages",
   mongodb: "Read, aggregate and write MongoDB documents",
   mysql: "Query and change rows in MySQL",

@@ -66,6 +66,7 @@ const kinds = {
   rabbitmq: "RabbitMQ",
   kafka: "Kafka",
   s3: "Amazon S3",
+  discord: "Discord",
   redis: "Redis",
   mongodb: "MongoDB",
   mysql: "MySQL",
@@ -82,6 +83,7 @@ const icons = {
   rabbitmq: KeyRound,
   kafka: KeyRound,
   s3: KeyRound,
+  discord: KeyRound,
   redis: KeyRound,
   mongodb: KeyRound,
   mysql: KeyRound,
@@ -664,6 +666,8 @@ export function CredentialManager({
                         kafka:
                           "Use an approved Kafka profile and its SASL password.",
                         s3: "Use the approved S3 profile and secret access key.",
+                        discord:
+                          "Use an approved Discord profile and bot token.",
                         redis:
                           "Use an approved external Redis target ID and ACL password.",
                         mongodb:

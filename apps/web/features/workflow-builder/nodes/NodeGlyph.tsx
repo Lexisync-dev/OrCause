@@ -194,6 +194,12 @@ const icons = {
       <path d="M5 6Q16 -1 27 6L24 26Q16 32 8 26ZM5 6Q16 13 27 6M10 14v5q6 8 12 0v-5" />
     ),
   },
+  discord: {
+    ink: "violet",
+    art: (
+      <path d="M5 8l7-3 1 3h6l1-3 7 3 3 15-7 4-3-4H12l-3 4-7-4zM10 14a2 2 0 1 0 .01 0M22 14a2 2 0 1 0 .01 0" />
+    ),
+  },
   redis: {
     ink: "coral",
     art: (

@@ -56,6 +56,26 @@ export const connectors: Record<ConnectorKind, Spec> = {
       },
     },
   },
+  discord: {
+    name: "Discord",
+    color: "#5865f2",
+    hint: "Choose an approved channel ID. Messages are sent without mentions.",
+    operations: {
+      channel: {
+        label: "Get channel",
+        example: { channel: "123456789012345678" },
+      },
+      messages: {
+        label: "List recent messages",
+        example: { channel: "123456789012345678", limit: 10 },
+        optional: ["limit"],
+      },
+      send: {
+        label: "Send message",
+        example: { channel: "123456789012345678", text: "Order fulfilled" },
+      },
+    },
+  },
   rabbitmq: {
     name: "RabbitMQ",
     color: "#f97316",

@@ -30,6 +30,7 @@ export class CredentialEntity {
     | "rabbitmq"
     | "kafka"
     | "s3"
+    | "discord"
     | "redis"
     | "mongodb"
     | "mysql"

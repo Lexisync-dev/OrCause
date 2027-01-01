@@ -1,10 +1,11 @@
 import type { ConnectorKind, JsonObject } from "@workflow/contracts";
 import type { Driver } from "./core/connector";
+import { discord } from "./discord/client";
 import { kafka } from "./kafka/client";
 import { rabbitmq } from "./rabbitmq/client";
 import { s3 } from "./s3/client";
 
-const drivers: Record<ConnectorKind, Driver> = { rabbitmq, s3, kafka };
+const drivers: Record<ConnectorKind, Driver> = { rabbitmq, discord, s3, kafka };
 export function validateConnection(kind: ConnectorKind, secret: string) {
   drivers[kind].validate(secret);
 }

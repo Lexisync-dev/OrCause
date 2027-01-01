@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-s3-trigger` through `bf78027` plus Phase 36 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-discord-integration` through `a91200b` plus Phase 37 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 36 [S3 Trigger](CONNECTORS.md). Dedicated SQS queues deliver scoped object creation or removal events. The scheduler settles after database admission. Signed SQS fixture covered rollback, replay, commit and prefix mismatch. All workspace typechecks and web, node and trigger tests passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
+Phase 37 [Discord actions](CONNECTORS.md). Discord bot profiles allow channel lookup, bounded message history and opt-in sends with mentions suppressed. Injected requests covered permissions, projection, redirects, token echoes and size limits. Workspace typechecks and boundaries passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
 
 ## Previous MongoDB actions checkpoint
 

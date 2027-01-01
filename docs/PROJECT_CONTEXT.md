@@ -121,3 +121,5 @@ GitHub issue polling is the exception to the public HTTPS requirement for GitHub
 [Amazon S3 actions](CONNECTORS.md) · S3 profiles restrict object listing, metadata, UTF-8 reads and opt-in writes by bucket and prefix.
 
 [S3 Trigger](CONNECTORS.md) · Dedicated SQS queues deliver scoped object creation or removal events. The scheduler settles after database admission.
+
+[Discord actions](CONNECTORS.md) · Discord bot profiles allow channel lookup, bounded message history and opt-in sends with mentions suppressed.
