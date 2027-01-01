@@ -33,6 +33,7 @@ export type PlaygroundKind =
   | "respondToWebhook"
   | "output"
   | "github"
+  | "mysql"
   | "postgres"
   | "googleSheets"
   | "gmailSend"

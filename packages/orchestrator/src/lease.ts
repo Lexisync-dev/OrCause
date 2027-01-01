@@ -1,4 +1,8 @@
-import { createCredentialResolver, runPostgres } from "@workflow/credentials";
+import {
+  createCredentialResolver,
+  runMysql,
+  runPostgres,
+} from "@workflow/credentials";
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
 import {
@@ -16,6 +20,7 @@ import {
   executeGmail,
   executeHttpRequest,
   executeLoop,
+  executeMysql,
   executePostgres,
   executeSheets,
   executeSlack,
@@ -64,6 +69,25 @@ export async function executeLeased(
   try {
     const leased = { ...handlers };
     const gate = quota ? admission(handlers, quota, id) : undefined;
+    if (handlers.mysql === executeMysql)
+      leased.mysql = (ctx) =>
+        executeMysql(ctx, async (plan) => {
+          let result: import("@workflow/types").Json = null;
+          await createCredentialResolver(runs.manager.dataSource)(
+            {
+              runId: ctx.runId,
+              nodeKey: ctx.nodeKey,
+              workerToken: lease.token,
+              nodeKind: "mysql",
+              credentialKind: "mysql",
+              credentialId: String(ctx.config.credentialId),
+            },
+            async (secret) => {
+              result = await runMysql(secret, plan, ctx.signal);
+            },
+          );
+          return result;
+        });
     if (handlers.postgres === executePostgres)
       leased.postgres = (ctx) =>
         executePostgres(ctx, async (plan) => {

@@ -36,6 +36,8 @@ export {
   switchRules,
 } from "./flow-control/switch";
 export { waitUntil } from "./flow-control/wait";
+export { mysqlNode, postgresNode } from "./integrations/database";
+export { mysqlPlan } from "./integrations/database-plan";
 export {
   githubNode,
   githubOperations,
@@ -50,7 +52,6 @@ export {
   httpRequestNode,
   validHttpUrl,
 } from "./integrations/http-request";
-export { postgresNode } from "./integrations/postgres";
 export * from "./integrations/postgres-plan";
 export * from "./integrations/sheets";
 export { slackNode, validateSlackText } from "./integrations/slack";
