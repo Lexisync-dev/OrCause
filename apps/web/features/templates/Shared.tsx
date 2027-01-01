@@ -90,6 +90,7 @@ export function TemplateDetail({
                   {file.draft.nodes.map((n) =>
                     n.kind === "github" ||
                     n.kind === "githubTrigger" ||
+                    n.kind === "mongodb" ||
                     n.kind === "mysql" ||
                     n.kind === "postgres" ||
                     n.kind === "mysqlTrigger" ||

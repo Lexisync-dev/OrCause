@@ -4,7 +4,7 @@ Use [@workflow/sdk](../packages/sdk/src/index.ts) for trusted, reviewed integrat
 
 ## Database capability
 
-The [PostgreSQL](POSTGRES.md) and [MySQL](MYSQL.md) actions declare `database: "postgres"` and `database: "mysql"` respectively. Each declares one matching credential and uses the host-provided database client. External drivers live in `@workflow/database-adapters`. The worker binds the validated operation to a leased credential. The integration receives neither a driver nor a password. Keep HTTP permissions, preview execution, automatic retries and replay disabled for this capability.
+The [PostgreSQL](POSTGRES.md), [MySQL](MYSQL.md) and [MongoDB](MONGODB.md) actions declare `database` as `postgres`, `mysql` and `mongodb` respectively. Each declares one matching credential and uses the host-provided database client. External drivers live in `@workflow/database-adapters`. The worker binds the validated operation to a leased credential. The integration receives neither a driver nor a password. Keep HTTP permissions, preview execution, automatic retries and replay disabled for this capability.
 
 ## Try the scaffold
 

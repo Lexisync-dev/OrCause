@@ -2,6 +2,8 @@
 
 [Resume work](HANDOFF.md) · [System and contracts](ARCHITECTURE.md) · [Delivery status](PROGRESS.md) · [Decisions](DECISIONS.md) · [Next work](ROADMAP.md)
 
+[MongoDB actions](MONGODB.md) require matching WORKFLOW_MONGODB_TARGETS on the API and worker. Run `bash scripts/test-mongodb.sh` with disposable containers.
+
 [MySQL actions](MYSQL.md) use matching approved profiles on API and worker. For [MySQL Trigger](MYSQL_TRIGGER.md), include the scheduler in the target configuration and vault key distribution. Run `bash scripts/test-mysql.sh` to verify leased execution against a disposable target.
 
 [PostgreSQL actions](POSTGRES.md) and [PostgreSQL Trigger](POSTGRES_TRIGGER.md) use matching approved profiles on API, worker and scheduler. Run `bash scripts/test-postgres.sh` to verify the adapter against two disposable databases.

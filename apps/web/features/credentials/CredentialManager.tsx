@@ -62,6 +62,7 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  mongodb: "MongoDB",
   mysql: "MySQL",
   postgres: "PostgreSQL",
   googleOAuth: "Google account",
@@ -73,6 +74,7 @@ const kinds = {
 };
 
 const icons = {
+  mongodb: KeyRound,
   mysql: KeyRound,
   postgres: KeyRound,
   googleOAuth: KeyRound,
@@ -467,7 +469,9 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
-                    {(row.kind === "mysql" || row.kind === "postgres") &&
+                    {(row.kind === "mongodb" ||
+                      row.kind === "mysql" ||
+                      row.kind === "postgres") &&
                       query.data.enabled && (
                         <DatabaseTest
                           provider={row.kind}
@@ -487,6 +491,7 @@ export function CredentialManager({
                         <SlackTest key={row.revision} id={row.id} />
                       )}
                     {row.kind !== "googleOAuth" &&
+                      row.kind !== "mongodb" &&
                       row.kind !== "mysql" &&
                       row.kind !== "postgres" &&
                       row.kind !== "webhook" &&
@@ -617,7 +622,7 @@ export function CredentialManager({
               )}
               {edit.mode !== "revoke" && (
                 <div className="grid gap-2">
-                  {["mysql", "postgres"].includes(
+                  {["mongodb", "mysql", "postgres"].includes(
                     edit.mode === "add" ? kind : edit.row.kind,
                   ) ? (
                     <>
@@ -637,6 +642,8 @@ export function CredentialManager({
                   <small className="text-muted-foreground">
                     {
                       {
+                        mongodb:
+                          "Use an approved MongoDB target and its database password.",
                         mysql:
                           "Use an approved MySQL target and its database password.",
                         postgres:

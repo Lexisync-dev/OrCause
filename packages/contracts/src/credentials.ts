@@ -7,6 +7,7 @@ export const CredentialKindSchema = z.enum([
   "webhook",
   "slackBot",
   "githubPat",
+  "mongodb",
   "mysql",
   "postgres",
   "googleOAuth",
@@ -71,6 +72,7 @@ export interface CredentialUse {
       | "httpRequest"
       | "webhook"
       | "waitForWebhook"
+      | "mongodb"
       | "mysql"
       | "postgres"
       | "googleSheets"
@@ -184,3 +186,16 @@ export interface PostgresCatalog {
 export const MysqlDiscoverySchema = PostgresDiscoverySchema;
 export type MysqlDiscovery = PostgresDiscovery;
 export type MysqlCatalog = PostgresCatalog;
+
+export const MongodbDiscoverySchema = z.strictObject({
+  collection: z
+    .string()
+    .regex(/^[a-zA-Z_][a-zA-Z0-9_-]{0,62}$/)
+    .optional(),
+});
+export type MongodbDiscovery = z.infer<typeof MongodbDiscoverySchema>;
+export interface MongodbCatalog {
+  database: string;
+  collections: string[];
+  fields: string[];
+}

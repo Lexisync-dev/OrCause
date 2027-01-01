@@ -17,6 +17,7 @@ import { executionConfig } from "@workflow/config";
 import {
   type CredentialUse,
   GitHubDiscoveryQuery,
+  MongodbDiscoverySchema,
   MysqlDiscoverySchema,
   PostgresDiscoverySchema,
   SlackChannelQuery,
@@ -86,7 +87,7 @@ export class CredentialsController {
  FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id
  JOIN workflow_nodes n ON n.version_id=v.id
  JOIN credentials c ON c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId'
- WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('github','githubTrigger','mysqlTrigger','postgresTrigger','postgres','mysql','googleSheets','gmailSend','slackSend','httpRequest','webhook','waitForWebhook')
+ WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('github','githubTrigger','mysqlTrigger','postgresTrigger','postgres','mongodb','mysql','googleSheets','gmailSend','slackSend','httpRequest','webhook','waitForWebhook')
  GROUP BY c.id,w.id,w.name,v.version_no,v.published ORDER BY w.name,w.id,version DESC`,
       [LOCAL_WORKSPACE_ID],
     );
@@ -103,6 +104,22 @@ export class CredentialsController {
   @Put(":id")
   replace(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.vault.replace(id, body).catch(handleError);
+  }
+  @Post(":id/mongodb/catalog")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async mongodbCatalog(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    try {
+      return await this.vault.mongodbCatalog(
+        id,
+        MongodbDiscoverySchema.parse(body),
+      );
+    } catch {
+      throw new BadRequestException("Unable to load MongoDB metadata.");
+    }
   }
   @Post(":id/mysql/catalog")
   @HttpCode(200)
@@ -134,6 +151,18 @@ export class CredentialsController {
       );
     } catch {
       throw new BadRequestException("Unable to load PostgreSQL metadata.");
+    }
+  }
+  @Post(":id/mongodb/test")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async mongodbTest(@Param("id", ParseUUIDPipe) id: string) {
+    try {
+      return await this.vault.testMongodb(id);
+    } catch {
+      throw new BadRequestException(
+        "MongoDB connection failed. Check target, TLS and credentials.",
+      );
     }
   }
   @Post(":id/mysql/test")

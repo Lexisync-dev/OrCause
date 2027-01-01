@@ -8,6 +8,7 @@ for (const t of templates)
     const draft = t.create();
     for (const n of draft.nodes)
       if (
+        n.data.kind === "mongodb" ||
         n.data.kind === "mysql" ||
         n.data.kind === "postgres" ||
         n.data.kind === "mysqlTrigger" ||

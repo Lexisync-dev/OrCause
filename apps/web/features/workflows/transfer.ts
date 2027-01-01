@@ -18,6 +18,7 @@ export function parseTransfer(text: string) {
         ![
           "github",
           "githubTrigger",
+          "mongodb",
           "mysql",
           "postgres",
           "mysqlTrigger",

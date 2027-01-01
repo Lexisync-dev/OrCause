@@ -22,4 +22,5 @@ export const starterIndex = [
   },
   { id: "mysql-orders", name: "MySQL order lookup", category: "Commerce" },
   { id: "mysql-watch", name: "Watch MySQL orders", category: "Commerce" },
+  { id: "mongodb-orders", name: "MongoDB order lookup", category: "Commerce" },
 ] as const;

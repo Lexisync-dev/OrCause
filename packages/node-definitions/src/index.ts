@@ -52,6 +52,12 @@ export {
   httpRequestNode,
   validHttpUrl,
 } from "./integrations/http-request";
+export { mongodbNode } from "./integrations/mongodb";
+export {
+  type MongodbPlan,
+  mongodbPlan,
+  mongoOperations,
+} from "./integrations/mongodb-plan";
 export * from "./integrations/postgres-plan";
 export * from "./integrations/sheets";
 export { slackNode, validateSlackText } from "./integrations/slack";

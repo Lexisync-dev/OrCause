@@ -31,6 +31,7 @@ export function diagnostics(
       kind !== "github" &&
       kind !== "mysqlTrigger" &&
       kind !== "postgresTrigger" &&
+      kind !== "mongodb" &&
       kind !== "mysql" &&
       kind !== "postgres" &&
       !isGoogleAction(kind) &&
@@ -51,17 +52,19 @@ export function diagnostics(
             !c.revokedAt &&
             (kind === "githubTrigger" || kind === "github"
               ? c.kind === "githubPat"
-              : kind === "mysqlTrigger" || kind === "mysql"
-                ? c.kind === "mysql"
-                : kind === "postgres" || kind === "postgresTrigger"
-                  ? c.kind === "postgres"
-                  : isGoogleAction(kind)
-                    ? supportsGoogleAction(c, kind)
-                    : kind === "slackSend"
-                      ? c.kind === "slackBot"
-                      : kind === "httpRequest"
-                        ? c.kind === "bearer" || c.kind === "apiKey"
-                        : c.kind === "webhook"),
+              : kind === "mongodb"
+                ? c.kind === "mongodb"
+                : kind === "mysqlTrigger" || kind === "mysql"
+                  ? c.kind === "mysql"
+                  : kind === "postgres" || kind === "postgresTrigger"
+                    ? c.kind === "postgres"
+                    : isGoogleAction(kind)
+                      ? supportsGoogleAction(c, kind)
+                      : kind === "slackSend"
+                        ? c.kind === "slackBot"
+                        : kind === "httpRequest"
+                          ? c.kind === "bearer" || c.kind === "apiKey"
+                          : c.kind === "webhook"),
         ))
     )
       warn("Missing or revoked credential. Choose an active replacement.");

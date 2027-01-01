@@ -74,21 +74,23 @@ export function Form({
                 ? c.kind === "webhook"
                 : n.kind === "github" || n.kind === "githubTrigger"
                   ? c.kind === "githubPat"
-                  : n.kind === "mysqlTrigger" || n.kind === "mysql"
-                    ? c.kind === "mysql"
-                    : n.kind === "postgres" || n.kind === "postgresTrigger"
-                      ? c.kind === "postgres"
-                      : isGoogleAction(n.kind)
-                        ? supportsGoogleAction(c, n.kind)
-                        : n.kind === "slackSend"
-                          ? c.kind === "slackBot"
-                          : policy.data?.targets.some(
-                              (t) =>
-                                t.method === n.config.method &&
-                                t.url === n.config.url &&
-                                t.credentialId === c.id &&
-                                t.kind === c.kind,
-                            )),
+                  : n.kind === "mongodb"
+                    ? c.kind === "mongodb"
+                    : n.kind === "mysqlTrigger" || n.kind === "mysql"
+                      ? c.kind === "mysql"
+                      : n.kind === "postgres" || n.kind === "postgresTrigger"
+                        ? c.kind === "postgres"
+                        : isGoogleAction(n.kind)
+                          ? supportsGoogleAction(c, n.kind)
+                          : n.kind === "slackSend"
+                            ? c.kind === "slackBot"
+                            : policy.data?.targets.some(
+                                (t) =>
+                                  t.method === n.config.method &&
+                                  t.url === n.config.url &&
+                                  t.credentialId === c.id &&
+                                  t.kind === c.kind,
+                              )),
           ) ?? [],
       })) ?? [];
   return (

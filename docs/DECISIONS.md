@@ -351,3 +351,7 @@ External pools and result normalization live in `@workflow/database-adapters` to
 ## 2027-01-01 · MySQL polling
 
 Use read-only table polling to reuse the existing scheduler and durable admission transaction without binlog privileges. Retain the PostgreSQL cursor format and separate MySQL origins by provider. Compare integer keys using exact decimal casts and format timestamps with six fractional digits in UTC so paging cannot round away key or time differences. Require a stable primary key and a timestamp maintained by the source for changes. This design intentionally omits deletes and intermediate versions.
+
+## MongoDB action scope · 2027-01-01
+
+Use an operator-approved direct host and database per credential. Topology discovery could move connections outside the approved target. The browser-safe compiler permits a small document and aggregation grammar to keep dynamic input inside the same policy as static JSON. The worker owns BSON encoding and driver calls. Bulk writes recheck the filter against bounded IDs and can partially succeed on standalone servers. Automatic retry could duplicate an external change. Retire dependent workflows and migrate credential records before reverting migration 1797750000000. Even revoked rows block downgrade. See [MongoDB actions](MONGODB.md).

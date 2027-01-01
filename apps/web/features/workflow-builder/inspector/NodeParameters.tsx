@@ -9,6 +9,7 @@ import { NodeForm } from "@workflow/node-forms";
 import dynamic from "next/dynamic";
 import { ExpressionField } from "../expressions/ExpressionField";
 import { DatabaseSettings } from "../integrations/DatabaseSettings";
+import { MongodbSettings } from "../integrations/MongodbSettings";
 import { WebhookCredential } from "../integrations/WebhookPanel";
 import type { Draft, Tile } from "../model/graph";
 import { AggregateSettings } from "./AggregateSettings";
@@ -44,6 +45,9 @@ export function NodeParameters({
   const { kind, config } = node.data;
   const canMap =
     supportsMapping(kind) &&
+    (kind !== "mongodb" ||
+      config.valueMode === "mapping" ||
+      !["insertMany", "aggregate"].includes(config.operation)) &&
     ((kind !== "mysql" && kind !== "postgres") ||
       config.operation !== "query" ||
       config.valueMode === "mapping") &&
@@ -54,6 +58,11 @@ export function NodeParameters({
         canMap &&
         config.valueMode === "mapping" &&
         ["value", "valueMode"].includes(property.key)
+      )
+        return false;
+      if (
+        kind === "mongodb" &&
+        ["credentialId", "collection", "operation"].includes(property.key)
       )
         return false;
       // These composite editors own the other properties as well.
@@ -101,8 +110,29 @@ export function NodeParameters({
           change={change}
         />
       )}
+      {kind === "mongodb" && (
+        <MongodbSettings
+          key={node.id}
+          id={node.id}
+          config={config}
+          change={change}
+        />
+      )}
       <NodeForm
-        properties={properties}
+        properties={
+          kind === "mongodb"
+            ? properties.map((p) =>
+                p.key === "value"
+                  ? { ...p, control: "json" as const }
+                  : p.key === "valueMode" && !canMap
+                    ? {
+                        ...p,
+                        options: { fixed: "Fixed", expression: "Expression" },
+                      }
+                    : p,
+              )
+            : properties
+        }
         defaults={definitions[kind].defaults}
         baseline={baseline}
         onReset={(key) => {

@@ -10,13 +10,16 @@ import {
 } from "@workflow/contracts";
 import { CredentialEntity } from "@workflow/database";
 import {
+  discoverMongodb,
   discoverMysql,
   discoverPostgres,
+  mongodbTarget,
   mysqlTarget,
   type PollSource,
   postgresTarget,
   readMysqlRows,
   readPostgresRows,
+  withMongodb,
   withMysql,
   withPostgres,
 } from "@workflow/database-adapters";
@@ -69,9 +72,13 @@ function metadata({
 }
 
 function validateSecret(kind: CredentialMetadata["kind"], secret: string) {
-  if (kind === "postgres" || kind === "mysql") {
+  if (kind === "postgres" || kind === "mysql" || kind === "mongodb") {
     try {
-      (kind === "postgres" ? postgresTarget : mysqlTarget)(secret);
+      (kind === "postgres"
+        ? postgresTarget
+        : kind === "mongodb"
+          ? mongodbTarget
+          : mysqlTarget)(secret);
     } catch {
       throw new InvalidCredential();
     }
@@ -129,6 +136,14 @@ export class CredentialVault {
       readPostgresRows(secret, source, position, signal),
     );
   }
+  async mongodbCatalog(
+    id: string,
+    query: import("@workflow/contracts").MongodbDiscovery,
+  ) {
+    return this.withProvider("mongodb", id, (secret) =>
+      discoverMongodb(secret, query),
+    );
+  }
   async mysqlCatalog(
     id: string,
     query: import("@workflow/contracts").MysqlDiscovery,
@@ -143,6 +158,14 @@ export class CredentialVault {
   ) {
     return this.withProvider("postgres", id, (secret) =>
       discoverPostgres(secret, query),
+    );
+  }
+  async testMongodb(id: string) {
+    return this.withProvider("mongodb", id, (secret) =>
+      withMongodb(secret, false, async (db, signal) => {
+        await db.command({ ping: 1 }, { signal });
+        return { connected: true };
+      }),
     );
   }
   async testMysql(id: string) {
@@ -170,7 +193,13 @@ export class CredentialVault {
     });
   }
   private async withProvider<T>(
-    kind: "mysql" | "postgres" | "slackBot" | "githubPat" | "googleOAuth",
+    kind:
+      | "mongodb"
+      | "mysql"
+      | "postgres"
+      | "slackBot"
+      | "githubPat"
+      | "googleOAuth",
     id: string,
     operation: (token: string, account: string) => Promise<T>,
   ): Promise<T> {

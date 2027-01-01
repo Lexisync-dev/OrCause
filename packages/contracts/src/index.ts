@@ -10,6 +10,7 @@ export interface HealthResponse {
   status: "ok";
 }
 
+export type { MongodbPlan } from "@workflow/node-definitions";
 export type { AnnotationColor, CanvasAnnotation } from "@workflow/types";
 export * from "./common/error";
 export * from "./common/pagination";

@@ -52,6 +52,7 @@ const samples = {
       ["Row ID", String(v)],
     ],
   },
+  "mongodb-orders": lookup,
   "mysql-orders": lookup,
   "postgres-orders": lookup,
   "github-open-issues": {

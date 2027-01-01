@@ -33,6 +33,7 @@ test("every definition has a handler, valid draft defaults and matching form fie
         "postgresTrigger",
         "githubTrigger",
         "postgres",
+        "mongodb",
         "mysql",
         "googleSheets",
         "gmailSend",
