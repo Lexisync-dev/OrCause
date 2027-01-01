@@ -76,6 +76,19 @@ export const connectors: Record<ConnectorKind, Spec> = {
       },
     },
   },
+  telegram: {
+    name: "Telegram",
+    color: "#269bdb",
+    hint: "Use numeric chat IDs from the approved profile. Sends use plain text.",
+    operations: {
+      me: { label: "Get bot", example: {} },
+      chat: { label: "Get chat", example: { chat: "-1001234567890" } },
+      send: {
+        label: "Send text",
+        example: { chat: "-1001234567890", text: "Order fulfilled" },
+      },
+    },
+  },
   rabbitmq: {
     name: "RabbitMQ",
     color: "#f97316",

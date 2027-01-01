@@ -200,6 +200,10 @@ const icons = {
       <path d="M5 8l7-3 1 3h6l1-3 7 3 3 15-7 4-3-4H12l-3 4-7-4zM10 14a2 2 0 1 0 .01 0M22 14a2 2 0 1 0 .01 0" />
     ),
   },
+  telegram: {
+    ink: "blue",
+    art: <path d="M2 14L30 3l-5 26-10-8-5 5-1-9zM9 17L24 9 15 21" />,
+  },
   redis: {
     ink: "coral",
     art: (

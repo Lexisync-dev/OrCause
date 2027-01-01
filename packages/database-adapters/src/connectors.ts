@@ -4,8 +4,15 @@ import { discord } from "./discord/client";
 import { kafka } from "./kafka/client";
 import { rabbitmq } from "./rabbitmq/client";
 import { s3 } from "./s3/client";
+import { telegram } from "./telegram/client";
 
-const drivers: Record<ConnectorKind, Driver> = { rabbitmq, discord, s3, kafka };
+const drivers: Record<ConnectorKind, Driver> = {
+  rabbitmq,
+  telegram,
+  discord,
+  s3,
+  kafka,
+};
 export function validateConnection(kind: ConnectorKind, secret: string) {
   drivers[kind].validate(secret);
 }

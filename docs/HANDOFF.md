@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-discord-integration` through `a91200b` plus Phase 37 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-telegram-integration` through `a754755` plus Phase 38 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 37 [Discord actions](CONNECTORS.md). Discord bot profiles allow channel lookup, bounded message history and opt-in sends with mentions suppressed. Injected requests covered permissions, projection, redirects, token echoes and size limits. Workspace typechecks and boundaries passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
+Phase 38 [Telegram actions](CONNECTORS.md). Telegram profiles allow bot identification, scoped chat inspection and opt-in plain text sends. Injected Bot API tests, all workspace typechecks and web, node and trigger suites passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
 
 ## Previous MongoDB actions checkpoint
 

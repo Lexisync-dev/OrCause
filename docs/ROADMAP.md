@@ -62,3 +62,5 @@ Phase 35 delivered [Amazon S3 actions](CONNECTORS.md). Verify staging permission
 Phase 36 delivered [S3 Trigger](CONNECTORS.md). Verify staging permissions and handling of connection failures.
 
 Phase 37 delivered [Discord actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.
+
+Phase 38 delivered [Telegram actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.

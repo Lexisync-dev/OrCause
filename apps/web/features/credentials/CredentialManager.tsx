@@ -67,6 +67,7 @@ const kinds = {
   kafka: "Kafka",
   s3: "Amazon S3",
   discord: "Discord",
+  telegram: "Telegram",
   redis: "Redis",
   mongodb: "MongoDB",
   mysql: "MySQL",
@@ -84,6 +85,7 @@ const icons = {
   kafka: KeyRound,
   s3: KeyRound,
   discord: KeyRound,
+  telegram: KeyRound,
   redis: KeyRound,
   mongodb: KeyRound,
   mysql: KeyRound,
@@ -668,6 +670,7 @@ export function CredentialManager({
                         s3: "Use the approved S3 profile and secret access key.",
                         discord:
                           "Use an approved Discord profile and bot token.",
+                        telegram: "Use a Telegram profile and BotFather token.",
                         redis:
                           "Use an approved external Redis target ID and ACL password.",
                         mongodb:

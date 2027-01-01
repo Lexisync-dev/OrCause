@@ -395,3 +395,7 @@ Use direct notifications to capture deletions and rapid updates without scanning
 ## 2027-01-01 · Discord actions
 
 Bound and sanitize provider responses centrally because error bodies and transport exceptions can contain private data.
+
+## 2027-01-01 · Telegram actions
+
+Keep complete bot tokens in the credential vault and discard transport errors containing authenticated URLs.

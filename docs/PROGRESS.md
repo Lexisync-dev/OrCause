@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-discord-integration` following `a91200b`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-01 on `workflow-telegram-integration` following `a754755`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Telegram actions · 2027-01-01
+
+Phase 38. Telegram profiles allow bot identification, scoped chat inspection and opt-in plain text sends. Injected Bot API tests, all workspace typechecks and web, node and trigger suites passed.
 
 ## Discord actions · 2027-01-01
 

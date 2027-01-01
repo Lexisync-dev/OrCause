@@ -78,3 +78,7 @@ Activation checks the queue ARN. Each read leases one message for 60 seconds. Th
 ## Discord
 
 Use WORKFLOW_DISCORD_TARGETS with an array such as `[{"id":"alerts","channels":["123456789012345678"],"allowSend":true}]`. Use a bot token as the password. Test checks the first channel. Grant View Channel and, where needed, Read Message History or Send Messages. Discord may omit content without message content access. List returns up to ten recent [messages](https://docs.discord.com/developers/resources/message). Send accepts plain message content up to 2,000 characters, with mention parsing disabled. A failed or rate-limited response is surfaced as an operation failure. Check delivery before retrying.
+
+## Telegram
+
+Set WORKFLOW_TELEGRAM_TARGETS to `[{"id":"alerts","chats":["-1001234567890"],"allowSend":true}]` with your actual chat IDs as strings. Save the credential as profile ID, colon and complete BotFather token including its internal colon. Test uses getMe. Get chat returns selected public details. Send uses plain text with link previews disabled and returns the chat ID, message ID and date. The bot must already have access to the chat. The [Bot API](https://core.telegram.org/bots/api) embeds tokens in request paths. Keep proxy URL logging off.

@@ -123,3 +123,5 @@ GitHub issue polling is the exception to the public HTTPS requirement for GitHub
 [S3 Trigger](CONNECTORS.md) · Dedicated SQS queues deliver scoped object creation or removal events. The scheduler settles after database admission.
 
 [Discord actions](CONNECTORS.md) · Discord bot profiles allow channel lookup, bounded message history and opt-in sends with mentions suppressed.
+
+[Telegram actions](CONNECTORS.md) · Telegram profiles allow bot identification, scoped chat inspection and opt-in plain text sends.
