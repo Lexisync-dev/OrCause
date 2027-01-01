@@ -50,3 +50,14 @@ test("poll pages fail as a unit and backoff is bounded", () => {
   expect(retryDelay(0)).toBe(15000);
   expect(retryDelay(100)).toBe(3600000);
 });
+test("stream registry requires a reader and exposes only metadata", () => {
+  const spec = {
+    id: "test-stream",
+    mode: "stream",
+    label: "Stream",
+    events: ["insert"],
+  };
+  expect(() => new TriggerRegistry([spec])).toThrow();
+  const registry = new TriggerRegistry([{ ...spec, read: async () => {} }]);
+  expect(registry.list()).toEqual([spec]);
+});

@@ -7,7 +7,7 @@ export type ProviderSelection = z.infer<typeof ProviderSelectionSchema>;
 export interface TriggerDescriptor {
   id: string;
   label: string;
-  mode: "webhook" | "poll";
+  mode: "webhook" | "poll" | "stream";
   events: readonly string[];
 }
 export interface SubscriptionStatus extends ProviderSelection {
