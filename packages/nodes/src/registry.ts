@@ -12,6 +12,7 @@ import { execute as subWorkflow } from "./flow-control/sub-workflow/execute";
 import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as wait } from "./flow-control/wait/execute";
 import { execute as waitForWebhook } from "./flow-control/wait-for-webhook/execute";
+import { connectorBindings } from "./integrations/connectors";
 import { execute as github } from "./integrations/github/execute";
 import { execute as gmailSend } from "./integrations/gmail/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
@@ -65,6 +66,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
     httpRequest: [httpRequest],
     github: [github],
     postgres: [postgres],
+    ...connectorBindings,
     redis: [redis],
     mongodb: [mongodb],
     mysql: [mysql],

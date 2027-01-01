@@ -1,0 +1,141 @@
+import { defineCredential, defineNode } from "@workflow/sdk";
+import {
+  type ConnectorKind,
+  connectorKinds,
+  isConnector,
+  type JsonObject,
+} from "@workflow/types";
+import { integrationDefinition } from "../core/integration-definition";
+import {
+  checkJson,
+  invalid,
+  isExpression,
+  object,
+  validCredentialId,
+} from "../core/validation";
+
+export { type ConnectorKind, connectorKinds, isConnector };
+
+interface Spec {
+  name: string;
+  color: string;
+  hint: string;
+  operations: Record<
+    string,
+    { label: string; example: JsonObject; optional?: string[] }
+  >;
+}
+export const connectors: Record<ConnectorKind, Spec> = {
+  rabbitmq: {
+    name: "RabbitMQ",
+    color: "#f97316",
+    hint: "Publish persistent JSON to an existing queue. Use a unique stable messageId per event.",
+    operations: {
+      inspect: { label: "Inspect queue", example: { queue: "orders" } },
+      publish: {
+        label: "Publish message",
+        example: {
+          queue: "orders",
+          messageId: "order-42",
+          message: { orderId: 42 },
+        },
+      },
+    },
+  },
+};
+export function connectorArgs(kind: ConnectorKind, op: string, value: unknown) {
+  const ops = connectors[kind].operations;
+  if (!Object.hasOwn(ops, op) || !object(value))
+    invalid("Choose an operation and supply a JSON object.");
+  const { example, optional = [] } = ops[op];
+  checkJson(value);
+  if (Object.keys(value).some((k) => !Object.hasOwn(example, k)))
+    invalid("Remove extra arguments.");
+  for (const [key, ex] of Object.entries(example)) {
+    if (!Object.hasOwn(value, key) && optional.includes(key)) continue;
+    if (!Object.hasOwn(value, key)) invalid("Missing " + key);
+    if (
+      typeof ex === "string" &&
+      (typeof value[key] !== "string" || !value[key])
+    )
+      invalid("Expected nonempty " + key);
+    if (typeof ex === "number" && !Number.isSafeInteger(value[key]))
+      invalid("Expected integer " + key);
+  }
+  return value;
+}
+function build(type: ConnectorKind) {
+  const { name, hint, color, operations } = connectors[type];
+  const op = Object.keys(operations)[0];
+  const node = defineNode({
+    type,
+    name,
+    version: 1,
+    connector: type,
+    ports: ["out"],
+    credentials: [defineCredential({ type, name, version: 1, kind: type })],
+    properties: [
+      {
+        key: "credentialId",
+        label: "Connection",
+        type: "string",
+        default: "",
+        required: true,
+      },
+      {
+        key: "operation",
+        label: "Operation",
+        type: "select",
+        default: op,
+        options: Object.fromEntries(
+          Object.entries(operations).map(([k, v]) => [k, v.label]),
+        ),
+      },
+      {
+        key: "valueMode",
+        label: "Input mode",
+        type: "select",
+        default: "fixed",
+        options: {
+          fixed: "Fixed",
+          expression: "Expression",
+          mapping: "Mapping",
+        },
+      },
+      {
+        key: "value",
+        type: "string",
+        label: "Arguments",
+        default: JSON.stringify(operations[op].example),
+        expressionMode: "valueMode",
+        multiline: true,
+        editor: "json",
+      },
+    ],
+  });
+  return {
+    node,
+    definition: integrationDefinition(node, {
+      category: "integrations",
+      color,
+      hint,
+      validate(c) {
+        if (!validCredentialId(c.credentialId)) invalid("Choose a connection.");
+        if (isExpression(c)) return;
+        let input: unknown;
+        try {
+          input = JSON.parse(c.value);
+        } catch {
+          invalid("Enter valid JSON arguments.");
+        }
+        connectorArgs(type, c.operation, input);
+      },
+    }),
+  };
+}
+export const connectorNodes = Object.fromEntries(
+  connectorKinds.map((k) => [k, build(k)]),
+) as Record<ConnectorKind, ReturnType<typeof build>>;
+export const connectorDefinitions = Object.fromEntries(
+  connectorKinds.map((k) => [k, connectorNodes[k].definition]),
+) as Record<ConnectorKind, ReturnType<typeof build>["definition"]>;

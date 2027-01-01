@@ -367,3 +367,7 @@ Require dedicated targets and prefixes. Grant writes, scan and publish separatel
 ## 2027-01-01 · Redis Trigger
 
 Keep Streams durable with inclusive anchor checks. Limit Pub/Sub to best-effort single-scheduler delivery with a bounded expiring buffer.
+
+## 2027-01-01 · RabbitMQ actions
+
+Separate connector access from HTTP and database capabilities. Require an active worker lease and stable message identity.

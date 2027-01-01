@@ -1,4 +1,4 @@
-import { definitions } from "@workflow/node-definitions";
+import { definitions, isConnector } from "@workflow/node-definitions";
 import { Button, PageHeader, ResourceState } from "@workflow/ui";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -90,6 +90,7 @@ export function TemplateDetail({
                   {file.draft.nodes.map((n) =>
                     n.kind === "github" ||
                     n.kind === "githubTrigger" ||
+                    isConnector(n.kind) ||
                     n.kind === "redis" ||
                     n.kind === "mongodb" ||
                     n.kind === "mysql" ||

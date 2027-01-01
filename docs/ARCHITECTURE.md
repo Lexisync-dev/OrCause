@@ -258,3 +258,7 @@ Redis v1 uses approved external profiles, scoped ACL credentials and leased exec
 ### Redis Trigger
 
 The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints. See [configuration](REDIS.md).
+
+### RabbitMQ actions
+
+Approved AMQP profiles support queue inspection and confirmed JSON publication via the new scoped connector capability. See [configuration](CONNECTORS.md).

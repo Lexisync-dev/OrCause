@@ -6,6 +6,7 @@ export const descriptions = {
   postgresTrigger: "Watch a table for new or updated rows",
   githubTrigger: "Receive GitHub repository events",
   github: "Manage issues and pull requests",
+  rabbitmq: "RabbitMQ · Use an approved RabbitMQ target and its AMQP password.",
   redis: "Read keys, update collections or publish messages",
   mongodb: "Read, aggregate and write MongoDB documents",
   mysql: "Query and change rows in MySQL",

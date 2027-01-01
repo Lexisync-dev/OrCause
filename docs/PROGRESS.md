@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-01 on `workflow-redis-trigger` following `e73d478`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-01 on `workflow-rabbitmq-integration` following `b64177e`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## RabbitMQ actions · 2027-01-01
+
+Phase 31. Approved AMQP profiles support queue inspection and confirmed JSON publication via the new scoped connector capability. A disposable RabbitMQ broker passed routing, confirmation and denial checks. Web typecheck and boundary checks passed.
 
 ## Redis Trigger · 2027-01-01
 

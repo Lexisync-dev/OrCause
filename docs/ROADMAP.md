@@ -48,3 +48,5 @@ For each phase, document the decision and compatibility impact, keep the impleme
 Phase 29 delivered [Redis actions](REDIS.md). Verify staging permissions and handling of connection failures.
 
 Phase 30 delivered [Redis Trigger](REDIS.md). Verify staging permissions and handling of connection failures.
+
+Phase 31 delivered [RabbitMQ actions](CONNECTORS.md). Verify staging permissions and handling of connection failures.

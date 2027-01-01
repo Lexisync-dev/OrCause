@@ -1,16 +1,32 @@
 import type { HttpTarget } from "@workflow/types";
+import { type ConnectorKind, isConnector } from "@workflow/types";
 import type { CredentialDefinition } from "./definition";
 
 export interface Permissions {
+  readonly connector?: ConnectorKind;
   readonly database?: "redis" | "mongodb" | "mysql" | "postgres";
   readonly http?: "authenticated" | "optional" | "anonymous";
   readonly credentials?: readonly CredentialDefinition[];
 }
 export function checkPermissions({
+  connector,
   http,
   database,
   credentials = [],
 }: Permissions) {
+  if (connector !== undefined) {
+    if (
+      !isConnector(connector) ||
+      http !== undefined ||
+      database !== undefined ||
+      credentials.length !== 1 ||
+      credentials[0].kind !== connector
+    )
+      throw TypeError("Expected a matching connector credential.");
+    return;
+  }
+  if (credentials.some((c) => isConnector(c.kind)))
+    throw TypeError("Connector credentials are scoped to their driver.");
   if (database !== undefined) {
     if (
       (database !== "postgres" &&

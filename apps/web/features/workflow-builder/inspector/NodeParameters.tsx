@@ -1,6 +1,7 @@
 import {
   definitions,
   hasRequestBody,
+  isConnector,
   isSourceKind,
   type NodeProperty,
   ports,
@@ -10,6 +11,7 @@ import {
 import { NodeForm } from "@workflow/node-forms";
 import dynamic from "next/dynamic";
 import { ExpressionField } from "../expressions/ExpressionField";
+import { ConnectorSettings } from "../integrations/ConnectorSettings";
 import { DatabaseSettings } from "../integrations/DatabaseSettings";
 import { MongodbSettings } from "../integrations/MongodbSettings";
 import { RedisSettings } from "../integrations/RedisSettings";
@@ -70,7 +72,7 @@ export function NodeParameters({
       )
         return false;
       if (
-        kind === "redis" &&
+        (isConnector(kind) || kind === "redis") &&
         ["credentialId", "operation"].includes(property.key)
       )
         return false;
@@ -128,6 +130,14 @@ export function NodeParameters({
           onUseSample={onUseSample}
           key={node.id}
           id={node.id}
+          config={config}
+          change={change}
+        />
+      )}
+      {isConnector(kind) && (
+        <ConnectorSettings
+          id={node.id}
+          kind={kind}
           config={config}
           change={change}
         />

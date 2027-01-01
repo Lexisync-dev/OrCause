@@ -12,6 +12,11 @@ import {
   readGraph,
   WorkflowVersionEntity,
 } from "@workflow/database";
+import {
+  isConnector,
+  isSourceKind,
+  sourceTriggers,
+} from "@workflow/node-definitions";
 import { integrationTarget, isHttpKind } from "@workflow/nodes";
 import { httpTargets } from "@workflow/orchestrator";
 import { requireWebhookCredential } from "@workflow/triggers";
@@ -85,43 +90,42 @@ export class WorkflowPublicationService {
               : "Choose an active Slack bot credential.",
           );
       for (const node of graph.nodes) {
+        const kind = node.kind;
+        const required = isConnector(kind)
+          ? kind
+          : isSourceKind(kind)
+            ? sourceTriggers[kind].provider
+            : kind === "redis"
+              ? "redis"
+              : kind === "mongodb" || kind === "mongodbTrigger"
+                ? "mongodb"
+                : kind === "mysql" || kind === "mysqlTrigger"
+                  ? "mysql"
+                  : kind === "postgres" || kind === "postgresTrigger"
+                    ? "postgres"
+                    : null;
         if (
-          (node.kind === "redis" ||
-            node.kind === "mongodb" ||
-            node.kind === "redisTrigger" ||
-            node.kind === "mongodbTrigger" ||
-            node.kind === "mysql" ||
-            node.kind === "mysqlTrigger" ||
-            node.kind === "postgres" ||
-            node.kind === "postgresTrigger") &&
+          required &&
           (!process.env.WORKFLOW_CREDENTIAL_KEYS ||
             !(await manager.findOneBy(CredentialEntity, {
               workspaceId: workflow.workspaceId,
               id: node.config.credentialId,
-              kind:
-                node.kind === "redis"
-                  ? "redis"
-                  : node.kind === "redisTrigger"
-                    ? "redis"
-                    : node.kind === "mongodb" || node.kind === "mongodbTrigger"
-                      ? "mongodb"
-                      : node.kind === "mysql" || node.kind === "mysqlTrigger"
-                        ? "mysql"
-                        : "postgres",
+              kind: required,
               revokedAt: IsNull(),
             })))
-        )
-          throw new BadRequestException(
-            node.kind === "redis"
-              ? "Choose an active Redis connection."
-              : node.kind === "mysql" || node.kind === "mysqlTrigger"
-                ? "Choose an active MySQL connection."
-                : node.kind === "redisTrigger"
-                  ? "Choose an active Redis connection."
-                  : node.kind === "mongodb" || node.kind === "mongodbTrigger"
-                    ? "Choose an active MongoDB connection."
-                    : "Choose an active PostgreSQL connection.",
-          );
+        ) {
+          const name =
+            required === "postgres"
+              ? "PostgreSQL"
+              : required === "mysql"
+                ? "MySQL"
+                : required === "mongodb"
+                  ? "MongoDB"
+                  : required === "redis"
+                    ? "Redis"
+                    : required;
+          throw new BadRequestException(`Choose an active ${name} connection.`);
+        }
         if (!isGoogleAction(node.kind)) continue;
         const grant = await manager.findOneBy(CredentialEntity, {
           workspaceId: workflow.workspaceId,

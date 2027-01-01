@@ -1,6 +1,11 @@
 import type { CredentialList, PlaygroundGraph } from "@workflow/contracts";
 import { isGoogleAction, supportsGoogleAction } from "@workflow/contracts";
-import { isTrigger } from "@workflow/node-definitions";
+import {
+  isConnector,
+  isSourceKind,
+  isTrigger,
+  sourceTriggers,
+} from "@workflow/node-definitions";
 export type Warning = { nodeId: string; message: string };
 export function diagnostics(
   graph: PlaygroundGraph,
@@ -29,7 +34,8 @@ export function diagnostics(
     if (
       kind !== "githubTrigger" &&
       kind !== "github" &&
-      kind !== "redisTrigger" &&
+      !isConnector(kind) &&
+      !isSourceKind(kind) &&
       kind !== "mongodbTrigger" &&
       kind !== "mysqlTrigger" &&
       kind !== "postgresTrigger" &&
@@ -55,23 +61,25 @@ export function diagnostics(
             !c.revokedAt &&
             (kind === "githubTrigger" || kind === "github"
               ? c.kind === "githubPat"
-              : kind === "redis"
-                ? c.kind === "redis"
-                : kind === "redisTrigger"
-                  ? c.kind === "redis"
-                  : kind === "mongodbTrigger" || kind === "mongodb"
-                    ? c.kind === "mongodb"
-                    : kind === "mysqlTrigger" || kind === "mysql"
-                      ? c.kind === "mysql"
-                      : kind === "postgres" || kind === "postgresTrigger"
-                        ? c.kind === "postgres"
-                        : isGoogleAction(kind)
-                          ? supportsGoogleAction(c, kind)
-                          : kind === "slackSend"
-                            ? c.kind === "slackBot"
-                            : kind === "httpRequest"
-                              ? c.kind === "bearer" || c.kind === "apiKey"
-                              : c.kind === "webhook"),
+              : isConnector(kind)
+                ? c.kind === kind
+                : isSourceKind(kind)
+                  ? c.kind === sourceTriggers[kind].provider
+                  : kind === "redis"
+                    ? c.kind === "redis"
+                    : kind === "mongodbTrigger" || kind === "mongodb"
+                      ? c.kind === "mongodb"
+                      : kind === "mysqlTrigger" || kind === "mysql"
+                        ? c.kind === "mysql"
+                        : kind === "postgres" || kind === "postgresTrigger"
+                          ? c.kind === "postgres"
+                          : isGoogleAction(kind)
+                            ? supportsGoogleAction(c, kind)
+                            : kind === "slackSend"
+                              ? c.kind === "slackBot"
+                              : kind === "httpRequest"
+                                ? c.kind === "bearer" || c.kind === "apiKey"
+                                : c.kind === "webhook"),
         ))
     )
       warn("Missing or revoked credential. Choose an active replacement.");

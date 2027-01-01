@@ -109,3 +109,5 @@ GitHub issue polling is the exception to the public HTTPS requirement for GitHub
 [Redis actions](REDIS.md) · Redis v1 uses approved external profiles, scoped ACL credentials and leased execution for 25 actions.
 
 [Redis Trigger](REDIS.md) · The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints.
+
+[RabbitMQ actions](CONNECTORS.md) · Approved AMQP profiles support queue inspection and confirmed JSON publication via the new scoped connector capability.

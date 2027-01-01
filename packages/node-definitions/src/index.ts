@@ -36,6 +36,7 @@ export {
   switchRules,
 } from "./flow-control/switch";
 export { waitUntil } from "./flow-control/wait";
+export * from "./integrations/connectors";
 export { mysqlNode, postgresNode } from "./integrations/database";
 export { mysqlPlan } from "./integrations/database-plan";
 export {

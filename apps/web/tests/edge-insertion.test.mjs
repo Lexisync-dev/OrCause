@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { isConnector } from "@workflow/node-definitions";
 import { ReactFlowProvider } from "@xyflow/react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -76,7 +77,7 @@ test("every insert choice works on an existing merge and keeps its other inputs 
         number: "1",
       });
     }
-    if (kind === "redis")
+    if (isConnector(kind) || kind === "redis")
       next.nodes.find((n) => n.id === "new").data.config.credentialId =
         crypto.randomUUID();
     if (kind === "mongodb")

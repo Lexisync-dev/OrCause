@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-01.** Local `workflow-redis-trigger` through `e73d478` plus Phase 30 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-01.** Local `workflow-rabbitmq-integration` through `b64177e` plus Phase 31 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 30 [Redis Trigger](REDIS.md). The scheduler consumes scoped Redis streams or live Pub/Sub messages through encrypted credentials. Stream trimming pauses unsafe checkpoints. Four Chrome tests passed for MongoDB and Redis with real queue workers. The adapter fixture covered both event modes. Boundaries passed after exposing shared JSON types through contracts. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
+Phase 31 [RabbitMQ actions](CONNECTORS.md). Approved AMQP profiles support queue inspection and confirmed JSON publication via the new scoped connector capability. A disposable RabbitMQ broker passed routing, confirmation and denial checks. Web typecheck and boundary checks passed. Hosted CI and production providers remain unverified. Changes are stacked locally on the preceding feature. Next verify staging configuration against an approved endpoint before rollout.
 
 ## Previous MongoDB actions checkpoint
 

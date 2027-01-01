@@ -1,3 +1,4 @@
+import type { ConnectorKind } from "../connectors";
 export type PlaygroundKind =
   | "manual"
   | "webhook"
@@ -36,6 +37,7 @@ export type PlaygroundKind =
   | "respondToWebhook"
   | "output"
   | "github"
+  | ConnectorKind
   | "redis"
   | "mongodb"
   | "mysql"

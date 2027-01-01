@@ -1,3 +1,8 @@
+import {
+  type ConnectorKind,
+  connectors,
+  isConnector,
+} from "@workflow/node-definitions";
 import { Button } from "@workflow/ui";
 import {
   testDatabaseCredential,
@@ -11,7 +16,7 @@ export function DatabaseTest({
   provider,
 }: {
   id: string;
-  provider: "postgres" | "mysql" | "mongodb" | "redis";
+  provider: ConnectorKind | "postgres" | "mysql" | "mongodb" | "redis";
 }) {
   const test = useApiMutation(testDatabaseCredential);
   return (
@@ -21,13 +26,15 @@ export function DatabaseTest({
       error={test.error?.message}
       label={
         test.data?.connected
-          ? provider === "redis"
-            ? "Redis"
-            : provider === "mongodb"
-              ? "MongoDB"
-              : provider === "mysql"
-                ? "MySQL"
-                : "PostgreSQL"
+          ? isConnector(provider)
+            ? connectors[provider].name
+            : provider === "redis"
+              ? "Redis"
+              : provider === "mongodb"
+                ? "MongoDB"
+                : provider === "mysql"
+                  ? "MySQL"
+                  : "PostgreSQL"
           : undefined
       }
     />

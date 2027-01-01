@@ -1,6 +1,7 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
 import type { CredentialMetadata, OAuthOption } from "@workflow/contracts";
+import { connectorKinds, isConnector } from "@workflow/node-definitions";
 import {
   ActionToolbar,
   Button,
@@ -62,6 +63,7 @@ const titles = {
   revoke: "Revoke credential",
 };
 const kinds = {
+  rabbitmq: "RabbitMQ",
   redis: "Redis",
   mongodb: "MongoDB",
   mysql: "MySQL",
@@ -75,6 +77,7 @@ const kinds = {
 };
 
 const icons = {
+  rabbitmq: KeyRound,
   redis: KeyRound,
   mongodb: KeyRound,
   mysql: KeyRound,
@@ -471,7 +474,8 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
-                    {(row.kind === "redis" ||
+                    {(isConnector(row.kind) ||
+                      row.kind === "redis" ||
                       row.kind === "mongodb" ||
                       row.kind === "mysql" ||
                       row.kind === "postgres") &&
@@ -494,6 +498,7 @@ export function CredentialManager({
                         <SlackTest key={row.revision} id={row.id} />
                       )}
                     {row.kind !== "googleOAuth" &&
+                      !isConnector(row.kind) &&
                       row.kind !== "redis" &&
                       row.kind !== "mongodb" &&
                       row.kind !== "mysql" &&
@@ -626,9 +631,13 @@ export function CredentialManager({
               )}
               {edit.mode !== "revoke" && (
                 <div className="grid gap-2">
-                  {["redis", "mongodb", "mysql", "postgres"].includes(
-                    edit.mode === "add" ? kind : edit.row.kind,
-                  ) ? (
+                  {[
+                    ...connectorKinds,
+                    "redis",
+                    "mongodb",
+                    "mysql",
+                    "postgres",
+                  ].includes(edit.mode === "add" ? kind : edit.row.kind) ? (
                     <>
                       <Label htmlFor="target">Approved target ID</Label>
                       <Input
@@ -638,7 +647,7 @@ export function CredentialManager({
                         maxLength={63}
                         placeholder="reporting"
                       />
-                      <Label htmlFor="secret">Database password</Label>
+                      <Label htmlFor="secret">Password or access token</Label>
                     </>
                   ) : (
                     <Label htmlFor="secret">Secret</Label>
@@ -646,6 +655,8 @@ export function CredentialManager({
                   <small className="text-muted-foreground">
                     {
                       {
+                        rabbitmq:
+                          "Use an approved RabbitMQ target and its AMQP password.",
                         redis:
                           "Use an approved external Redis target ID and ACL password.",
                         mongodb:

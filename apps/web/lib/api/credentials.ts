@@ -8,6 +8,7 @@ import {
   type OAuthOption,
   type SlackChannelPage,
 } from "@workflow/contracts";
+import { type ConnectorKind, isConnector } from "@workflow/node-definitions";
 import { request } from "./client";
 
 export async function oauthProviders() {
@@ -46,12 +47,14 @@ export async function slackChannels(
 }
 export async function testDatabaseCredential(
   id: string,
-  provider: "postgres" | "mysql" | "mongodb" | "redis",
+  provider: ConnectorKind | "postgres" | "mysql" | "mongodb" | "redis",
 ) {
   if (!CredentialIdSchema.safeParse(id).success)
     return { error: "Invalid credential ID." };
   return request<{ connected: boolean }>(
-    `credentials/${id}/${provider}/test`,
+    isConnector(provider)
+      ? `credentials/${id}/connector/${provider}/test`
+      : `credentials/${id}/${provider}/test`,
     "POST",
     {},
   );
@@ -101,7 +104,7 @@ export async function githubOptions(
 }
 
 export async function databaseCatalog(
-  provider: "postgres" | "mysql",
+  provider: ConnectorKind | "postgres" | "mysql",
   id: string,
   query: import("@workflow/contracts").PostgresDiscovery,
 ) {

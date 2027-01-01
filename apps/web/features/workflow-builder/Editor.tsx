@@ -5,6 +5,7 @@ import type {
 } from "@workflow/contracts";
 import {
   definitions,
+  isConnector,
   isSourceKind,
   isTrigger,
   sourceTriggers,
@@ -325,6 +326,7 @@ export function Editor({
   const github = nodes.some((n) => n.data.kind === "github");
   const databaseAction = nodes.some(
     (n) =>
+      isConnector(n.data.kind) ||
       n.data.kind === "redis" ||
       n.data.kind === "mongodb" ||
       n.data.kind === "mysql" ||

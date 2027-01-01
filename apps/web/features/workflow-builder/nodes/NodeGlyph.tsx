@@ -151,6 +151,10 @@ const icons = {
       </>
     ),
   },
+  rabbitmq: {
+    ink: "orange",
+    art: <path d="M4 3h5v10h5V3h5v10h9v15H4ZM18 18v5h5v-5Z" />,
+  },
   redis: {
     ink: "coral",
     art: (

@@ -71,7 +71,10 @@ export function runNode<D extends Definition>(
   signal?.throwIfAborted();
   if (definition.http && (!http || attempt !== 1))
     throw new Error("HTTP access unavailable.");
-  if (definition.database && (!database || attempt !== 1))
+  if (
+    (definition.connector || definition.database) &&
+    (!database || attempt !== 1)
+  )
     throw new Error("Database access unavailable.");
   // Project explicitly. A host context may also contain a database handle or a lease.
   const ctx = {
@@ -82,6 +85,7 @@ export function runNode<D extends Definition>(
     attempt,
     signal,
     params: parseParams(definition, config),
+    ...(definition.connector && { connector: database }),
     ...(definition.database && { database }),
     ...(definition.http && { http }),
   };

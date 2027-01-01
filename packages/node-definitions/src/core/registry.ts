@@ -18,6 +18,7 @@ import {
   validateCallback,
   waitForWebhookDefinition,
 } from "../flow-control/wait-for-webhook";
+import { connectorDefinitions, isConnector } from "../integrations/connectors";
 import { mysqlDefinition, postgresDefinition } from "../integrations/database";
 import { githubDefinition, validateGitHubDraft } from "../integrations/github";
 import { gmailDefinition } from "../integrations/gmail";
@@ -85,6 +86,7 @@ export const definitions = indexDefinitions({
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
   postgres: postgresDefinition,
+  ...connectorDefinitions,
   redis: redisDefinition,
   mongodb: mongodbDefinition,
   mysql: mysqlDefinition,
@@ -169,6 +171,7 @@ export function portPosition(index: number, count: number) {
 }
 export function supportsMapping(kind: PlaygroundKind) {
   return (
+    isConnector(kind) ||
     kind === "redis" ||
     kind === "mongodb" ||
     kind === "mysql" ||
