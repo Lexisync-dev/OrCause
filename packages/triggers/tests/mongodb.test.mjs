@@ -33,3 +33,25 @@ test("MongoDB events and scalar filters are validated before publication", () =>
     mongoChangeFilter({ ...config, filter: '{"order.cost":2,"_id":1}' }),
   ).toEqual({ "fullDocument.order.cost": 2, "documentKey._id": 1 });
 });
+
+import { mongodbEvents } from "../src/providers/mongodb-events";
+
+test("redelivery ignores mutable lookups but separates namespaces and tokens", () => {
+  const event = (origin, identity, total) =>
+    mongodbEvents("update", {
+      origin,
+      changes: [
+        {
+          identity,
+          body: { operationType: "update", fullDocument: { total } },
+        },
+      ],
+      cursor: "position",
+      hasMore: false,
+    }).events[0];
+  const first = event("a", "one", 1);
+  expect(event("a", "one", 2).id).toBe(first.id);
+  expect(event("b", "one", 1).id).not.toBe(first.id);
+  expect(event("a", "two", 1).id).not.toBe(first.id);
+  expect(first.id).toMatch(/^[a-f0-9]{64}$/);
+});
