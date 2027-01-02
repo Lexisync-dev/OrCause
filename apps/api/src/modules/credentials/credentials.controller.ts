@@ -89,7 +89,7 @@ export class CredentialsController {
  FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id
  JOIN workflow_nodes n ON n.version_id=v.id
  JOIN credentials c ON c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId'
- WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('github','githubTrigger','redisTrigger','rabbitmqTrigger','kafkaTrigger','telegramTrigger','s3Trigger','mongodbTrigger','mysqlTrigger','postgresTrigger','postgres','rabbitmq','kafka','s3','discord','telegram','notion','redis','mongodb','mysql','driveTrigger','googleDrive','googleSheets','gmailSend','slackSend','httpRequest','webhook','waitForWebhook')
+ WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('github','githubTrigger','redisTrigger','rabbitmqTrigger','kafkaTrigger','telegramTrigger','s3Trigger','mongodbTrigger','mysqlTrigger','postgresTrigger','postgres','rabbitmq','kafka','s3','discord','telegram','notion','redis','mongodb','mysql','driveTrigger','gmailTrigger','googleDrive','googleSheets','gmailSend','slackSend','httpRequest','webhook','waitForWebhook')
  GROUP BY c.id,w.id,w.name,v.version_no,v.published ORDER BY w.name,w.id,version DESC`,
       [LOCAL_WORKSPACE_ID],
     );

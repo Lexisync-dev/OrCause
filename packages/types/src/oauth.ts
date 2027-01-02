@@ -55,6 +55,7 @@ export const googleServices = {
 export type GoogleService = keyof typeof googleServices;
 export const googleScopes = {
   driveTrigger: googleServices.drive,
+  gmailTrigger: googleServices.gmailMetadata,
   googleDrive: googleServices.drive,
   googleSheets: googleServices.sheets,
   gmailSend: googleServices.gmail,
@@ -64,6 +65,7 @@ export const oauthActions = {
   github: { provider: "github", scopes: ["public_repo"] },
   slackSend: { provider: "slack", scopes: ["chat:write"] },
   driveTrigger: { provider: "google", scopes: [googleScopes.driveTrigger] },
+  gmailTrigger: { provider: "google", scopes: [googleScopes.gmailTrigger] },
   googleDrive: { provider: "google", scopes: [googleScopes.googleDrive] },
   googleSheets: { provider: "google", scopes: [googleScopes.googleSheets] },
   gmailSend: { provider: "google", scopes: [googleScopes.gmailSend] },

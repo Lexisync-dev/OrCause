@@ -17,6 +17,25 @@ import { useTestDatabase } from "./fixtures/database";
 useTestDatabase();
 const cases = [
   {
+    provider: "gmail",
+    service: "gmailMetadata",
+    scope: "gmail.metadata",
+    event: "message.received",
+    config: {},
+    origin: "https://gmail.googleapis.com",
+    baseline: { historyId: "100" },
+    page: {
+      historyId: "101",
+      history: [
+        {
+          messagesAdded: [
+            { message: { id: "abc", threadId: "abc", labelIds: ["INBOX"] } },
+          ],
+        },
+      ],
+    },
+  },
+  {
     provider: "drive",
     service: "drive",
     scope: "drive.file",

@@ -102,6 +102,7 @@ export interface CredentialUse {
       | "mysql"
       | "postgres"
       | "driveTrigger"
+      | "gmailTrigger"
       | "googleDrive"
       | "googleSheets"
       | "gmailSend"

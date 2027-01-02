@@ -56,6 +56,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
   bindExecutors<PlaygroundKind, NodeExecutor>(definitions, {
     manual: [manual, "preview", "retry", "replay"],
     driveTrigger: [eventTrigger, "retry", "replay"],
+    gmailTrigger: [eventTrigger, "retry", "replay"],
     notionTrigger: [eventTrigger, "retry", "replay"],
     slackTrigger: [eventTrigger, "retry", "replay"],
     redisTrigger: [eventTrigger, "retry", "replay"],

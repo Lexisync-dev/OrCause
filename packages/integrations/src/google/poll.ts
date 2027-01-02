@@ -2,6 +2,7 @@ import type { GooglePoller } from "@workflow/node-definitions";
 import type { Json } from "@workflow/sdk";
 import { providerJson, record, type Transport } from "../core/json";
 import { driveChanges } from "./drive-changes";
+import { gmailChanges } from "./gmail-changes";
 export interface Page {
   cursor: string;
   hasMore?: boolean;
@@ -36,6 +37,8 @@ export async function pollGoogle(
     return record(await providerJson(response, token));
   };
   switch (provider) {
+    case "gmail":
+      return gmailChanges(cursor, read);
     case "drive":
       return driveChanges(config.event, cursor, read);
   }

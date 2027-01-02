@@ -1,6 +1,11 @@
 import type { NodeDefinition } from "../core/node-definition";
 import { invalid, validCredentialId } from "../core/validation";
 export const googlePollers = {
+  gmail: {
+    kind: "gmailTrigger",
+    label: "Gmail",
+    events: { "message.received": "New inbox message" },
+  },
   drive: {
     kind: "driveTrigger",
     label: "Google Drive",

@@ -20,11 +20,13 @@ export function GoogleAccount({
   const service =
     kind === "driveTrigger"
       ? "Google Drive"
-      : kind === "googleDrive"
-        ? "Google Drive"
-        : kind === "googleSheets"
-          ? "Google Sheets"
-          : "Gmail";
+      : kind === "gmailTrigger"
+        ? "Gmail"
+        : kind === "googleDrive"
+          ? "Google Drive"
+          : kind === "googleSheets"
+            ? "Google Sheets"
+            : "Gmail";
   return (
     <div className="grid gap-2 min-w-0">
       <div className="flex items-center justify-between">

@@ -22,6 +22,7 @@ export const descriptions = {
   mysql: "Query and change rows in MySQL",
   postgres: "Query and change rows in PostgreSQL",
   driveTrigger: "Watch app-accessible file changes",
+  gmailTrigger: "Watch incoming inbox messages",
   googleDrive: "Search, upload, download and rename files",
   googleSheets: "Read, append or update spreadsheet rows",
   gmailSend: "Send a plain text email with Gmail",

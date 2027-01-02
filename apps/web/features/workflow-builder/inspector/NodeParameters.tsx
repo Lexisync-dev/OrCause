@@ -97,6 +97,7 @@ export function NodeParameters({
         ].includes(property.key);
       if (
         kind === "driveTrigger" ||
+        kind === "gmailTrigger" ||
         kind === "googleDrive" ||
         kind === "googleSheets" ||
         kind === "gmailSend"

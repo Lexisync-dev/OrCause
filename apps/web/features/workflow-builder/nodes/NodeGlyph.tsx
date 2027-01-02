@@ -270,6 +270,10 @@ const icons = {
     ink: "blue",
     art: <path d="M3 15a12 12 0 1 1 9 12M3 8v7h7M18 8l-6 9h5l-2 7 8-11h-6z" />,
   },
+  gmailTrigger: {
+    ink: "blue",
+    art: <path d="M3 15a12 12 0 1 1 9 12M3 8v7h7M18 8l-6 9h5l-2 7 8-11h-6z" />,
+  },
   googleDrive: {
     ink: "blue",
     art: (

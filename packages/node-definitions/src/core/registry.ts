@@ -86,6 +86,7 @@ export const definitions = indexDefinitions({
   postgresTrigger: postgresTriggerDefinition,
   githubTrigger: githubTriggerDefinition,
   driveTrigger: googleTrigger("drive"),
+  gmailTrigger: googleTrigger("gmail"),
   notionTrigger: notionTriggerDefinition,
   slackTrigger: slackTriggerDefinition,
   httpRequest: httpRequestDefinition,
@@ -249,6 +250,7 @@ export function isTrigger(kind: string) {
     kind === "errorTrigger" ||
     kind === "manual" ||
     kind === "driveTrigger" ||
+    kind === "gmailTrigger" ||
     kind === "notionTrigger" ||
     kind === "slackTrigger" ||
     isSourceKind(kind) ||

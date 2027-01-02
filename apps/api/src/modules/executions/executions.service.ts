@@ -89,6 +89,7 @@ export class ExecutionsService {
         kind: In([
           "webhook",
           "driveTrigger",
+          "gmailTrigger",
           "notionTrigger",
           "slackTrigger",
           "githubTrigger",

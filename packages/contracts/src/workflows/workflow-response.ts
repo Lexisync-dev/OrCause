@@ -32,6 +32,7 @@ export interface PlaygroundEntry extends WorkflowIdentity {
     | "schedule"
     | "errorTrigger"
     | "driveTrigger"
+    | "gmailTrigger"
     | "notionTrigger"
     | "slackTrigger"
     | "redisTrigger"

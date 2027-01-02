@@ -30,6 +30,7 @@ export function viewOf(raw: Partial<View> | null): View {
       "schedule",
       "errorTrigger",
       "driveTrigger",
+      "gmailTrigger",
       "notionTrigger",
       "slackTrigger",
       "githubTrigger",
