@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { notionId, object } from "@workflow/node-definitions";
 import { TriggerError } from "../event";
 export function notionInstallation() {
@@ -32,4 +32,30 @@ export function parseNotion(raw: Buffer) {
     if (object(value)) return value;
   } catch {}
   throw new TriggerError(400, "Invalid Notion JSON.");
+}
+
+export function verifyNotion(raw: Buffer, signature: string) {
+  if (raw.length > 65536)
+    throw new TriggerError(413, "Notion event too large.");
+  const installation = notionInstallation();
+  if (!installation) throw new TriggerError(404, "Notion events disabled.");
+  const { token, workspace, integration, subscription, sourceId } =
+    installation;
+  const denied = new TriggerError(401, "Invalid Notion delivery.");
+  if (
+    !/^sha256=[a-f0-9]{64}$/.test(signature) ||
+    !timingSafeEqual(
+      createHmac("sha256", token).update(raw).digest(),
+      Buffer.from(signature.slice(7), "hex"),
+    )
+  )
+    throw denied;
+  const input = parseNotion(raw);
+  if (
+    notionId(input.workspace_id) !== workspace ||
+    notionId(input.integration_id) !== integration ||
+    notionId(input.subscription_id) !== subscription
+  )
+    throw denied;
+  return { input, sourceId };
 }
