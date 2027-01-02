@@ -13,6 +13,7 @@ export const WebhookActionSchema = z.strictObject({
   mysql: z.literal(true).optional(),
   postgres: z.literal(true).optional(),
   github: z.literal(true).optional(),
+  notion: z.literal(true).optional(),
   slack: z.literal(true).optional(),
   revision: z.int().positive(),
   activeVersionId: z.uuid().nullable(),
@@ -29,6 +30,8 @@ export interface WebhookStatus {
   };
   githubCleanup?: number;
   githubReady?: boolean;
+  notionEventsUrl?: string | null;
+  notionBound?: boolean;
   slackEventsUrl?: string | null;
   slackBound?: boolean;
   integrations?: TriggerDescriptor[];
