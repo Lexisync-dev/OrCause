@@ -1,3 +1,5 @@
+import { coversScopes } from "@workflow/types";
+import { notionSubject, notionVersion } from "./notion";
 import type { Provider } from "./registry";
 import { OAuthError, object, parseTokens, type Tokens } from "./tokens";
 export type Transport = (url: string, init: RequestInit) => Promise<Response>;
@@ -50,15 +52,23 @@ export async function exchange(
     "Content-Type": "application/x-www-form-urlencoded",
     "User-Agent": "orCause-Workflows",
   };
-  if (provider.id === "slack")
+  if (provider.clientAuth === "basic")
     headers.Authorization = `Basic ${Buffer.from(`${provider.clientId}:${provider.secret}`).toString("base64")}`;
   else {
     body.set("client_id", provider.clientId);
     body.set("client_secret", provider.secret);
   }
+  if (provider.id === "notion") {
+    headers["Content-Type"] = "application/json";
+    headers["Notion-Version"] = notionVersion;
+  }
   const response = await providerRequest(
     provider.token,
-    { method: "POST", body: body.toString(), headers },
+    {
+      method: "POST",
+      body: provider.id === "notion" ? JSON.stringify(fields) : body.toString(),
+      headers,
+    },
     transport,
   );
   if (
@@ -69,6 +79,19 @@ export async function exchange(
   if (provider.id === "github" && response.token_type !== "bearer")
     throw new OAuthError();
   const tokens = parseTokens(response, Date.now(), previous);
+  if (provider.id === "notion") {
+    const subject = notionSubject(response.workspace_id, response.bot_id);
+    if (
+      (response.token_type !== undefined && response.token_type !== "bearer") ||
+      !response.refresh_token ||
+      (previous &&
+        (previous.notionSubject !== subject ||
+          tokens.refresh === previous.refresh))
+    )
+      throw new OAuthError();
+    tokens.notionSubject = subject;
+    tokens.scopes = provider.scopes;
+  }
   if (provider.id === "google") {
     if (
       typeof response.token_type !== "string" ||
@@ -100,37 +123,40 @@ export async function exchange(
   )
     throw new OAuthError();
   // Consent can be narrower than requested. GitHub normalizes nested scopes.
-  if (
-    !previous &&
-    provider.scopes.some(
-      (scope) =>
-        !tokens.scopes.includes(scope) &&
-        !(
-          provider.id === "github" &&
-          scope === "public_repo" &&
-          tokens.scopes.includes("repo")
-        ),
-    )
-  )
+  if (!previous && !coversScopes(provider.id, tokens.scopes, provider.scopes))
     throw new OAuthError();
-  if (previous && (!tokens.refresh || !tokens.expiresAt))
+  // Rotation may change token material, never the authorized capabilities.
+  if (
+    previous &&
+    (!tokens.refresh ||
+      (!tokens.expiresAt && provider.id !== "notion") ||
+      !coversScopes(provider.id, tokens.scopes, previous.scopes) ||
+      !coversScopes(provider.id, previous.scopes, tokens.scopes) ||
+      (provider.id === "slack" &&
+        (!response.refresh_token || tokens.refresh === previous.refresh)))
+  )
     throw new OAuthError();
   return tokens;
 }
+export function rotationState(tokens: Tokens, now = Date.now()) {
+  if (tokens.expiresAt === null) return "valid";
+  const renewable =
+    tokens.refresh &&
+    (tokens.refreshExpiresAt === null || tokens.refreshExpiresAt > now);
+  if (!renewable) return tokens.expiresAt <= now ? "expired" : "valid";
+  return tokens.expiresAt <= now + 60000 ? "refresh" : "valid";
+}
 export function needsRefresh(tokens: Tokens, now = Date.now()) {
-  return tokens.expiresAt !== null && tokens.expiresAt <= now + 60000;
+  return rotationState(tokens, now) !== "valid";
 }
 export async function refresh(
   provider: Provider,
   tokens: Tokens,
   transport?: Transport,
 ) {
-  if (!needsRefresh(tokens)) return tokens;
-  if (
-    !tokens.refresh ||
-    (tokens.refreshExpiresAt !== null && tokens.refreshExpiresAt <= Date.now())
-  )
-    throw new OAuthError();
+  const state = rotationState(tokens);
+  if (state === "valid") return tokens;
+  if (state === "expired" || !tokens.refresh) throw new OAuthError();
   return exchange(
     provider,
     { grant_type: "refresh_token", refresh_token: tokens.refresh },

@@ -16,6 +16,7 @@ export const sheetsNode = defineNode({
       version: 1,
       name: "Google Sheets",
       kind: "googleOAuth",
+      oauthAction: "googleSheets",
     }),
   ],
   properties: [

@@ -65,6 +65,7 @@ import { S3Credential1797800000000 } from "./migrations/1797800000000-s3-credent
 import { DiscordCredential1797810000000 } from "./migrations/1797810000000-discord-credential";
 import { TelegramCredential1797820000000 } from "./migrations/1797820000000-telegram-credential";
 import { NotionCredential1797830000000 } from "./migrations/1797830000000-notion-credential";
+import { NotionOAuth1797840000000 } from "./migrations/1797840000000-notion-oauth";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -138,6 +139,7 @@ export function databaseOptions() {
       DiscordCredential1797810000000,
       TelegramCredential1797820000000,
       NotionCredential1797830000000,
+      NotionOAuth1797840000000,
     ],
     migrationsRun: true,
   };

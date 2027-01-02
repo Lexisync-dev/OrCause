@@ -14,6 +14,7 @@ export const slackNode = defineNode({
       name: "Slack bot",
       version: 1,
       kind: "slackBot",
+      oauthAction: "slackSend",
     }),
   ],
   properties: [

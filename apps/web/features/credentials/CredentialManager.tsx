@@ -1,6 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import type { CredentialMetadata, OAuthOption } from "@workflow/contracts";
+import { type CredentialMetadata, oauthCatalog } from "@workflow/contracts";
 import { connectorKinds, isConnector } from "@workflow/node-definitions";
 import {
   ActionToolbar,
@@ -47,13 +47,13 @@ import { useCredentials } from "../../lib/query/resources";
 import { useApiQuery } from "../../lib/query/useApi";
 import { ConnectionTest } from "./ConnectionTest";
 import { CredentialUsage } from "./CredentialUsage";
-import { GoogleConnection, googleAccess } from "./GoogleConnection";
 import {
-  DatabaseTest,
-  GitHubTest,
-  GoogleTest,
-  SlackTest,
-} from "./ProviderTest";
+  AccessSummary,
+  AccountHealth,
+  Connect,
+  ConnectedApps,
+} from "./OAuthConnections";
+import { DatabaseTest, GitHubTest, SlackTest } from "./ProviderTest";
 
 type Edit =
   { mode: "add" } | { mode: "replace" | "revoke"; row: CredentialMetadata };
@@ -101,35 +101,6 @@ const icons = {
 };
 const due = (row: CredentialMetadata) =>
   !row.revokedAt && Date.now() - Date.parse(row.updatedAt) > 90 * 86400000;
-const providerNames = { google: "Google", github: "GitHub", slack: "Slack" };
-function Connect({
-  option,
-  row,
-}: {
-  option: OAuthOption;
-  row?: CredentialMetadata;
-}) {
-  if (typeof window !== "undefined" && window.location.origin !== option.origin)
-    return (
-      <a className="text-xs underline" href={`${option.origin}/credentials`}>
-        Open {providerNames[option.id]} setup at {option.origin}
-      </a>
-    );
-  if (option.id === "google") return <GoogleConnection row={row} />;
-  return (
-    <form method="post" action={`/oauth/start/${option.id}`}>
-      {row && (
-        <>
-          <input type="hidden" name="credentialId" value={row.id} />
-          <input type="hidden" name="revision" value={row.revision} />
-        </>
-      )}
-      <Button type="submit" variant="outline" size="sm">
-        {row ? "Reconnect" : "Connect"} {providerNames[option.id]}
-      </Button>
-    </form>
-  );
-}
 export function CredentialManager({
   selected = "",
   result,
@@ -271,41 +242,13 @@ export function CredentialManager({
       )}
       {providers.error && <p role="alert">Could not load OAuth providers.</p>}
       {providers.data?.length ? (
-        <section
-          aria-label="Connected apps"
-          className="grid gap-3 sm:grid-cols-2"
-        >
-          {providers.data
-            .filter((option) => !option.service)
-            .map((option) => (
-              <div
-                key={option.id}
-                className={
-                  option.id === "google"
-                    ? "grid gap-3 rounded-lg border p-4 sm:col-span-2"
-                    : "flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
-                }
-              >
-                <div>
-                  <h2 className="text-sm font-medium">
-                    {providerNames[option.id]} OAuth
-                  </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {option.id === "google"
-                      ? "Choose services to use with one Google account."
-                      : `Requests ${option.scopes.join(", ")}`}
-                  </p>
-                </div>
-                <Connect option={option} />
-              </div>
-            ))}
-        </section>
+        <ConnectedApps options={providers.data} />
       ) : (
         providers.data && (
           <details className="text-xs text-muted-foreground">
             <summary className="cursor-pointer">Set up OAuth</summary>Configure
-            a workspace origin, credential encryption and Google, GitHub or
-            Slack app credentials on the server.
+            a workspace origin, credential encryption and Google, GitHub, Notion
+            or Slack app credentials on the server.
           </details>
         )
       )}
@@ -399,7 +342,11 @@ export function CredentialManager({
                           : "text-xs text-success"
                       }
                     >
-                      {row.revokedAt ? "Revoked" : "Active"}
+                      {row.revokedAt
+                        ? "Revoked"
+                        : row.oauth
+                          ? "Linked"
+                          : "Active"}
                     </span>
                     <Button
                       size="icon-sm"
@@ -422,7 +369,7 @@ export function CredentialManager({
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {row.oauth
-                      ? `${providerNames[row.oauth.provider]} OAuth · ${row.oauth.account}`
+                      ? `${oauthCatalog[row.oauth.provider].name} OAuth · ${row.oauth.account}`
                       : kinds[row.kind]}{" "}
                     · Revision {row.revision} ·{" "}
                     {row.revokedAt ? "Revoked" : "Updated"}{" "}
@@ -430,24 +377,7 @@ export function CredentialManager({
                       row.revokedAt ?? row.updatedAt,
                     ).toLocaleDateString()}
                   </p>
-                  {row.oauth && !row.revokedAt && (
-                    <p className="mt-2 break-words text-xs text-muted-foreground">
-                      Granted permissions ·{" "}
-                      {row.kind === "googleOAuth"
-                        ? googleAccess(row)
-                        : row.oauth.scopes.join(", ") || "None reported"}
-                      {row.oauth.expiresAt && (
-                        <>
-                          <br />
-                          Access expires{" "}
-                          {new Date(row.oauth.expiresAt).toLocaleString()} ·{" "}
-                          {row.oauth.refreshable
-                            ? "Refreshes on use"
-                            : "Reconnect to renew"}
-                        </>
-                      )}
-                    </p>
-                  )}
+                  {row.oauth && !row.revokedAt && <AccessSummary row={row} />}
                   {due(row) && (
                     <p className="mt-2 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
                       <ShieldAlert size={14} /> Review rotation · updated over
@@ -484,11 +414,12 @@ export function CredentialManager({
                 </div>
                 {!row.revokedAt && (
                   <div className="flex flex-wrap gap-1">
-                    {(isConnector(row.kind) ||
-                      row.kind === "redis" ||
-                      row.kind === "mongodb" ||
-                      row.kind === "mysql" ||
-                      row.kind === "postgres") &&
+                    {!row.oauth &&
+                      (isConnector(row.kind) ||
+                        row.kind === "redis" ||
+                        row.kind === "mongodb" ||
+                        row.kind === "mysql" ||
+                        row.kind === "postgres") &&
                       query.data.enabled && (
                         <DatabaseTest
                           provider={row.kind}
@@ -496,13 +427,16 @@ export function CredentialManager({
                           id={row.id}
                         />
                       )}
-                    {row.kind === "googleOAuth" && query.data.enabled && (
-                      <GoogleTest key={row.revision} id={row.id} />
+                    {row.oauth && query.data.enabled && (
+                      <AccountHealth key={row.revision} row={row} />
                     )}
-                    {row.kind === "githubPat" && query.data.enabled && (
-                      <GitHubTest key={row.revision} id={row.id} />
-                    )}
-                    {row.kind === "slackBot" &&
+                    {!row.oauth &&
+                      row.kind === "githubPat" &&
+                      query.data.enabled && (
+                        <GitHubTest key={row.revision} id={row.id} />
+                      )}
+                    {!row.oauth &&
+                      row.kind === "slackBot" &&
                       !row.revokedAt &&
                       query.data.enabled && (
                         <SlackTest key={row.revision} id={row.id} />
@@ -518,10 +452,24 @@ export function CredentialManager({
                       row.kind !== "slackBot" &&
                       query.data.enabled && <ConnectionTest row={row} />}
                     {row.oauth ? (
-                      providers.data?.map((option) =>
-                        option.id === row.oauth?.provider && !option.service ? (
-                          <Connect key={option.id} option={option} row={row} />
-                        ) : null,
+                      providers.data &&
+                      !providers.data.some(
+                        (o) => o.id === row.oauth?.provider,
+                      ) ? (
+                        <span className="self-center text-xs text-muted-foreground">
+                          Reconnect unavailable. Check provider settings.
+                        </span>
+                      ) : (
+                        providers.data?.map((option) =>
+                          option.id === row.oauth?.provider &&
+                          !option.service ? (
+                            <Connect
+                              key={option.id}
+                              option={option}
+                              row={row}
+                            />
+                          ) : null,
+                        )
                       )
                     ) : (
                       <Button

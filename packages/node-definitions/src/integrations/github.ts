@@ -40,6 +40,7 @@ export const githubNode = defineNode({
       name: "GitHub personal access token",
       version: 1,
       kind: "githubPat",
+      oauthAction: "github",
     }),
   ],
   properties: [

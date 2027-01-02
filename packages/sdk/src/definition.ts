@@ -1,4 +1,11 @@
-import { type ConnectorKind, connectorKinds } from "@workflow/types";
+import {
+  type ConnectorKind,
+  connectorKinds,
+  isOAuthAction,
+  type OAuthAction,
+  oauthActions,
+  oauthCatalog,
+} from "@workflow/types";
 import {
   assertIdentity,
   assertKey,
@@ -10,6 +17,7 @@ import type { HttpClient } from "./http";
 import { checkPermissions, type Permissions } from "./permissions";
 
 export interface CredentialDefinition extends Identity {
+  readonly oauthAction?: OAuthAction;
   readonly kind:
     | "bearer"
     | "apiKey"
@@ -82,6 +90,13 @@ export function defineCredential<const C extends CredentialDefinition>(
   credential: C,
 ): Readonly<C> {
   assertIdentity(credential);
+  const action = credential.oauthAction;
+  if (
+    action !== undefined &&
+    (!isOAuthAction(action) ||
+      oauthCatalog[oauthActions[action].provider].kind !== credential.kind)
+  )
+    throw TypeError("OAuth action does not match credential kind.");
   if (
     ![
       "apiKey",
@@ -96,7 +111,7 @@ export function defineCredential<const C extends CredentialDefinition>(
       "postgres",
     ].includes(credential.kind) ||
     Object.keys(credential).some(
-      (k) => !["type", "kind", "version", "name"].includes(k),
+      (k) => !["type", "kind", "version", "name", "oauthAction"].includes(k),
     )
   )
     throw new TypeError("Expected credential metadata only.");
@@ -173,6 +188,24 @@ export function defineNode<const D extends Definition>(
     });
   });
   const credentials = definition.credentials?.map(defineCredential);
+  for (const credential of credentials ?? []) {
+    if (
+      (credential.oauthAction !== undefined &&
+        credential.oauthAction !== definition.type) ||
+      (isOAuthAction(definition.type) &&
+        credential.oauthAction !== definition.type) ||
+      (credential.kind === "googleOAuth" && !credential.oauthAction)
+    )
+      throw TypeError("OAuth requirements must match the registered action.");
+  }
+  if (
+    isOAuthAction(definition.type) &&
+    (!credentials?.length ||
+      (definition.type === "notion"
+        ? definition.connector !== "notion" || definition.http !== undefined
+        : definition.http !== "authenticated"))
+  )
+    throw TypeError("OAuth actions require their registered transport.");
   if (
     credentials &&
     new Set(credentials.map((c) => c.type)).size !== credentials.length

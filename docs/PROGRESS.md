@@ -1,6 +1,14 @@
 # Implementation progress
 
-Last reviewed 2027-01-02 on `workflow-notion-integration` following `06f0f43`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-02 on `workflow-notion-oauth` following `a8c61a0`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Phase 42 · Notion OAuth
+
+[Connect Notion](OAUTH.md#notion-account-setup) supports page selection, identity checks, encrypted renewal, same-installation reconnect and local disconnect. Worker tests exercise approved and denied reads, target changes and revocation. Automated tests used simulated providers. A separate live test confirmed Notion consent through the HTTPS callback relay and a worker read of an approved page. A missing page share initially returned 404.
+
+## Phase 41 · OAuth refinement
+
+[GitHub, Slack and Google connections](OAUTH.md) now share provider metadata and action checks. Google reconnect can add services while retaining existing grants. Refresh rejects permission changes, reconnect and disconnect invalidate stale attempts, and Credentials surfaces approval choices, expiry and on-demand identity checks. [SDK declarations](INTEGRATION_SDK.md#oauth-action-declarations) preserve manual GitHub and Slack credentials. Live consent and provider-side recovery remain staging checks.
 
 ## Notion actions · 2027-01-02
 

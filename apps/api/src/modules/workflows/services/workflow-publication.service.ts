@@ -4,7 +4,12 @@ import {
   Inject,
   Injectable,
 } from "@nestjs/common";
-import { isGoogleAction, supportsGoogleAction } from "@workflow/contracts";
+import {
+  acceptsActionCredential,
+  isOAuthAction,
+  oauthActions,
+  oauthCatalog,
+} from "@workflow/contracts";
 import {
   CredentialEntity,
   checkSubWorkflows,
@@ -68,27 +73,6 @@ export class WorkflowPublicationService {
           workflow.workspaceId,
           credentialId,
         );
-      for (const node of graph.nodes)
-        if (
-          (node.kind === "github" ||
-            node.kind === "githubTrigger" ||
-            node.kind === "slackSend") &&
-          (!process.env.WORKFLOW_CREDENTIAL_KEYS ||
-            !(await manager.existsBy(CredentialEntity, {
-              id: node.config.credentialId,
-              workspaceId: workflow.workspaceId,
-              kind:
-                node.kind === "github" || node.kind === "githubTrigger"
-                  ? "githubPat"
-                  : "slackBot",
-              revokedAt: IsNull(),
-            })))
-        )
-          throw new BadRequestException(
-            node.kind === "github" || node.kind === "githubTrigger"
-              ? "Choose an active GitHub credential."
-              : "Choose an active Slack bot credential.",
-          );
       for (const node of graph.nodes) {
         const kind = node.kind;
         const required = isConnector(kind)
@@ -126,23 +110,22 @@ export class WorkflowPublicationService {
                     : required;
           throw new BadRequestException(`Choose an active ${name} connection.`);
         }
-        if (!isGoogleAction(node.kind)) continue;
+        const action = kind === "githubTrigger" ? "github" : kind;
+        if (!isOAuthAction(action)) continue;
+        const provider = oauthCatalog[oauthActions[action].provider];
         const grant = await manager.findOneBy(CredentialEntity, {
           workspaceId: workflow.workspaceId,
           id: node.config.credentialId,
-          kind: "googleOAuth",
+          kind: provider.kind,
           revokedAt: IsNull(),
         });
         if (
           !process.env.WORKFLOW_CREDENTIAL_KEYS ||
           !grant ||
-          !supportsGoogleAction(
-            { kind: grant.kind, oauth: grant.oauth ?? undefined },
-            node.kind,
-          )
+          !acceptsActionCredential(action, grant)
         )
           throw new BadRequestException(
-            "Choose a Google connection with the required permission.",
+            `Choose a ${provider.name} connection with the required permission.`,
           );
       }
       const requests = graph.nodes.filter((node) => isHttpKind(node.kind));

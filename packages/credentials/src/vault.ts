@@ -6,6 +6,8 @@ import {
   type CredentialMetadata,
   FinishOAuthSchema,
   isConnector,
+  type OAuthHealth,
+  oauthCatalog,
   ReplaceCredentialSchema,
   RevokeCredentialSchema,
   StartOAuthSchema,
@@ -20,6 +22,7 @@ import {
   mongodbChanges,
   mongodbTarget,
   mysqlTarget,
+  notionTargetConfigured,
   type PollSource,
   postgresTarget,
   rabbitmqSource,
@@ -40,15 +43,17 @@ import {
   availableProviders,
   beginAuthorization,
   configuration,
+  coversScopes,
   exchange,
   finishAuthorization,
   identifyAccount,
   type Provider,
+  servicesFor,
 } from "@workflow/oauth";
 import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Authorizations } from "./authorizations";
 import { Keyring } from "./keyring";
-import { accessToken, sealGrant } from "./oauth-tokens";
+import { accessToken, executionSecret, sealGrant } from "./oauth-tokens";
 
 export class InvalidCredential extends Error {}
 export class CredentialConflict extends Error {}
@@ -285,7 +290,7 @@ export class CredentialVault {
     const keys = this.keys();
     let token: string;
     try {
-      token = await accessToken(this.db, keys, row);
+      token = await executionSecret(this.db, keys, row);
     } catch {
       throw new InvalidCredential();
     }
@@ -354,8 +359,48 @@ export class CredentialVault {
       return false;
     }
   }
+  async checkOAuth(id: string, revision: number): Promise<OAuthHealth> {
+    const repo = this.db.getRepository(CredentialEntity);
+    const where = { workspaceId: this.workspaceId, id, revision };
+    const row = await repo
+      .createQueryBuilder("c")
+      .addSelect(["c.keyId", "c.ciphertext"])
+      .where(where)
+      .getOne();
+    if (!row?.oauth || oauthCatalog[row.oauth.provider]?.kind !== row.kind)
+      throw new InvalidCredential();
+    const result = (status: OAuthHealth["status"]) => ({
+      status,
+      checkedAt: new Date().toISOString(),
+    });
+    if (row.revokedAt) return result("revoked");
+    if (!this.#keys) return result("unavailable");
+    if (
+      !row.oauth.refreshable &&
+      row.oauth.expiresAt !== null &&
+      row.oauth.expiresAt <= Date.now()
+    )
+      return result("reconnect");
+    try {
+      const access = await accessToken(this.db, this.#keys, row);
+      const identity = await identifyAccount(row.oauth.provider, { access });
+      if (!(await repo.existsBy({ ...where, revokedAt: IsNull() })))
+        return result("unavailable");
+      return result(
+        identity.subject === row.oauth.subject ? "connected" : "reconnect",
+      );
+    } catch {
+      return result("unavailable");
+    }
+  }
   providers() {
-    return this.#keys ? availableProviders() : [];
+    return this.#keys
+      ? availableProviders().filter(
+          (p) =>
+            p.id !== "notion" ||
+            notionTargetConfigured(process.env.OAUTH_NOTION_TARGET ?? ""),
+        )
+      : [];
   }
   async startOAuth(body: unknown) {
     this.keys();
@@ -365,9 +410,15 @@ export class CredentialVault {
       services,
       binding,
       origin,
+      incremental,
       reconnect,
     } = StartOAuthSchema.parse(body);
-    const provider = configuration(id, process.env, services ?? service);
+    let provider = configuration(id, process.env, services ?? service);
+    if (
+      id === "notion" &&
+      !notionTargetConfigured(process.env.OAUTH_NOTION_TARGET ?? "")
+    )
+      throw new InvalidCredential();
     if (origin !== provider.origin) throw new InvalidCredential();
     if (reconnect) {
       const row = await this.db.getRepository(CredentialEntity).findOneBy({
@@ -377,8 +428,17 @@ export class CredentialVault {
         kind: provider.kind,
         revokedAt: IsNull(),
       });
+      if (row?.oauth?.provider !== id) throw new CredentialConflict();
+      if (incremental) {
+        const union = new Set([
+          ...servicesFor(row.oauth.scopes),
+          ...(services ?? []),
+        ]);
+        provider = configuration(id, process.env, [...union]);
+      }
       if (
-        row?.oauth?.provider !== id ||
+        (id === "notion" &&
+          !coversScopes(id, provider.scopes, row.oauth.scopes)) ||
         !preservesAccess(provider, row.oauth.scopes)
       )
         throw new CredentialConflict();
@@ -389,7 +449,10 @@ export class CredentialVault {
       id,
       reconnect ?? { credentialId: null, revision: null },
     );
-    return { url };
+    return {
+      url,
+      ...(incremental ? { services: servicesFor(provider.scopes) } : {}),
+    };
   }
   async finishOAuth(body: unknown) {
     const keys = this.keys();
@@ -410,7 +473,17 @@ export class CredentialVault {
       code,
       (digest) => attempts.take(digest, id),
     );
+    if (
+      id === "notion" &&
+      !notionTargetConfigured(process.env.OAUTH_NOTION_TARGET ?? "")
+    )
+      throw new InvalidCredential();
     const tokens = await exchange(provider, fields);
+    if (id === "notion")
+      validateSecret(
+        "notion",
+        process.env.OAUTH_NOTION_TARGET + ":" + tokens.access,
+      );
     const { subject, account } = await identifyAccount(id, tokens);
     if (
       !subject ||
@@ -441,10 +514,11 @@ export class CredentialVault {
           !row ||
           row.revision !== pending.revision ||
           row.oauth?.provider !== id ||
-          !preservesAccess(provider, row.oauth.scopes) ||
+          !coversScopes(id, tokens.scopes, row.oauth.scopes) ||
           row.oauth.subject !== subject
         )
           throw new CredentialConflict();
+        await attempts.invalidate(manager, row.id);
         row.revision++;
         await repo.update(row.id, {
           ...sealGrant(keys, row, identity, tokens),
@@ -457,10 +531,7 @@ export class CredentialVault {
         workspaceId: this.workspaceId,
         revision: 1,
         kind: provider.kind,
-        name: `${id === "github" ? "GitHub" : id === "google" ? "Google" : "Slack"} · ${account}`.slice(
-          0,
-          80,
-        ),
+        name: `${provider.name} · ${account}`.slice(0, 80),
       };
       await repo.insert({ ...row, ...sealGrant(keys, row, identity, tokens) });
       return { id: row.id };
@@ -513,6 +584,11 @@ export class CredentialVault {
       if (secret !== null && row.oauth) throw new InvalidCredential();
       if (secret !== null) validateSecret(row.kind, secret);
       row.revision++;
+      if (row.oauth && secret === null)
+        await new Authorizations(this.db, this.workspaceId).invalidate(
+          manager,
+          id,
+        );
       const changes =
         secret === null
           ? { revokedAt: new Date(), keyId: null, ciphertext: null }

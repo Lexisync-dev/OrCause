@@ -354,6 +354,9 @@
     },
     "packages/oauth": {
       "name": "@workflow/oauth",
+      "dependencies": {
+        "@workflow/types": "workspace:*",
+      },
       "devDependencies": {
         "@types/bun": "^1",
         "@types/node": "^24",

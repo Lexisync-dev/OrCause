@@ -18,6 +18,7 @@ trap cleanup EXIT
 export OTEL_EXPORTER_OTLP_ENDPOINT="" WORKFLOW_E2E=1 WORKFLOW_ENV=local API_HOST=127.0.0.1 API_PORT=26301 API_URL=http://127.0.0.1:26301 EXECUTION_MODE=queue
 export POSTGRES_USER=workflow POSTGRES_DB=workflow_e2e POSTGRES_HOST=127.0.0.1 REDIS_HOST=127.0.0.1 REDIS_PASSWORD="" WORKFLOW_HTTP_TARGETS='[{"url":"http://127.0.0.1:26303/quota","method":"GET","credentialId":"","kind":null,"response":"status"}]' WORKFLOW_CREDENTIAL_KEYS="test:$(openssl rand -hex 32)" NEXT_TELEMETRY_DISABLED=1
 export OAUTH_GOOGLE_CLIENT_ID=demo.apps.googleusercontent.com OAUTH_GOOGLE_CLIENT_SECRET="$(openssl rand -hex 24)"
+export OAUTH_GITHUB_REDIRECT_URI="" OAUTH_GOOGLE_REDIRECT_URI="" OAUTH_SLACK_REDIRECT_URI="" OAUTH_NOTION_REDIRECT_URI=""
 export OAUTH_WEB_ORIGIN=http://127.0.0.1:26302 OAUTH_GITHUB_CLIENT_ID=e2e-test OAUTH_GITHUB_CLIENT_SECRET="$(openssl rand -hex 24)" OAUTH_GITHUB_SCOPE=public_repo OAUTH_SLACK_CLIENT_ID="" OAUTH_SLACK_CLIENT_SECRET=""
 unset WORKFLOW_WEBHOOK_BASE_URL SLACK_SIGNING_SECRET SLACK_EVENTS_APP_ID SLACK_EVENTS_TEAM_ID
 if [[ "${WORKFLOW_E2E_SLACK:-}" == 1 ]]; then
@@ -69,6 +70,7 @@ export REDIS_ADAPTER_FIXTURE_PASSWORD="$(openssl rand -hex 24)"
 external=$("$engine" run --rm -d -e REDIS_ADAPTER_FIXTURE_PASSWORD -p 127.0.0.1::6379 docker.io/library/redis:7-alpine sh -ec 'exec redis-server --requirepass "$REDIS_ADAPTER_FIXTURE_PASSWORD"')
 external_port=$("$engine" port "$external" 6379/tcp |cut -d: -f2)
 [[ "$external_port" =~ ^[0-9]+$ ]]
+export OAUTH_NOTION_CLIENT_ID=demo OAUTH_NOTION_CLIENT_SECRET="$(openssl rand -hex 24)" OAUTH_NOTION_TARGET=notes
 export WORKFLOW_NOTION_TARGETS='[{"id":"notes","pages":["11111111-1111-4111-8111-111111111111"]}]'
 export WORKFLOW_REDIS_TARGETS='[{"id":"example","host":"127.0.0.1","user":"default","prefix":"demo:","port":'"$external_port"',"tls":"disable","allowWrites":true}]'
 export REDIS_E2E_CONTAINER="$external"

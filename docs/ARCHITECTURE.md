@@ -186,6 +186,7 @@ Nest [workflow](../apps/api/src/modules/workflows/workflows.controller.ts), [exe
 | GET /playground/credentials/usage                   | Credential references with workflow version and node metadata across non-archived workflows.                                                                                                            |
 | GET /playground/dependencies                        | Trigger and HTTP bindings in latest and active versions with missing, revoked or incompatible references flagged.                                                                                       |
 | GET /playground/credentials/oauth/providers         | Configured provider IDs, scopes and origin.                                                                                                                                                             |
+| POST /playground/credentials/oauth/:id/health       | Check OAuth identity at the supplied revision. Returns status and checkedAt. See [lifecycle](OAUTH.md#connection-lifecycle-and-api).                                                                    |
 | POST /playground/credentials/oauth/start            | Provider, origin, browser binding and optional reconnect credential ID and revision → consent URL.                                                                                                      |
 | POST /playground/credentials/oauth/callback         | Provider, state, binding and code → credential ID or generic 400.                                                                                                                                       |
 | GET /playground/credentials                         | Workspace metadata and key configuration status. See [credential contracts](../apps/api/README.md#credentials).                                                                                         |
@@ -298,3 +299,7 @@ One subscription per bot consumes new and pending messages for an approved chat.
 ### Notion actions
 
 Approved Notion pages support metadata reads, paginated top-level block text and optional paragraph appends. See [configuration](CONNECTORS.md).
+
+## Notion OAuth
+
+[Notion setup](OAUTH.md#notion-account-setup) uses the shared authorization routes. The migration extends pending provider and credential checks while retaining manual Notion credentials. The encrypted grant binds the workspace and bot identity and local `target:<profile>` policy through the existing authenticated metadata. This local scope never goes to Notion. The leased resolver supplies the approved profile and token only to the Notion connector. The driver enforces exact page IDs and append permission on each action.

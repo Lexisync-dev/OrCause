@@ -7,7 +7,6 @@ import { Button } from "@workflow/ui";
 import {
   testDatabaseCredential,
   testGitHubCredential,
-  testGoogleCredential,
   testSlackCredential,
 } from "../../lib/api/credentials";
 import { useApiMutation } from "../../lib/query/useApi";
@@ -37,17 +36,6 @@ export function DatabaseTest({
                   : "PostgreSQL"
           : undefined
       }
-    />
-  );
-}
-export function GoogleTest({ id }: { id: string }) {
-  const test = useApiMutation(testGoogleCredential);
-  return (
-    <ConnectionResult
-      pending={test.isPending}
-      run={() => test.mutate([id])}
-      error={test.error?.message}
-      label={test.data?.connected ? "Google" : undefined}
     />
   );
 }

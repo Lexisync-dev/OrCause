@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-02.** Local `workflow-notion-integration` through `06f0f43` plus Phase 40 delivery changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-02.** The `workflow-notion-oauth` branch includes `workflow-oauth-refinement` through `c935796`, the migration fix at `a8c61a0` and the provider callback changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 40 [Notion actions](CONNECTORS.md). Approved Notion pages support metadata reads, paginated top-level block text and optional paragraph appends. All 35 typechecks, boundaries, production web build, 14 PostgreSQL migration tests and isolated Notion draft, reload and publish browser test passed. Provider requests used synthetic responses. Podman namespace setup was unavailable for the final pass, so PostgreSQL 17 ran on loopback. The branches are stacked locally. Hosted CI and real provider accounts remain unverified. Next validate approved staging credentials and provider permissions before rollout.
+Phase 42 [Notion OAuth](OAUTH.md#notion-account-setup) verified with live consent and a successful read-only Get page worker run after sharing the page. The [callback relay](OAUTH.md#provider-specific-callbacks-for-local-development) passed public HTTPS checks and blocked workspace routes. The original Phase 42 checks covered the production build, boundaries, 416 unit tests, 21 isolated PostgreSQL tests and eight Chromium tests. Three unrelated broker tests skipped. After callback changes, 21 focused OAuth and relay tests passed and Podman was rebuilt. Live Slack consent remains unverified. Next review hosted CI and plan the Notion Trigger.
 
 ## Previous MongoDB actions checkpoint
 

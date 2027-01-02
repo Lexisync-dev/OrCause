@@ -164,7 +164,15 @@ function build(type: ConnectorKind) {
     version: 1,
     connector: type,
     ports: ["out"],
-    credentials: [defineCredential({ type, name, version: 1, kind: type })],
+    credentials: [
+      defineCredential({
+        type,
+        name,
+        version: 1,
+        kind: type,
+        ...(type === "notion" ? { oauthAction: type } : {}),
+      }),
+    ],
     properties: [
       {
         key: "credentialId",

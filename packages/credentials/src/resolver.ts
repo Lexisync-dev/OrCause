@@ -1,13 +1,13 @@
 import {
+  acceptsActionCredential,
   type CredentialKind,
   isConnector,
-  isGoogleAction,
-  supportsGoogleAction,
+  isOAuthAction,
 } from "@workflow/contracts";
 import type { CredentialEntity } from "@workflow/database";
 import type { DataSource } from "typeorm";
 import { Keyring } from "./keyring";
-import { accessToken } from "./oauth-tokens";
+import { executionSecret } from "./oauth-tokens";
 
 interface LeasedNode {
   runId: string;
@@ -63,15 +63,12 @@ export function createCredentialResolver(
         throw new Error();
       if (!row) throw new Error();
       if (
-        row.kind === "googleOAuth" &&
-        (!isGoogleAction(node.nodeKind) ||
-          !supportsGoogleAction(
-            { kind: row.kind, oauth: row.oauth ?? undefined },
-            node.nodeKind,
-          ))
+        isOAuthAction(node.nodeKind)
+          ? !acceptsActionCredential(node.nodeKind, row)
+          : !!row.oauth || row.kind === "googleOAuth"
       )
-        throw Error("Wrong Google scope.");
-      const token = await accessToken(db, keys, row);
+        throw Error("Wrong action credential.");
+      const token = await executionSecret(db, keys, row);
       if (row.oauth) {
         // A worker can lose its lease while waiting for a token rotation.
         const [current] = await lookup();

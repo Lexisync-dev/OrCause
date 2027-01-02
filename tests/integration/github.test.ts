@@ -147,7 +147,11 @@ async function runScenario(mode: "manual" | "oauth") {
                 status: 429,
                 headers: { "Retry-After": "30" },
               });
-            return Response.json({ login: "fixture", email: "discard-me" });
+            return Response.json({
+              id: account,
+              login: "fixture",
+              email: "discard-me",
+            });
           case "/user/repos":
             return Response.json([
               { full_name: "org/project", owner: "discard-me" },
@@ -233,7 +237,15 @@ async function runScenario(mode: "manual" | "oauth") {
         post(`credentials/${google.id}/google/test`, {}, status);
       await Promise.all([verifyGoogle(), verifyGoogle()]);
       expect(googleRefreshes).toBe(1);
+      const health = (id: string, revision = 1, status = 200) =>
+        post(`credentials/oauth/${id}/health`, { revision }, status);
+      expect(await health(google.id)).toEqual({
+        status: "connected",
+        checkedAt: expect.any(String),
+      });
+      await health(google.id, 2, 400);
       googleSubject = "999";
+      expect((await health(google.id)).status).toBe("reconnect");
       await verifyGoogle(400);
       await finish(
         await start("google", { credentialId: google.id, revision: 1 }),
@@ -247,10 +259,24 @@ async function runScenario(mode: "manual" | "oauth") {
           )
         ).id,
       ).toBe(google.id);
+      const pendingGoogle = await start("google", {
+        credentialId: google.id,
+        revision: 2,
+      });
       await post(`credentials/${google.id}/revoke`, { revision: 2 }, 200);
       await verifyGoogle(400);
+      expect(
+        await app
+          .get(DataSource)
+          .query("SELECT 1 FROM oauth_authorizations WHERE credential_id=$1", [
+            google.id,
+          ]),
+      ).toEqual([]);
+      await finish(pendingGoogle);
+      expect((await health(google.id, 3)).status).toBe("revoked");
       const slack = await finish(await start("slack"), 200);
       await post(`credentials/${slack.id}/slack/test`, {}, 200);
+      expect((await health(slack.id)).status).toBe("connected");
       const flow = await start();
       await finish({ ...flow, binding: "b".repeat(43) });
       await finish({ ...flow, provider: "slack" });
@@ -264,12 +290,20 @@ async function runScenario(mode: "manual" | "oauth") {
       expect((await finish(await start("github", target), 200)).id).toBe(
         result.id,
       );
+      expect(
+        await app
+          .get(DataSource)
+          .query("SELECT 1 FROM oauth_authorizations WHERE credential_id=$1", [
+            result.id,
+          ]),
+      ).toEqual([]);
       await finish(stale);
       await Promise.all(
         [1, 2, 3].map(() =>
           post(`credentials/${result.id}/github/test`, {}, 200),
         ),
       );
+      expect((await health(result.id, 2)).status).toBe("connected");
       expect(refreshes).toBe(1);
       const list = await (await fetch(`${root}/playground/credentials`)).text();
       for (const value of [

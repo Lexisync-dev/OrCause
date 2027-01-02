@@ -1,30 +1,44 @@
+import { type GoogleService, googleServices } from "@workflow/types";
+
+export { type GoogleService, googleServices } from "@workflow/types";
+
+import { oauthCatalog, oauthProviderIds } from "@workflow/types";
 import { OAuthError, type ProviderId } from "./tokens";
 export const providers = {
+  notion: {
+    ...oauthCatalog.notion,
+    clientAuth: "basic",
+    allowLocal: true,
+    separator: " ",
+    token: "https://api.notion.com/v1/oauth/token",
+    pkce: false,
+  },
   google: {
-    kind: "googleOAuth",
-    authorize: "https://accounts.google.com/o/oauth2/v2/auth",
+    ...oauthCatalog.google,
+    clientAuth: "body",
+    allowLocal: true,
+    separator: " ",
     token: "https://oauth2.googleapis.com/token",
     pkce: true,
   },
   github: {
-    kind: "githubPat",
-    authorize: "https://github.com/login/oauth/authorize",
+    ...oauthCatalog.github,
+    clientAuth: "body",
+    allowLocal: true,
+    separator: " ",
     token: "https://github.com/login/oauth/access_token",
     pkce: true,
   },
   slack: {
-    kind: "slackBot",
-    authorize: "https://slack.com/oauth/v2/authorize",
+    ...oauthCatalog.slack,
+    clientAuth: "basic",
+    allowLocal: false,
+    separator: ",",
     token: "https://slack.com/api/oauth.v2.access",
     pkce: false,
   },
 } as const;
 export type Environment = Record<string, string | undefined>;
-export const googleServices = {
-  sheets: "https://www.googleapis.com/auth/spreadsheets",
-  gmail: "https://www.googleapis.com/auth/gmail.send",
-} as const;
-export type GoogleService = keyof typeof googleServices;
 const serviceNames = Object.keys(googleServices) as GoogleService[];
 export function servicesFor(scopes: string[]) {
   return serviceNames.filter((key) => scopes.includes(googleServices[key]));
@@ -63,29 +77,50 @@ export function configuration(
     url.origin !== origin ||
     !(
       url.protocol === "https:" ||
-      (id !== "slack" &&
-        env.WORKFLOW_ENV === "local" &&
+      (env.WORKFLOW_ENV === "local" &&
         url.protocol === "http:" &&
         ["localhost", "127.0.0.1"].includes(url.hostname))
     )
   )
     throw new OAuthError();
+  const path = `/oauth/callback/${id}`;
+  const redirect = env[`${prefix}_REDIRECT_URI`] || origin + path;
+  if (redirect !== origin + path) {
+    const callback = new URL(redirect);
+    if (callback.protocol !== "https:" || redirect !== callback.origin + path)
+      throw new OAuthError();
+  }
+  if (
+    url.protocol !== "https:" &&
+    !providers[id].allowLocal &&
+    redirect === origin + path
+  )
+    throw new OAuthError();
+  const target = env.OAUTH_NOTION_TARGET;
+  if (
+    id === "notion" &&
+    (!target || !/^[a-zA-Z_][a-zA-Z0-9_-]{0,62}$/.test(target))
+  )
+    throw new OAuthError();
+  // Local policy binding only. Notion uses its own page picker.
   const scopes =
-    id === "google"
-      ? [
-          "openid",
-          "email",
-          ...serviceNames
-            .filter((key) => services.includes(key))
-            .map((key) => googleServices[key]),
-        ]
-      : id === "github"
-        ? [env.OAUTH_GITHUB_SCOPE || "public_repo"]
-        : [
-            "chat:write",
-            "channels:read",
-            ...(env.OAUTH_SLACK_PRIVATE === "true" ? ["groups:read"] : []),
-          ];
+    id === "notion"
+      ? [`target:${target}`]
+      : id === "google"
+        ? [
+            "openid",
+            "email",
+            ...serviceNames
+              .filter((key) => services.includes(key))
+              .map((key) => googleServices[key]),
+          ]
+        : id === "github"
+          ? [env.OAUTH_GITHUB_SCOPE || "public_repo"]
+          : [
+              "chat:write",
+              "channels:read",
+              ...(env.OAUTH_SLACK_PRIVATE === "true" ? ["groups:read"] : []),
+            ];
   if (id === "github" && !["repo", "public_repo"].includes(scopes[0]))
     throw new OAuthError();
   return {
@@ -95,12 +130,12 @@ export function configuration(
     secret,
     origin,
     scopes,
-    redirect: `${origin}/oauth/callback/${id}`,
+    redirect,
   };
 }
 export type Provider = ReturnType<typeof configuration>;
 export function availableProviders(env: Environment = process.env) {
-  return (["github", "slack", "google"] as const).flatMap((id) => {
+  return oauthProviderIds.flatMap((id) => {
     try {
       const { origin, scopes } = configuration(id, env);
       return [

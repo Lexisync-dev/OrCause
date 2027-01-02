@@ -13,6 +13,7 @@ export const gmailNode = defineNode({
       type: "google.gmail",
       name: "Gmail",
       kind: "googleOAuth",
+      oauthAction: "gmailSend",
       version: 1,
     }),
   ],

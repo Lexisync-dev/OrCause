@@ -44,7 +44,7 @@ function* sources(dir) {
 const allowed = {
   types: [],
   sdk: ["types"],
-  oauth: [],
+  oauth: ["types"],
   "rate-limiter": ["config"],
   integrations: ["sdk", "errors", "node-definitions"],
   sandbox: ["types", "errors"],

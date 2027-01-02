@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { configuration, parseTokens, providerRequest, refresh } from "../src";
+import {
+  configuration,
+  parseTokens,
+  providerRequest,
+  refresh,
+  rotationState,
+} from "../src";
 
 const provider = configuration("github", {
   OAUTH_GITHUB_CLIENT_ID: "id",
@@ -37,7 +43,7 @@ test("refresh rotates the grant, preserves omitted scopes and never follows redi
   expect(await refresh(provider, next, transport)).toBe(next);
   for (const options of [{ refresh: undefined }, { refreshExpiresAt: 1 }])
     await expect(
-      refresh(provider, { ...grant, ...options }, transport),
+      refresh(provider, { ...grant, expiresAt: 1, ...options }, transport),
     ).rejects.toThrow();
   expect(calls).toBe(1);
 });
@@ -52,4 +58,27 @@ test("reject malformed or oversized provider responses without leaking details",
     await expect(providerRequest("fixed", {}, mock)).rejects.toThrow(
       "Authorization failed",
     );
+});
+
+test("rotation checks effective grants and honors unexpired nonrenewable tokens", async () => {
+  const grant = parseTokens(
+    { access_token: "old", scope: "public_repo", expires_in: 30 },
+    1000,
+  );
+  expect(rotationState(grant, 2000)).toBe("valid");
+  expect(rotationState(grant, 31000)).toBe("expired");
+  const renewable = { ...grant, refresh: "synthetic" };
+  expect(rotationState(renewable, 2000)).toBe("refresh");
+  for (const scope of ["repo", "read:user", ""]) {
+    await expect(
+      refresh(provider, renewable, async () =>
+        Response.json({
+          access_token: "replacement",
+          scope,
+          token_type: "bearer",
+          expires_in: 3600,
+        }),
+      ),
+    ).rejects.toThrow();
+  }
 });
