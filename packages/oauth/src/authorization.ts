@@ -29,6 +29,14 @@ export function beginAuthorization(provider: Provider, binding: string) {
       ? { response_type: "code", owner: "user" }
       : { scope: provider.scopes.join(provider.separator) }),
   }).toString();
+  if (provider.id === "microsoft") {
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("response_mode", "query");
+    url.searchParams.set(
+      "scope",
+      ["offline_access", ...provider.scopes].join(" "),
+    );
+  }
   if (provider.id === "google") {
     url.searchParams.set("response_type", "code");
     url.searchParams.set("access_type", "offline");
@@ -65,7 +73,11 @@ export async function finishAuthorization<T>(
     code,
     redirect_uri: provider.redirect,
   };
-  if (provider.id === "google" || provider.id === "notion")
+  if (
+    provider.id === "microsoft" ||
+    provider.id === "google" ||
+    provider.id === "notion"
+  )
     fields.grant_type = "authorization_code";
   if (provider.pkce) fields.code_verifier = verifier;
   return { pending, fields };

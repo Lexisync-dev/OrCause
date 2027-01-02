@@ -9,6 +9,7 @@ import {
   AtSign,
   CheckCircle2,
   GitBranch,
+  Grid2X2,
   MessagesSquare,
   NotebookText,
   TriangleAlert,
@@ -19,12 +20,14 @@ import { useApiMutation } from "../../lib/query/useApi";
 import { GoogleConnection, googleAccess } from "./GoogleConnection";
 
 const icons = {
+  microsoft: Grid2X2,
   notion: NotebookText,
   github: GitBranch,
   slack: MessagesSquare,
   google: AtSign,
 };
 const scopeNames: Record<string, string> = {
+  "User.Read": "Read your Microsoft profile",
   repo: "Public and private repositories",
   public_repo: "Public repositories",
   "chat:write": "Send messages",

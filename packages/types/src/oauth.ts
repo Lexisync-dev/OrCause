@@ -2,10 +2,16 @@ export const oauthProviderIds = [
   "github",
   "slack",
   "google",
+  "microsoft",
   "notion",
 ] as const;
 export type ProviderId = (typeof oauthProviderIds)[number];
 export const oauthCatalog = {
+  microsoft: {
+    name: "Microsoft",
+    kind: "microsoftOAuth",
+    authorize: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+  },
   notion: {
     name: "Notion",
     kind: "notion",

@@ -2,6 +2,7 @@ import { CredentialEntity } from "@workflow/database";
 import { notionTargetConfigured } from "@workflow/database-adapters";
 import {
   configuration,
+  identifyAccount,
   needsRefresh,
   OAuthError,
   refresh,
@@ -25,7 +26,11 @@ export function sealGrant(
     refreshable: !!tokens.refresh,
   };
   const encoded = JSON.stringify(tokens);
-  if (Buffer.byteLength(encoded) > 4096) throw new OAuthError();
+  if (
+    Buffer.byteLength(encoded) >
+    (identity.provider === "microsoft" ? 17408 : 4096)
+  )
+    throw new OAuthError();
   return { oauth, ...keys.seal({ ...row, oauth }, encoded) };
 }
 export async function executionSecret(
@@ -83,6 +88,12 @@ export async function accessToken(
       ),
       latest,
     );
+    if (
+      current.oauth.provider === "microsoft" &&
+      (await identifyAccount("microsoft", tokens)).subject !==
+        current.oauth.subject
+    )
+      throw new OAuthError();
     await repo.update(
       current.id,
       sealGrant(keys, current, current.oauth, tokens),

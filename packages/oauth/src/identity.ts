@@ -7,6 +7,21 @@ export async function identifyAccount(
   tokens: Pick<Tokens, "access" | "notionSubject">,
   transport?: Transport,
 ) {
+  if (id === "microsoft") {
+    const user = await providerRequest(
+      "https://graph.microsoft.com/v1.0/me?$select=id,userPrincipalName",
+      { method: "GET", headers: { Authorization: `Bearer ${tokens.access}` } },
+      transport,
+    );
+    if (
+      typeof user.id !== "string" ||
+      !/^[a-zA-Z0-9-]{8,100}$/.test(user.id) ||
+      typeof user.userPrincipalName !== "string" ||
+      !/^[^\s@]+@[^\s@]+$/.test(user.userPrincipalName)
+    )
+      throw new OAuthError();
+    return { subject: user.id, account: user.userPrincipalName };
+  }
   if (id === "notion") {
     const user = await providerRequest(
       "https://api.notion.com/v1/users/me",

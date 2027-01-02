@@ -23,7 +23,7 @@ WHEN n.kind IN ('postgres','postgresTrigger') THEN c.id IS NULL OR c.revoked_at 
 WHEN n.kind='googleSheets' THEN c.id IS NULL OR c.revoked_at IS NOT NULL OR c.kind<>'googleOAuth' OR NOT COALESCE((c.oauth->'scopes') ? 'https://www.googleapis.com/auth/spreadsheets',false)
 WHEN n.kind='gmailSend' THEN c.id IS NULL OR c.revoked_at IS NOT NULL OR c.kind<>'googleOAuth' OR NOT COALESCE((c.oauth->'scopes') ? 'https://www.googleapis.com/auth/gmail.send',false)
 WHEN n.kind='slackSend' THEN c.id IS NULL OR c.revoked_at IS NOT NULL OR c.kind<>'slackBot'
-WHEN n.kind='httpRequest' AND c.kind IN ('githubPat','slackBot','googleOAuth','rabbitmq','kafka','s3','discord','telegram','notion','redis','mongodb','mysql','postgres') THEN true
+WHEN n.kind='httpRequest' AND c.kind IN ('githubPat','slackBot','microsoftOAuth','googleOAuth','rabbitmq','kafka','s3','discord','telegram','notion','redis','mongodb','mysql','postgres') THEN true
 WHEN n.kind IN ('webhook','waitForWebhook') OR (n.kind='httpRequest' AND COALESCE(n.config->>'credentialId','')<>'')
 THEN c.id IS NULL OR c.revoked_at IS NOT NULL OR ((n.kind IN ('webhook','waitForWebhook'))<>(c.kind='webhook')) ELSE false END AS broken
 FROM workflows w

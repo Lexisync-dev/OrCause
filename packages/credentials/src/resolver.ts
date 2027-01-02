@@ -65,7 +65,9 @@ export function createCredentialResolver(
       if (
         isOAuthAction(node.nodeKind)
           ? !acceptsActionCredential(node.nodeKind, row)
-          : !!row.oauth || row.kind === "googleOAuth"
+          : !!row.oauth ||
+            row.kind === "microsoftOAuth" ||
+            row.kind === "googleOAuth"
       )
         throw Error("Wrong action credential.");
       const token = await executionSecret(db, keys, row);
