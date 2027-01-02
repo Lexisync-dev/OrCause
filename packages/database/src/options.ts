@@ -139,8 +139,8 @@ export function databaseOptions() {
       DiscordCredential1797810000000,
       TelegramCredential1797820000000,
       NotionCredential1797830000000,
+      NotionOAuth1797840000000,
     ],
     migrationsRun: true,
-      NotionOAuth1797840000000,
   };
 }
