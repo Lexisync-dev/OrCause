@@ -273,7 +273,7 @@ function Foundations() {
           <div className="text-page font-semibold tracking-tight">
             Workflow library
           </div>
-          <div className="text-sm">Body · Fira Code · 14px</div>
+          <div className="text-sm">Body · Arial · 14px</div>
           <div className="text-xs text-muted-foreground">Secondary · 12px</div>
           <code className="text-sm">
             <span className="text-syntax-field">$execution</span>

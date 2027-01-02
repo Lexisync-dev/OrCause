@@ -66,8 +66,8 @@
 
 :root,
 .dark {
-  --font-interface: "Fira Code Variable", Monaco, Consolas, monospace;
-  --font-data: var(--font-interface);
+  --font-interface: Arial, "Liberation Sans", Helvetica, sans-serif;
+  --font-data: "Fira Code Variable", Monaco, Consolas, monospace;
   --font-mono: var(--font-data);
   --font-sans: var(--font-interface);
   --radius: 10px;

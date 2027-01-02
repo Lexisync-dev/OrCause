@@ -219,7 +219,7 @@ test("shared controls, theme persistence and the token explorer", async ({
   await page.goto("/");
   const search = page.getByRole("searchbox", { name: "Search workflows" });
   await expect(search).toHaveCSS("height", "36px");
-  await expect(search).toHaveCSS("font-family", /Fira Code/);
+  await expect(search).toHaveCSS("font-family", /^Arial,/);
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
     "rgb(255, 255, 255)",
@@ -232,14 +232,16 @@ test("shared controls, theme persistence and the token explorer", async ({
   await page.getByRole("button", { name: "Toggle color theme" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.goto("/design-system");
-  await expect(page.getByText("Lexisync Dark", { exact: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const tokens = page.getByRole("region", { name: "Design tokens" });
+  await expect(
+    tokens.getByText("Lexisync Dark", { exact: true }),
+  ).toBeVisible();
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
     "rgb(9, 9, 11)",
   );
-  await page.waitForLoadState("networkidle");
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  const tokens = page.getByRole("region", { name: "Design tokens" });
   await tokens.getByRole("button", { name: "Spacing" }).click();
   await expect(tokens.getByText("24px", { exact: true })).toBeVisible();
   await page
