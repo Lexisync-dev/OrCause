@@ -1,7 +1,11 @@
 // Local development only. Run without workspace environment or provider secrets.
 export const callbackHost = "oauth.lexisync.work";
 export const callbackPort = 18742;
-const paths = new Set(["/oauth/callback/notion", "/oauth/callback/slack"]);
+const paths = new Set([
+  "/oauth/callback/microsoft",
+  "/oauth/callback/notion",
+  "/oauth/callback/slack",
+]);
 const headers = {
   "Cache-Control": "private, no-store",
   "Referrer-Policy": "no-referrer",

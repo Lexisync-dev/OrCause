@@ -52,3 +52,13 @@ test("deny other routes, invalid hosts, methods and ambiguous callbacks", () => 
   ])
     expect(send(q).status).toBe(400);
 });
+test("Microsoft callback forwards only the authorization response", () => {
+  const response = send(
+    `code=fixture&state=${state}&session_state=omit`,
+    "/oauth/callback/microsoft",
+  );
+  expect(response.status).toBe(303);
+  expect(response.headers.get("location")).toBe(
+    `http://127.0.0.1:3000/oauth/callback/microsoft?state=${state}&code=fixture`,
+  );
+});

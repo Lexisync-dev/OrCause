@@ -38,7 +38,7 @@ tunnel: $1
 credentials-file: "$credentials"
 ingress:
   - hostname: $host
-    path: ^/oauth/callback/(notion|slack)$
+    path: ^/oauth/callback/(notion|slack|microsoft)$
     service: http://127.0.0.1:18742
   - service: http_status:404
 YAML
