@@ -17,6 +17,23 @@ OAuth grants workspace workflows access to a provider account. Workspace login s
 
 Use Slack's confidential server installation flow for a workspace bot. Leave the [public-client PKCE option](https://docs.slack.dev/authentication/using-pkce/) off. [Slack token rotation](https://docs.slack.dev/authentication/using-token-rotation/) is supported when the provider issues refresh tokens.
 
+## Provider-specific callbacks for local development
+
+Keep `OAUTH_WEB_ORIGIN=http://127.0.0.1:3000`. The web origin determines where you start consent and which browser holds the HttpOnly cookie. Optional settings `OAUTH_GITHUB_REDIRECT_URI`, `OAUTH_GOOGLE_REDIRECT_URI`, `OAUTH_NOTION_REDIRECT_URI` and `OAUTH_SLACK_REDIRECT_URI` select the exact callback used for consent and token exchange. A separate origin requires HTTPS and the exact provider path. Blank values retain the original callback. Restart pending authorizations after changing settings.
+
+For the dedicated orCause development relay, use the same browser on the machine running Podman. Register these exact URLs with the respective providers and set them on the API and workers.
+
+```dotenv
+OAUTH_NOTION_REDIRECT_URI=https://oauth.lexisync.work/oauth/callback/notion
+OAUTH_SLACK_REDIRECT_URI=https://oauth.lexisync.work/oauth/callback/slack
+```
+
+1. Install Bun and cloudflared and run `cloudflared tunnel login` for the zone. Keep the account certificate and tunnel credentials outside the repository.
+2. Run `sh scripts/oauth-tunnel.sh setup` as the desktop user. This provisions the named tunnel, user services and DNS route without overwriting an existing DNS record. See [Cloudflare local tunnel setup](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/). The services start with the user session. Keep this machine online for callbacks.
+3. Confirm `systemctl --user is-active orcause-oauth-relay orcause-oauth-tunnel`. The public root should return 404. A GET on either callback path with no state should return 400. Recreate the affected Podman containers with the new settings and start a fresh connection in Credentials.
+4. The [restricted tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/) reaches a dedicated service on 127.0.0.1:18742. It redirects the browser to the fixed local callback with only state and a code or denial. The local app checks the cookie and consumes the state. No workspace or API routes are served. Treat callback queries as sensitive at the Cloudflare edge and exclude them from logs. Never point this tunnel at port 3000 or 3001.
+5. To stop, run `systemctl --user disable --now orcause-oauth-tunnel orcause-oauth-relay`. Remove the redirect overrides and recreate affected services. DNS and the named tunnel remain until explicitly deleted.
+
 ## Notion account setup
 
 1. Register a [public Notion connection](https://developers.notion.com/guides/authorization/overview) with the exact callback `https://work.example/oauth/callback/notion`. Replace the origin with your configured web origin. Request Read content. Enable Insert content only if workflows need to append paragraphs.

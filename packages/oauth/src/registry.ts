@@ -77,11 +77,23 @@ export function configuration(
     url.origin !== origin ||
     !(
       url.protocol === "https:" ||
-      (providers[id].allowLocal &&
-        env.WORKFLOW_ENV === "local" &&
+      (env.WORKFLOW_ENV === "local" &&
         url.protocol === "http:" &&
         ["localhost", "127.0.0.1"].includes(url.hostname))
     )
+  )
+    throw new OAuthError();
+  const path = `/oauth/callback/${id}`;
+  const redirect = env[`${prefix}_REDIRECT_URI`] || origin + path;
+  if (redirect !== origin + path) {
+    const callback = new URL(redirect);
+    if (callback.protocol !== "https:" || redirect !== callback.origin + path)
+      throw new OAuthError();
+  }
+  if (
+    url.protocol !== "https:" &&
+    !providers[id].allowLocal &&
+    redirect === origin + path
   )
     throw new OAuthError();
   const target = env.OAUTH_NOTION_TARGET;
@@ -118,7 +130,7 @@ export function configuration(
     secret,
     origin,
     scopes,
-    redirect: `${origin}/oauth/callback/${id}`,
+    redirect,
   };
 }
 export type Provider = ReturnType<typeof configuration>;

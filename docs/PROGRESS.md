@@ -1,10 +1,10 @@
 # Implementation progress
 
-Last reviewed 2027-01-02 on `workflow-notion-oauth` based on `c935796`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-02 on `workflow-notion-oauth` following `a8c61a0`. [Handoff](HANDOFF.md) gives the stopping point.
 
 ## Phase 42 · Notion OAuth
 
-[Connect Notion](OAUTH.md#notion-account-setup) supports page selection, identity checks, encrypted renewal, same-installation reconnect and local disconnect. Worker tests exercise approved and denied reads, target changes and revocation. Provider responses were simulated. Live consent remains a staging check.
+[Connect Notion](OAUTH.md#notion-account-setup) supports page selection, identity checks, encrypted renewal, same-installation reconnect and local disconnect. Worker tests exercise approved and denied reads, target changes and revocation. Automated tests used simulated providers. A separate live test confirmed Notion consent through the HTTPS callback relay and a worker read of an approved page. A missing page share initially returned 404.
 
 ## Phase 41 · OAuth refinement
 

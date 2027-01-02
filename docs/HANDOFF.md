@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-02.** Local `workflow-notion-oauth` based on `c935796` with Phase 42 changes in the working tree. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-02.** The `workflow-notion-oauth` branch includes `workflow-oauth-refinement` through `c935796`, the migration fix at `a8c61a0` and the provider callback changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline 756b513..HEAD
 
 ## Exact stopping point
 
-Phase 42 [Notion OAuth](OAUTH.md#notion-account-setup) implemented locally. Production web build, boundaries, 416 unit tests, 21 isolated PostgreSQL tests including migrations and leased worker execution, and eight Chromium tests passed. Three unrelated broker tests skipped. No shared stack changes. Next configure a staging public connection and approved profile, verify live consent and run Get page before rollout. Check the working diff in database options carefully when staging the migration registration.
+Phase 42 [Notion OAuth](OAUTH.md#notion-account-setup) verified with live consent and a successful read-only Get page worker run after sharing the page. The [callback relay](OAUTH.md#provider-specific-callbacks-for-local-development) passed public HTTPS checks and blocked workspace routes. The original Phase 42 checks covered the production build, boundaries, 416 unit tests, 21 isolated PostgreSQL tests and eight Chromium tests. Three unrelated broker tests skipped. After callback changes, 21 focused OAuth and relay tests passed and Podman was rebuilt. Live Slack consent remains unverified. Next review hosted CI and plan the Notion Trigger.
 
 ## Previous MongoDB actions checkpoint
 

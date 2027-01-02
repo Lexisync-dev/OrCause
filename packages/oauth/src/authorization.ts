@@ -10,6 +10,8 @@ function proof(provider: Provider, state: string, binding: string) {
     throw new OAuthError();
   const { id, clientId, redirect, scopes } = provider;
   const context = [id, clientId, redirect, scopes.join(","), state, binding];
+  if (redirect !== provider.origin + "/oauth/callback/" + id)
+    context.push(provider.origin);
   return {
     digest: hash("state", ...context),
     verifier: hash("pkce", ...context),
