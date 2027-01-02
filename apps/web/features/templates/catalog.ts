@@ -263,4 +263,17 @@ export const templates = [
       };
     },
   },
+  {
+    ...starterIndex[15],
+    description:
+      "Receive signed content updates. Set an optional page ID, publish and activate the Notion subscription.",
+    create: () => ({
+      name: starterIndex[15].name,
+      nodes: [
+        tile("notionTrigger", "watch", 0, 0, "Page edited"),
+        tile("output", "result", 300, 0, "Page event"),
+      ],
+      edges: [wire("watch", "result")],
+    }),
+  },
 ];

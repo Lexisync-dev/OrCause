@@ -26,4 +26,9 @@ export const starterIndex = [
   { id: "mongodb-watch", name: "Watch MongoDB orders", category: "Commerce" },
   { id: "redis-cache", name: "Redis cache lookup", category: "Development" },
   { id: "redis-watch", name: "Watch Redis orders", category: "Development" },
+  {
+    id: "notion-watch",
+    name: "Watch Notion page edits",
+    category: "Development",
+  },
 ] as const;
