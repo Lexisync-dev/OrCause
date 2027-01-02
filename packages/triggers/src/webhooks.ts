@@ -34,6 +34,7 @@ import {
 import { type Delivery, eventInput, WebhookError } from "./event";
 import { githubStatus, registerGithub } from "./providers/github-lifecycle";
 import { watchSource } from "./providers/mongodb-stream";
+import { notionInstallation } from "./providers/notion-events";
 import { publicWebhookBase } from "./providers/public-base";
 import {
   integrationTriggers,
@@ -96,6 +97,13 @@ async function status(
     : null;
   return {
     githubReady: publicWebhookBase(base),
+    notionEventsUrl:
+      notionInstallation() && publicWebhookBase(base)
+        ? `${base}/webhooks/notion`
+        : null,
+    notionBound:
+      sub?.provider === "notion" &&
+      sub.sourceId === notionInstallation()?.sourceId,
     slackEventsUrl:
       slackSource() && publicWebhookBase(base)
         ? `${base}/webhooks/slack/events`
@@ -117,6 +125,7 @@ async function status(
     liveUrl: sub
       ? sub.mode !== "webhook" ||
         sub.provider === "github" ||
+        sub.provider === "notion" ||
         sub.provider === "slack"
         ? null
         : `${base}/webhooks/integration/${sub.id}`
@@ -166,6 +175,7 @@ export class Webhooks {
       request.activeVersionId ||
       request.integration ||
       request.github ||
+      request.notion ||
       request.slack ||
       request.postgres ||
       request.mysql
@@ -255,6 +265,7 @@ export class Webhooks {
           request.action !== "activate" ||
           request.activeVersionId ||
           selection ||
+          request.notion ||
           request.slack ||
           request.github)
       )
@@ -263,15 +274,16 @@ export class Webhooks {
           "Deactivate before enabling database triggers and choose one provider.",
         );
       if (
-        request.slack &&
-        (selection ||
+        (request.slack || request.notion) &&
+        ((request.slack && request.notion) ||
+          selection ||
           request.github ||
           request.action !== "activate" ||
           request.activeVersionId)
       )
         throw new WebhookError(
           400,
-          "Deactivate the current version before enabling Slack.",
+          "Deactivate the current version before enabling a signed trigger.",
         );
       if (request.github && (selection || request.action !== "activate"))
         throw new WebhookError(400, "Use GitHub only for activation.");
@@ -322,18 +334,20 @@ export class Webhooks {
                 ? "mysqlTrigger"
                 : request.postgres
                   ? "postgresTrigger"
-                  : request.slack
-                    ? "slackTrigger"
-                    : request.github
-                      ? "githubTrigger"
-                      : "webhook",
+                  : request.notion
+                    ? "notionTrigger"
+                    : request.slack
+                      ? "slackTrigger"
+                      : request.github
+                        ? "githubTrigger"
+                        : "webhook",
         });
         if (!node)
           throw new WebhookError(
             400,
             "Add a webhook trigger before continuing.",
           );
-        if (!database && !request.github && !request.slack)
+        if (!database && !request.github && !request.slack && !request.notion)
           await requireWebhookCredential(
             manager,
             workflow.workspaceId,
@@ -446,18 +460,22 @@ export class Webhooks {
               this.registry,
             );
           }
-          if (request.slack) {
-            const sourceId = slackSource();
+          if (request.slack || request.notion) {
+            const sourceId = request.notion
+              ? notionInstallation()?.sourceId
+              : slackSource();
             if (!sourceId || !publicWebhookBase(this.base))
               throw new WebhookError(
                 400,
-                "Configure Slack Events and a public HTTPS callback.",
+                request.notion
+                  ? "Configure Notion and a public HTTPS callback."
+                  : "Configure Slack Events and a public HTTPS callback.",
               );
             Object.assign(row, cleared);
             await manager.save(row);
             await manager.insert(TriggerSubscriptionEntity, {
               triggerId: row.id,
-              provider: "slack",
+              provider: request.notion ? "notion" : "slack",
               sourceId,
               mode: "webhook",
               event: String(node.config.event),

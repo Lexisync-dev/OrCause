@@ -40,11 +40,13 @@ export async function lockSubscription(manager: EntityManager, id: string) {
           ? "mysqlTrigger"
           : sub.provider === "postgres"
             ? "postgresTrigger"
-            : sub.provider === "slack"
-              ? "slackTrigger"
-              : sub.provider === "github"
-                ? "githubTrigger"
-                : "webhook",
+            : sub.provider === "notion"
+              ? "notionTrigger"
+              : sub.provider === "slack"
+                ? "slackTrigger"
+                : sub.provider === "github"
+                  ? "githubTrigger"
+                  : "webhook",
   });
   return {
     sub,
@@ -67,6 +69,7 @@ export async function authenticateDelivery(
   if (
     sub.mode !== "webhook" ||
     sub.provider === "github" ||
+    sub.provider === "notion" ||
     sub.provider === "slack"
   )
     throw missing();

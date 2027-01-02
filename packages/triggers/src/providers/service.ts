@@ -7,9 +7,12 @@ import {
 import { type DataSource, IsNull } from "typeorm";
 import { admitEvent } from "./admission";
 import type { SignedDelivery } from "./contracts";
+import { fanOut } from "./fan-out";
 import type { GithubDelivery } from "./github-event";
 import { receiveGithub } from "./github-ingress";
 import { authenticateDelivery } from "./ingress";
+import { matchesPage, notionEvent, verifyNotion } from "./notion-events";
+import { captureNotionToken } from "./notion-setup";
 import { pollDue } from "./polling";
 import { integrationTriggers } from "./registry";
 import { receiveSlack } from "./slack-ingress";
@@ -55,6 +58,15 @@ export class IntegrationTriggers {
   }
   pollDue(stop?: AbortSignal) {
     return pollDue(this.db, this.registry, admitEvent, stop);
+  }
+  async receiveNotion(raw: Buffer, signature: string) {
+    if (!signature) return captureNotionToken(raw);
+    const { input, sourceId } = verifyNotion(raw, signature);
+    const event = notionEvent(input);
+    if (event)
+      await fanOut(this.db, "notion", sourceId, event, (config) =>
+        matchesPage(config.pageId, event.body.pageId),
+      );
   }
   receiveSlack(delivery: SignedDelivery) {
     return receiveSlack(this.db, delivery);

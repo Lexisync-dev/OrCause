@@ -60,6 +60,23 @@ export class WebhooksController {
     return this.webhooks.change(id, request.data);
   }
 
+  @Post("webhooks/notion")
+  @SetMetadata(WEBHOOK_INGRESS, true)
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async notion(@Req() req: HookRequest) {
+    if (
+      !Buffer.isBuffer(req.body) ||
+      req.get("content-type")?.split(";")[0].trim().toLowerCase() !==
+        "application/json"
+    )
+      throw new HttpException("Use application/json.", 415);
+    await this.integrations.receiveNotion(
+      req.body,
+      req.get("x-notion-signature") ?? "",
+    );
+    return { ok: true };
+  }
   @Post("webhooks/slack/events")
   @SetMetadata(WEBHOOK_INGRESS, true)
   @HttpCode(200)
