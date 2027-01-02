@@ -86,7 +86,7 @@ export class ExecutionsService {
     if (
       await this.dataSource.manager.existsBy(WorkflowNodeEntity, {
         versionId,
-        kind: In(["webhook", "slackTrigger", "githubTrigger"]),
+        kind: In(["webhook", "notionTrigger", "slackTrigger", "githubTrigger"]),
       })
     )
       throw new ConflictException(

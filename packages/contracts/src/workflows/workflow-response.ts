@@ -31,6 +31,7 @@ export interface PlaygroundEntry extends WorkflowIdentity {
     | "webhook"
     | "schedule"
     | "errorTrigger"
+    | "notionTrigger"
     | "slackTrigger"
     | "redisTrigger"
     | "rabbitmqTrigger"

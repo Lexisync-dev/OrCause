@@ -62,6 +62,7 @@ import {
   mongodbTriggerDefinition,
   validateMongodbTrigger,
 } from "../triggers/mongodb";
+import { notionTriggerDefinition } from "../triggers/notion";
 import { scheduleDefinition } from "../triggers/schedule";
 import { slackTriggerDefinition } from "../triggers/slack";
 import {
@@ -82,6 +83,7 @@ export const definitions = indexDefinitions({
   mysqlTrigger: mysqlTriggerDefinition,
   postgresTrigger: postgresTriggerDefinition,
   githubTrigger: githubTriggerDefinition,
+  notionTrigger: notionTriggerDefinition,
   slackTrigger: slackTriggerDefinition,
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
@@ -242,6 +244,7 @@ export function isTrigger(kind: string) {
   return (
     kind === "errorTrigger" ||
     kind === "manual" ||
+    kind === "notionTrigger" ||
     kind === "slackTrigger" ||
     isSourceKind(kind) ||
     kind === "mongodbTrigger" ||
