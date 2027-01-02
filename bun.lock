@@ -128,6 +128,9 @@
         "@types/node": "^24",
       },
     },
+    "packages/binary": {
+      "name": "@workflow/binary",
+    },
     "packages/conditions": {
       "name": "@workflow/conditions",
     },
@@ -283,6 +286,7 @@
     "packages/integrations": {
       "name": "@workflow/integrations",
       "dependencies": {
+        "@workflow/binary": "workspace:*",
         "@workflow/errors": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
         "@workflow/sdk": "workspace:*",
@@ -1102,6 +1106,8 @@
     "@types/whatwg-url": ["@types/whatwg-url@13.0.0", "", { "dependencies": { "@types/webidl-conversions": "*" } }, "sha512-N8WXpbE6Wgri7KUSvrmQcqrMllKZ9uxkYWMt+mCSGwNc0Hsw9VQTW7ApqI4XNrx6/SaM2QQJCzMPDEXE058s+Q=="],
 
     "@workflow/api": ["@workflow/api@workspace:apps/api"],
+
+    "@workflow/binary": ["@workflow/binary@workspace:packages/binary"],
 
     "@workflow/conditions": ["@workflow/conditions@workspace:packages/conditions"],
 
