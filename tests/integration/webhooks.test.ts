@@ -911,3 +911,121 @@ test("Slack challenges, signed channel fan-out, scheduler recovery and workflow 
     await app.close();
   }
 }, 20000);
+
+test("Notion signed page events are admitted once and executed on the pinned graph", async () => {
+  const env = {
+    WORKFLOW_WEBHOOK_BASE_URL: "https://events.example",
+    NOTION_WEBHOOK_INTEGRATION_ID: crypto.randomUUID(),
+    NOTION_WEBHOOK_SUBSCRIPTION_ID: crypto.randomUUID(),
+    NOTION_WEBHOOK_WORKSPACE_ID: crypto.randomUUID(),
+    NOTION_WEBHOOK_VERIFICATION_TOKEN: random(),
+  };
+  const saved = Object.keys(env).map((k) => [k, process.env[k]] as const);
+  Object.assign(process.env, env);
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    { bodyParser: false, logger: false, abortOnError: false },
+  );
+  try {
+    const write = random(),
+      read = random();
+    configureHttp(app, { production: true, write, read });
+    await app.listen(0, "127.0.0.1");
+    const db = app.get(DataSource),
+      runs = db.getRepository(WorkflowRunEntity);
+    const { api, request } = client(
+      await app.getUrl(),
+      env.NOTION_WEBHOOK_VERIFICATION_TOKEN,
+      write,
+    );
+    const page = crypto.randomUUID();
+    async function subscribe(name: string, filter: string) {
+      const { id, revision, versionId } = await api("workflows", 201, {
+        name,
+        nodes: [
+          {
+            id: "hook",
+            label: "Page",
+            kind: "notionTrigger",
+            x: 0,
+            y: 0,
+            config: { event: "page.content_updated", pageId: filter },
+          },
+          {
+            id: "end",
+            label: "Result",
+            kind: "output",
+            x: 300,
+            y: 0,
+            config: {},
+          },
+        ],
+        edges: [{ source: "hook", sourcePort: "out", target: "end" }],
+      });
+      const pub = await api(`workflows/${id}/publish`, 201, { revision });
+      const path = `workflows/${id}/webhook`;
+      const active = await api(path, 200, {
+        action: "activate",
+        notion: true,
+        revision: pub.revision,
+        activeVersionId: null,
+      });
+      expect(active.notionBound).toBe(true);
+      return {
+        versionId,
+        stop: () =>
+          api(path, 200, {
+            action: "deactivate",
+            revision: pub.revision,
+            activeVersionId: versionId,
+          }),
+      };
+    }
+
+    const first = await subscribe("Page edits", page);
+    const other = await subscribe("Other page", crypto.randomUUID());
+    const event = {
+      integration_id: env.NOTION_WEBHOOK_INTEGRATION_ID,
+      subscription_id: env.NOTION_WEBHOOK_SUBSCRIPTION_ID,
+      workspace_id: env.NOTION_WEBHOOK_WORKSPACE_ID,
+      id: crypto.randomUUID(),
+      entity: { type: "page", id: page },
+      type: "page.content_updated",
+      timestamp: new Date().toISOString(),
+    };
+    const send = (
+      payload: unknown,
+      status = 200,
+      key = env.NOTION_WEBHOOK_VERIFICATION_TOKEN,
+    ) =>
+      request("/webhooks/notion", status, payload, {
+        "x-notion-signature": `sha256=${createHmac("sha256", key).update(JSON.stringify(payload)).digest("hex")}`,
+      });
+    await send(event, 401, random());
+    await request("/webhooks/notion", 404, { verification_token: random() });
+    await Promise.all([send(event), send({ ...event, attempt_number: 2 })]);
+    const { versionId } = first;
+    expect(await runs.countBy({ versionId })).toBe(1);
+    expect(await runs.countBy({ versionId: other.versionId })).toBe(0);
+    const run = await runs.findOneByOrFail({ versionId });
+    await new IntegrationTriggers(db).dispatchPending(async (id) => {
+      expect(
+        (await executeLeased(runs, id, executors)).output?.end.out,
+      ).toMatchObject({
+        body: {
+          provider: "notion",
+          data: { pageId: page.replaceAll("-", "") },
+        },
+      });
+    }, run.id);
+    await first.stop();
+    await send({ ...event, id: crypto.randomUUID() });
+    expect(await runs.countBy({ versionId })).toBe(1);
+    await other.stop();
+  } finally {
+    for (const [k, v] of saved)
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    await app.close();
+  }
+}, 20000);

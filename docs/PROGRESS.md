@@ -538,3 +538,5 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 The expression implementation pass reported 94 passing tests including Redis-enabled integration tests, 19 workspace typechecks, boundary checks and production builds. The rebuilt local stack was tested with preview and real worker dispatch. A browser test rejected a function call, inserted stable references, published a four-node graph and switched branches correctly on edited rerun. Earlier production-mode checks rejected anonymous API, web and Grafana access and returned native telemetry without dashboard URLs. These are historical results, not a guarantee about later checkouts.
 
 See [handoff](HANDOFF.md) for verification of the current web app.
+
+- Phase 43 added [signed Notion page events](NOTION_TRIGGER.md), pinned activation, retry deduplication and a builder starter.
