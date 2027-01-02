@@ -59,3 +59,30 @@ export function verifyNotion(raw: Buffer, signature: string) {
     throw denied;
   return { input, sourceId };
 }
+
+import { notionEvents } from "@workflow/node-definitions";
+import { validateEvent } from "./contracts";
+
+export function notionEvent(input: ReturnType<typeof parseNotion>) {
+  const { type, entity, timestamp } = input;
+  if (typeof type !== "string" || !Object.hasOwn(notionEvents, type))
+    return null;
+  const id = notionId(input.id);
+  const pageId =
+    object(entity) && entity.type === "page" ? notionId(entity.id) : null;
+  if (
+    !id ||
+    !pageId ||
+    typeof timestamp !== "string" ||
+    !Number.isFinite(Date.parse(timestamp))
+  )
+    throw new TriggerError(400, "Invalid Notion page event.");
+  return validateEvent({
+    id,
+    type,
+    body: { pageId, timestamp: new Date(timestamp).toISOString() },
+  });
+}
+export function matchesPage(filter: unknown, page: unknown) {
+  return filter === "" || filter === undefined || notionId(filter) === page;
+}

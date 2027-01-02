@@ -19,7 +19,7 @@ test("Notion binds raw bytes and the full installation", () => {
   try {
     Object.assign(process.env, env);
     const sign = (raw) =>
-      "sha256=" + createHmac("sha256", token).update(raw).digest("hex");
+      `sha256=${createHmac("sha256", token).update(raw).digest("hex")}`;
     const raw = Buffer.from(JSON.stringify(input));
     expect(verifyNotion(raw, sign(raw)).input).toEqual(input);
     for (const key of Object.keys(input)) {
@@ -38,4 +38,31 @@ test("Notion binds raw bytes and the full installation", () => {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
   }
+});
+
+import { matchesPage, notionEvent } from "../src/providers/notion-events";
+
+test("page events discard authors, content and changing retry metadata", () => {
+  const page = randomUUID();
+  const input = {
+    type: "page.undeleted",
+    entity: { type: "page", id: page },
+    id: randomUUID(),
+    timestamp: new Date().toISOString(),
+    authors: [{}],
+    data: { private: true },
+  };
+  const event = notionEvent(input);
+  expect(event.body).toEqual({
+    pageId: page.replaceAll("-", ""),
+    timestamp: input.timestamp,
+  });
+  expect(notionEvent({ ...input, attempt_number: 2 })).toEqual(event);
+  expect(matchesPage(page, event.body.pageId)).toBe(true);
+  expect(matchesPage("", event.body.pageId)).toBe(true);
+  expect(matchesPage(randomUUID(), event.body.pageId)).toBe(false);
+  expect(notionEvent({ ...input, type: "comment.created" })).toBeNull();
+  expect(() =>
+    notionEvent({ ...input, entity: { type: "database", id: page } }),
+  ).toThrow();
 });
