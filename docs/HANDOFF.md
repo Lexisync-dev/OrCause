@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2027-01-02.** The `workflow-notion-oauth` branch includes `workflow-oauth-refinement` through `c935796`, the migration fix at `a8c61a0` and the provider callback changes. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
+**Snapshot taken 2027-01-02.** Local development through Phase 50 on `workflow-google-sheets-trigger`. Last verified code revision `f5ae230`. The stack begins at main `b9047d9`. No deployment, external authorization, push or PR. Preserve unrelated edits in docs/MONGODB.md, future.md, database options, skill directories and the sample-message scaffold.
 
 ## Resume in five minutes
 
@@ -17,6 +17,14 @@ git log --oneline 756b513..HEAD
 ```
 
 ## Exact stopping point
+
+The eight branches are cumulative. Use the tip for combined tests. In order they are workflow-notion-trigger, workflow-microsoft-oauth, workflow-google-oauth-scopes, workflow-binary, workflow-google-drive, workflow-google-drive-trigger, workflow-gmail-trigger and workflow-google-sheets-trigger. The last branch includes the callback relay allowlist, scheduler refresh configuration, icon and template fixes and browser tests for earlier phases.
+
+Read [Notion setup](NOTION_TRIGGER.md), [Microsoft](MICROSOFT_OAUTH.md) and [Google actions and triggers](GOOGLE_ACTIONS.md). Use a dedicated HTTPS POST route for Notion events. Keep webhook deliveries off the OAuth relay. Microsoft requires an updated relay and tunnel configuration if using local HTTPS callbacks. No external service settings were changed.
+
+Verification on this stack used a production web build, all 36 Turbo typechecks (10 cached), workspace boundaries, 162 package tests, 275 web tests, three relay tests and ten Chromium cases across integration-expansion, oauth and slack-trigger. Disposable PostgreSQL suites covered migrations, webhooks, Google actions and polls, and Microsoft grants (27 cases). The Google poll suite passed again with short-lived tokens. Provider responses were synthetic. The scheduler and leased execution paths ran in tests, without a persistent queue deployment or live third-party writes.
+
+## Previous Notion OAuth checkpoint
 
 Phase 42 [Notion OAuth](OAUTH.md#notion-account-setup) verified with live consent and a successful read-only Get page worker run after sharing the page. The [callback relay](OAUTH.md#provider-specific-callbacks-for-local-development) passed public HTTPS checks and blocked workspace routes. The original Phase 42 checks covered the production build, boundaries, 416 unit tests, 21 isolated PostgreSQL tests and eight Chromium tests. Three unrelated broker tests skipped. After callback changes, 21 focused OAuth and relay tests passed and Podman was rebuilt. Live Slack consent remains unverified. Next review hosted CI and plan the Notion Trigger.
 
@@ -281,7 +289,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Design the Phase 22 PostgreSQL integration on a separate branch. Keep credentials isolated and SQL parameters separate from query text. Verify live GitHub registration only on an approved test repository with HTTPS ingress.
+Verify the Notion subscription setup against an approved test workspace. Use a narrow page filter and compare one delivery with the queued run. Then test app-created Drive files, Gmail metadata, and an isolated Sheets range. Review service-specific limits in the guides before enabling real accounts.
 
 ## Refresh this file at the next stopping point
 

@@ -1,15 +1,15 @@
 # Google workflow actions
 
-Start with [Google OAuth](OAUTH.md). Enable the relevant API in the Google Cloud project. Use the same Google web client, origin and credential keyring on API and worker. Existing deployments must recreate both services. No additional migration follows GoogleOAuth1797720000000.
+Start with [Google OAuth](OAUTH.md). Enable the relevant API in the Google Cloud project. Use the same Google web client, origin and credential keyring on API, scheduler and worker. Recreate affected services together when enabling the new permissions.
 
 ## One connection for multiple services
 
-1. In **Credentials → Google OAuth**, check Gmail and Google Sheets, then choose **Connect Google**. Leave both unchecked for verified identity only. Select just one to limit access.
-2. Approve all selected permissions with the intended account. Select the resulting credential in both nodes. The builder only offers connections with the required permission.
+1. In **Credentials → Google OAuth**, check the required permissions, then choose **Connect Google**. Leave all unchecked for verified identity only. Select just one to limit access.
+2. Approve all selected permissions with the intended account. Select the resulting credential in the corresponding nodes. The builder only offers connections with the required permission.
 3. To add access to a saved connection, choose **Manage Google access**, select the extra service and choose **Reconnect Google** with the same account. Existing permissions stay selected. The credential ID stays stable and its revision advances on success. Denying consent, approving only part of the request or changing accounts leaves the saved record untouched.
 4. To reduce access, create a narrower connection and migrate affected workflows before disconnecting the old one. Disconnecting a shared credential affects every workflow using it. Separate existing credentials remain independent and are never merged automatically.
 
-Deploy the web app, API and worker together before enabling combined grants. Older workers cannot reliably renew them. Test on a dedicated account with a disposable spreadsheet and approved recipient. **Test connection** verifies identity only.
+Deploy the web app, API, scheduler and worker together before enabling combined grants. Older workers cannot reliably renew them. Test on a dedicated account with a disposable spreadsheet and approved recipient. **Test connection** verifies identity only.
 
 ## Gmail Send Email
 

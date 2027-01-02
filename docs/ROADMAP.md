@@ -1,8 +1,8 @@
 # Development roadmap
 
-## Integration sequence after Phase 41
+## Integration follow-up after Phase 50
 
-[Notion OAuth](OAUTH.md#notion-account-setup) joins GitHub, Slack and Google. The next proposed phase is Notion Trigger (43), followed by Microsoft OAuth (44), additional Google scopes (45), binary data handling (46), Drive actions and triggers (47–48), Gmail Trigger (49) and Sheets Trigger (50).
+See [progress](PROGRESS.md) for Phases 43–50. Next verify signed Notion delivery on an approved test installation and run a live Google smoke test using a dedicated account. Test Microsoft profile consent and refresh with a registered HTTPS redirect. Keep large-file object storage, Google-native document export, keyed spreadsheet tracking and Microsoft workload grants as separate proposals.
 
 ## Workspace follow-up
 

@@ -1,6 +1,14 @@
 # Implementation progress
 
-Last reviewed 2027-01-02 on `workflow-notion-oauth` following `a8c61a0`. [Handoff](HANDOFF.md) gives the stopping point.
+Last reviewed 2027-01-02 on `workflow-google-sheets-trigger`. [Handoff](HANDOFF.md) gives the stopping point.
+
+## Phases 43–50 · Provider events and files
+
+- 43 added [Notion Trigger](NOTION_TRIGGER.md), signed page events, activation, a builder preview and a starter workflow.
+- 44 added [Microsoft profile OAuth](MICROSOFT_OAUTH.md) and a migration for encrypted grants. Additional Microsoft services still need separate permissions and nodes.
+- 45 added explicit [Google service choices](GOOGLE_ACTIONS.md#additional-opt-in-permissions). Calendar has a permission only.
+- 46 added [bounded binary envelopes](../packages/binary/src/index.ts) for small files.
+- 47–50 added [Drive actions and change polling, Gmail inbox events and Sheets row polling](GOOGLE_ACTIONS.md). Synthetic providers exercise the scheduler and worker logic. External consent and live delivery remain unverified for these additions.
 
 ## Phase 42 · Notion OAuth
 
@@ -538,5 +546,3 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 The expression implementation pass reported 94 passing tests including Redis-enabled integration tests, 19 workspace typechecks, boundary checks and production builds. The rebuilt local stack was tested with preview and real worker dispatch. A browser test rejected a function call, inserted stable references, published a four-node graph and switched branches correctly on edited rerun. Earlier production-mode checks rejected anonymous API, web and Grafana access and returned native telemetry without dashboard URLs. These are historical results, not a guarantee about later checkouts.
 
 See [handoff](HANDOFF.md) for verification of the current web app.
-
-- Phase 43 added [signed Notion page events](NOTION_TRIGGER.md), pinned activation, retry deduplication and a builder starter.
