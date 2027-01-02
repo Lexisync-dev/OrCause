@@ -32,6 +32,7 @@ export function parseTransfer(text: string) {
           "mongodbTrigger",
           "mysqlTrigger",
           "postgresTrigger",
+          "googleDrive",
           "googleSheets",
           "gmailSend",
           "slackSend",

@@ -355,7 +355,8 @@ export function Inspector({
                     useSample={onUseSample}
                   />
                 )}
-                {(data.kind === "googleSheets" ||
+                {(data.kind === "googleDrive" ||
+                  data.kind === "googleSheets" ||
                   data.kind === "gmailSend") && (
                   <GoogleAccount
                     kind={data.kind}

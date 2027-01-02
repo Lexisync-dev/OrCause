@@ -103,6 +103,7 @@ export function TemplateDetail({
                     n.kind === "mongodbTrigger" ||
                     n.kind === "mysqlTrigger" ||
                     n.kind === "postgresTrigger" ||
+                    n.kind === "googleDrive" ||
                     n.kind === "googleSheets" ||
                     n.kind === "gmailSend" ||
                     n.kind === "slackSend" ||

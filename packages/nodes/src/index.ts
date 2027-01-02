@@ -5,6 +5,7 @@ export {
 } from "./flow-control/loop-over-items/execute";
 export { acceptsChildInput } from "./flow-control/sub-workflow/execute";
 export { connectorHandlers } from "./integrations/connectors";
+export { execute as executeDrive } from "./integrations/drive/execute";
 export { execute as executeGitHub } from "./integrations/github/execute";
 export { execute as executeGmail } from "./integrations/gmail/execute";
 export { createHttpClient, type HttpAccess } from "./integrations/http-client";

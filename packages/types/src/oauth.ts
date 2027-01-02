@@ -54,6 +54,7 @@ export const googleServices = {
 } as const;
 export type GoogleService = keyof typeof googleServices;
 export const googleScopes = {
+  googleDrive: googleServices.drive,
   googleSheets: googleServices.sheets,
   gmailSend: googleServices.gmail,
 } as const;
@@ -61,6 +62,7 @@ export const oauthActions = {
   notion: { provider: "notion", scopes: [] },
   github: { provider: "github", scopes: ["public_repo"] },
   slackSend: { provider: "slack", scopes: ["chat:write"] },
+  googleDrive: { provider: "google", scopes: [googleScopes.googleDrive] },
   googleSheets: { provider: "google", scopes: [googleScopes.googleSheets] },
   gmailSend: { provider: "google", scopes: [googleScopes.gmailSend] },
 } as const satisfies Record<

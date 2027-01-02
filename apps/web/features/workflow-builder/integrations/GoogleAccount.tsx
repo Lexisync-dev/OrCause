@@ -17,7 +17,12 @@ export function GoogleAccount({
         (c) => !c.revokedAt && supportsGoogleAction(c, kind),
       )
     : [];
-  const service = kind === "googleSheets" ? "Google Sheets" : "Gmail";
+  const service =
+    kind === "googleDrive"
+      ? "Google Drive"
+      : kind === "googleSheets"
+        ? "Google Sheets"
+        : "Gmail";
   return (
     <div className="grid gap-2 min-w-0">
       <div className="flex items-center justify-between">

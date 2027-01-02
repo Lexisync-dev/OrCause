@@ -333,7 +333,9 @@ export function Editor({
       n.data.kind === "postgres",
   );
   const sheets = nodes.some((n) => n.data.kind === "googleSheets");
-  const google = sheets || nodes.some((n) => n.data.kind === "gmailSend");
+  const drive = nodes.some((n) => n.data.kind === "googleDrive");
+  const google =
+    drive || sheets || nodes.some((n) => n.data.kind === "gmailSend");
   const slack = nodes.some((n) => n.data.kind === "slackSend");
   const http = nodes.some((n) => n.data.kind === "httpRequest");
   const waitsForWebhook = nodes.some((n) => n.data.kind === "waitForWebhook");
@@ -543,9 +545,11 @@ export function Editor({
         databaseAction
           ? "This run can read or change real database records and perform other external actions. Continue?"
           : google
-            ? sheets
-              ? "This run accesses Google Sheets. Writes change real spreadsheets. Other connected actions may also run. Continue?"
-              : "This run can send real Gmail messages and perform other external actions. Continue?"
+            ? drive
+              ? "This workflow can read or change Google Drive files and perform other actions. Continue?"
+              : sheets
+                ? "This run accesses Google Sheets. Writes change real spreadsheets. Other connected actions may also run. Continue?"
+                : "This run can send real Gmail messages and perform other external actions. Continue?"
             : callsWorkflow
               ? "This run starts published sub-workflows that may change GitHub, post to Slack or make other HTTP requests. Continue?"
               : github
@@ -1311,9 +1315,11 @@ export function Editor({
                             : databaseAction
                               ? "Publish and run to access the database."
                               : google
-                                ? sheets
-                                  ? "Publish and run to access Google Sheets."
-                                  : "Publish and run to send email."
+                                ? drive
+                                  ? "Publish and run to access Google Drive."
+                                  : sheets
+                                    ? "Publish and run to access Google Sheets."
+                                    : "Publish and run to send email."
                                 : github
                                   ? "Publish and run to access GitHub."
                                   : slack

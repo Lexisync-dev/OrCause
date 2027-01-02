@@ -5,6 +5,7 @@ export { listGitHub } from "./github/discovery";
 export { reconcileGithubHook } from "./github/hooks";
 export { pollGithubIssues } from "./github/issue-poll";
 export { googleDelivery } from "./google/delivery";
+export { driveRequest } from "./google/drive";
 export { gmailRequest } from "./google/gmail";
 export { sheetsRequest } from "./google/sheets";
 export * from "./slack/auth";

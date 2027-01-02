@@ -44,6 +44,7 @@ test("every definition has a handler, valid draft defaults and matching form fie
         "redis",
         "mongodb",
         "mysql",
+        "googleDrive",
         "googleSheets",
         "gmailSend",
         "slackSend",

@@ -101,6 +101,7 @@ export interface CredentialUse {
       | "mongodb"
       | "mysql"
       | "postgres"
+      | "googleDrive"
       | "googleSheets"
       | "gmailSend"
       | "slackSend"

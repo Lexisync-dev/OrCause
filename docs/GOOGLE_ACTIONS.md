@@ -44,3 +44,7 @@ The Google integration tests in `tests/integration/google.test.ts` substitute pr
 Google Drive uses drive.file for files created by or opened with the app. Gmail metadata reads message metadata without access to bodies or attachments. Calendar uses calendar.readonly for future read operations. Each permission is independent of Gmail send and spreadsheet access. Existing grants stay unchanged until the account owner opts in. The Gmail metadata scope is restricted and may require Google verification for public distribution.
 
 See [Drive permissions](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [Gmail permissions](https://developers.google.com/workspace/gmail/api/auth/scopes) and [Calendar permissions](https://developers.google.com/workspace/calendar/api/auth).
+
+## Google Drive action
+
+Enable the Drive API and grant Drive access. Search lists up to 50 matching app-accessible files, newest modification first. Upload text or pass a file object from Download via an expression. Download accepts blob IDs and returns a name based on the ID, MIME type, byte size and canonical base64. Rename updates the name only. Native Docs export and large files are unsupported. Inline files up to 24 KiB become visible in run history, so keep private secrets out of file contents. Verify the destination before repeating a write with an uncertain outcome.

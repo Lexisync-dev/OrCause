@@ -20,6 +20,7 @@ import {
 } from "../flow-control/wait-for-webhook";
 import { connectorDefinitions, isConnector } from "../integrations/connectors";
 import { mysqlDefinition, postgresDefinition } from "../integrations/database";
+import { driveDefinition } from "../integrations/drive";
 import { githubDefinition, validateGitHubDraft } from "../integrations/github";
 import { gmailDefinition } from "../integrations/gmail";
 import {
@@ -92,6 +93,7 @@ export const definitions = indexDefinitions({
   redis: redisDefinition,
   mongodb: mongodbDefinition,
   mysql: mysqlDefinition,
+  googleDrive: driveDefinition,
   googleSheets: sheetsDefinition,
   gmailSend: gmailDefinition,
   slackSend: slackDefinition,

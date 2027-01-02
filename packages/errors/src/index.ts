@@ -54,6 +54,7 @@ export function supportsPolicy(kind: string) {
     kind === "mongodb" ||
     kind === "mysql" ||
     kind === "postgres" ||
+    kind === "googleDrive" ||
     kind === "googleSheets" ||
     kind === "gmailSend" ||
     kind === "slackSend" ||

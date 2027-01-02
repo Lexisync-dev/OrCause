@@ -47,6 +47,7 @@ export type PlaygroundKind =
   | "mongodb"
   | "mysql"
   | "postgres"
+  | "googleDrive"
   | "googleSheets"
   | "gmailSend"
   | "slackSend"

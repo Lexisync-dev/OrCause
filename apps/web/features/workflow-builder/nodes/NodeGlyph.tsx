@@ -266,6 +266,16 @@ const icons = {
       </>
     ),
   },
+  googleDrive: {
+    ink: "blue",
+    art: (
+      <g stroke="none">
+        <path fill="#34a853" d="M11 3h10L10 23H0z" />
+        <path fill="#fbbc04" d="M11 3h10l11 20H22z" />
+        <path fill="#4285f4" d="M0 23h32l-5 7H5z" />
+      </g>
+    ),
+  },
   googleSheets: {
     ink: "green",
     art: (
