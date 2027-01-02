@@ -244,7 +244,7 @@ for (const fixture of cases)
           provider: "github",
           services: undefined,
         },
-        { ...request, incremental: true, services: ["drive"] },
+        { ...request, incremental: true, services: ["unsupportedService"] },
         { ...request, incremental: true, services: ["gmail", "gmail"] },
         { ...request, service: "gmail" },
       ])

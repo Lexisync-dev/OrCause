@@ -48,6 +48,9 @@ export interface OAuthMetadata {
 export const googleServices = {
   sheets: "https://www.googleapis.com/auth/spreadsheets",
   gmail: "https://www.googleapis.com/auth/gmail.send",
+  drive: "https://www.googleapis.com/auth/drive.file",
+  calendar: "https://www.googleapis.com/auth/calendar.readonly",
+  gmailMetadata: "https://www.googleapis.com/auth/gmail.metadata",
 } as const;
 export type GoogleService = keyof typeof googleServices;
 export const googleScopes = {

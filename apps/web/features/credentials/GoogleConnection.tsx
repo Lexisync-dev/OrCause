@@ -1,7 +1,7 @@
 import {
   type CredentialMetadata,
   type GoogleService,
-  supportsGoogleAction,
+  googleServices,
 } from "@workflow/contracts";
 import {
   Button,
@@ -11,36 +11,61 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@workflow/ui";
-import { Mail, Table2 } from "lucide-react";
+import { Calendar, HardDrive, Inbox, Mail, Table2 } from "lucide-react";
 
 const permissions = [
   {
     service: "gmail",
-    kind: "gmailSend",
+
     label: "Gmail",
     icon: Mail,
     description: "Send email as this account.",
   },
   {
     service: "sheets",
-    kind: "googleSheets",
+
     label: "Google Sheets",
     icon: Table2,
     description: "Read and edit all spreadsheets this account can access.",
   },
+  {
+    service: "drive",
+    label: "Google Drive",
+    icon: HardDrive,
+    description: "Manage files created or opened with this app.",
+  },
+  {
+    service: "gmailMetadata",
+    label: "Gmail metadata",
+    icon: Inbox,
+    description: "Watch incoming message IDs and labels. No message bodies.",
+  },
+  {
+    service: "calendar",
+    label: "Google Calendar",
+    icon: Calendar,
+    description: "Read accessible calendars and events.",
+  },
 ] as const satisfies readonly {
   service: GoogleService;
-  kind: Parameters<typeof supportsGoogleAction>[1];
+
   label: string;
   icon: typeof Mail;
   description: string;
 }[];
 
+function grantedService(row: CredentialMetadata, service: GoogleService) {
+  return (
+    row.kind === "googleOAuth" &&
+    row.oauth?.provider === "google" &&
+    row.oauth.scopes.includes(googleServices[service])
+  );
+}
 export function googleAccess(row: CredentialMetadata) {
   return [
     "Verified email",
     ...permissions
-      .filter((p) => supportsGoogleAction(row, p.kind))
+      .filter((p) => grantedService(row, p.service))
       .map((p) => p.label),
   ].join(" · ");
 }
@@ -61,40 +86,38 @@ export function GoogleConnection({ row }: { row?: CredentialMetadata }) {
       <fieldset className="grid min-w-0 gap-2 @container">
         <legend className="sr-only">Google services</legend>
         <div className="grid gap-2 @lg:grid-cols-2">
-          {permissions.map(
-            ({ service, kind, label, description, icon: Icon }) => {
-              const granted = !!row && supportsGoogleAction(row, kind);
-              return (
-                <label
-                  key={service}
-                  className="flex items-start gap-3 rounded-md border p-3 text-sm has-checked:border-primary/60 has-checked:bg-primary/5 has-focus-visible:ring-2 has-enabled:cursor-pointer has-enabled:hover:bg-muted"
-                >
-                  <Icon
-                    aria-hidden
-                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                  />
-                  <span className="flex-1 font-medium">
-                    {label}
-                    <span className="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground">
-                      {description}
-                    </span>
+          {permissions.map(({ service, label, description, icon: Icon }) => {
+            const granted = !!row && grantedService(row, service);
+            return (
+              <label
+                key={service}
+                className="flex items-start gap-3 rounded-md border p-3 text-sm has-checked:border-primary/60 has-checked:bg-primary/5 has-focus-visible:ring-2 has-enabled:cursor-pointer has-enabled:hover:bg-muted"
+              >
+                <Icon
+                  aria-hidden
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                />
+                <span className="flex-1 font-medium">
+                  {label}
+                  <span className="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground">
+                    {description}
                   </span>
-                  {granted && (
-                    <span className="text-xs text-success">Granted</span>
-                  )}
-                  <input
-                    type="checkbox"
-                    aria-label={label}
-                    className="mt-1 size-4 accent-primary"
-                    name="service"
-                    value={service}
-                    defaultChecked={granted}
-                    disabled={granted}
-                  />
-                </label>
-              );
-            },
-          )}
+                </span>
+                {granted && (
+                  <span className="text-xs text-success">Granted</span>
+                )}
+                <input
+                  type="checkbox"
+                  aria-label={label}
+                  className="mt-1 size-4 accent-primary"
+                  name="service"
+                  value={service}
+                  defaultChecked={granted}
+                  disabled={granted}
+                />
+              </label>
+            );
+          })}
         </div>
       </fieldset>
       <div className="flex flex-wrap items-center justify-between gap-3">

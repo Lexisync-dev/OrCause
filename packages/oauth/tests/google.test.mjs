@@ -107,7 +107,11 @@ test("combined Google consent binds both permissions and refresh keeps the exact
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/gmail.send",
   ]);
-  for (const invalid of [["gmail", "gmail"], ["drive"], ["__proto__"]])
+  for (const invalid of [
+    ["gmail", "gmail"],
+    ["unsupportedService"],
+    ["__proto__"],
+  ])
     expect(() => configuration("google", env, invalid)).toThrow();
   const binding = "b".repeat(43);
   const { url, digest } = beginAuthorization(both, binding);
@@ -135,4 +139,29 @@ test("combined Google consent binds both permissions and refresh keeps the exact
     `${both.scopes.join(" ")} profile`,
   ])
     await expect(renew(scope)).rejects.toThrow();
+});
+test("Google service expansion is opt-in and each capability is bound to consent", async () => {
+  const selected = configuration("google", env, [
+    "gmailMetadata",
+    "calendar",
+    "drive",
+  ]);
+  expect(selected.scopes.slice(2)).toEqual(
+    ["drive.file", "calendar.readonly", "gmail.metadata"].map(
+      (name) => `https://www.googleapis.com/auth/${name}`,
+    ),
+  );
+  expect(provider.scopes).toEqual(["openid", "email"]);
+  const result = await exchange(selected, {}, undefined, async () =>
+    Response.json({ ...response, scope: selected.scopes.join(" ") }),
+  );
+  expect(result.scopes).toEqual(selected.scopes);
+  await expect(
+    exchange(selected, {}, undefined, async () =>
+      Response.json({
+        ...response,
+        scope: selected.scopes.slice(0, -1).join(" "),
+      }),
+    ),
+  ).rejects.toThrow();
 });

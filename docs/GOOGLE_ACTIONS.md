@@ -38,3 +38,9 @@ Publication requires a matching active grant. Workers recheck the pinned node, c
 Preview, automatic retry and replay are disabled for external writes. A timeout can occur after the provider accepted the request. Verify the destination before manually retrying or rerunning. Revoking a credential prevents subsequent use but cannot withdraw an accepted request.
 
 The Google integration tests in `tests/integration/google.test.ts` substitute provider responses and use a disposable PostgreSQL database. Never use live credentials in these tests.
+
+## Additional opt-in permissions
+
+Google Drive uses drive.file for files created by or opened with the app. Gmail metadata reads message metadata without access to bodies or attachments. Calendar uses calendar.readonly for future read operations. Each permission is independent of Gmail send and spreadsheet access. Existing grants stay unchanged until the account owner opts in. The Gmail metadata scope is restricted and may require Google verification for public distribution.
+
+See [Drive permissions](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [Gmail permissions](https://developers.google.com/workspace/gmail/api/auth/scopes) and [Calendar permissions](https://developers.google.com/workspace/calendar/api/auth).

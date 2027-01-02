@@ -19,12 +19,13 @@ test("Google selection accepts legacy requests and rejects ambiguous or foreign 
       { service: "gmail" },
       { services: ["sheets"] },
       { services: ["gmail", "sheets"] },
+      { services: ["drive", "calendar", "gmailMetadata"] },
     ])
       expect(valid(selection)).toBe(true);
     for (const selection of [
       { services: [] },
       { services: ["gmail", "gmail"] },
-      { services: ["drive"] },
+      { services: ["unsupportedService"] },
       { services: ["gmail"], service: "gmail" },
       { services: ["gmail"], provider: "github" },
       { provider: "slack", service: "gmail" },
