@@ -133,6 +133,7 @@ export const executionTriggers = [
   "schedule",
   "webhook",
   "errorTrigger",
+  "driveTrigger",
   "notionTrigger",
   "slackTrigger",
   "redisTrigger",

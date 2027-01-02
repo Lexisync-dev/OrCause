@@ -7,6 +7,7 @@ export { pollGithubIssues } from "./github/issue-poll";
 export { googleDelivery } from "./google/delivery";
 export { driveRequest } from "./google/drive";
 export { gmailRequest } from "./google/gmail";
+export { pollGoogle } from "./google/poll";
 export { sheetsRequest } from "./google/sheets";
 export * from "./slack/auth";
 export * from "./slack/channels";

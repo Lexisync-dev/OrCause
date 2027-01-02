@@ -101,6 +101,7 @@ export interface CredentialUse {
       | "mongodb"
       | "mysql"
       | "postgres"
+      | "driveTrigger"
       | "googleDrive"
       | "googleSheets"
       | "gmailSend"
@@ -135,7 +136,10 @@ export function isGoogleAction(kind: string): kind is GoogleAction {
   return Object.hasOwn(googleScopes, kind);
 }
 export function supportsGoogleAction(
-  row: Pick<CredentialMetadata, "kind" | "oauth">,
+  row: {
+    kind: CredentialMetadata["kind"];
+    oauth?: CredentialMetadata["oauth"] | null;
+  },
   kind: GoogleAction,
 ) {
   return (

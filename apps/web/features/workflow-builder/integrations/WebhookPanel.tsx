@@ -3,7 +3,12 @@ import type {
   ProviderSelection,
   WebhookAction,
 } from "@workflow/contracts";
-import type { sourceTriggers } from "@workflow/node-definitions";
+import {
+  type GooglePoller,
+  googlePollers,
+  isGooglePoller,
+  type sourceTriggers,
+} from "@workflow/node-definitions";
 import {
   Button,
   Choice,
@@ -114,6 +119,7 @@ export function WebhookPanel({
   mongodb,
   mysql,
   postgres,
+  google,
   notion,
   slack,
   onUseSample,
@@ -126,6 +132,7 @@ export function WebhookPanel({
   mysql?: Record<string, string>;
   postgres?: Record<string, string>;
   github?: Record<string, string>;
+  google?: GooglePoller;
   notion?: boolean;
   slack?: boolean;
   onUseSample?: (sample: string) => void;
@@ -155,6 +162,10 @@ export function WebhookPanel({
   });
   const mutation = useApiMutation(changeWebhook, [key]);
   const state = query.data;
+  const provider = state?.subscription?.provider;
+  const googleActive =
+    provider && isGooglePoller(provider) ? provider : undefined;
+  const poller = googleActive ?? google;
   const signed = slack || notion;
   const isNotion =
     state?.subscription?.provider === "notion" ||
@@ -163,12 +174,13 @@ export function WebhookPanel({
   const endpoint = isNotion ? state?.notionEventsUrl : state?.slackEventsUrl;
   const bound = isNotion ? state?.notionBound : state?.slackBound;
   if (!state && !query.error)
-    return webhook || github || signed || database ? (
+    return webhook || github || google || signed || database ? (
       <p role="status">Loading trigger settings…</p>
     ) : null;
   if (
     !database &&
     !webhook &&
+    !poller &&
     !signed &&
     !github &&
     !state?.githubCleanup &&
@@ -199,6 +211,7 @@ export function WebhookPanel({
           mongodb: mongodb && action === "activate" ? true : undefined,
           mysql: mysql && action === "activate" ? true : undefined,
           postgres: postgres && action === "activate" ? true : undefined,
+          google: action === "activate" ? google : undefined,
           notion: notion && action === "activate" ? true : undefined,
           slack: slack && action === "activate" ? true : undefined,
           github: github && action === "activate" ? true : undefined,
@@ -206,6 +219,7 @@ export function WebhookPanel({
             action === "activate" &&
             !database &&
             !github &&
+            !poller &&
             !signed &&
             integration
               ? { provider: integration.provider, event: integration.event }
@@ -332,6 +346,28 @@ export function WebhookPanel({
             version={version.versionNo}
           />
         )}
+      {state && poller && (
+        <div className="grid gap-2 text-xs">
+          {googleActive && (
+            <p role="status">
+              {state.subscription?.failures
+                ? "Poll failed. Check account permissions and reconnect or reactivate if the checkpoint expired."
+                : state.subscription?.lastCheckedAt
+                  ? "Last checked " +
+                    new Date(state.subscription.lastCheckedAt).toLocaleString()
+                  : "Waiting for the first poll"}
+            </p>
+          )}
+          {!state.activeVersionId && (
+            <Button
+              disabled={locked || !saved || !version.published}
+              onClick={() => change("activate")}
+            >
+              Activate {googlePollers[poller].label} v{version.versionNo}
+            </Button>
+          )}
+        </div>
+      )}
       {state && (signed || signedActive) && (
         <div className="grid gap-3 text-xs">
           {endpoint ? (
@@ -371,6 +407,7 @@ export function WebhookPanel({
         </div>
       )}
       {state &&
+        !poller &&
         !signed &&
         !database &&
         !databaseActive &&
@@ -387,7 +424,8 @@ export function WebhookPanel({
             onUseSample={onUseSample}
           />
         )}
-      {!signed &&
+      {!poller &&
+        !signed &&
         !github &&
         state?.liveUrl &&
         (!integration || state.subscription) && (

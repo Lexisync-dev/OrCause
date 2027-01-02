@@ -1,6 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { PlaygroundEntry } from "@workflow/contracts";
-import { isSourceKind, sourceTriggers } from "@workflow/node-definitions";
+import {
+  googlePollerFor,
+  isSourceKind,
+  sourceTriggers,
+} from "@workflow/node-definitions";
 import {
   Button,
   Sheet,
@@ -85,6 +89,7 @@ function Settings({ id }: { id: string }) {
           postgres={
             data.nodes.find((n) => n.kind === "postgresTrigger")?.config
           }
+          google={data.nodes.map((n) => googlePollerFor(n.kind)).find(Boolean)}
           notion={data.nodes.some((n) => n.kind === "notionTrigger")}
           slack={data.nodes.some((n) => n.kind === "slackTrigger")}
           github={data.nodes.find((n) => n.kind === "githubTrigger")?.config}

@@ -28,6 +28,7 @@ export interface PollContext {
   subscriptionId: string;
   /** References from the pinned version. Never pass secret material to adapters. */
   credentialId: string;
+  google?: Readonly<Record<string, string>>;
   repository?: string;
   mysql?: Readonly<Record<string, string>>;
   postgres?: Readonly<Record<string, string>>;

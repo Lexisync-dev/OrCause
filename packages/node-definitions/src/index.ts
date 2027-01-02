@@ -106,6 +106,7 @@ export {
 } from "./transformations/transform";
 export * from "./triggers/database";
 export * from "./triggers/github";
+export * from "./triggers/google";
 export * from "./triggers/mongodb";
 export * from "./triggers/notion";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";

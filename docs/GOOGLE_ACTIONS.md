@@ -48,3 +48,9 @@ See [Drive permissions](https://developers.google.com/workspace/drive/api/guides
 ## Google Drive action
 
 Enable the Drive API and grant Drive access. Search lists up to 50 matching app-accessible files, newest modification first. Upload text or pass a file object from Download via an expression. Download accepts blob IDs and returns a name based on the ID, MIME type, byte size and canonical base64. Rename updates the name only. Native Docs export and large files are unsupported. Inline files up to 24 KiB become visible in run history, so keep private secrets out of file contents. Verify the destination before repeating a write with an uncertain outcome.
+
+## Google Drive Trigger
+
+Choose a Drive-enabled connection and publish. Activate under trigger settings. The first successful scheduler check saves a [start token](https://developers.google.com/workspace/drive/api/reference/rest/v3/changes/getStartPageToken). Subsequent checks read the [changes feed](https://developers.google.com/workspace/drive/api/reference/rest/v3/changes/list) in batches of 50. Only files visible to drive.file are included. Removed and trashed files are skipped. Equal creation and modification times classify a file as new, otherwise it is modified. This is a snapshot heuristic. A file edited immediately after creation may only appear as modified. File ID and version identify the event.
+
+Polls normally run every minute. The scheduler checks permission, revision and lease before committing the cursor and runs together. Trigger settings show failures. Reauthorization must preserve the same account. If a checkpoint expires, deactivate and activate to establish a new baseline after reconciling any missed changes.

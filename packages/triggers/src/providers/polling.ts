@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { supportsGoogleAction } from "@workflow/contracts";
 import {
   CredentialEntity,
   LOCAL_WORKSPACE_ID,
   TriggerSubscriptionEntity,
 } from "@workflow/database";
+import { googlePollers, isGooglePoller } from "@workflow/node-definitions";
 import {
   type DataSource,
   type EntityManager,
@@ -27,22 +29,29 @@ async function requirePollCredential(
   id: string,
 ) {
   const credential = await manager.findOne(CredentialEntity, {
-    select: { id: true, revision: true },
+    select: { id: true, revision: true, kind: true, oauth: true },
     lock: manager.queryRunner?.isTransactionActive
       ? { mode: "pessimistic_read" }
       : undefined,
     where: {
       workspaceId: LOCAL_WORKSPACE_ID,
       id,
-      kind: isDatabaseProvider(provider)
-        ? provider
-        : provider === "github"
-          ? "githubPat"
-          : "webhook",
+      kind: isGooglePoller(provider)
+        ? "googleOAuth"
+        : isDatabaseProvider(provider)
+          ? provider
+          : provider === "github"
+            ? "githubPat"
+            : "webhook",
       revokedAt: IsNull(),
     },
   });
-  if (!credential) throw Error("Inactive subscription credential.");
+  if (
+    !credential ||
+    (isGooglePoller(provider) &&
+      !supportsGoogleAction(credential, googlePollers[provider].kind))
+  )
+    throw Error("Inactive subscription credential.");
   return credential.revision;
 }
 
@@ -103,6 +112,9 @@ async function pollOne(
       sub,
       versionId,
       credentialId,
+      google: isGooglePoller(sub.provider)
+        ? (config as Record<string, string>)
+        : undefined,
       database: isDatabaseProvider(sub.provider)
         ? (config as Record<string, string>)
         : undefined,
@@ -122,7 +134,9 @@ async function pollOne(
     );
     if (
       sub.mode === "webhook" ||
-      ((sub.provider === "github" || isDatabaseProvider(sub.provider)) &&
+      ((claim.google ||
+        sub.provider === "github" ||
+        isDatabaseProvider(sub.provider)) &&
         sub.sourceId !== claim.credentialId)
     )
       throw Error("Invalid polling source.");
@@ -134,6 +148,7 @@ async function pollOne(
     const context = {
       subscriptionId: id,
       credentialId: claim.credentialId,
+      google: claim.google,
       repository: claim.repository,
       event: sub.event,
       signal,
@@ -164,10 +179,14 @@ async function pollOne(
     const page = validatePage(raw);
     if (adapter.mode === "stream" && !page.cursor)
       throw new StreamCheckpointError();
-    if (claim.database && page.events.some((e) => e.type !== sub.event))
+    if (
+      (claim.google || claim.database) &&
+      page.events.some((e) => e.type !== sub.event)
+    )
       throw Error("Unexpected database event.");
     if (
-      (page.hasMore || (claim.database && page.events.length)) &&
+      (page.hasMore ||
+        ((claim.google || claim.database) && page.events.length)) &&
       page.cursor === sub.cursor
     )
       throw Error("Polling cursor did not advance.");

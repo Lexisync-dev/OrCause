@@ -5,12 +5,14 @@ import {
   type CredentialList,
   type CredentialMetadata,
   FinishOAuthSchema,
+  type GoogleAction,
   isConnector,
   type OAuthHealth,
   oauthCatalog,
   ReplaceCredentialSchema,
   RevokeCredentialSchema,
   StartOAuthSchema,
+  supportsGoogleAction,
 } from "@workflow/contracts";
 import { CredentialEntity } from "@workflow/database";
 import {
@@ -254,6 +256,13 @@ export class CredentialVault {
       }),
     );
   }
+  async pollGoogle<T>(
+    id: string,
+    action: GoogleAction,
+    operation: (token: string, subject: string) => Promise<T>,
+  ) {
+    return this.withProvider("googleOAuth", id, operation, action);
+  }
   async testGoogle(id: string) {
     return this.withProvider("googleOAuth", id, async (access, subject) => {
       const identity = await identifyAccount("google", { access });
@@ -274,6 +283,7 @@ export class CredentialVault {
       | "googleOAuth",
     id: string,
     operation: (token: string, account: string) => Promise<T>,
+    googleAction?: GoogleAction,
   ): Promise<T> {
     const row = await this.db
       .getRepository(CredentialEntity)
@@ -286,7 +296,8 @@ export class CredentialVault {
         revokedAt: IsNull(),
       })
       .getOne();
-    if (!row) throw new InvalidCredential();
+    if (!row || (googleAction && !supportsGoogleAction(row, googleAction)))
+      throw new InvalidCredential();
     const keys = this.keys();
     let token: string;
     try {

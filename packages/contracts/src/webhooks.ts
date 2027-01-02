@@ -13,6 +13,7 @@ export const WebhookActionSchema = z.strictObject({
   mysql: z.literal(true).optional(),
   postgres: z.literal(true).optional(),
   github: z.literal(true).optional(),
+  google: z.enum(["drive"]).optional(),
   notion: z.literal(true).optional(),
   slack: z.literal(true).optional(),
   revision: z.int().positive(),

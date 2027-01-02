@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { WebhookAction, WebhookStatus } from "@workflow/contracts";
+import { supportsGoogleAction } from "@workflow/contracts";
 import { CredentialVault } from "@workflow/credentials";
 import {
   CredentialEntity,
@@ -17,6 +18,7 @@ import {
   WorkflowVersionEntity,
 } from "@workflow/database";
 import {
+  googlePollers,
   isSourceProvider,
   object,
   validateMysqlTrigger,
@@ -173,6 +175,7 @@ export class Webhooks {
       (request.source && request.mongodb) ||
       request.action !== "activate" ||
       request.activeVersionId ||
+      request.google ||
       request.integration ||
       request.github ||
       request.notion ||
@@ -250,6 +253,23 @@ export class Webhooks {
           ...cleared,
         });
       const selection = request.integration;
+      if (
+        request.google &&
+        (request.action !== "activate" ||
+          request.activeVersionId ||
+          selection ||
+          request.source ||
+          request.mongodb ||
+          request.mysql ||
+          request.postgres ||
+          request.slack ||
+          request.notion ||
+          request.github)
+      )
+        throw new WebhookError(
+          400,
+          "Activate only one Google polling source at a time.",
+        );
       const database = request.source
         ? request.source
         : request.mongodb
@@ -326,28 +346,36 @@ export class Webhooks {
         const version = await latestVersion(manager, workflowId, true);
         const node = await manager.findOneBy(WorkflowNodeEntity, {
           versionId: version.id,
-          kind: request.source
-            ? `${request.source}Trigger`
-            : request.mongodb
-              ? "mongodbTrigger"
-              : request.mysql
-                ? "mysqlTrigger"
-                : request.postgres
-                  ? "postgresTrigger"
-                  : request.notion
-                    ? "notionTrigger"
-                    : request.slack
-                      ? "slackTrigger"
-                      : request.github
-                        ? "githubTrigger"
-                        : "webhook",
+          kind: request.google
+            ? googlePollers[request.google].kind
+            : request.source
+              ? `${request.source}Trigger`
+              : request.mongodb
+                ? "mongodbTrigger"
+                : request.mysql
+                  ? "mysqlTrigger"
+                  : request.postgres
+                    ? "postgresTrigger"
+                    : request.notion
+                      ? "notionTrigger"
+                      : request.slack
+                        ? "slackTrigger"
+                        : request.github
+                          ? "githubTrigger"
+                          : "webhook",
         });
         if (!node)
           throw new WebhookError(
             400,
             "Add a webhook trigger before continuing.",
           );
-        if (!database && !request.github && !request.slack && !request.notion)
+        if (
+          !request.google &&
+          !database &&
+          !request.github &&
+          !request.slack &&
+          !request.notion
+        )
           await requireWebhookCredential(
             manager,
             workflow.workspaceId,
@@ -386,6 +414,41 @@ export class Webhooks {
               { lease: null, nextAt: new Date() },
             );
           row.activeVersionId = version.id;
+          if (request.google) {
+            const sourceId = String(node.config.credentialId);
+            const credential = await manager.findOne(CredentialEntity, {
+              where: {
+                id: sourceId,
+                workspaceId: workflow.workspaceId,
+                revokedAt: IsNull(),
+              },
+              lock: { mode: "pessimistic_read" },
+            });
+            const descriptor = googlePollers[request.google];
+            if (
+              !credential ||
+              !supportsGoogleAction(credential, descriptor.kind) ||
+              !Object.hasOwn(descriptor.events, String(node.config.event))
+            )
+              throw new WebhookError(400, "Check Google connection and event.");
+            Object.assign(row, cleared);
+            await manager.save(row);
+            await manager.insert(TriggerSubscriptionEntity, {
+              triggerId: row.id,
+              provider: request.google,
+              mode: "poll",
+              sourceId,
+              event: String(node.config.event),
+              nextAt: new Date(),
+            });
+            return status(
+              manager,
+              row,
+              workflow.revision,
+              this.base,
+              this.registry,
+            );
+          }
           if (database) {
             const config = node.config as Record<string, string>;
             if (database === "mongodb" || isSourceProvider(database)) {

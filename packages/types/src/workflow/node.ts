@@ -11,6 +11,7 @@ export type PlaygroundKind =
   | "mysqlTrigger"
   | "postgresTrigger"
   | "githubTrigger"
+  | "driveTrigger"
   | "notionTrigger"
   | "slackTrigger"
   | "errorTrigger"

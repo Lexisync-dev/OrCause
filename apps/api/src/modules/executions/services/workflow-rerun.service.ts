@@ -41,6 +41,7 @@ export class WorkflowRerunService {
           "mysqlTrigger",
           "postgresTrigger",
           "githubTrigger",
+          "driveTrigger",
           "notionTrigger",
           "slackTrigger",
           "webhook",

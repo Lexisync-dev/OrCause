@@ -5,7 +5,11 @@ import {
   WorkflowNodeEntity,
   WorkflowTriggerEntity,
 } from "@workflow/database";
-import { isSourceProvider } from "@workflow/node-definitions";
+import {
+  googlePollers,
+  isGooglePoller,
+  isSourceProvider,
+} from "@workflow/node-definitions";
 import type { EntityManager } from "typeorm";
 import { TriggerError } from "../event";
 import type { SignedDelivery } from "./contracts";
@@ -32,21 +36,23 @@ export async function lockSubscription(manager: EntityManager, id: string) {
   const versionId = trigger.activeVersionId;
   const node = await manager.findOneByOrFail(WorkflowNodeEntity, {
     versionId,
-    kind: isSourceProvider(sub.provider)
-      ? `${sub.provider}Trigger`
-      : sub.provider === "mongodb"
-        ? "mongodbTrigger"
-        : sub.provider === "mysql"
-          ? "mysqlTrigger"
-          : sub.provider === "postgres"
-            ? "postgresTrigger"
-            : sub.provider === "notion"
-              ? "notionTrigger"
-              : sub.provider === "slack"
-                ? "slackTrigger"
-                : sub.provider === "github"
-                  ? "githubTrigger"
-                  : "webhook",
+    kind: isGooglePoller(sub.provider)
+      ? googlePollers[sub.provider].kind
+      : isSourceProvider(sub.provider)
+        ? `${sub.provider}Trigger`
+        : sub.provider === "mongodb"
+          ? "mongodbTrigger"
+          : sub.provider === "mysql"
+            ? "mysqlTrigger"
+            : sub.provider === "postgres"
+              ? "postgresTrigger"
+              : sub.provider === "notion"
+                ? "notionTrigger"
+                : sub.provider === "slack"
+                  ? "slackTrigger"
+                  : sub.provider === "github"
+                    ? "githubTrigger"
+                    : "webhook",
   });
   return {
     sub,
