@@ -37,6 +37,7 @@ export class CredentialEntity {
     | "mongodb"
     | "mysql"
     | "postgres"
+    | "microsoftOAuth"
     | "googleOAuth";
   @Column("jsonb", { nullable: true }) oauth!: OAuthMetadata | null;
   @Column("integer", { default: 1 }) revision!: number;

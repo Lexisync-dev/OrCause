@@ -95,7 +95,14 @@ export function NodeParameters({
           "branch",
           "base",
         ].includes(property.key);
-      if (kind === "googleSheets" || kind === "gmailSend")
+      if (
+        kind === "driveTrigger" ||
+        kind === "gmailTrigger" ||
+        kind === "sheetsTrigger" ||
+        kind === "googleDrive" ||
+        kind === "googleSheets" ||
+        kind === "gmailSend"
+      )
         return property.key !== "credentialId";
       if (kind === "slackSend")
         return !["channel", "credentialId"].includes(property.key);

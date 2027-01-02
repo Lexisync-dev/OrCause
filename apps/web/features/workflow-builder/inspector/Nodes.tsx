@@ -1,6 +1,7 @@
 import type { PlaygroundVersion } from "@workflow/contracts";
 import {
   definitions,
+  googlePollerFor,
   initialConfig,
   isSourceKind,
   isTransform,
@@ -201,17 +202,31 @@ export function Inspector({
                                         ? "mysqlTrigger"
                                         : chosenValue === "postgresTrigger"
                                           ? "postgresTrigger"
-                                          : chosenValue === "slackTrigger"
-                                            ? "slackTrigger"
-                                            : chosenValue === "githubTrigger"
-                                              ? "githubTrigger"
-                                              : chosenValue === "errorTrigger"
-                                                ? "errorTrigger"
-                                                : chosenValue === "schedule"
-                                                  ? "schedule"
-                                                  : chosenValue === "webhook"
-                                                    ? "webhook"
-                                                    : "manual";
+                                          : chosenValue === "driveTrigger"
+                                            ? "driveTrigger"
+                                            : chosenValue === "gmailTrigger"
+                                              ? "gmailTrigger"
+                                              : chosenValue === "sheetsTrigger"
+                                                ? "sheetsTrigger"
+                                                : chosenValue ===
+                                                    "notionTrigger"
+                                                  ? "notionTrigger"
+                                                  : chosenValue ===
+                                                      "slackTrigger"
+                                                    ? "slackTrigger"
+                                                    : chosenValue ===
+                                                        "githubTrigger"
+                                                      ? "githubTrigger"
+                                                      : chosenValue ===
+                                                          "errorTrigger"
+                                                        ? "errorTrigger"
+                                                        : chosenValue ===
+                                                            "schedule"
+                                                          ? "schedule"
+                                                          : chosenValue ===
+                                                              "webhook"
+                                                            ? "webhook"
+                                                            : "manual";
                         update({
                           kind,
                           label:
@@ -228,6 +243,18 @@ export function Inspector({
                       </ChoiceOption>
                       <ChoiceOption value="schedule">
                         Schedule Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="driveTrigger">
+                        Google Drive Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="gmailTrigger">
+                        Gmail Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="sheetsTrigger">
+                        Google Sheets Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="notionTrigger">
+                        Notion Trigger
                       </ChoiceOption>
                       <ChoiceOption value="slackTrigger">
                         Slack Trigger
@@ -311,13 +338,50 @@ export function Inspector({
                     Use example event for previews
                   </Button>
                 )}
+                {data.kind === "notionTrigger" && onUseSample && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      onUseSample(
+                        JSON.stringify(
+                          {
+                            method: "POST",
+                            headers: { "content-type": "application/json" },
+                            query: {},
+                            eventId: "00000000000000000000000000000001",
+                            body: {
+                              provider: "notion",
+                              type: data.config.event,
+                              data: {
+                                pageId:
+                                  data.config.pageId
+                                    ?.replaceAll("-", "")
+                                    .toLowerCase() ||
+                                  "00000000000000000000000000000002",
+                                timestamp: "2026-01-01T00:00:00.000Z",
+                              },
+                            },
+                          },
+                          null,
+                          2,
+                        ),
+                      )
+                    }
+                  >
+                    Use example event for previews
+                  </Button>
+                )}
                 {data.kind === "slackTrigger" && (
                   <SlackTriggerPreview
                     config={data.config}
                     useSample={onUseSample}
                   />
                 )}
-                {(data.kind === "googleSheets" ||
+                {(data.kind === "driveTrigger" ||
+                  data.kind === "gmailTrigger" ||
+                  data.kind === "sheetsTrigger" ||
+                  data.kind === "googleDrive" ||
+                  data.kind === "googleSheets" ||
                   data.kind === "gmailSend") && (
                   <GoogleAccount
                     kind={data.kind}
@@ -451,6 +515,8 @@ export function Inspector({
                           ? data.config
                           : undefined
                       }
+                      google={googlePollerFor(data.kind)}
+                      notion={data.kind === "notionTrigger"}
                       slack={data.kind === "slackTrigger"}
                       github={
                         data.kind === "githubTrigger" ? data.config : undefined

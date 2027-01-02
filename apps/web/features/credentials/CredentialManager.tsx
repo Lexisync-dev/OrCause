@@ -73,6 +73,7 @@ const kinds = {
   mongodb: "MongoDB",
   mysql: "MySQL",
   postgres: "PostgreSQL",
+  microsoftOAuth: "Microsoft account",
   googleOAuth: "Google account",
   githubPat: "GitHub personal access token",
   slackBot: "Slack bot token",
@@ -92,6 +93,7 @@ const icons = {
   mongodb: KeyRound,
   mysql: KeyRound,
   postgres: KeyRound,
+  microsoftOAuth: KeyRound,
   googleOAuth: KeyRound,
   githubPat: KeyRound,
   slackBot: KeyRound,
@@ -441,7 +443,8 @@ export function CredentialManager({
                       query.data.enabled && (
                         <SlackTest key={row.revision} id={row.id} />
                       )}
-                    {row.kind !== "googleOAuth" &&
+                    {row.kind !== "microsoftOAuth" &&
+                      row.kind !== "googleOAuth" &&
                       !isConnector(row.kind) &&
                       row.kind !== "redis" &&
                       row.kind !== "mongodb" &&
@@ -577,7 +580,10 @@ export function CredentialManager({
                       }
                     >
                       {Object.entries(kinds)
-                        .filter(([key]) => key !== "googleOAuth")
+                        .filter(
+                          ([key]) =>
+                            key !== "microsoftOAuth" && key !== "googleOAuth",
+                        )
                         .map(([value, label]) => (
                           <ChoiceOption value={value} key={value}>
                             {label}
@@ -631,6 +637,7 @@ export function CredentialManager({
                           "Use an approved MySQL target and its database password.",
                         postgres:
                           "The server profile determines the database, user and TLS policy.",
+                        microsoftOAuth: "Use Connect Microsoft instead.",
                         googleOAuth: "Use Connect Google instead.",
                         githubPat:
                           "Prefer a fine-grained token scoped to the required repositories and operations.",

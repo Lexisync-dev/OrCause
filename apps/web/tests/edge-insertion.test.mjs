@@ -91,6 +91,11 @@ test("every insert choice works on an existing merge and keeps its other inputs 
         schema: "sales",
         table: "orders",
       });
+    if (kind === "googleDrive") {
+      expect(validateCanvas(next.nodes, next.edges).canSave).toBe(true);
+      next.nodes.find((n) => n.id === "new").data.config.credentialId =
+        crypto.randomUUID();
+    }
     if (kind === "googleSheets") {
       expect(validateCanvas(next.nodes, next.edges).canSave).toBe(true);
       Object.assign(next.nodes.find((n) => n.id === "new").data.config, {

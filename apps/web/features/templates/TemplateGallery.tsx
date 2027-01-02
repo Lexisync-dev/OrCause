@@ -258,6 +258,10 @@ function Template({
               n.data.kind === "mongodb" ||
               n.data.kind === "mysql" ||
               n.data.kind === "postgres" ||
+              n.data.kind === "driveTrigger" ||
+              n.data.kind === "gmailTrigger" ||
+              n.data.kind === "sheetsTrigger" ||
+              n.data.kind === "googleDrive" ||
               n.data.kind === "googleSheets" ||
               n.data.kind === "gmailSend" ||
               n.data.kind === "slackSend",

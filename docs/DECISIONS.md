@@ -415,3 +415,9 @@ Use the same provider and action definitions at SDK registration, publication an
 ## 2027-01-02 · Keep Notion OAuth inside the approved connector
 
 Bind consent to the workspace and bot IDs because display names can change. Preserve the manual credential kind and driver so existing published graphs retain their page restrictions. Use one configured target for OAuth rather than letting a workflow choose a profile at execution time. The existing grant scope array authenticates the local target without a new column. Rollback refuses pending grants and stored OAuth records.
+
+## Provider boundaries and checkpoint size · 2027-01-02
+
+Notion delivery authentication uses a separate operator-managed subscription token. A Notion OAuth account cannot sign webhook events. Shared event admission retains the retry identity and excludes changing delivery metadata. Google polling reuses the scheduler and durable subscription transactions to avoid holding database locks during network calls. New Google permissions are opt-in to preserve existing grants.
+
+Sheets records a bounded positional snapshot to fit the existing 2,048-character cursor. Sorting can look like edits. Small file envelopes stay within existing JSON budgets at the cost of retaining contents in history. Larger files need a storage and retention design. Disable new subscriptions before rollback and remove Microsoft grants and pending consent attempts before reverting their database constraint.

@@ -18,7 +18,7 @@ export function configureHttp(
     inflate: false,
     type: (req) =>
       req.method === "POST" &&
-      /^\/webhooks\/(?:integration\/|slack\/events(?:\?|$))/.test(
+      /^\/webhooks\/(?:integration\/|(?:notion|slack\/events)(?:\?|$))/.test(
         req.url ?? "",
       ),
   });

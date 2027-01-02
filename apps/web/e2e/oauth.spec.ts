@@ -101,7 +101,7 @@ test("combined Google consent keeps both selections through denial and rejects d
     });
   for (const invalid of [
     "service=gmail&service=gmail",
-    "service=gmail&service=drive",
+    "service=gmail&service=unsupportedService",
   ])
     expect((await submit(invalid)).headers().location).toBe(
       "/credentials?oauth=failed",

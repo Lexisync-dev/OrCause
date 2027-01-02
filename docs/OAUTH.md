@@ -1,12 +1,12 @@
-# Connect GitHub, Slack, Google and Notion with OAuth
+# Connect GitHub, Slack, Google, Microsoft and Notion with OAuth
 
 OAuth grants workspace workflows access to a provider account. Workspace login stays separate. Existing [GitHub personal tokens](GITHUB.md) and [Slack bot tokens](SLACK.md) still work.
 
 ## Configure the deployment
 
-1. Set the existing WORKFLOW_CREDENTIAL_KEYS keyring consistently on the API and worker. Keep old keys until rewrapping is complete. Apply migration OAuth1797680000000 through normal API startup before starting workers.
-2. Set OAUTH_WEB_ORIGIN on web, API and worker to the exact browser origin, such as `https://work.example`. Omit a trailing slash, path, query or fragment. For GitHub, Google and Notion, WORKFLOW_ENV=local also accepts HTTP on localhost or 127.0.0.1. Use the same hostname throughout.
-3. Register the app and exact callback below. Supply Google, Notion and Slack settings to API and worker, and GitHub settings to API, worker and scheduler. Compose maps the variables from [.env.example](../.env.example). Keep populated files private. Recreate affected services after configuration changes.
+1. Set the existing WORKFLOW_CREDENTIAL_KEYS keyring consistently on the API, scheduler and worker. Keep old keys until rewrapping is complete. Apply migration OAuth1797680000000 through normal API startup before starting workers.
+2. Set OAUTH_WEB_ORIGIN on web, API, scheduler and worker to the exact browser origin, such as `https://work.example`. Omit a trailing slash, path, query or fragment. For GitHub, Google and Notion, WORKFLOW_ENV=local also accepts HTTP on localhost or 127.0.0.1. Use the same hostname throughout.
+3. Register the app and exact callback below. Supply Notion and Slack settings to API and worker, [Microsoft settings](MICROSOFT_OAUTH.md) to the API and Google and GitHub settings to API, worker and scheduler. Compose maps the variables from [.env.example](../.env.example). Keep populated files private. Recreate affected services after configuration changes.
 4. Keep the workspace access controls enabled on HTTPS deployments. Preserve request origin, cookies and workspace authorization at the proxy. Exclude callback query strings, cookies, authorization headers and OAuth request bodies from access logs and tracing. The browser must return to the same authenticated workspace.
 
 | Provider                                                                                                  | Callback example                             | Server configuration                                                                                                                                                                                 |
@@ -19,18 +19,19 @@ Use Slack's confidential server installation flow for a workspace bot. Leave the
 
 ## Provider-specific callbacks for local development
 
-Keep `OAUTH_WEB_ORIGIN=http://127.0.0.1:3000`. The web origin determines where you start consent and which browser holds the HttpOnly cookie. Optional settings `OAUTH_GITHUB_REDIRECT_URI`, `OAUTH_GOOGLE_REDIRECT_URI`, `OAUTH_NOTION_REDIRECT_URI` and `OAUTH_SLACK_REDIRECT_URI` select the exact callback used for consent and token exchange. A separate origin requires HTTPS and the exact provider path. Blank values retain the original callback. Restart pending authorizations after changing settings.
+Keep `OAUTH_WEB_ORIGIN=http://127.0.0.1:3000`. The web origin determines where you start consent and which browser holds the HttpOnly cookie. Optional settings `OAUTH_GITHUB_REDIRECT_URI`, `OAUTH_GOOGLE_REDIRECT_URI`, `OAUTH_MICROSOFT_REDIRECT_URI`, `OAUTH_NOTION_REDIRECT_URI` and `OAUTH_SLACK_REDIRECT_URI` select the exact callback used for consent and token exchange. A separate origin requires HTTPS and the exact provider path. Blank values retain the original callback. Restart pending authorizations after changing settings.
 
 For the dedicated orCause development relay, use the same browser on the machine running Podman. Register these exact URLs with the respective providers and set them on the API and workers.
 
 ```dotenv
+OAUTH_MICROSOFT_REDIRECT_URI=https://oauth.lexisync.work/oauth/callback/microsoft
 OAUTH_NOTION_REDIRECT_URI=https://oauth.lexisync.work/oauth/callback/notion
 OAUTH_SLACK_REDIRECT_URI=https://oauth.lexisync.work/oauth/callback/slack
 ```
 
 1. Install Bun and cloudflared and run `cloudflared tunnel login` for the zone. Keep the account certificate and tunnel credentials outside the repository.
 2. Run `sh scripts/oauth-tunnel.sh setup` as the desktop user. This provisions the named tunnel, user services and DNS route without overwriting an existing DNS record. See [Cloudflare local tunnel setup](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/). The services start with the user session. Keep this machine online for callbacks.
-3. Confirm `systemctl --user is-active orcause-oauth-relay orcause-oauth-tunnel`. The public root should return 404. A GET on either callback path with no state should return 400. Recreate the affected Podman containers with the new settings and start a fresh connection in Credentials.
+3. Confirm `systemctl --user is-active orcause-oauth-relay orcause-oauth-tunnel`. The public root should return 404. A GET on each callback path with no state should return 400. Recreate the affected Podman containers with the new settings and start a fresh connection in Credentials.
 4. The [restricted tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/) reaches a dedicated service on 127.0.0.1:18742. It redirects the browser to the fixed local callback with only state and a code or denial. The local app checks the cookie and consumes the state. No workspace or API routes are served. Treat callback queries as sensitive at the Cloudflare edge and exclude them from logs. Never point this tunnel at port 3000 or 3001.
 5. To stop, run `systemctl --user disable --now orcause-oauth-tunnel orcause-oauth-relay`. Remove the redirect overrides and recreate affected services. DNS and the named tunnel remain until explicitly deleted.
 
@@ -47,8 +48,8 @@ Internal integration tokens still work. A pending Notion authorization or any st
 ## Google account setup
 
 1. Apply migration `GoogleOAuth1797720000000` with API startup. Configure a Google Web application client, its consent screen and any test users. For local development on the existing origin, register `http://127.0.0.1:3000/oauth/callback/google` exactly. Set OAUTH_WEB_ORIGIN to `http://127.0.0.1:3000`.
-2. Set the two server settings above using secret storage and recreate the API and worker. Do not put the secret in the browser. Leave the settings blank to disable new connections.
-3. In Credentials, select Gmail, Google Sheets, both or neither under Google OAuth. Choose Connect Google and review consent. The flow uses a browser-bound state, S256 proof, offline access and explicit consent. It requires a refresh token and [verified account identity](https://developers.google.com/identity/openid-connect/openid-connect). With neither selected you grant identity only. See [Google workflow actions](GOOGLE_ACTIONS.md) for shared grants and upgrades.
+2. Set the two server settings above using secret storage and recreate the API, worker and scheduler. Do not put the secret in the browser. Leave the settings blank to disable new connections.
+3. In Credentials, select the needed [Google permissions](GOOGLE_ACTIONS.md#additional-opt-in-permissions) or leave all unchecked under Google OAuth. Choose Connect Google and review consent. The flow uses a browser-bound state, S256 proof, offline access and explicit consent. It requires a refresh token and [verified account identity](https://developers.google.com/identity/openid-connect/openid-connect). With no services selected you grant identity only. See [Google workflow actions](GOOGLE_ACTIONS.md) for shared grants and upgrades.
 4. Test connection verifies the saved subject and refreshes expiring grants as needed. Reconnect with the same account if access expires or was removed. Revocation clears local encrypted grant material. To withdraw access at Google, also remove the authorization in the Google account. Existing Google credential records, including revoked ones, and pending Google grants block migration rollback.
 
 ## Verify and operate
@@ -61,7 +62,7 @@ Internal integration tokens still work. A pending Notion authorization or any st
 
 ## Execution and security model
 
-Next accepts a same-origin form POST at `/oauth/start/{provider}`. A random HttpOnly SameSite=Lax cookie binds the browser. HTTPS uses Secure and the __Host- prefix. The API binds a separate random state to the browser secret, client, scopes and callback. Google and GitHub use S256 PKCE. PostgreSQL keeps only the digest, workspace, provider, optional reconnect target and expiry. A matching callback atomically consumes the pending row before exchange, including denial. New starts prune expired rows.
+Next accepts a same-origin form POST at `/oauth/start/{provider}`. A random HttpOnly SameSite=Lax cookie binds the browser. HTTPS uses Secure and the __Host- prefix. The API binds a separate random state to the browser secret, client, scopes and callback. Google, Microsoft and GitHub use S256 PKCE. PostgreSQL keeps only the digest, workspace, provider, optional reconnect target and expiry. A matching callback atomically consumes the pending row before exchange, including denial. New starts prune expired rows.
 
 The server exchanges the code against fixed endpoints with redirects disabled, a ten-second deadline per request and bounded responses. It verifies provider identity and requested permissions before saving. The browser returns to Credentials with only a success or failure flag. Access and refresh tokens share one encrypted grant. Credential listings expose provider, account, subject, scopes, expiry and refresh capability.
 
@@ -71,7 +72,7 @@ The [provider tests](../packages/oauth/tests), [API and leased worker tests](../
 
 ## Connection lifecycle and API
 
-For an existing Google credential, POST `/playground/credentials/oauth/start` with the normal browser proof, provider and origin, plus `reconnect: { credentialId, revision }`, `incremental: true` and the desired service additions. The vault merges the stored Gmail and Sheets permissions with the selection. The web route keeps the effective services returned by the API in the browser binding for the callback. The flag applies only to Google reconnects. A normal reconnect must preserve existing access. No database migration or new environment variable is required for Phase 41.
+For an existing Google credential, POST `/playground/credentials/oauth/start` with the normal browser proof, provider and origin, plus `reconnect: { credentialId, revision }`, `incremental: true` and the desired service additions. The vault merges the stored Google service permissions with the selection. The web route keeps the effective services returned by the API in the browser binding for the callback. The flag applies only to Google reconnects. A normal reconnect must preserve existing access. No database migration or new environment variable is required for Phase 41.
 
 The browser checks the exact authorization origin and path against the provider catalog. The callback must match the stored identity and maintain existing permissions. Successful reconnect and local disconnect invalidate pending attempts for that credential. Start over after a concurrent change.
 

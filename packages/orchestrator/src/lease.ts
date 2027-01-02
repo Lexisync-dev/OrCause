@@ -9,6 +9,7 @@ import {
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
 import {
+  driveRequest,
   githubDelivery,
   gmailRequest,
   googleDelivery,
@@ -20,6 +21,7 @@ import { createLogger } from "@workflow/logger";
 import {
   acceptsChildInput,
   connectorHandlers,
+  executeDrive,
   executeGitHub,
   executeGmail,
   executeHttpRequest,
@@ -198,6 +200,7 @@ export async function executeLeased(
         );
     for (const [kind, execute, request] of [
       ["gmailSend", executeGmail, gmailRequest],
+      ["googleDrive", executeDrive, driveRequest],
       ["googleSheets", executeSheets, sheetsRequest],
     ] as const) {
       if (handlers[kind] === execute)

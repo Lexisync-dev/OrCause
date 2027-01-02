@@ -3,7 +3,12 @@ import type {
   ProviderSelection,
   WebhookAction,
 } from "@workflow/contracts";
-import type { sourceTriggers } from "@workflow/node-definitions";
+import {
+  type GooglePoller,
+  googlePollers,
+  isGooglePoller,
+  type sourceTriggers,
+} from "@workflow/node-definitions";
 import {
   Button,
   Choice,
@@ -114,6 +119,8 @@ export function WebhookPanel({
   mongodb,
   mysql,
   postgres,
+  google,
+  notion,
   slack,
   onUseSample,
 }: {
@@ -125,6 +132,8 @@ export function WebhookPanel({
   mysql?: Record<string, string>;
   postgres?: Record<string, string>;
   github?: Record<string, string>;
+  google?: GooglePoller;
+  notion?: boolean;
   slack?: boolean;
   onUseSample?: (sample: string) => void;
 }) {
@@ -153,14 +162,26 @@ export function WebhookPanel({
   });
   const mutation = useApiMutation(changeWebhook, [key]);
   const state = query.data;
+  const provider = state?.subscription?.provider;
+  const googleActive =
+    provider && isGooglePoller(provider) ? provider : undefined;
+  const poller = googleActive ?? google;
+  const signed = slack || notion;
+  const isNotion =
+    state?.subscription?.provider === "notion" ||
+    (!state?.activeVersionId && notion);
+  const service = isNotion ? "Notion" : "Slack";
+  const endpoint = isNotion ? state?.notionEventsUrl : state?.slackEventsUrl;
+  const bound = isNotion ? state?.notionBound : state?.slackBound;
   if (!state && !query.error)
-    return webhook || github || slack || database ? (
+    return webhook || github || google || signed || database ? (
       <p role="status">Loading trigger settings…</p>
     ) : null;
   if (
     !database &&
     !webhook &&
-    !slack &&
+    !poller &&
+    !signed &&
     !github &&
     !state?.githubCleanup &&
     !state?.activeVersionId &&
@@ -175,7 +196,9 @@ export function WebhookPanel({
     state?.subscription?.provider === "postgres" ||
     state?.subscription?.provider === "mysql";
   const githubActive = state?.subscription?.provider === "github";
-  const slackActive = state?.subscription?.provider === "slack";
+  const signedActive =
+    state?.subscription?.provider === "notion" ||
+    state?.subscription?.provider === "slack";
   const locked = mutation.isPending || !state;
   function change(action: WebhookAction["action"]) {
     if (!state) return;
@@ -188,13 +211,16 @@ export function WebhookPanel({
           mongodb: mongodb && action === "activate" ? true : undefined,
           mysql: mysql && action === "activate" ? true : undefined,
           postgres: postgres && action === "activate" ? true : undefined,
+          google: action === "activate" ? google : undefined,
+          notion: notion && action === "activate" ? true : undefined,
           slack: slack && action === "activate" ? true : undefined,
           github: github && action === "activate" ? true : undefined,
           integration:
             action === "activate" &&
             !database &&
             !github &&
-            !slack &&
+            !poller &&
+            !signed &&
             integration
               ? { provider: integration.provider, event: integration.event }
               : undefined,
@@ -320,39 +346,60 @@ export function WebhookPanel({
             version={version.versionNo}
           />
         )}
-      {state && (slack || slackActive) && (
+      {state && poller && (
+        <div className="grid gap-2 text-xs">
+          {googleActive && (
+            <p role="status">
+              {state.subscription?.failures
+                ? "Poll failed. Check account permissions and reconnect or reactivate if the checkpoint expired."
+                : state.subscription?.lastCheckedAt
+                  ? "Last checked " +
+                    new Date(state.subscription.lastCheckedAt).toLocaleString()
+                  : "Waiting for the first poll"}
+            </p>
+          )}
+          {!state.activeVersionId && (
+            <Button
+              disabled={locked || !saved || !version.published}
+              onClick={() => change("activate")}
+            >
+              Activate {googlePollers[poller].label} v{version.versionNo}
+            </Button>
+          )}
+        </div>
+      )}
+      {state && (signed || signedActive) && (
         <div className="grid gap-3 text-xs">
-          {state.slackEventsUrl ? (
-            <Endpoint label="Slack Events" url={state.slackEventsUrl} />
+          {endpoint ? (
+            <Endpoint label={service + " Events"} url={endpoint} />
           ) : (
             <p className={s.hint}>
-              Configure Slack Events with the app ID, team ID, signing secret
-              and public HTTPS webhook address on the API.
+              Configure {service} Events with the installation IDs, verification
+              secret and public HTTPS webhook address on the API.
             </p>
           )}
-          {slackActive && !state.slackBound && (
+          {signedActive && !bound && (
             <p role="alert">
-              Slack installation changed. Deactivate and reconnect this trigger.
+              {service} installation changed. Deactivate and reconnect this
+              trigger.
             </p>
           )}
-          {slackActive && state.slackBound && (
+          {signedActive && bound && (
             <p role="status">
               {state.subscription?.lastReceivedAt
                 ? `Last event ${new Date(state.subscription.lastReceivedAt).toLocaleString()}`
-                : "Waiting for a matching Slack event"}
+                : `Waiting for a matching ${service} event`}
             </p>
           )}
-          {slack && !state.activeVersionId && (
+          {signed && !state.activeVersionId && (
             <Button
-              disabled={
-                locked || !saved || !version.published || !state.slackEventsUrl
-              }
+              disabled={locked || !saved || !version.published || !endpoint}
               onClick={() => change("activate")}
             >
-              Activate Slack v{version.versionNo}
+              Activate {service} v{version.versionNo}
             </Button>
           )}
-          {slack &&
+          {signed &&
             state.activeVersionId &&
             state.activeVersionId !== version.versionId && (
               <p>Deactivate the pinned version to switch subscriptions.</p>
@@ -360,10 +407,11 @@ export function WebhookPanel({
         </div>
       )}
       {state &&
-        !slack &&
+        !poller &&
+        !signed &&
         !database &&
         !databaseActive &&
-        !slackActive &&
+        !signedActive &&
         !githubActive &&
         !github &&
         !state.github &&
@@ -376,7 +424,8 @@ export function WebhookPanel({
             onUseSample={onUseSample}
           />
         )}
-      {!slack &&
+      {!poller &&
+        !signed &&
         !github &&
         state?.liveUrl &&
         (!integration || state.subscription) && (
@@ -394,7 +443,7 @@ export function WebhookPanel({
       {webhook &&
         !database &&
         !databaseActive &&
-        !slackActive &&
+        !signedActive &&
         !githubActive &&
         !state?.github &&
         state?.activeVersionId !== version.versionId && (

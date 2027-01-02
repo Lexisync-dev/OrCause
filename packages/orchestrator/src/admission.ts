@@ -1,5 +1,6 @@
 import type { ExecutionOptions, Executors } from "@workflow/engine";
 import {
+  executeDrive,
   executeGitHub,
   executeGmail,
   executeHttpRequest,
@@ -40,6 +41,7 @@ export function admission(
       policy = httpPolicy(target);
     } else if (
       (kind === "github" && handlers.github === executeGitHub) ||
+      (kind === "googleDrive" && handlers.googleDrive === executeDrive) ||
       (kind === "googleSheets" && handlers.googleSheets === executeSheets) ||
       (kind === "gmailSend" && handlers.gmailSend === executeGmail) ||
       (kind === "slackSend" && handlers.slackSend === executeSlack)
@@ -49,7 +51,9 @@ export function admission(
       // Let normal credential validation reject a revoked connection immediately.
       if (account === null) return;
       policy =
-        kind === "gmailSend" || kind === "googleSheets"
+        kind === "googleDrive" ||
+        kind === "gmailSend" ||
+        kind === "googleSheets"
           ? policyFor(
               { provider: "google", account, operation: kind },
               { operation: { limit: 30, ms: 60000 } },

@@ -62,6 +62,8 @@ export async function exchange(
     headers["Content-Type"] = "application/json";
     headers["Notion-Version"] = notionVersion;
   }
+  if (provider.id === "microsoft")
+    body.set("scope", ["offline_access", ...provider.scopes].join(" "));
   const response = await providerRequest(
     provider.token,
     {
@@ -91,6 +93,19 @@ export async function exchange(
       throw new OAuthError();
     tokens.notionSubject = subject;
     tokens.scopes = provider.scopes;
+  }
+  if (provider.id === "microsoft") {
+    if (
+      typeof response.token_type !== "string" ||
+      response.token_type.toLowerCase() !== "bearer" ||
+      !tokens.expiresAt ||
+      !tokens.refresh ||
+      !response.scope
+    )
+      throw new OAuthError();
+    tokens.scopes = tokens.scopes.filter((scope) => scope !== "offline_access");
+    if (tokens.scopes.length !== 1 || tokens.scopes[0] !== "User.Read")
+      throw new OAuthError();
   }
   if (provider.id === "google") {
     if (

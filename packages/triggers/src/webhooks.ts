@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { WebhookAction, WebhookStatus } from "@workflow/contracts";
+import { supportsGoogleAction } from "@workflow/contracts";
 import { CredentialVault } from "@workflow/credentials";
 import {
   CredentialEntity,
@@ -17,6 +18,7 @@ import {
   WorkflowVersionEntity,
 } from "@workflow/database";
 import {
+  googlePollers,
   isSourceProvider,
   object,
   validateMysqlTrigger,
@@ -34,6 +36,7 @@ import {
 import { type Delivery, eventInput, WebhookError } from "./event";
 import { githubStatus, registerGithub } from "./providers/github-lifecycle";
 import { watchSource } from "./providers/mongodb-stream";
+import { notionInstallation } from "./providers/notion-events";
 import { publicWebhookBase } from "./providers/public-base";
 import {
   integrationTriggers,
@@ -96,6 +99,13 @@ async function status(
     : null;
   return {
     githubReady: publicWebhookBase(base),
+    notionEventsUrl:
+      notionInstallation() && publicWebhookBase(base)
+        ? `${base}/webhooks/notion`
+        : null,
+    notionBound:
+      sub?.provider === "notion" &&
+      sub.sourceId === notionInstallation()?.sourceId,
     slackEventsUrl:
       slackSource() && publicWebhookBase(base)
         ? `${base}/webhooks/slack/events`
@@ -117,6 +127,7 @@ async function status(
     liveUrl: sub
       ? sub.mode !== "webhook" ||
         sub.provider === "github" ||
+        sub.provider === "notion" ||
         sub.provider === "slack"
         ? null
         : `${base}/webhooks/integration/${sub.id}`
@@ -164,8 +175,10 @@ export class Webhooks {
       (request.source && request.mongodb) ||
       request.action !== "activate" ||
       request.activeVersionId ||
+      request.google ||
       request.integration ||
       request.github ||
+      request.notion ||
       request.slack ||
       request.postgres ||
       request.mysql
@@ -240,6 +253,23 @@ export class Webhooks {
           ...cleared,
         });
       const selection = request.integration;
+      if (
+        request.google &&
+        (request.action !== "activate" ||
+          request.activeVersionId ||
+          selection ||
+          request.source ||
+          request.mongodb ||
+          request.mysql ||
+          request.postgres ||
+          request.slack ||
+          request.notion ||
+          request.github)
+      )
+        throw new WebhookError(
+          400,
+          "Activate only one Google polling source at a time.",
+        );
       const database = request.source
         ? request.source
         : request.mongodb
@@ -255,6 +285,7 @@ export class Webhooks {
           request.action !== "activate" ||
           request.activeVersionId ||
           selection ||
+          request.notion ||
           request.slack ||
           request.github)
       )
@@ -263,15 +294,16 @@ export class Webhooks {
           "Deactivate before enabling database triggers and choose one provider.",
         );
       if (
-        request.slack &&
-        (selection ||
+        (request.slack || request.notion) &&
+        ((request.slack && request.notion) ||
+          selection ||
           request.github ||
           request.action !== "activate" ||
           request.activeVersionId)
       )
         throw new WebhookError(
           400,
-          "Deactivate the current version before enabling Slack.",
+          "Deactivate the current version before enabling a signed trigger.",
         );
       if (request.github && (selection || request.action !== "activate"))
         throw new WebhookError(400, "Use GitHub only for activation.");
@@ -314,26 +346,36 @@ export class Webhooks {
         const version = await latestVersion(manager, workflowId, true);
         const node = await manager.findOneBy(WorkflowNodeEntity, {
           versionId: version.id,
-          kind: request.source
-            ? `${request.source}Trigger`
-            : request.mongodb
-              ? "mongodbTrigger"
-              : request.mysql
-                ? "mysqlTrigger"
-                : request.postgres
-                  ? "postgresTrigger"
-                  : request.slack
-                    ? "slackTrigger"
-                    : request.github
-                      ? "githubTrigger"
-                      : "webhook",
+          kind: request.google
+            ? googlePollers[request.google].kind
+            : request.source
+              ? `${request.source}Trigger`
+              : request.mongodb
+                ? "mongodbTrigger"
+                : request.mysql
+                  ? "mysqlTrigger"
+                  : request.postgres
+                    ? "postgresTrigger"
+                    : request.notion
+                      ? "notionTrigger"
+                      : request.slack
+                        ? "slackTrigger"
+                        : request.github
+                          ? "githubTrigger"
+                          : "webhook",
         });
         if (!node)
           throw new WebhookError(
             400,
             "Add a webhook trigger before continuing.",
           );
-        if (!database && !request.github && !request.slack)
+        if (
+          !request.google &&
+          !database &&
+          !request.github &&
+          !request.slack &&
+          !request.notion
+        )
           await requireWebhookCredential(
             manager,
             workflow.workspaceId,
@@ -372,6 +414,41 @@ export class Webhooks {
               { lease: null, nextAt: new Date() },
             );
           row.activeVersionId = version.id;
+          if (request.google) {
+            const sourceId = String(node.config.credentialId);
+            const credential = await manager.findOne(CredentialEntity, {
+              where: {
+                id: sourceId,
+                workspaceId: workflow.workspaceId,
+                revokedAt: IsNull(),
+              },
+              lock: { mode: "pessimistic_read" },
+            });
+            const descriptor = googlePollers[request.google];
+            if (
+              !credential ||
+              !supportsGoogleAction(credential, descriptor.kind) ||
+              !Object.hasOwn(descriptor.events, String(node.config.event))
+            )
+              throw new WebhookError(400, "Check Google connection and event.");
+            Object.assign(row, cleared);
+            await manager.save(row);
+            await manager.insert(TriggerSubscriptionEntity, {
+              triggerId: row.id,
+              provider: request.google,
+              mode: "poll",
+              sourceId,
+              event: String(node.config.event),
+              nextAt: new Date(),
+            });
+            return status(
+              manager,
+              row,
+              workflow.revision,
+              this.base,
+              this.registry,
+            );
+          }
           if (database) {
             const config = node.config as Record<string, string>;
             if (database === "mongodb" || isSourceProvider(database)) {
@@ -446,18 +523,22 @@ export class Webhooks {
               this.registry,
             );
           }
-          if (request.slack) {
-            const sourceId = slackSource();
+          if (request.slack || request.notion) {
+            const sourceId = request.notion
+              ? notionInstallation()?.sourceId
+              : slackSource();
             if (!sourceId || !publicWebhookBase(this.base))
               throw new WebhookError(
                 400,
-                "Configure Slack Events and a public HTTPS callback.",
+                request.notion
+                  ? "Configure Notion and a public HTTPS callback."
+                  : "Configure Slack Events and a public HTTPS callback.",
               );
             Object.assign(row, cleared);
             await manager.save(row);
             await manager.insert(TriggerSubscriptionEntity, {
               triggerId: row.id,
-              provider: "slack",
+              provider: request.notion ? "notion" : "slack",
               sourceId,
               mode: "webhook",
               event: String(node.config.event),

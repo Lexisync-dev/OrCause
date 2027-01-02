@@ -1,11 +1,16 @@
 import { CredentialVault, SourceLost } from "@workflow/credentials";
 import { LOCAL_WORKSPACE_ID } from "@workflow/database";
-import { pollGithubIssues } from "@workflow/integrations";
-import { sourceTriggers } from "@workflow/node-definitions";
+import { pollGithubIssues, pollGoogle } from "@workflow/integrations";
+import {
+  type GooglePoller,
+  googlePollers,
+  sourceTriggers,
+} from "@workflow/node-definitions";
 import { observe } from "@workflow/observability";
 import {
   githubPolicy,
   type Limiter,
+  policyFor,
   quotaTransport,
 } from "@workflow/rate-limiter";
 import {
@@ -56,6 +61,48 @@ export function schedulerTriggers(
       ),
   });
   return new TriggerRegistry([
+    ...(Object.keys(googlePollers) as GooglePoller[]).map(
+      (id): TriggerAdapter => {
+        const { kind, label, events } = googlePollers[id];
+        return {
+          id,
+          label,
+          events: Object.keys(events),
+          mode: "poll",
+          intervalMs: 60000,
+          async poll(ctx) {
+            const { credentialId, google, signal } = ctx;
+            if (
+              !google ||
+              google.credentialId !== credentialId ||
+              google.event !== ctx.event
+            )
+              throw Error("Invalid Google trigger.");
+            return observe("integration.poll", { mode: id }, () =>
+              vault.pollGoogle(credentialId, kind, (token, account) =>
+                pollGoogle(
+                  id,
+                  google,
+                  ctx.cursor,
+                  token,
+                  signal,
+                  limiter
+                    ? quotaTransport(
+                        limiter,
+                        policyFor(
+                          { provider: "google", account, operation: kind },
+                          { operation: { limit: 30, ms: 60000 } },
+                        ),
+                      )
+                    : undefined,
+                ),
+              ),
+            );
+          },
+        };
+      },
+    ),
+
     ...Object.values(sourceTriggers).map(
       ({ provider, name, events }): TriggerAdapter => ({
         id: provider,

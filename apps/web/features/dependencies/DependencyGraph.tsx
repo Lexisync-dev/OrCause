@@ -58,6 +58,10 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       d.kind === "errorTrigger" ||
       d.kind === "subWorkflow" ||
       d.kind === "github" ||
+      d.kind === "driveTrigger" ||
+      d.kind === "gmailTrigger" ||
+      d.kind === "sheetsTrigger" ||
+      d.kind === "notionTrigger" ||
       d.kind === "slackTrigger" ||
       d.kind === "githubTrigger" ||
       (d.kind && isConnector(d.kind)) ||
@@ -68,6 +72,7 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       d.kind === "mongodbTrigger" ||
       d.kind === "mysqlTrigger" ||
       d.kind === "postgresTrigger" ||
+      d.kind === "googleDrive" ||
       d.kind === "googleSheets" ||
       d.kind === "gmailSend" ||
       d.kind === "slackSend" ||

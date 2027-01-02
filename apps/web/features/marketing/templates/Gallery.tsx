@@ -24,6 +24,15 @@ const lookup = {
   ],
 };
 const samples = {
+  "notion-watch": {
+    ...lookup,
+    label: "Example page number",
+    result: "Content update",
+    trace: (v: number) => [
+      ["Event", "page.content_updated"],
+      ["Page ID", String(v).padStart(32, "0")],
+    ],
+  },
   "redis-watch": {
     ...lookup,
     label: "Order ID",

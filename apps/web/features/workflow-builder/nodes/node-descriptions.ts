@@ -1,4 +1,5 @@
 export const descriptions = {
+  notionTrigger: "Watch Notion page changes",
   slackTrigger: "React to mentions, messages and reactions",
   redisTrigger: "Listen for Redis events",
   rabbitmqTrigger: "Listen for RabbitMQ events",
@@ -20,6 +21,10 @@ export const descriptions = {
   mongodb: "Read, aggregate and write MongoDB documents",
   mysql: "Query and change rows in MySQL",
   postgres: "Query and change rows in PostgreSQL",
+  driveTrigger: "Watch app-accessible file changes",
+  gmailTrigger: "Watch incoming inbox messages",
+  sheetsTrigger: "Watch a range for new or edited rows",
+  googleDrive: "Search, upload, download and rename files",
   googleSheets: "Read, append or update spreadsheet rows",
   gmailSend: "Send a plain text email with Gmail",
   slackSend: "Send a Slack channel message",

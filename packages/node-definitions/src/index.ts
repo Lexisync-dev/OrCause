@@ -39,6 +39,7 @@ export { waitUntil } from "./flow-control/wait";
 export * from "./integrations/connectors";
 export { mysqlNode, postgresNode } from "./integrations/database";
 export { mysqlPlan } from "./integrations/database-plan";
+export * from "./integrations/drive";
 export {
   githubNode,
   githubOperations,
@@ -105,7 +106,9 @@ export {
 } from "./transformations/transform";
 export * from "./triggers/database";
 export * from "./triggers/github";
+export * from "./triggers/google";
 export * from "./triggers/mongodb";
+export * from "./triggers/notion";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";
 export * from "./triggers/slack";
 export * from "./triggers/sources";

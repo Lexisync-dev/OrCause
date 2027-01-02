@@ -1,3 +1,4 @@
+import { readFileResponse } from "@workflow/binary";
 import { WorkflowStop } from "@workflow/errors";
 import type { HttpClient, Json } from "@workflow/sdk";
 import {
@@ -11,7 +12,9 @@ export type GoogleRequest = (
   account: string,
 ) => {
   url: string;
-  method?: "GET" | "PUT" | "POST";
+  multipart?: { type: string; body: Blob };
+  download?: string;
+  method?: "PATCH" | "GET" | "PUT" | "POST";
   body?: unknown;
   receipt: (result: Record<string, unknown>) => Json;
 };
@@ -41,19 +44,19 @@ export function googleDelivery(
           failure = new WorkflowStop(
             "GOOGLE_DELIVERY",
             request.method === "GET"
-              ? "Google could not return the range. Check access, sheet name and size."
+              ? "Google could not return the requested data. Check access and size."
               : "Google did not confirm the operation. Check for a completed write before retrying.",
           );
           const response = await transport(request.url, {
             method: request.method ?? "POST",
             headers: {
               Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
+              "Content-Type": request.multipart?.type ?? "application/json",
             },
             credentials: "omit",
             redirect: "error",
             signal: timeout,
-            body: JSON.stringify(request.body),
+            body: request.multipart?.body ?? JSON.stringify(request.body),
           });
           if (!response.ok) {
             await response.body?.cancel();
@@ -69,9 +72,9 @@ export function googleDelivery(
               );
             throw failure;
           }
-          receipt = request.receipt(
-            record(await providerJson(response, token)),
-          );
+          receipt = request.download
+            ? await readFileResponse(response, request.download, token)
+            : request.receipt(record(await providerJson(response, token)));
         });
       } catch {
         throw failure;

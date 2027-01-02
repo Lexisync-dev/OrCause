@@ -13,6 +13,7 @@ import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as wait } from "./flow-control/wait/execute";
 import { execute as waitForWebhook } from "./flow-control/wait-for-webhook/execute";
 import { connectorBindings } from "./integrations/connectors";
+import { execute as googleDrive } from "./integrations/drive/execute";
 import { execute as github } from "./integrations/github/execute";
 import { execute as gmailSend } from "./integrations/gmail/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
@@ -54,6 +55,10 @@ const text = transformation("text");
 export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
   bindExecutors<PlaygroundKind, NodeExecutor>(definitions, {
     manual: [manual, "preview", "retry", "replay"],
+    driveTrigger: [eventTrigger, "retry", "replay"],
+    gmailTrigger: [eventTrigger, "retry", "replay"],
+    sheetsTrigger: [eventTrigger, "retry", "replay"],
+    notionTrigger: [eventTrigger, "retry", "replay"],
     slackTrigger: [eventTrigger, "retry", "replay"],
     redisTrigger: [eventTrigger, "retry", "replay"],
     rabbitmqTrigger: [eventTrigger, "retry", "replay"],
@@ -74,6 +79,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
     redis: [redis],
     mongodb: [mongodb],
     mysql: [mysql],
+    googleDrive: [googleDrive],
     googleSheets: [googleSheets],
     gmailSend: [gmailSend],
     slackSend: [slackSend],

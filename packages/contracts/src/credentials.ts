@@ -32,6 +32,7 @@ export const CredentialKindSchema = z.enum([
   "mongodb",
   "mysql",
   "postgres",
+  "microsoftOAuth",
   "googleOAuth",
 ]);
 export type CredentialKind = z.infer<typeof CredentialKindSchema>;
@@ -51,7 +52,7 @@ export const CreateCredentialSchema = z.strictObject({
     .min(1)
     .max(80)
     .regex(/^[^\p{Cc}]+$/u),
-  kind: CredentialKindSchema.exclude(["googleOAuth"]),
+  kind: CredentialKindSchema.exclude(["googleOAuth", "microsoftOAuth"]),
   secret,
 });
 export const CredentialRevisionSchema = z.strictObject({
@@ -100,6 +101,10 @@ export interface CredentialUse {
       | "mongodb"
       | "mysql"
       | "postgres"
+      | "driveTrigger"
+      | "gmailTrigger"
+      | "sheetsTrigger"
+      | "googleDrive"
       | "googleSheets"
       | "gmailSend"
       | "slackSend"
@@ -133,7 +138,10 @@ export function isGoogleAction(kind: string): kind is GoogleAction {
   return Object.hasOwn(googleScopes, kind);
 }
 export function supportsGoogleAction(
-  row: Pick<CredentialMetadata, "kind" | "oauth">,
+  row: {
+    kind: CredentialMetadata["kind"];
+    oauth?: CredentialMetadata["oauth"] | null;
+  },
   kind: GoogleAction,
 ) {
   return (

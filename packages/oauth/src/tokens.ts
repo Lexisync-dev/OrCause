@@ -22,7 +22,7 @@ export function object(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 function token(value: unknown) {
-  if (typeof value !== "string" || !/^[!-~]{1,2048}$/.test(value))
+  if (typeof value !== "string" || !/^[!-~]{1,8192}$/.test(value))
     throw new OAuthError();
   return value;
 }

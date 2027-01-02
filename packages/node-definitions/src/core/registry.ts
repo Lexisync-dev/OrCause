@@ -20,6 +20,7 @@ import {
 } from "../flow-control/wait-for-webhook";
 import { connectorDefinitions, isConnector } from "../integrations/connectors";
 import { mysqlDefinition, postgresDefinition } from "../integrations/database";
+import { driveDefinition } from "../integrations/drive";
 import { githubDefinition, validateGitHubDraft } from "../integrations/github";
 import { gmailDefinition } from "../integrations/gmail";
 import {
@@ -57,11 +58,13 @@ import {
   githubTriggerDefinition,
   validateGithubTrigger,
 } from "../triggers/github";
+import { googleTrigger } from "../triggers/google";
 import { manualDefinition } from "../triggers/manual";
 import {
   mongodbTriggerDefinition,
   validateMongodbTrigger,
 } from "../triggers/mongodb";
+import { notionTriggerDefinition } from "../triggers/notion";
 import { scheduleDefinition } from "../triggers/schedule";
 import { slackTriggerDefinition } from "../triggers/slack";
 import {
@@ -82,6 +85,10 @@ export const definitions = indexDefinitions({
   mysqlTrigger: mysqlTriggerDefinition,
   postgresTrigger: postgresTriggerDefinition,
   githubTrigger: githubTriggerDefinition,
+  driveTrigger: googleTrigger("drive"),
+  gmailTrigger: googleTrigger("gmail"),
+  sheetsTrigger: googleTrigger("sheets"),
+  notionTrigger: notionTriggerDefinition,
   slackTrigger: slackTriggerDefinition,
   httpRequest: httpRequestDefinition,
   github: githubDefinition,
@@ -90,6 +97,7 @@ export const definitions = indexDefinitions({
   redis: redisDefinition,
   mongodb: mongodbDefinition,
   mysql: mysqlDefinition,
+  googleDrive: driveDefinition,
   googleSheets: sheetsDefinition,
   gmailSend: gmailDefinition,
   slackSend: slackDefinition,
@@ -242,6 +250,10 @@ export function isTrigger(kind: string) {
   return (
     kind === "errorTrigger" ||
     kind === "manual" ||
+    kind === "driveTrigger" ||
+    kind === "gmailTrigger" ||
+    kind === "sheetsTrigger" ||
+    kind === "notionTrigger" ||
     kind === "slackTrigger" ||
     isSourceKind(kind) ||
     kind === "mongodbTrigger" ||
