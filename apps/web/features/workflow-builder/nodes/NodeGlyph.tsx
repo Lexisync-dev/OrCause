@@ -88,6 +88,12 @@ const icons = {
       </>
     ),
   },
+  notionTrigger: {
+    ink: "violet",
+    art: (
+      <path d="M4 3h22l2 4v13M4 3l3 5h21M7 8v20H4V3M11 23V13l10 10V13M26 19l-4 6h5l-2 6 7-8h-5l2-4z" />
+    ),
+  },
   slackTrigger: {
     ink: "violet",
     art: (

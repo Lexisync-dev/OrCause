@@ -348,6 +348,7 @@ export function Editor({
       nodes.some(
         (n) =>
           n.data.kind === "webhook" ||
+          n.data.kind === "notionTrigger" ||
           n.data.kind === "slackTrigger" ||
           n.data.kind === "redisTrigger" ||
           n.data.kind === "rabbitmqTrigger" ||
@@ -381,6 +382,7 @@ export function Editor({
   const webhook = nodes.find(
     (n) =>
       n.data.kind === "webhook" ||
+      n.data.kind === "notionTrigger" ||
       n.data.kind === "slackTrigger" ||
       n.data.kind === "redisTrigger" ||
       n.data.kind === "rabbitmqTrigger" ||
@@ -1293,11 +1295,13 @@ export function Editor({
                           : webhook.data.kind === "mysqlTrigger" ||
                               webhook.data.kind === "postgresTrigger"
                             ? "Activate polling in the trigger settings."
-                            : webhook.data.kind === "slackTrigger"
-                              ? "Activate Slack in the trigger settings."
-                              : webhook.data.kind === "githubTrigger"
-                                ? "Activate GitHub in the trigger settings."
-                                : "Listen for a test event in the trigger inspector."
+                            : webhook.data.kind === "notionTrigger"
+                              ? "Activate Notion in the trigger settings."
+                              : webhook.data.kind === "slackTrigger"
+                                ? "Activate Slack in the trigger settings."
+                                : webhook.data.kind === "githubTrigger"
+                                  ? "Activate GitHub in the trigger settings."
+                                  : "Listen for a test event in the trigger inspector."
                       : needsApproval
                         ? "Publish and run to request human approval."
                         : waitsForWebhook

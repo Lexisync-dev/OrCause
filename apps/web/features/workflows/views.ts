@@ -29,6 +29,7 @@ export function viewOf(raw: Partial<View> | null): View {
       "manual",
       "schedule",
       "errorTrigger",
+      "notionTrigger",
       "slackTrigger",
       "githubTrigger",
       "redisTrigger",

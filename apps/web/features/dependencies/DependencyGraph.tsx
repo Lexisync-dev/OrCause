@@ -58,6 +58,7 @@ function ReferenceCard({ data: d }: NodeProps<Card>) {
       d.kind === "errorTrigger" ||
       d.kind === "subWorkflow" ||
       d.kind === "github" ||
+      d.kind === "notionTrigger" ||
       d.kind === "slackTrigger" ||
       d.kind === "githubTrigger" ||
       (d.kind && isConnector(d.kind)) ||

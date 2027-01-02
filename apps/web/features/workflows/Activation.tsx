@@ -85,6 +85,7 @@ function Settings({ id }: { id: string }) {
           postgres={
             data.nodes.find((n) => n.kind === "postgresTrigger")?.config
           }
+          notion={data.nodes.some((n) => n.kind === "notionTrigger")}
           slack={data.nodes.some((n) => n.kind === "slackTrigger")}
           github={data.nodes.find((n) => n.kind === "githubTrigger")?.config}
           webhook={data.nodes.some((n) => n.kind === "webhook")}

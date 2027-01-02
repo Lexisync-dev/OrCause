@@ -1,4 +1,5 @@
 export const descriptions = {
+  notionTrigger: "Watch Notion page changes",
   slackTrigger: "React to mentions, messages and reactions",
   redisTrigger: "Listen for Redis events",
   rabbitmqTrigger: "Listen for RabbitMQ events",

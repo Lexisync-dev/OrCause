@@ -31,6 +31,7 @@ export function statistics(rows: RunSummary[]) {
 export const triggerNames: Record<ExecutionTrigger, string> = {
   manual: "Manual",
   webhook: "Webhook",
+  notionTrigger: "Notion",
   slackTrigger: "Slack",
   rabbitmqTrigger: "RabbitMQ",
   kafkaTrigger: "Kafka",

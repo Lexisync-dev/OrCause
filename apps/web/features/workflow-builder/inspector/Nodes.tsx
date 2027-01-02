@@ -201,17 +201,19 @@ export function Inspector({
                                         ? "mysqlTrigger"
                                         : chosenValue === "postgresTrigger"
                                           ? "postgresTrigger"
-                                          : chosenValue === "slackTrigger"
-                                            ? "slackTrigger"
-                                            : chosenValue === "githubTrigger"
-                                              ? "githubTrigger"
-                                              : chosenValue === "errorTrigger"
-                                                ? "errorTrigger"
-                                                : chosenValue === "schedule"
-                                                  ? "schedule"
-                                                  : chosenValue === "webhook"
-                                                    ? "webhook"
-                                                    : "manual";
+                                          : chosenValue === "notionTrigger"
+                                            ? "notionTrigger"
+                                            : chosenValue === "slackTrigger"
+                                              ? "slackTrigger"
+                                              : chosenValue === "githubTrigger"
+                                                ? "githubTrigger"
+                                                : chosenValue === "errorTrigger"
+                                                  ? "errorTrigger"
+                                                  : chosenValue === "schedule"
+                                                    ? "schedule"
+                                                    : chosenValue === "webhook"
+                                                      ? "webhook"
+                                                      : "manual";
                         update({
                           kind,
                           label:
@@ -228,6 +230,9 @@ export function Inspector({
                       </ChoiceOption>
                       <ChoiceOption value="schedule">
                         Schedule Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="notionTrigger">
+                        Notion Trigger
                       </ChoiceOption>
                       <ChoiceOption value="slackTrigger">
                         Slack Trigger
@@ -307,6 +312,39 @@ export function Inspector({
                   <Button
                     variant="outline"
                     onClick={() => onUseSample(githubExample(data.config))}
+                  >
+                    Use example event for previews
+                  </Button>
+                )}
+                {data.kind === "notionTrigger" && onUseSample && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      onUseSample(
+                        JSON.stringify(
+                          {
+                            method: "POST",
+                            headers: { "content-type": "application/json" },
+                            query: {},
+                            eventId: "00000000000000000000000000000001",
+                            body: {
+                              provider: "notion",
+                              type: data.config.event,
+                              data: {
+                                pageId:
+                                  data.config.pageId
+                                    ?.replaceAll("-", "")
+                                    .toLowerCase() ||
+                                  "00000000000000000000000000000002",
+                                timestamp: "2026-01-01T00:00:00.000Z",
+                              },
+                            },
+                          },
+                          null,
+                          2,
+                        ),
+                      )
+                    }
                   >
                     Use example event for previews
                   </Button>
@@ -451,6 +489,7 @@ export function Inspector({
                           ? data.config
                           : undefined
                       }
+                      notion={data.kind === "notionTrigger"}
                       slack={data.kind === "slackTrigger"}
                       github={
                         data.kind === "githubTrigger" ? data.config : undefined

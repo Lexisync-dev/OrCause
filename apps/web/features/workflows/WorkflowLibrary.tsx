@@ -277,6 +277,7 @@ export default function Home() {
                   "manual",
                   "schedule",
                   "webhook",
+                  "notionTrigger",
                   "slackTrigger",
                   "githubTrigger",
                   "redisTrigger",
