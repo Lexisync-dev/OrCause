@@ -34,6 +34,7 @@ export function parseTransfer(text: string) {
           "postgresTrigger",
           "driveTrigger",
           "gmailTrigger",
+          "sheetsTrigger",
           "googleDrive",
           "googleSheets",
           "gmailSend",

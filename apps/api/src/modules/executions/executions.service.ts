@@ -90,6 +90,7 @@ export class ExecutionsService {
           "webhook",
           "driveTrigger",
           "gmailTrigger",
+          "sheetsTrigger",
           "notionTrigger",
           "slackTrigger",
           "githubTrigger",

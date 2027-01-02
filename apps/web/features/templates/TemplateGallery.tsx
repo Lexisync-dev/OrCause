@@ -260,6 +260,7 @@ function Template({
               n.data.kind === "postgres" ||
               n.data.kind === "driveTrigger" ||
               n.data.kind === "gmailTrigger" ||
+              n.data.kind === "sheetsTrigger" ||
               n.data.kind === "googleDrive" ||
               n.data.kind === "googleSheets" ||
               n.data.kind === "gmailSend" ||

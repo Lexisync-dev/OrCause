@@ -206,23 +206,27 @@ export function Inspector({
                                             ? "driveTrigger"
                                             : chosenValue === "gmailTrigger"
                                               ? "gmailTrigger"
-                                              : chosenValue === "notionTrigger"
-                                                ? "notionTrigger"
-                                                : chosenValue === "slackTrigger"
-                                                  ? "slackTrigger"
+                                              : chosenValue === "sheetsTrigger"
+                                                ? "sheetsTrigger"
+                                                : chosenValue ===
+                                                    "notionTrigger"
+                                                  ? "notionTrigger"
                                                   : chosenValue ===
-                                                      "githubTrigger"
-                                                    ? "githubTrigger"
+                                                      "slackTrigger"
+                                                    ? "slackTrigger"
                                                     : chosenValue ===
-                                                        "errorTrigger"
-                                                      ? "errorTrigger"
+                                                        "githubTrigger"
+                                                      ? "githubTrigger"
                                                       : chosenValue ===
-                                                          "schedule"
-                                                        ? "schedule"
+                                                          "errorTrigger"
+                                                        ? "errorTrigger"
                                                         : chosenValue ===
-                                                            "webhook"
-                                                          ? "webhook"
-                                                          : "manual";
+                                                            "schedule"
+                                                          ? "schedule"
+                                                          : chosenValue ===
+                                                              "webhook"
+                                                            ? "webhook"
+                                                            : "manual";
                         update({
                           kind,
                           label:
@@ -245,6 +249,9 @@ export function Inspector({
                       </ChoiceOption>
                       <ChoiceOption value="gmailTrigger">
                         Gmail Trigger
+                      </ChoiceOption>
+                      <ChoiceOption value="sheetsTrigger">
+                        Google Sheets Trigger
                       </ChoiceOption>
                       <ChoiceOption value="notionTrigger">
                         Notion Trigger
@@ -372,6 +379,7 @@ export function Inspector({
                 )}
                 {(data.kind === "driveTrigger" ||
                   data.kind === "gmailTrigger" ||
+                  data.kind === "sheetsTrigger" ||
                   data.kind === "googleDrive" ||
                   data.kind === "googleSheets" ||
                   data.kind === "gmailSend") && (

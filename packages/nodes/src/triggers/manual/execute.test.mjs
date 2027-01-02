@@ -46,6 +46,7 @@ test("every definition has a handler, valid draft defaults and matching form fie
         "mysql",
         "driveTrigger",
         "gmailTrigger",
+        "sheetsTrigger",
         "googleDrive",
         "googleSheets",
         "gmailSend",

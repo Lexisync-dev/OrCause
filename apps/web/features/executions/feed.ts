@@ -33,6 +33,7 @@ export const triggerNames: Record<ExecutionTrigger, string> = {
   webhook: "Webhook",
   driveTrigger: "Google Drive",
   gmailTrigger: "Gmail",
+  sheetsTrigger: "Google Sheets",
   notionTrigger: "Notion",
   slackTrigger: "Slack",
   rabbitmqTrigger: "RabbitMQ",

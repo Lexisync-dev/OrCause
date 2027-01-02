@@ -17,6 +17,20 @@ import { useTestDatabase } from "./fixtures/database";
 useTestDatabase();
 const cases = [
   {
+    provider: "sheets",
+    service: "sheets",
+    scope: "spreadsheets",
+    event: "row.updated",
+    config: {
+      spreadsheetId: "demo-sheet-123",
+      sheet: "Orders",
+      range: "A2:D51",
+    },
+    origin: "https://sheets.googleapis.com",
+    baseline: { range: "Orders!A2:D51", values: [[1]] },
+    page: { range: "Orders!A2:D51", values: [[2], [3]] },
+  },
+  {
     provider: "gmail",
     service: "gmailMetadata",
     scope: "gmail.metadata",
@@ -92,7 +106,11 @@ for (const fixture of cases)
               token_type: "Bearer",
               access_token: "test-google-access",
               refresh_token: "test-google-refresh",
-              expires_in: 3600,
+              expires_in: new URLSearchParams(String(init?.body)).has(
+                "refresh_token",
+              )
+                ? 3600
+                : 10,
               scope: "openid email " + scope,
             });
           if (url.origin === "https://openidconnect.googleapis.com")

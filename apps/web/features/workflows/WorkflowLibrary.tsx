@@ -279,6 +279,7 @@ export default function Home() {
                   "webhook",
                   "driveTrigger",
                   "gmailTrigger",
+                  "sheetsTrigger",
                   "notionTrigger",
                   "slackTrigger",
                   "githubTrigger",

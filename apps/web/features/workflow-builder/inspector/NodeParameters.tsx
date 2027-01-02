@@ -98,6 +98,7 @@ export function NodeParameters({
       if (
         kind === "driveTrigger" ||
         kind === "gmailTrigger" ||
+        kind === "sheetsTrigger" ||
         kind === "googleDrive" ||
         kind === "googleSheets" ||
         kind === "gmailSend"

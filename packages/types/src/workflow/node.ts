@@ -13,6 +13,7 @@ export type PlaygroundKind =
   | "githubTrigger"
   | "driveTrigger"
   | "gmailTrigger"
+  | "sheetsTrigger"
   | "notionTrigger"
   | "slackTrigger"
   | "errorTrigger"

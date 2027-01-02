@@ -3,6 +3,7 @@ import type { Json } from "@workflow/sdk";
 import { providerJson, record, type Transport } from "../core/json";
 import { driveChanges } from "./drive-changes";
 import { gmailChanges } from "./gmail-changes";
+import { sheetChanges } from "./sheet-changes";
 export interface Page {
   cursor: string;
   hasMore?: boolean;
@@ -39,6 +40,8 @@ export async function pollGoogle(
   switch (provider) {
     case "gmail":
       return gmailChanges(cursor, read);
+    case "sheets":
+      return sheetChanges(config, cursor, read);
     case "drive":
       return driveChanges(config.event, cursor, read);
   }

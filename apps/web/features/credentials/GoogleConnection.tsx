@@ -124,7 +124,7 @@ export function GoogleConnection({ row }: { row?: CredentialMetadata }) {
         <p className="flex-1 text-xs text-muted-foreground">
           {row
             ? "Existing permissions stay enabled for linked workflows."
-            : "Leave both unchecked for email verification only."}
+            : "Leave all unchecked for email verification only."}
         </p>
         <Button type="submit" size="sm">
           {row ? "Reconnect Google" : "Connect Google"}
@@ -140,7 +140,7 @@ export function GoogleConnection({ row }: { row?: CredentialMetadata }) {
           Manage Google access
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogTitle>Google permissions</DialogTitle>
         <DialogDescription className="break-words">
           Reconnect {row.oauth?.account} to renew access or add services to this

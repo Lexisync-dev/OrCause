@@ -57,6 +57,7 @@ export const { handlers, previewHandlers, retryableKinds, replayableKinds } =
     manual: [manual, "preview", "retry", "replay"],
     driveTrigger: [eventTrigger, "retry", "replay"],
     gmailTrigger: [eventTrigger, "retry", "replay"],
+    sheetsTrigger: [eventTrigger, "retry", "replay"],
     notionTrigger: [eventTrigger, "retry", "replay"],
     slackTrigger: [eventTrigger, "retry", "replay"],
     redisTrigger: [eventTrigger, "retry", "replay"],

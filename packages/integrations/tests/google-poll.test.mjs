@@ -57,3 +57,27 @@ test("Gmail only emits inbox IDs and resumes batched history records", async () 
   expect(last.hasMore).toBe(false);
   expect(JSON.parse(last.cursor)).toEqual({ start: "42" });
 });
+test("Sheets checkpoints fit the database and distinguish insertion, edit, clearing and repeat", async () => {
+  const options = {
+    spreadsheetId: "spreadsheet-demo",
+    sheet: "Orders",
+    range: "A2:C51",
+  };
+  const snapshot = (cursor, values, event = "row.updated") =>
+    poll("sheets", event, cursor, { range: "Orders!A2:C51", values }, options);
+  const rows = Array.from({ length: 50 }, (_, i) => ["private cell", i]);
+  const initial = await snapshot(null, rows);
+  expect(initial.events).toEqual([]);
+  expect(initial.cursor.length).toBeLessThan(2048);
+  expect(initial.cursor).not.toContain("private cell");
+  const next = await snapshot(initial.cursor, [[], [false, 0]]);
+  expect(next.events.map((e) => e.body.rowNumber)).toEqual([3]);
+  expect((await snapshot(next.cursor, [[], [false, 0]])).events).toEqual([]);
+  const added = await snapshot(
+    next.cursor,
+    [["new"], [false, 0]],
+    "row.created",
+  );
+  expect(added.events.map((e) => e.body.rowNumber)).toEqual([2]);
+  await expect(snapshot(null, [...rows, [1]])).rejects.toThrow();
+});

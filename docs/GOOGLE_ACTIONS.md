@@ -58,3 +58,9 @@ Polls normally run every minute. The scheduler checks permission, revision and l
 ## Gmail Trigger
 
 Select Gmail metadata in the connection dialog. Gmail Send alone cannot start triggers. Activation starts with the current [profile history ID](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/getProfile). The scheduler polls [message additions](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.history/list) filtered to INBOX. Each event includes messageId and threadId. No email bodies, subjects or attachments are requested. An expired history ID requires manual reactivation and reconciliation.
+
+## Google Sheets Trigger
+
+Choose a Sheets-enabled account, spreadsheet ID, tab name and bounded A1 range such as A2:D51. Exclude headers. The scheduler compares [unformatted rows](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get) against a checkpoint containing row fingerprints. Up to 50 rows and 60 KB of values fit one scan. New row means an empty position became populated. Row updated means a populated position changed. Clearing a row resets its position without emitting an event. Sorting or inserting rows can produce multiple updates. Intermediate edits between scans are not recorded.
+
+Events include spreadsheetId, sheet, rowNumber and values. A new activation starts a fresh baseline. Provide OAUTH_GOOGLE_CLIENT_ID and OAUTH_GOOGLE_CLIENT_SECRET to the scheduler for all three Google triggers so it can renew expiring grants.

@@ -105,6 +105,7 @@ export function TemplateDetail({
                     n.kind === "postgresTrigger" ||
                     n.kind === "driveTrigger" ||
                     n.kind === "gmailTrigger" ||
+                    n.kind === "sheetsTrigger" ||
                     n.kind === "googleDrive" ||
                     n.kind === "googleSheets" ||
                     n.kind === "gmailSend" ||

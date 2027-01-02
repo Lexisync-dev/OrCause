@@ -268,11 +268,21 @@ const icons = {
   },
   driveTrigger: {
     ink: "blue",
-    art: <path d="M3 15a12 12 0 1 1 9 12M3 8v7h7M18 8l-6 9h5l-2 7 8-11h-6z" />,
+    art: (
+      <path d="M3 21 12 4h8l9 16M12 4l8 15M20 4 7 28l-4-7h12M7 28h9M24 16l-5 8h5l-2 7 8-11h-6z" />
+    ),
   },
   gmailTrigger: {
-    ink: "blue",
-    art: <path d="M3 15a12 12 0 1 1 9 12M3 8v7h7M18 8l-6 9h5l-2 7 8-11h-6z" />,
+    ink: "coral",
+    art: (
+      <path d="M16 26H3V6h26v10M3 7l13 10L29 7M24 16l-5 8h5l-2 7 8-11h-6z" />
+    ),
+  },
+  sheetsTrigger: {
+    ink: "green",
+    art: (
+      <path d="M16 29H5V3h15l7 7v5M20 3v7h7M10 14h10M10 19h7M10 24h5M24 16l-5 8h5l-2 7 8-11h-6z" />
+    ),
   },
   googleDrive: {
     ink: "blue",

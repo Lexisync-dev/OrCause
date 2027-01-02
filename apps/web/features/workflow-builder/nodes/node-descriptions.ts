@@ -23,6 +23,7 @@ export const descriptions = {
   postgres: "Query and change rows in PostgreSQL",
   driveTrigger: "Watch app-accessible file changes",
   gmailTrigger: "Watch incoming inbox messages",
+  sheetsTrigger: "Watch a range for new or edited rows",
   googleDrive: "Search, upload, download and rename files",
   googleSheets: "Read, append or update spreadsheet rows",
   gmailSend: "Send a plain text email with Gmail",

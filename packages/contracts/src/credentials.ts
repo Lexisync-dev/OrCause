@@ -103,6 +103,7 @@ export interface CredentialUse {
       | "postgres"
       | "driveTrigger"
       | "gmailTrigger"
+      | "sheetsTrigger"
       | "googleDrive"
       | "googleSheets"
       | "gmailSend"

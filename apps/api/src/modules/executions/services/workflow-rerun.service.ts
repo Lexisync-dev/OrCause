@@ -43,6 +43,7 @@ export class WorkflowRerunService {
           "githubTrigger",
           "driveTrigger",
           "gmailTrigger",
+          "sheetsTrigger",
           "notionTrigger",
           "slackTrigger",
           "webhook",
